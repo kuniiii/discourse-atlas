@@ -4,6 +4,9 @@ What it adds to data/derived/items.json: all UIST main-track papers 2025-2026 (S
 for venue and arXiv papers (the source files cut them at 700 characters), Y Combinator companies from the 2025 and
 2026 batches, a track field for venue papers (main or companion, from the DOI prefix), and an AI flag computed by
 code from a fixed word list on every item. Old theme and current ids are kept as an overlay (grouped by a model).
+
+  .venv/bin/python scripts/corpus/build_corpus.py               # writes corpus/items.jsonl, work/dropped-not-ai.jsonl
+  .venv/bin/python scripts/corpus/build_corpus.py --out PATH    # writes PATH and PATH.dropped-not-ai.jsonl instead
 """
 import json, os, re, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -366,7 +369,10 @@ def main():
     gone = [dict(r, dropped_because=why_out(r)) if not r.get("source_key") else  # history items: the raw files hold them
             {k: r.get(k) for k in ("id", "source_key", "lens", "source_group", "date", "title", "ai_word", "jev_p")} | {"dropped_because": why_out(r)}
             for r in out if why_out(r)]
-    with open(os.path.join(ROOT, "corpus", "work", "dropped-not-ai.jsonl"), "w") as f:
+    # --out PATH writes items to PATH and the dropped rows next to it (PATH.dropped-not-ai.jsonl), leaving corpus/ alone
+    out_path = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "corpus", "items.jsonl")
+    dropped_path = out_path + ".dropped-not-ai.jsonl" if "--out" in sys.argv else os.path.join(ROOT, "corpus", "work", "dropped-not-ai.jsonl")
+    with open(dropped_path, "w") as f:
         for r in gone:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     why_count = collections.Counter((r.get("source_group"), r["dropped_because"][:20]) for r in gone)
@@ -402,7 +408,7 @@ def main():
         for r in S:
             r["in_fit"], r["pool_weight"] = r["id"] in pick, round(CAP / len(S), 4)
         stats[f"{stream} in pooled fit"] = f"{len(pick)} of {len(S)} (weight {round(CAP / len(S), 4)})"
-    with open(os.path.join(ROOT, "corpus", "items.jsonl"), "w") as f:
+    with open(out_path, "w") as f:
         for r in out:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print(dict(stats))
