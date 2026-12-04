@@ -7,8 +7,8 @@ Run with the project venv (numpy, scipy, contourpy).
   .venv/bin/python atlas-v3/build.py
 
 Reads   corpus/items.jsonl, corpus/map.json, corpus/phrases.json, corpus/item_phrases.json, corpus/currents.json,
-        corpus/counts.json, corpus/work/names-map.json, corpus/work/names-currents.json,
-        corpus/work/ai-audit-history.json (the about-AI flag's recall on Hacker News titles, for the foot)
+        corpus/counts.json, and from areas/ai-discourse/labels/: names-map.json, names-currents.json,
+        ai-audit-history.json (the about-AI flag's recall on Hacker News titles, for the foot)
 Writes  atlas-v3/data.json, then assembles atlas-v3/index.html (shared system CSS and JS, the page's own fonts)
 
 Built from sketch B (sketches/b-cluster-atlas/build.py: grounds, codes, labels by code, pooled weights, guards)
@@ -46,6 +46,7 @@ import contourpy
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 C = ROOT / "corpus"
+LAB = ROOT / "areas" / "ai-discourse" / "labels"   # committed model answers (pipeline/DESIGN.md step 2)
 OUT = HERE / "data.json"
 
 LENSES = ["talks", "research", "news", "yc", "podcasts"]  # index order used by the page
@@ -107,8 +108,8 @@ def load():
     ph = json.load(open(C / "phrases.json"))
     iph = json.load(open(C / "item_phrases.json"))
     cur = json.load(open(C / "currents.json"))
-    names = json.load(open(C / "work" / "names-map.json"))
-    cnames = json.load(open(C / "work" / "names-currents.json"))
+    names = json.load(open(LAB / "names-map.json"))
+    cnames = json.load(open(LAB / "names-currents.json"))
     counts = json.load(open(C / "counts.json"))
     return items, m, ph, iph, cur, names, cnames, counts
 
@@ -866,7 +867,7 @@ def main():
             "box": box, "box_half": BOX_HALF, "stream_month": stream_month,
             "ph_items": int(has_ph.sum()), "ph_links": int(ph_off[-1]),
             "term_min": TERM_MIN, "term_local": TERM_LOCAL, "term_lift": TERM_LIFT, "term_max": TERM_MAX,
-            "hn_recall": json.load(open(C / "work" / "ai-audit-history.json"))["hn"]["recall"],
+            "hn_recall": json.load(open(LAB / "ai-audit-history.json"))["hn"]["recall"],
         },
         "lenses": LENSES,
         "lens_n": [lens_n[l] for l in LENSES],

@@ -1,0 +1,908 @@
+key	type	merge_into	note
+lieberman	person		
+alex lieberman	person		
+software development lifecycle	topic		same subject as sdlc
+full lifecycle	generic		
+evaluation lifecycle	topic		
+lift	generic		
+lightning	generic		lightning talk or round
+like	fragment		
+rate limit	topic		
+time limit	generic		
+no limit	fragment		
+context limit	topic		
+model limitation	generic		
+limiter	generic		
+million line	fragment		
+thousand line	fragment		
+through line	generic		
+command line	topic		
+assembly line	generic		
+phone line	generic		
+linguistics	topic		
+linter	topic		
+task list	generic		
+litert	product		
+liu	person		
+jason liu	person		
+livekit	product		
+liveness	generic		
+livestream	generic		
+llamaindex	product		
+popular llm	generic		
+modern llm	generic		
+lloyd	person		
+zach lloyd	person		
+loading	generic		
+locality	generic		
+lock	generic		
+audit log	topic		
+session log	topic		
+event log	topic		
+logfire	product		
+decision logic	generic		
+application logic	generic		
+logo	generic		
+config london	org		conference
+long	fragment		
+long-horizon	topic		
+inside look	generic		
+practical look	generic		
+lookup	generic		
+agent loop	topic		
+learning loop	topic		
+agentic loop	topic	agent loop	
+review loop	topic		
+improvement loop	topic		
+inner loop	topic		
+control loop	topic		
+outer loop	topic		
+verification loop	topic		
+full loop	generic		
+research loop	topic		
+engineering loop	generic		
+training loop	topic		
+autoresearch loop	topic		
+tool loop	topic		
+iterative loop	generic		
+human loop	fragment		from human-in-the-loop
+self-improvement loop	topic		
+whole loop	generic		
+continuous improvement loop	topic	improvement loop	
+repair loop	topic		
+ralph loop	topic		
+development loop	topic		
+refinement loop	topic		
+lovable	product		
+love	generic		
+lunch	generic		
+lyria	product		
+m3	product	minimax m3	
+minimax m3	product		
+ma	fragment		
+state machine	topic		
+local machine	generic		
+magazine	generic		
+magic	generic		
+no magic	fragment		
+maintainability	topic		
+maintainer	generic		
+make	fragment		
+figma make	product		
+market maker	generic		
+makraduli	person		
+filip makraduli	person		
+malware	topic		
+iron man	generic		
+product management	topic		
+asset management	topic		
+memory management	topic		
+project management	topic		
+task management	topic		
+resource management	topic		
+token management	topic		
+lifecycle management	topic		
+change management	topic		
+property management	topic		
+knowledge management	topic		
+engineering manager	topic		population
+lead manager	fragment		
+tech lead manager	generic		
+group product manager	generic		
+senior product manager	generic		
+ai product manager	topic		population
+account manager	generic		
+manifest	generic		
+google map	product		
+mar	fragment		
+markdown	product		
+private market	topic		
+addressable market	generic		
+martian	fragment		
+evil martian	org		
+martin	person		
+martinez	person		
+maryland	generic		
+mas	topic	multi-agent system	abbreviation
+mask	generic		
+mastercard	org		
+mastery	generic		
+mastra	product		
+perfect match	generic		
+raw material	generic		
+materiality	generic		
+matt	person		
+max	fragment		
+maxing	fragment		
+maze	generic		maze game or Maze tool, ambiguous
+mcdonald	person		
+figma mcp	product		
+web mcp	product		same as webmcp
+md	fragment		
+medal	org		game recorder company
+generative media	topic		
+meet	fragment		
+meetup	generic		
+megabyte	generic		
+board member	generic		
+founding member	generic		
+voice memo	generic		
+long-term memory	topic		
+no memory	fragment		
+graph memory	topic		
+ai memory	topic		
+episodic memory	topic		
+gpu memory	topic		
+agentic memory	topic	agent memory	
+agent's memory	topic	agent memory	
+organizational memory	topic		
+mention	generic		
+menus	generic		
+merge	generic		
+merger	generic		
+merging	generic		
+mess	generic		
+slack message	generic		
+user message	generic		
+messi	person		
+metalab	org		
+evaluation methodology	method		
+benchmarking methodology	method		
+performance metrics	generic		
+reference-free metrics	method		
+custom metrics	generic		
+business metrics	generic		
+productivity metrics	topic		
+product metrics	topic		
+automated metrics	method		
+mghari	person		
+el mghari	person		
+hassan el mghari	person		
+microbe	generic		
+microcontroller	topic		
+micromanagement	generic		
+microservice	topic		
+microvm	topic		
+middle	generic		
+middleware	topic		
+no migration	fragment		
+mike	person		
+last mile	generic		
+milestone	generic		
+tens of million	fragment		
+mac mini	product		
+minimax	org		
+mining	generic		
+minion	product		Stripe Minions coding agents
+mislead	fragment		
+mo	person		
+durable moat	topic		
+code mode	topic		
+agent mode	topic		
+voice mode	topic		
+auto mode	topic		
+plan mode	topic		
+shadow mode	topic		
+dev mode	product		Figma Dev Mode
+smaller model	generic		
+source model	fragment		from open source model
+embedding model	topic		
+large model	generic		
+cheaper model	generic		
+capable model	generic		
+coding model	topic		
+business model	topic		
+right model	generic		
+larger model	generic		
+big model	generic		
+parameter model	fragment		
+closed model	topic		
+bigger model	generic		
+stronger model	generic		
+top model	generic		
+smarter model	generic		
+student model	topic		
+recursive language model	topic		
+fast model	generic		
+probabilistic model	topic		
+draft model	topic		
+weight model	fragment		from open weight model
+general-purpose model	topic		
+hybrid model	generic		
+thinking model	topic		
+agentic model	topic		
+robot foundation model	topic		
+gemini model	product	gemini	
+latest model	generic		
+tts model	topic		
+action model	topic		
+next model	generic		
+production model	generic		
+multiple model	generic		
+expensive model	generic		
+small open model	topic		
+billion parameter model	generic		
+strongest model	generic		
+trained model	generic		
+transformer-based model	generic		
+multimodal language model	topic	multimodal llm	
+retrieval model	topic		
+and multimodal model	fragment		
+threat model	topic	threat modeling	
+scoring model	topic		
+operating model	generic		
+building model	fragment		
+oss model	topic	open-source model	
+weights model	fragment		
+open weights model	topic	open-weight model	
+closed-source model	topic	closed model	
+video generation model	topic		
+faster model	generic		
+strong model	generic		
+4b model	generic		
+gemma model	product	gemma	
+live model	generic		
+large foundation model	topic	foundation model	
+media model	generic		
+tiny model	topic		
+self-hosted model	topic		
+gpt model	product	gpt	
+running model	fragment		
+standard large language model	generic		
+evaluation model	generic		
+evaluator model	topic		
+detection model	generic		
+general model	generic		
+use model	fragment		
+computer use model	topic		
+baseline model	generic		
+claude model	product	claude	
+efficient model	generic		
+leading model	generic		
+language modeling	topic		
+threat modeling	topic		
+modular	generic		adjective mostly
+mojo	product		
+exact moment	generic		
+monday	generic		
+real money	generic		
+production monitoring	topic		
+continuous monitoring	topic		
+monopoly	generic		
+monorepo	topic		
+last six month	fragment		
+last few month	fragment		
+monzo	org		
+morgan	fragment		from JP Morgan or Morgan Stanley
+jp morgan	org		
+morning	generic		
+morph	org		
+moshi	product		
+mother	generic		
+motorcyclist	generic		
+avid motorcyclist	generic		
+mount	generic		
+mountain	generic		
+camera movement	generic		
+body movement	generic		
+movie	generic		
+moving	fragment		
+mozilla	org		
+mp4	generic		
+msc	generic		
+multiply	fragment		
+live music	topic		
+mustafa	person		
+mutation	generic		
+mutt	generic		
+rescue mutt	generic		
+mvp	topic		
+myself	fragment		
+n1	fragment		
+n8n	product		
+nadella	person		
+namespace	generic		
+naming	generic		
+native	fragment		
+ai native	topic		
+evolving nature	generic		
+navigator	generic		
+neck	generic		
+false negative	generic		
+neglect	generic		
+nemotron	product		
+neo	fragment		
+neo4j	product		
+nest	generic		
+graph neural network	topic		
+agent network	topic		
+convolutional neural network	topic		
+neuroscience	topic		
+newcomer	generic		
+breaking news	generic		
+good news	generic		
+newsletter	generic		
+newton	generic		
+next.j	product		Next.js
+ngo	generic		
+nick	person		
+nisi	person		
+nick nisi	person		
+noah	person		
+almost nobody	fragment		
+node.j	product		Node.js
+background noise	generic		
+almost none	fragment		
+community norm	topic		
+north	fragment		
+meeting note	topic		
+research note	generic		
+notebooklm	product		
+notepad	generic		
+notice	generic		
+nova	product		Amazon Nova
+noyan	person		
+npm	product		
+npus	topic		
+contextual nuance	generic		
+nubank	org		
+null	generic		
+nuro	org		
+nutrition	topic		
+nvfp4	product		
+nx	product		Nx, supply chain attack
+nyc	generic		
+o'reilly	org		
+o3	product		
+oauth	product		
+multiple objective	generic		
+research objective	generic		
+agent observability	topic		
+obsession	generic		
+obsidian	product		
+ocr	topic		
+off	fragment		
+product officer	fragment		
+chief product officer	generic		
+design officer	fragment		
+chief design officer	generic		
+technology officer	fragment		
+chief technology officer	generic		
+oidc	product		
+oil	generic		
+snake oil	generic		
+okta	org		
+olickel	person		
+hrishi olickel	person		
+olympiad	generic		speaker bios
+one-off	generic		
+online	generic		
+open	fragment		
+opener	generic		
+opentelemetry	product		
+openthought	product		OpenThoughts dataset
+healthcare operation	topic		
+operationalization	generic		
+opposite	generic		
+cost optimization	topic		
+inference optimization	topic		
+engine optimization	fragment		
+generative engine optimization	topic		
+optimizely	org		
+optimizer	topic		
+orb	org		
+orc	fragment		
+multi-agent orchestration	topic		
+agent orchestration	topic		
+ai orchestration	topic		
+agent orchestrator	topic		
+design org	generic		
+large organization	generic		
+global organization	generic		
+orke	org		Orkes, podcast sponsor
+osman	person		
+ahmad osman	person		
+osmani	person		
+addy osmani	person		
+production outage	generic		
+meaningful outcome	generic		
+and business outcome	fragment		
+outlook	generic		
+future outlook	generic		
+structured output	topic		
+tool output	generic		
+design output	generic		
+final output	generic		
+outro	generic		
+outside	generic		
+overhang	topic		
+capability overhang	topic		
+overreach	generic		
+workshop overview	generic		
+architecture overview	generic		
+framework overview	generic		
+platform overview	generic		
+quick overview	generic		
+product overview	generic		
+ai overview	generic		
+business owner	generic		
+python package	generic		
+packet	generic		
+padding	generic		
+aie page	generic		description boilerplate
+official aie page	generic		description boilerplate
+talk's official aie page	fragment		description boilerplate
+talk page	generic		
+engineer talk page	fragment		
+ai engineer talk page	generic		description boilerplate
+engineer page	fragment		
+ai engineer page	generic		description boilerplate
+official ai engineer page	generic		description boilerplate
+product page	generic		
+pai	person		
+sunil pai	person		
+paint	generic		
+answer pair	generic		
+pane	person		
+alvin pane	person		
+parallelism	topic		
+model parameter	generic		
+million parameter	fragment		
+billion parameter	fragment		
+paris	generic		
+park	generic		
+parser	topic		
+design partner	topic		
+forward pass	topic		
+passion	generic		
+paste	generic		
+patching	topic		
+patel	person		
+critical path	generic		
+practical path	generic		
+unconventional path	generic		
+execution path	generic		
+fast path	generic		
+career path	generic		
+patience	generic		
+real patient	generic		
+architectural pattern	topic		
+implementation pattern	generic		
+agent pattern	topic		
+architecture pattern	topic	architectural pattern	
+practical pattern	generic		
+agentic pattern	topic	agent pattern	
+ux pattern	topic		
+orchestration pattern	topic		
+latent pattern	generic		
+agent payment	topic		
+agentic payment	topic	agent payment	
+payout	generic		
+paypal	org		
+peek	generic		
+pennsylvania	generic		
+percept	fragment		
+perfection	generic		
+high performance	generic		
+real-world performance	generic		
+inference performance	topic		
+perpetual	generic		
+fresh perspective	generic		
+petabyte	generic		
+ph.d	generic		
+phatak	person		
+priyanka phatak	person		
+phi	topic		protected health information
+philip	person		
+design philosophy	generic		
+core philosophy	generic		
+phoenix	product		Arize Phoenix
+photography	topic		
+raspberry pi	product		
+pickup	generic		
+full picture	generic		
+missing piece	generic		
+last piece	generic		
+pietro	person		
+pile	generic		
+pill	generic		
+pin	generic		
+pinecone	product		
+pinterest	org		
+pioneer	generic		
+pipe	generic		
+pipecat	product		
+training pipeline	topic		
+retrieval pipeline	topic		
+data processing pipeline	topic		
+sales pipeline	topic		
+ingestion pipeline	topic		
+computer vision pipeline	topic		
+eval pipeline	topic		
+model pipeline	generic		
+agentic pipeline	generic		
+generation rag pipeline	fragment		
+retrieval-augmented generation rag pipeline	fragment		
+pit	generic		
+pitfall	generic		
+common pitfall	generic		
+right place	generic		
+placeholder	generic		
+plaid	org		
+future plan	generic		
+execution plan	generic		
+implementation plan	generic		
+financial planner	generic		
+plasticity	topic		
+plate	generic		
+unified platform	generic		podcast sponsor copy
+developer platform	topic		
+orchestration platform	topic		
+data platform	topic		
+observability platform	topic		
+agents platform	topic	agent platform	
+discovery platform	generic		
+agent orchestration platform	topic		
+learning platform	topic		
+financial platform	generic		
+source platform	fragment		
+open platform	generic		
+agentic ai platform	generic		
+security platform	generic		
+recruiting platform	generic		
+software platform	generic		
+enterprise platform	generic		
+ai agent orchestration platform	topic	agent orchestration platform	
+real player	generic		
+playwright	product		
+pleasure	generic		
+plenty	generic		
+figma plugin	product		
+poc	generic		
+pocket	generic		
+pocock	person		
+matt pocock	person		
+pod	generic		
+engineer podcast	fragment		
+pragmatic engineer podcast	org		publication
+published poet	generic		
+inflection point	generic		
+friction point	generic		
+price point	generic		
+reference point	generic		
+failure point	generic		
+control point	generic		
+sharpest point	generic		
+single point	fragment		
+pointer	generic		
+poisoning	topic		
+poker	generic		
+polish	generic		
+poll	generic		
+pollution	generic		
+pop-up	generic		
+portrait	generic		
+blog post	generic		
+postgresql	product		
+postman	product		
+full power	generic		
+powerpoint	product		
+ppo	topic		
+praise	generic		
+prd	topic		
+pre-training	topic	pretraining	
+precedent	generic		
+high precision	generic		
+precursor	generic		
+next-token prediction	topic		
+risk prediction	topic		
+subjective preference	generic		
+prefill	topic		
+data preparation	topic		
+preprocessing	generic		
+presenter	generic		
+president	generic		
+back pressure	topic		
+research preview	generic		
+ai pricing	topic		
+primer	generic		
+ai primitive	generic		
+agent primitive	topic		
+princeton	org		
+engineering principle	generic		
+core principle	generic		
+guiding principle	generic		
+pricing principle	generic		
+core design principle	generic		
+prism	generic		several unrelated names
+privilege	generic		
+priz	fragment		
+3.1 pro	fragment		
+gemini 3.1 pro	product		
+real problem	generic		
+harder problem	generic		
+systems problem	generic		
+search problem	generic		
+context problem	generic		
+hardest problem	generic		
+hard problem	generic		
+distributed systems problem	generic		
+whole problem	generic		
+unsolved problem	generic		
+business problem	generic		
+right problem	generic		
+real-world problem	generic		
+integration problem	generic		
+coordination problem	generic		
+core problem	generic		
+measurement problem	generic		
+math problem	generic		
+practical problem	generic		
+research problem	generic		
+operating procedure	topic	standard operating procedure	
+standard operating procedure	topic		
+document processing	topic		
+great product	generic		
+consumer product	generic		
+llm product	topic		
+saas product	generic		
+agentic product	topic		
+ai-powered product	topic	ai product	
+physical product	generic		
+llm-powered product	topic	llm product	
+ai-native product	topic		
+building ai product	fragment		
+consumer ai product	topic		
+successful consumer ai product	generic		
+genai product	topic		
+successful ai product	generic		
+growing product	generic		
+fastest growing product	generic		
+real product	generic		
+commercial product	generic		
+finished product	generic		
+ux professional	topic		population
+assistant professor	generic		
+associate professor	generic		
+profitability	generic		
+programme	generic		
+competitive programming	topic		
+ai progress	topic		
+rapid progress	generic		
+side project	generic		
+ai project	generic		
+creative project	generic		
+agent project	generic		
+better prompt	generic		
+agent prompt	topic		
+synthetic prompt	generic		
+follow-up prompt	generic		
+few-shot prompting	topic		
+pronunciation	topic		
+system property	generic		
+proser	person		
+zack proser	person		
+prosody	topic		
+data protection	topic		
+open protocol	topic		
+cloud provider	topic		
+infrastructure provider	generic		
+inference provider	topic		
+ai provider	generic		
+llm proxy	topic		
+agent-written prs	topic		
+pruning	topic		
+psychologist	generic		
+psychosis	topic		AI psychosis
+pydantic	product		
+pyramid	generic		
+evaluation pyramid	topic		
+pytorch	product		
+q1	generic		
+qdrant	product		
+qodo	org		
+quadrant	generic		
+retrieval quality	topic		
+task quality	generic		
+reasoning quality	generic		
+software quality	topic		
+content quality	generic		
+product quality	generic		
+quantization	topic		
+quantum	topic		
+database query	generic		
+merge queue	topic		
+quo	fragment		
+status quo	generic		
+quota	generic		
+r1	product	deepseek r1	
+deepseek r1	product		
+raad	person		
+dax raad	person		
+arms race	topic		
+radiology	topic		
+radius	fragment		
+blast radius	topic		
+graph rag	topic	graphrag	
+agentic rag	topic		
+graph-based rag	topic	graphrag	
+naive rag	topic		
+rage	fragment		
+ragone	person		
+railway	product		
+ran	fragment		
+ranker	topic		
+rant	generic		
+word error rate	topic		
+failure rate	generic		
+hit rate	generic		
+completion rate	generic		
+hallucination rate	topic		
+win rate	generic		
+positive rate	fragment		
+aspect ratio	generic		
+rbac	topic		
+rdf	product		
+react	product		
+reactive	generic		
+agent readiness	topic		
+human reading	generic		
+realtime	generic		
+ai reasoning	topic		
+clinical reasoning	topic		
+rebuilding	generic		
+recap	generic		
+quick recap	generic		
+receiver	generic		
+data recipe	topic		
+training recipe	topic		
+book recommendation	generic		podcast show-note section
+practical recommendation	generic		
+actionable recommendation	generic		
+financial record	generic		
+complete record	generic		
+recorded	fragment		
+recsy	topic	recommender system	RecSys
+redis	product		
+reducto	org		
+redundancy	generic		
+refactor	topic	refactoring	
+refactoring	topic		
+manual refinement	generic		
+reframe	generic		
+refund	generic		
+model refusal	topic		
+regex	product		
+reimagining	fragment		
+reimbursement	generic		
+relate	fragment		
+developer relation	topic		DevRel
+relaxation	generic		
+model release	generic		
+search relevance	topic		
+agent reliability	topic		
+relic	fragment		from New Relic
+reload	generic		
+remark	generic		
+closing remark	generic		
+opening remark	generic		
+remote	generic		
+renaissance	generic		
+renderer	generic		
+renting	generic		
+repeat	generic		
+repeatability	generic		
+repl	topic		
+replicate	org		
+replit	product		
+workshop repo	generic		
+github repo	generic		
+git repo	generic		
+bug report	generic		
+minority report	generic		
+workshop repository	generic		
+public repository	generic		
+knowledge representation	topic		
+semantic representation	topic		
+internal representation	topic		
+feature request	generic		
+clarification request	topic		
+original request	generic		
+product requirement	generic		
+technical requirement	generic		
+hardware requirement	generic		
+engineering requirement	generic		
+reranking	topic		
+user research	topic		
+legal research	topic		
+latest research	generic		
+ux research	topic		
+microsoft research	org		
+applied research	topic		
+interpretability research	topic	interpretability	
+independent researcher	generic		
+reset	generic		
+identity resolution	topic		
+related resource	generic		
+community resource	generic		
+scarce resource	generic		
+workshop resource	generic		
+incident response	topic		
+ai-generated response	generic		
+text response	generic		
+agent response	generic		
+restore	generic		
+rethinking	fragment		
+retool	product		
+agentic retrieval	topic		
+semantic retrieval	topic		
+retriever	topic		
+retrospective	generic		
+reuter	fragment		
+thomson reuter	org		
+reveal	generic		
+recurring revenue	generic		
+annual recurring revenue	generic		
+reverse	fragment		
+revert	generic		
+pr review	topic		
+and code review	fragment		
+ai code review	topic		
+ai review	generic		
+automated code review	topic		
+product review	generic		
+game review	generic		
+adversarial review	topic		
+human code review	topic		
+performance review	generic		
+independent review	generic		
+design review	topic		
+code reviewer	topic		
+reviewing	fragment		
+revolut	org		
+ai revolution	generic		
+verifiable reward	topic		
+rust rewrite	topic		
+reye	person		
+eno reye	person		
+rf-detr	product		
+rft	topic		reinforcement fine-tuning
+rico	product		Rico UI dataset
+rider	generic		
+rig	generic		
+chain risk	fragment		
+supply chain risk	topic		
+operational risk	topic		
+ritual	generic		
+rival	generic		
+rlhf	topic		
+rlm	topic	recursive language model	
+future roadmap	generic		
+product roadmap	generic		
+robinson	person		
+roblox	org		
+real roi	generic		
+roll	generic		
+rollback	topic		
+ronacher	person		
+armin ronacher	person		

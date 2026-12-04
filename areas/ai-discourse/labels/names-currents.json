@@ -1,0 +1,224 @@
+{
+ "currents": {
+  "0": {
+   "name": "AI in teaching and learning",
+   "line": "Mostly arXiv preprints and venue papers on students, teachers and tutors using AI: AI literacy, scaffolding, critical thinking and learning outcomes, with a few talks and YC companies."
+  },
+  "1": {
+   "name": "Trust, explanations and AI-assisted decisions",
+   "line": "Mostly arXiv preprints and venue papers on trust and reliance in AI-assisted decisions: explanations and explainable AI, transparency, overreliance, mental models and decision support.",
+   "named": "3 Dec 2026 (renamed: its human-AI teams phrases left for current 24)"
+  },
+  "2": {
+   "name": "Mixed: AI ethics, governance and HCI at large",
+   "line": "A broad mixed current, mostly arXiv preprints and venue papers: AI ethics, fairness, responsibility and governance, plus many papers that share only general terms such as artificial intelligence and human-computer interaction.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "3": {
+   "name": "Chatbots, companions and mental health",
+   "line": "Mostly arXiv preprints and venue papers on chatbots and AI companions: mental health, emotional support, empathy, well-being, privacy and harms, older adults, plus a few talks."
+  },
+  "4": {
+   "name": "Designers, artists and creativity support",
+   "line": "arXiv preprints and venue papers, plus talks (many from Figma Config) and podcasts, on designers and artists working with AI: ideation, sketching, design systems and creativity support tools."
+  },
+  "5": {
+   "name": "Open source, open models and inference",
+   "line": "Talks, arXiv preprints and Hacker News stories, plus YC companies, on open source and open-weight models and inference: GPUs, tokens, latency, KV caches and speculative decoding."
+  },
+  "6": {
+   "name": "Sensing, gestures and brain-computer interfaces",
+   "line": "Mostly arXiv preprints and venue papers on sensing with deep learning: wearables and IMUs, gesture recognition, EEG and brain-computer interfaces, physiological signals, plus a few talks and YC companies."
+  },
+  "7": {
+   "name": "Coding agents, pull requests and code review",
+   "line": "AI Engineer talks, Hacker News stories, papers, YC companies and podcasts on coding agents such as Claude Code, Codex and Cursor: pull requests, code review, verification, subagents and software factories.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "8": {
+   "name": "AI writing, storytelling and authorship",
+   "line": "Mostly arXiv preprints and venue papers on writing with AI assistants: writers, authorship, ownership and authenticity, AI suggestions, storytelling and interactive narrative, authoring tools and cultural heritage, plus a few talks.",
+   "named": "2 Dec 2026 (review fix)"
+  },
+  "9": {
+   "name": "Retrieval, memory and knowledge graphs",
+   "line": "Talks and arXiv preprints in similar numbers, plus venue papers, YC companies and Hacker News stories, on RAG, GraphRAG, search, vector databases, embeddings and agent memory."
+  },
+  "10": {
+   "name": "AI coding assistants and developers",
+   "line": "Talks and arXiv preprints, plus Hacker News stories, venue papers, podcasts and YC companies, on developers using AI coding tools: Copilot, vibe coding, code generation, productivity and adoption."
+  },
+  "11": {
+   "name": "User intent, natural language and model alignment",
+   "line": "Mostly arXiv preprints and venue papers on what people mean and what models do: natural language interaction, user intent, ambiguity and clarification, direct manipulation, steering and user control, and model alignment, misalignment and sycophancy, plus a few talks.",
+   "named": "2 Dec 2026 (review fix)"
+  },
+  "12": {
+   "name": "AI in healthcare and medicine",
+   "line": "Mostly arXiv preprints and venue papers, plus YC companies, on patients, clinicians and caregivers: clinical decision support, diagnosis, therapy, dementia care and health apps."
+  },
+  "13": {
+   "name": "Mixed: machine learning, AI products and enterprises",
+   "line": "A mixed current: papers on machine learning, computer vision and data science, and talks on AI products, enterprise AI, evaluation and the roles of product managers and ML engineers.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "14": {
+   "name": "Robots, simulation and world models",
+   "line": "Led by arXiv preprints, with YC companies, venue papers and talks: robots and human-robot interaction, physical and embodied AI, simulation, digital twins and generative agents of people, world and video models, and manufacturing, logistics and data centers.",
+   "named": "2 Dec 2026 (review fix)"
+  },
+  "15": {
+   "name": "Emotion recognition, sound and deaf accessibility",
+   "line": "Mostly arXiv preprints and venue papers on emotion recognition and affective computing, plus strands on deaf and hard of hearing people, sign language, captions and music."
+  },
+  "16": {
+   "name": "Agent security, MCP and prompt injection",
+   "line": "Led by AI Engineer talks, with arXiv preprints, YC companies, venue papers and Hacker News stories, on securing agents and MCP servers: prompt injection, permissions, supply chain, guardrails and audits.",
+   "named": "2 Dec 2026 (review fix)"
+  },
+  "17": {
+   "name": "Frontier models, RL and benchmarks",
+   "line": "arXiv preprints and talks, plus YC companies, venue papers and Hacker News stories, on frontier models: RL environments, benchmarks, training data, verifiers, reward hacking and long-horizon agents."
+  },
+  "18": {
+   "name": "Data visualization and visual analytics",
+   "line": "Almost all arXiv preprints and venue papers on visualization with AI: charts, visual analytics systems, exploratory data analysis, notebooks and tools for data analysts."
+  },
+  "19": {
+   "name": "Voice agents, speech and audio",
+   "line": "Led by arXiv preprints, with AI Engineer talks, venue papers and YC companies: voice agents and voice AI, speech recognition and synthesis, transcription, turn-taking and interruptions, latency, and voice agents for customer support and call centers.",
+   "named": "2 Dec 2026 (review fix)"
+  },
+  "20": {
+   "name": "Eye tracking and visual attention",
+   "line": "Almost all arXiv preprints and venue papers on eye tracking: gaze data, eye movements, visual attention, calibration and reading, with a handful of talks."
+  },
+  "21": {
+   "name": "Virtual reality, avatars and haptics",
+   "line": "Almost all arXiv preprints and venue papers on virtual reality: haptic feedback and actuators, presence and immersion, avatars, social presence and embodied conversational agents."
+  },
+  "22": {
+   "name": "AI-native companies and business tools",
+   "line": "Mostly YC companies, plus talks and arXiv preprints, building AI-native businesses: law firms, sales and CRM, marketing, email, back office, customer service and government."
+  },
+  "23": {
+   "name": "AI-generated content, bias and news",
+   "line": "arXiv preprints and venue papers on AI-generated content and how people judge it: misinformation, disclosure labels, gender and racial bias, journalism and newsrooms."
+  },
+  "24": {
+   "name": "Human-AI teams and teamwork",
+   "line": "Mostly arXiv preprints and venue papers on people and AI working as teams: AI teammates, teaming, team and group dynamics, common ground and complementarity, plus design teams, storyboards and collaborative storytelling.",
+   "named": "3 Dec 2026 (new, cursor fix)"
+  },
+  "25": {
+   "name": "Mixed: ChatGPT, Claude, Gemini and finance",
+   "line": "arXiv preprints, talks and YC companies that name specific models such as ChatGPT, Claude and Gemini, plus a finance strand: banking, hedge funds, insurance and asset management."
+  },
+  "26": {
+   "name": "Automated vehicles and driving safety",
+   "line": "Mostly arXiv preprints and venue papers on automated vehicles: external HMIs, pedestrians, takeover, situational awareness and perceived safety, plus a smaller strand on online communities and moderators."
+  },
+  "27": {
+   "name": "Prompting and generative authoring",
+   "line": "Mostly arXiv preprints and venue papers on prompting generative AI and authoring with it: multimodal prompts with sketches, poses and space, 3D and visual effects, music and images, plus a few talks.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "28": {
+   "name": "Augmented and mixed reality",
+   "line": "Almost all arXiv preprints and venue papers on augmented, mixed and extended reality: headsets such as Meta Quest, AR systems, immersive environments and usability, with a few talks."
+  },
+  "29": {
+   "name": "Evals, observability and LLM judges",
+   "line": "AI Engineer talks and papers in similar numbers on evaluating AI systems: evals, LLM judges, rubrics, observability and telemetry, failure modes and self-improving agents.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "30": {
+   "name": "User interface design and GUI agents",
+   "line": "Mostly arXiv preprints and venue papers on user interfaces: UI design and generation, mobile and graphical interfaces, GUI agents for task automation, plus a few talks."
+  },
+  "31": {
+   "name": "Mixed: forward deployed engineering and AI companies",
+   "line": "A mixed current led by AI Engineer talks, with papers, YC companies and podcasts: forward deployed engineering, AI labs and startups, durable execution and how AI companies build and ship.",
+   "named": "2 Dec 2026 (review fix)"
+  },
+  "32": {
+   "name": "Browsers, web agents and generative UI",
+   "line": "Talks and arXiv preprints, plus YC companies, venue papers and Hacker News stories, on agents in the browser: web and computer-use agents, MCP Apps, generative UI and local models."
+  },
+  "33": {
+   "name": "Agent sandboxes, harnesses and runtimes",
+   "line": "Mostly AI Engineer talks, plus YC companies, Hacker News stories and papers, on where agents run: sandboxes, isolation, virtual machines, harnesses, managed agents and agent loops.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "34": {
+   "name": "LLM agents and multi-agent systems",
+   "line": "Mostly arXiv preprints, plus talks and venue papers, on LLM agent systems: multi-agent frameworks and architectures, agent memory, agent patterns and social simulations."
+  },
+  "35": {
+   "name": "Mixed: online video, deepfakes and digital literacy",
+   "line": "A small mixed current, mostly papers: deepfakes and detecting synthetic video, online video platforms and video editing, digital literacy, plus papers that share only terms such as narration or speech data.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "36": {
+   "name": "Games, players and NPCs",
+   "line": "Mostly arXiv preprints and venue papers on games with AI: players, gameplay, game design, NPC dialogue, role-playing and serious games.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "37": {
+   "name": "Mixed: enterprise AI, data infrastructure and governance",
+   "line": "A mixed current: talks on enterprise agents, finance and AI adoption, YC infrastructure and enterprise startups, and papers on AI adoption and enterprise chatbots.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "38": {
+   "name": "Blind and low-vision accessibility",
+   "line": "Almost all arXiv preprints and venue papers on AI for blind and low-vision people: screen readers, audio description, AI-generated image descriptions and assistive technologies."
+  },
+  "39": {
+   "name": "Social media and content moderation",
+   "line": "Mostly arXiv preprints and venue papers on social media platforms such as TikTok, Instagram and Twitter: user behavior, content creators, algorithmic feeds, hate and content moderation."
+  },
+  "40": {
+   "name": "Personalized AI and user profiles",
+   "line": "Mostly arXiv preprints and venue papers on personalizing AI: user profiles, behavioral signals, user autonomy and personalized assistants.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "41": {
+   "name": "Design tools, 3D models and fabrication",
+   "line": "Venue papers, many from UIST, and arXiv preprints on design tools and making physical things: 3D modeling and printing, textiles and garments, electronics and digital fabrication."
+  },
+  "42": {
+   "name": "Mixed: agent orchestration, tool calling and developer experience",
+   "line": "A mixed current, mostly AI Engineer talks with papers and podcasts: orchestrating agents and swarms, tool and function calling, agent SDKs, developer tools and how engineering orgs work with AI.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "43": {
+   "name": "Children, parents and language learning",
+   "line": "Almost all arXiv preprints and venue papers on young children and their parents, language learning in play and at home, speech-language pathologists, and cultural differences.",
+   "named": "3 Dec 2026 (new, cursor fix)"
+  },
+  "44": {
+   "name": "Mixed: work that names specific models",
+   "line": "A small mixed current of papers, talks and news stories that name the models they use, test or announce: Claude Sonnet, GPT-4o, GPT, Gemini Flash and Llama.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "45": {
+   "name": "Agent payments and agentic commerce",
+   "line": "AI Engineer talks and YC companies on agents that pay and shop: x402, agent payments, crypto wallets, invoices, payroll and agentic commerce.",
+   "named": "2 Dec 2026 (new)"
+  },
+  "46": {
+   "name": "Web search and information seeking",
+   "line": "Mostly arXiv preprints, plus talks, venue papers and Hacker News stories, on how people seek information with AI: web search, conversational search, deep research and health information."
+  },
+  "47": {
+   "name": "Privacy risks and protection",
+   "line": "Almost all arXiv preprints and venue papers on privacy around AI: privacy concerns and risks, sensitive information, privacy protection tools, smart homes and chatbots."
+  },
+  "48": {
+   "name": "Mixed: tool calls, ACP and model providers",
+   "line": "A small mixed current, mostly AI Engineer talks with some YC companies: agents’ tool calls, ACP, model providers, observability tools and data exfiltration.",
+   "named": "2 Dec 2026 (review fix)"
+  }
+ },
+ "made_by": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set, then a checker who sampled 15 or more items per group and corrected 8 of the names (that build had 52 currents). 2 Dec 2026, after automatic YouTube chapters left the corpus: a current keeps the name of the old current whose phrases it matches at Jaccard 0.6 or more; the other 16 were named again by Claude (Opus) from work/naming-brief.json, with a checker pass over 16 sampled items each (work/naming-run-2026-12-02-chapters.json). 2 Dec 2026, review fixes: 6 currents renamed and 2 lines corrected by Claude (Opus) where a review or the names check found them untrue (work/naming-run-2026-12-02-review.json). scripts/corpus/names_guard.py ties every name to the phrases it was checked on (work/names-members.json). 3 Dec 2026, after the \"cursor\" phrase fix moved the currents (49 now): 47 currents match an old one at Jaccard 0.6 or more of their phrases and keep its name (ids renumbered); 2 new ones were named by Claude (Opus 5.5) and 1 kept current was renamed because the phrases its name was about left it (work/naming-run-2026-12-03-fulltext.json)."
+}

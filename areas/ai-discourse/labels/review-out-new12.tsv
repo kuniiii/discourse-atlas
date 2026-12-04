@@ -1,0 +1,95 @@
+key	type	merge_into	note
+support strategy	generic		
+semantic structure	generic		
+network structure	generic		
+visual structure	generic		
+graduate student	topic		
+cs student	topic	computer science student	
+subgroup	generic		
+subtitle	topic		
+design suggestion	generic		
+superiority	generic		
+human supervision	topic	human oversight	
+multilingual support	generic		
+institutional support	generic		
+conversational support	generic		
+timely support	generic		
+instructional support	generic		
+real-time support	generic		
+user survey	method		
+symbiosis	topic		human-AI symbiosis
+intelligent tutoring system	topic		
+intelligence ai system	fragment		from artificial intelligence (AI) systems
+artificial intelligence ai system	generic	ai system	
+monitoring system	generic		
+proposed system	generic		
+recognition system	generic		
+driving system	generic		
+bci system	topic	brain-computer interface	
+xai system	topic		
+control system	generic		
+machine learning system	topic	ml system	
+ai-enabled system	generic		
+web-based system	generic		
+conversational recommender system	topic		
+assistive system	generic		
+sensing system	generic		
+llm-based multi-agent system	topic		
+human-ai co-creation system	topic	ai co-creation system	
+exploration system	generic		
+visualization task	generic		
+interaction task	generic		
+generation task	generic		
+editing task	generic		
+reading task	generic		
+hci task	generic		
+individual task	generic		
+retrieval task	generic		
+realistic task	generic		
+k-12 teacher	topic		
+interdisciplinary team	generic		
+visualization technique	generic		
+learning technique	generic		
+optimization technique	generic		
+educational technology	topic	edtech	
+intelligent technology	generic		
+fundamental tension	generic		
+stress test	topic		
+usability test	method	usability testing	
+llm-generated text	topic		
+the-box	fragment		from out-of-the-box
+convergent thinking	topic		
+analytics tool	generic		
+assessment tool	generic		
+ai-driven tool	generic		
+visual analytics tool	topic		
+web-based tool	generic		
+programming tool	topic		
+detection tool	generic		
+diagnostic tool	generic		
+interactive visualization tool	topic		
+multiple tool	generic		
+automated tool	generic		
+monitoring tool	generic		
+eye tracker	topic		
+design trade-off	generic		
+knowledge transfer	topic		
+transform	generic		
+emerging trend	generic		
+users trust	topic	user trust	from users' trust
+human trust	topic		
+participants trust	generic		
+appropriate trust	topic		
+shape trust	fragment		
+ultra	fragment		from Gemini Ultra, M3 Ultra and similar names
+good usability	generic		
+ecological validity	method		
+educational video	topic		
+music video	topic		
+vigilance	topic		
+vqa	topic		visual question answering
+w25	generic		YC batch
+waveform	generic		
+emotional well-being	topic		
+psychological well-being	topic		
+within-subject	method		within-subjects study design

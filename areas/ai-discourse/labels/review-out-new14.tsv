@@ -1,0 +1,433 @@
+key	type	merge_into	note
+large-scale experiment	generic		
+technical experiment	generic		
+health expert	topic		population
+medical expert	topic		population
+non-ai expert	topic		population, lay users of AI
+policy expert	generic		
+professional expertise	generic		
+musical expertise	generic		
+local explanation	method		xai technique
+technical explanation	generic		
+systematic exploration	generic		
+initial exploration	generic		
+open-ended exploration	generic		
+prototype exploration	generic		
+exploring	generic		
+language expression	generic		
+linguistic expression	generic		
+preference expression	generic		
+visual expression	generic		
+emotional expressiveness	topic		
+ai fairness	topic		
+faith	generic		mixed: good faith, religious faith
+farmland	generic		
+alert fatigue	topic		
+eeg feature	generic		
+interface feature	generic		
+accessibility feature	generic		
+product feature	generic		
+motion feature	generic		
+speech feature	generic		
+media feed	fragment		from social media feed
+social media feed	topic		
+implicit feedback	topic		
+audience feedback	generic		
+feel	generic		
+female	generic		
+ethnographic fieldwork	method		
+index finger	generic		
+design fixation	topic		
+bug fixing	topic		
+greater flexibility	generic		
+flourishing	topic		
+human flourishing	topic		
+primary focus	generic		
+foreground	generic		
+foresight	topic		strategic and scientific foresight
+response format	generic		
+problem formulation	topic		
+linux foundation	org		
+fps	generic		frames per second
+small fraction	generic		
+video frame	generic		
+optimization framework	generic		
+governance framework	topic		
+policy framework	generic		
+interactive framework	generic		
+rl framework	topic		
+conceptual framing	generic		
+pareto front	method		
+objective function	method		
+transfer function	generic		
+funder	generic		
+sensor fusion	method		
+alternative future	topic		futures and speculative design
+speculative future	topic		futures and speculative design
+imagined future	generic		
+fuzziness	generic		
+card game	topic		
+educational game	topic		
+persistent gap	generic		
+data gap	generic		
+highlight gap	fragment		from "highlight gaps"
+gelatin	generic		
+rapid generation	generic		
+image generator	topic		
+geography	generic		
+ghost	generic		mixed: ghost cursor, product names
+globalization	generic		
+gms	generic		mostly game masters, also general managers
+health goal	generic		
+common goal	generic		
+golf	generic		Parameter Golf and golf balls
+grain	generic		
+grief	topic		
+semantic grounding	topic		
+cultural grounding	topic		
+age group	generic		
+experimental group	generic		
+diverse group	generic		
+social group	generic		
+stakeholder group	generic		
+diverse user group	generic		
+user guidance	generic		
+practical guideline	generic		
+ai harm	topic		
+algorithmic harm	topic		
+significant harm	generic		
+hashtag	generic		
+hate	topic		hate speech
+haystack	fragment		from needle in a haystack
+hearable	topic		ear-worn devices
+intangible cultural heritage	topic		
+holder	fragment		from rights-holder, CGPA holders
+hologram	topic		
+either a human	fragment		
+digital humanity	topic		digital humanities
+hunter	generic		agent and product names
+significant hurdle	generic		
+ich	topic	intangible cultural heritage	ICH abbreviation
+iclr	org		conference
+group ideation	topic		
+early ideation	topic		
+collaborative ideation	topic		
+professional identity	topic		
+digital identity	topic		
+user identity	generic		
+shared identity	generic		
+illinois	generic		place
+illumination	generic		
+generative image	fragment		from generative image model
+synthetic image	topic		
+original image	generic		
+non-consensual intimate imagery	topic		
+mild cognitive impairment	topic		
+impedance	generic		
+imperative	generic		
+imprecise	generic		
+substantial improvement	generic		
+notable improvement	generic		
+no improvement	generic		
+quality improvement	generic		
+accuracy improvement	generic		
+in-situ	generic		
+indication	generic		
+low-vision blv individual	fragment		from blind and low-vision (BLV) individuals
+and low-vision blv individual	fragment		from blind and low-vision (BLV) individuals
+lgbtq+ individual	topic		population
+software industry	topic		
+film industry	topic		
+inevitability	generic		
+real-time inference	topic		
+infographic	topic		
+semantic information	generic		
+limited information	generic		
+valuable information	generic		
+technological innovation	generic		
+future innovation	generic		
+technical innovation	generic		
+design innovation	generic		
+textual input	generic		
+video input	generic		
+manual input	generic		
+gesture input	topic		
+deeper inquiry	generic		
+manual inspection	generic		
+personalized instruction	topic		
+exercise instruction	generic		
+growing integration	generic		
+rapid integration	generic		
+conversational artificial intelligence	topic	conversational ai	spelled out
+design intention	generic		
+voice-based interaction	topic	voice interaction	
+gesture interaction	topic		
+robot interaction	fragment		from human-robot interaction
+creative interaction	generic		
+mobile interaction	topic		
+data interaction	topic		
+users interaction	generic		
+human-to-human interaction	topic	human-human interaction	
+daily interaction	generic		
+sustained interaction	generic		
+fluid interaction	topic		
+touchscreen interaction	topic		
+family interaction	topic		
+fine-grained interaction	generic		
+ui interaction	generic		
+child interaction	fragment		from parent-child interaction
+interdependency	generic		
+is growing interest	fragment		
+computer interface	fragment		from brain-computer interface
+baseline interface	generic		
+editing interface	generic		
+interaction interface	generic		
+programming interface	fragment		from application programming interface
+user-friendly interface	generic		
+traditional interface	generic		
+machine interface	fragment		from brain- or human-machine interface
+video interface	generic		
+haptic interface	topic		
+textile interface	topic		e-textiles
+visual interpretation	generic		
+multiple interpretation	generic		
+interpreting	generic		
+early intervention	topic		
+personalized intervention	topic		
+adaptive intervention	topic		
+technological intervention	generic		
+digital mental health intervention	topic		
+behavior change intervention	topic		
+user interview	method		
+group interview	method		
+post-study interview	method		
+retrospective interview	method		
+individual interview	method		
+focus group interview	method		
+interviewee	generic		
+investigate	generic		
+parental involvement	topic		
+irony	generic		
+efficient iteration	generic		
+creative journey	generic		
+healthcare journey	generic		
+kb	generic		kilobyte
+kettle	generic		
+khz	generic		unit
+know-how	generic		
+south korea	topic	korea	
+data labeling	topic		
+research landscape	generic		
+body language	topic		
+american sign language	topic		
+anti-money laundering	topic		
+lawsuit	topic		AI copyright lawsuits
+hidden layer	generic		
+data leak	topic	data leakage	
+young learner	topic		population
+contrastive learning	method		
+transfer learning	method		
+supervised learning	method		
+vocabulary learning	topic		
+federated learning	method		
+peer learning	topic		
+ai learning	generic		
+interactive machine learning	topic		
+led	generic		mostly the verb, in speaker bios
+critical lens	generic		
+design lever	generic		
+product development lifecycle	topic		
+lifeline	generic		
+front line	generic		
+single line	generic		
+production line	generic		
+critical ai literacy	topic		
+children's ai literacy	topic		
+people's live	fragment		from people's lives
+gemini live	product		
+livelihood	generic		
+increased cognitive load	generic		
+higher cognitive load	generic		
+touch location	generic		
+locus	fragment		from locus of control
+lover	generic		
+low	generic		
+luminance	generic		
+male	generic		
+maneuver	generic		
+saliency map	method		
+linguistic marker	generic		
+mastodon	product		
+supplementary material	generic		boilerplate
+educational material	generic		
+available material	generic		
+matrice	generic	matrix	bad singular of matrices
+privacy matter	fragment		
+subjective measure	generic		
+governance mechanism	generic		
+synthetic media	topic		
+mediapipe	product		
+ai mediation	topic		
+ai mediator	topic		
+creative medium	generic		
+audience member	generic		
+autobiographical memory	topic		
+ai mentor	topic		
+meta-learning	method		
+accuracy metrics	generic		
+similarity metrics	generic		
+fairness metrics	topic		
+mi	topic	motor imagery	MI abbreviation in BCI papers
+mice	generic		computer mice and lab mice
+microaggression	topic		
+migrant	topic		population
+mill	generic		
+miscalibration	topic		
+misclassification	generic		
+combat misinformation	generic		
+mistrust	topic		
+data modality	generic		
+audio modality	generic		
+collaboration mode	generic		
+distinct mode	generic		
+learning ml model	fragment		from machine learning (ML) model
+machine learning ml model	topic	machine learning model	ML abbreviation repeated
+generative image model	topic		
+pre-trained model	topic		
+network model	generic		
+t2i model	topic		text-to-image model
+accurate model	generic		
+lstm model	method		
+cad model	topic		
+personalized model	generic		
+maturity model	method		
+stable diffusion model	product	stable diffusion	
+smart model	generic		
+unified model	generic		
+latent diffusion model	method		
+simulation model	generic		
+static model	generic		
+synthesis model	generic		
+topic modeling	method		
+content moderator	topic		population
+emotion monitoring	topic		
+monolith	generic		
+avatar motion	topic		
+motive	generic		
+next move	generic		
+user movement	generic		
+mpjpe	method		pose estimation error metric
+mturk	product		Amazon Mechanical Turk
+mug	generic		
+multitasking	topic		
+art museum	generic		
+n2	fragment		second sample size, N2=
+video narrative	generic		
+situated nature	generic		
+flexible navigation	generic		
+continuous negotiation	generic		
+deep neural network	topic		
+lstm network	method	lstm model	
+convolutional network	topic	convolutional neural network	
+transformer network	generic		
+online social network	topic		
+neurodivergent	topic		population
+local news	topic		
+nnss	topic	non-native speaker	NNS abbreviation
+cultural norm	topic		
+global north	topic		
+nss	topic	native speaker	NS abbreviation
+nudging	topic		
+multiple object	generic		
+significant obstacle	generic		
+offender	generic		
+official	generic		
+operationalisation	generic		
+remote operator	topic		teleoperation
+multi-objective bayesian optimization	method		
+organism	generic		
+local organization	generic		
+design orientation	generic		
+health outcome	topic		
+team outcome	generic		
+quality output	generic		
+outsider	generic		
+overuse	generic		
+comprehensive overview	generic		
+pacmhci	org		PACM HCI journal
+palm	generic		
+control panel	generic		
+parenting	topic		
+public participation	topic		
+particle	generic		
+learning path	topic		
+speech-language pathologist	topic		population
+pathology	topic		
+behavior pattern	generic		
+attention pattern	generic		
+diverse pattern	generic		
+common pattern	generic		
+haptic pattern	generic		
+ai pattern	generic		
+pd	generic		mixed: Parkinson's disease, participatory design, P/D disaggregation
+pedal	generic		
+perceive	generic		
+student perception	topic		
+public perception	topic		
+spatial perception	topic		
+adults perception	fragment		from older adults' perception
+older adults perception	generic		
+machine perception	topic		
+understanding user perception	fragment		
+overall performance	generic		
+best performance	generic		
+technical performance	generic		
+robust performance	generic		
+academic performance	topic		
+human-ai team performance	topic		
+prediction performance	generic		
+actual performance	generic		
+and task performance	fragment		
+piano performance	topic		
+musical performance	topic		
+human performer	generic		
+peril	generic		
+teachers perspective	generic		
+expert perspective	generic		
+user perspective	generic		
+socio-technical perspective	generic		
+workers perspective	generic		
+unique perspective	generic		
+participants perspective	generic		
+ai perspective	generic		
+interdisciplinary perspective	generic		
+technical perspective	generic		
+perceived persuasiveness	generic		
+ideation phase	generic		
+machine learning pipeline	topic		
+action plan	generic		
+video platform	generic		
+meeting platform	generic		
+plethora	generic		
+plug-in	generic		
+pluralism	topic		
+polarizing	generic		
+university policy	topic		
+growing popularity	generic		
+positionality	topic		
+creative possibility	generic		
+rednote post	generic		posts on the RedNote platform
+post-test	generic		
+body posture	generic		
+potentiality	generic		
+learning practitioner	fragment		from machine learning practitioner
+machine learning practitioner	topic		population
+precarity	topic		
+spatial precision	generic		
+ai prediction	generic		
+diverse preference	generic		
+clear preference	generic		
+prejudice	topic		
+physical presence	generic		
+growing presence	generic		
+growing prevalence	generic		

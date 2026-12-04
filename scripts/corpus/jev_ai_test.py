@@ -5,8 +5,8 @@ This asks the direct yes/no question on the labelled items only: the trial's gol
 the checkers' verdicts on the items the word rule marks as not about AI (corpus/work/ai-audit-2026-12-01.tsv).
 
   python3 -I scripts/corpus/jev_ai_test.py         -> corpus/work/jev-ai-test.json (labelled items only)
-  python3 -I scripts/corpus/jev_ai_test.py all     -> corpus/work/jev-about-ai.json (every corpus item; Peter's go, 1 Dec 2026)
-  python3 -I scripts/corpus/jev_ai_test.py raw     -> corpus/work/jev-about-ai-raw.json (fetched HN and arXiv history)
+  python3 -I scripts/corpus/jev_ai_test.py all     -> areas/ai-discourse/labels/jev-about-ai.json (every corpus item; Peter's go, 1 Dec 2026)
+  python3 -I scripts/corpus/jev_ai_test.py raw     -> areas/ai-discourse/labels/jev-about-ai-raw.json (fetched HN and arXiv history)
 All are cached; reruns ask only for missing items. "all" starts from the test's answers (same model, same question).
 The key is read from ~/.config/jev/env at run time and never written anywhere.
 Every Jev call goes through polite (skill polite-fetch): it keeps Jev's slots, retries 429/503 and stops for good on 403.
@@ -21,6 +21,7 @@ import polite  # noqa: E402  every outside request goes through the shared limit
 AGENT = "canon-atlas/0.4 (jev_ai_test)"
 
 W = os.path.join(ROOT, "corpus", "work")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 Q = {"about_ai": {"type": "choice", "instructions": "Is this item about AI?", "criteria": {
     "yes": "AI or machine learning is central to the item: it builds, uses, studies, sells, critiques or reports on AI or "
            "machine learning systems (language models, agents, generative models, learned recognisers or predictors, AI "
@@ -34,7 +35,7 @@ def main():
     aud = [l.split("\t")[0] for l in open(os.path.join(W, "ai-audit-2026-12-01.tsv")) if not l.startswith("id\t")]
     every = len(sys.argv) > 1 and sys.argv[1] == "all"
     ids = list(items) if every else [i for i in dict.fromkeys(list(gold) + aud) if i in items]
-    path = os.path.join(W, "jev-about-ai.json" if every else "jev-ai-test.json")
+    path = os.path.join(LABELS, "jev-about-ai.json") if every else os.path.join(W, "jev-ai-test.json")
     test = os.path.join(W, "jev-ai-test.json")
     cache = json.load(open(path)) if os.path.exists(path) else json.load(open(test)) if every and os.path.exists(test) else \
         {"model": MODEL, "question": Q, "answers": {}, "input_tokens": 0}
@@ -78,7 +79,7 @@ def raw():
     it for corpus items of that source: a news item is its title; a paper is its title and the first 600 characters of
     its abstract."""
     import glob
-    path = os.path.join(W, "jev-about-ai-raw.json")
+    path = os.path.join(LABELS, "jev-about-ai-raw.json")
     cache = json.load(open(path)) if os.path.exists(path) else {"model": MODEL, "question": Q, "answers": {}, "input_tokens": 0}
     texts = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "corpus", "raw", "hn", "*.json"))):

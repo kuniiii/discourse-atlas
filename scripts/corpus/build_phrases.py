@@ -1,6 +1,6 @@
 """Step 3: the phrase vocabulary, from the code candidates and the model's review.
 
-Inputs: corpus/work/candidates_merged.json (code), corpus/work/review-out-1..4.tsv (a model's types and merges).
+Inputs: areas/ai-discourse/labels/candidates_merged.json (code), labels/review-out-*.tsv (a model's types and merges).
 Fixes by code: a few heads the plural rule broke (HEADFIX), and "X of Y" phrases the noun chunker cannot see (OF).
 Writes corpus/phrases.json: one row per phrase with its type (as reviewed by a model), the items that contain it,
 counts per lens / half-year / quarter, and its place in the hierarchy (head parent: the shorter phrase it ends with,
@@ -10,6 +10,7 @@ import csv, json, os, re, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 HEADFIX = {"biase": "bias", "quizz": "quiz", "siz": "size", "mytho": "mythos", "postgre": "postgres", "ainew": "ainews",
            "saa": "saas", "analyse": "analysis", "neurip": "neurips", "politic": "politics", "proxemic": "proxemics",
            "live": "life", "state": "state"}
@@ -80,10 +81,10 @@ def fix_key(k):
 
 def main():
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
-    cands = json.load(open(os.path.join(W, "candidates_merged.json")))
+    cands = json.load(open(os.path.join(LABELS, "candidates_merged.json")))
     rev = {}
     import glob
-    for f in sorted(glob.glob(os.path.join(W, "review-out-*.tsv"))):  # first round 1..4, then new1..N for later sources
+    for f in sorted(glob.glob(os.path.join(LABELS, "review-out-*.tsv"))):  # first round 1..4, then new1..N for later sources
         for row in list(csv.reader(open(f), delimiter="\t"))[1:]:
             rev[row[0]] = {"type": row[1], "merge": row[2] if len(row) > 2 else "", "note": row[3] if len(row) > 3 else ""}
     P = {}

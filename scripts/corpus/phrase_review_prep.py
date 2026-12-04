@@ -3,6 +3,7 @@ Each row: key, display, document frequency, frequency per lens, one example titl
 import json, os, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 C = json.load(open(os.path.join(W, "candidates.json")))
 items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
 groups = collections.defaultdict(list)
@@ -17,12 +18,12 @@ for g in groups.values():
         lens = collections.Counter(items[i]["lens"] for i in ids)
         top.update(ids=sorted(ids), df=len(ids), df_lens=dict(lens), variants=[c["key"] for c in g[1:]])
     merged.append(top)
-json.dump(merged, open(os.path.join(W, "candidates_merged.json"), "w"), ensure_ascii=False)
+json.dump(merged, open(os.path.join(LABELS, "candidates_merged.json"), "w"), ensure_ascii=False)
 merged.sort(key=lambda c: (c["head"], -c["df"]))
 import glob, sys
 if "--new" in sys.argv:  # only candidates no reviewer has typed yet, in N files (default 3)
     seen = set()
-    for f in glob.glob(os.path.join(W, "review-out-*.tsv")):
+    for f in glob.glob(os.path.join(LABELS, "review-out-*.tsv")):
         seen |= {l.split("\t")[0] for l in open(f).read().splitlines()[1:]}
     merged = [c for c in merged if c["key"] not in seen]
     nfiles = int(sys.argv[sys.argv.index("--new") + 1]) if len(sys.argv) > sys.argv.index("--new") + 1 else 3
@@ -42,7 +43,7 @@ if "--new" in sys.argv:  # only candidates no reviewer has typed yet, in N files
                 l = c["df_lens"]
                 f.write(f"{c['key']}\t{c['display']}\t{c['df']}\t{l.get('talks',0)}\t{l.get('research',0)}\t{l.get('news',0)}\t{l.get('yc',0)}\t{l.get('podcasts',0)}\t{ex}\n")
         print("new", k, len(ch))
-    open(os.path.join(W, "all-keys.txt"), "w").write("\n".join(sorted(c["key"] for c in json.load(open(os.path.join(W, "candidates_merged.json"))))) + "\n")
+    open(os.path.join(W, "all-keys.txt"), "w").write("\n".join(sorted(c["key"] for c in json.load(open(os.path.join(LABELS, "candidates_merged.json"))))) + "\n")
     sys.exit(0)
 # group by head into 4 roughly equal chunks without splitting a head
 chunks, cur, size = [], [], len(merged) / 4

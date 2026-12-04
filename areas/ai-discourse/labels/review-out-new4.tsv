@@ -1,0 +1,891 @@
+key	type	merge_into	note
+roof	generic		through the roof
+war room	generic		
+no room	fragment		
+living room	generic		
+rot	fragment		piece of context rot
+fire round	fragment		piece of rapid fire round
+rapid fire round	generic		podcast segment
+model routing	topic		
+cache-aware routing	topic		
+rover	generic		
+rpg	topic		role-playing games
+rtx	product		NVIDIA RTX GPUs
+evaluation rubric	topic		
+ruby	product		language
+ruiz	person		
+explicit rule	generic		
+business rule	topic		
+lint rule	topic		
+deterministic rule	generic		
+fixed rule	generic		
+repeated run	generic		
+next run	generic		
+failed run	generic		
+production run	generic		
+rung	generic		
+runpod	org		
+ryan	person		
+s-1	topic		IPO filing (Anthropic S-1)
+yc s25	generic		YC batch label
+s3	product		Amazon S3
+agent safety	topic		
+sah	person	tanmay sah	
+tanmay sah	person		
+salary	generic		
+salesforce	org		
+salespeople	topic		population
+salomon	person	ido salomon	
+ido salomon	person		
+san	fragment		
+sandboxing	topic		
+sarah	person		
+sast	topic		static application security testing
+customer satisfaction	topic		
+satya	person		mostly Satya Nadella
+sauce	fragment		
+secret sauce	generic		
+cost saving	generic		
+enterprise scale	generic		
+large scale	generic		
+internet scale	generic		
+scar	fragment		
+battle scar	generic		
+scheduler	topic		
+json schema	product		standard
+schmid	person	philipp schmid	
+philipp schmid	person		
+open science	topic		
+research scientist	generic		job title
+chief scientist	generic		job title
+applied scientist	generic		job title
+computer scientist	generic		job title
+senior research scientist	generic		job title
+scim	product		standard; podcast sponsor read
+oauth scope	topic		
+single score	generic		
+benchmark score	generic		
+accuracy score	generic		
+scoreboard	generic		
+scorecard	generic		
+relevance scoring	topic		
+online scoring	topic		
+scott	person		
+scout	generic		mixed
+scrap	generic		
+scraper	topic		
+agents sdk	product		mixed: OpenAI Agents SDK, Strands Agents SDK
+ai sdk	product		
+client sdk	generic		
+python sdk	generic		
+agent sdk	product		
+openai agents sdk	product		
+sdlc	topic	software development lifecycle	
+seam	generic		
+vector search	topic		
+hybrid search	topic		
+code search	topic		
+text search	topic		
+document search	topic		
+full text search	topic		
+seattle	generic		place
+public sector	topic		
+secure	fragment		
+securing	fragment		
+agent security	topic		
+code security	topic		
+citadel security	org		
+and code security	fragment		
+quality and code security	fragment		
+random seed	topic		
+tool selection	topic		
+selector	generic		
+future self	generic		
+self-correction	topic		
+self-driving	topic		
+self-evaluation	topic		
+self-learning	topic		
+self-play	topic		
+semianalysis	org		
+sentry	org		
+seo	topic		
+to 18 september	fragment		Hatch conference date boilerplate
+remote server	topic		
+inference server	topic		
+internal mcp server	topic		
+serverless	topic		
+external service	generic		
+web service	generic		
+amazon web service	product	aws	
+third-party service	generic		
+serving	topic		model serving
+q a session	generic		talk boilerplate
+coding session	generic		
+browser session	generic		
+coding agent session	generic		
+hands-on session	generic		
+live session	generic		
+claude session	generic		
+user session	generic		
+workshop setup	generic		talk boilerplate
+notebook setup	generic		
+agent setup	generic		
+project setup	generic		
+local setup	generic		
+environment setup	generic		
+sf	generic		place; AIE description boilerplate
+vllm sglang	fragment		two products run together
+shade	generic		
+shadow	generic		
+shah	person		
+shanghai	generic		place; AIE description boilerplate
+aiei shanghai	generic		event name in AIE description boilerplate
+sharma	person		
+shaukat	person	tariq shaukat	
+tariq shaukat	person		
+google sheet	product		
+shelf	fragment		from off-the-shelf
+shell	topic		
+mindset shift	generic		
+shihipar	person	thariq shihipar	
+thariq shihipar	person		
+shirt	generic		
+shoe	generic		
+showcase	generic		
+shrink	fragment		
+human side	generic		
+sidecar	topic		
+sidekick	generic		
+sierra	org		
+sigma	fragment		from Two Sigma
+sign-off	generic		
+preference signal	topic		
+feedback signal	topic		
+customer signal	generic		
+explicit signal	generic		
+user signal	topic		
+apple silicon	product		
+sim	fragment		mixed
+structural similarity	topic		
+simon	person		
+simplification	generic		
+singh	person		
+singularity	topic		
+figma site	product		Figma Sites
+varying siz	fragment		
+model size	topic		
+pr size	generic		
+sizing	generic		
+skeptic	generic		
+ai skill	generic		mixed: agent skills and human AI skills
+shared skill	generic		
+language skill	generic		
+practical skill	generic		
+important skill	generic		
+engineering skill	generic		
+skill.md	product		agent skill file format
+skillset	generic		
+slate	generic		
+blank slate	generic		
+vertical slice	topic		
+talk's slide	fragment		
+slip	generic		
+slot	generic		
+slowdown	generic		
+slowness	generic		
+smell	generic		
+smile	generic		
+smith	person		
+smithery	org		
+snorkel	org		
+snowflake	org		
+snyk	org		
+building software	generic		
+ship software	fragment		
+traditional software	generic		
+real software	generic		
+complex software	generic		
+agentic software	generic		
+creative software	topic		
+ambitious software	generic		
+custom software	generic		
+gpt-5.6 sol	product		
+innovative solution	generic		
+proposed solution	generic		
+rag solution	generic		
+security solution	generic		
+engineering solution	generic		
+software solution	generic		
+somebody	generic		
+sonar	org		
+sonarqube	product		
+3.5 sonnet	product		Claude 3.5 Sonnet
+sophistication	generic		
+sora	product		
+soul	generic		
+used open source	fragment		
+widely used open source	fragment		
+single source	generic		
+external data source	generic		
+sourcegraph	org		
+problem space	generic		
+ai space	generic		
+and action space	fragment		
+spam	topic		
+dgx spark	product		
+codex spark	product		
+spear	generic		
+technical specification	generic		
+warp speed	generic		
+unprecedented speed	generic		
+model speed	generic		
+perceived speed	topic		
+machine speed	generic		
+ai spend	topic		
+token spend	topic		
+spending	generic		
+ai spending	topic	ai spend	
+token spending	topic	token spend	
+sphere	generic		
+spike	generic		
+spin	fragment		
+spiral	generic		
+splitting	generic		
+team sport	generic		
+sweet spot	generic		
+excel spreadsheet	product		
+spring	generic		
+sprint	generic		
+square	fragment		mixed: Times Square, Union Square
+sre	topic		site reliability engineering
+ai sre	topic		
+srivastava	person		
+ssh	product		
+agent stack	topic		
+software stack	generic		
+tool stack	generic		
+full stack	generic		
+inference stack	topic		
+voice ai stack	topic		
+whole stack	generic		
+voice stack	topic	voice ai stack	
+media stack	generic		
+entire stack	generic		
+engineering stack	generic		
+ai engineering stack	topic		
+technical staff	generic		from member of technical staff
+pipeline stage	generic		
+table stake	generic		
+stall	generic		
+stamp	fragment		
+rubber stamp	generic		
+open standard	topic		
+gold standard	generic		
+stanley	fragment		mostly Morgan Stanley
+morgan stanley	org		
+north star	generic		
+early-stage startup	topic		
+growth startup	generic		
+technology startup	generic		
+multiple startup	fragment		
+yc startup	generic		
+lean startup	topic		
+hyper growth startup	generic		
+flow state	topic		
+live state	generic		
+agent state	topic		
+final state	generic		
+statsig	org		podcast sponsor read
+stay	fragment		
+stealth	generic		
+steinberger	person	peter steinberger	
+peter steinberger	person		
+stem	fragment		mixed: STEM and the verb stem
+individual step	generic		
+single step	generic		
+manual step	generic		
+intermediate step	generic		
+stephen	person		
+steve	person		
+stickiness	generic		
+stockholm	generic		place
+object storage	topic		
+session storage	topic		
+memory store	topic		
+vector store	topic	vector database	
+storm	fragment		retry storm, alert storm
+retry storm	topic		
+origin story	generic		podcast chapter boilerplate
+war story	generic		
+success story	generic		
+user story	topic		
+personal story	generic		
+strand	product		Strands Agents
+strategist	generic		
+practical strategy	generic		
+product strategy	topic		
+optimization strategy	generic		
+actionable strategy	generic		
+real-world strategy	generic		
+engineering strategy	generic		
+pricing strategy	topic		
+model strategy	generic		
+learning strategy	generic		
+multiple strategy	fragment		
+content strategy	topic		
+delegation strategy	generic		
+video stream	generic		
+event stream	topic		
+wall street	generic		place
+unique strength	generic		
+stride	generic		
+team structure	topic		
+task structure	generic		
+ai studio	product		
+google ai studio	product		
+design studio	generic		
+subdomain	generic		
+subramani	person	sandhya subramani	
+sandhya subramani	person		
+subscriber	generic		
+substack	product		
+substance	generic		
+subtraction	generic		
+product success	generic		
+eval suite	topic		
+test suite	topic		
+final summary	generic		
+summer	generic		
+engineer summit	fragment		
+ai engineer summit	generic		conference name in AIE description boilerplate
+code summit	fragment		
+aie code summit	generic		conference name in AIE description boilerplate
+annual aie code summit	generic		conference name in AIE description boilerplate
+flagship summit	generic		AIE description boilerplate
+last flagship summit	generic		AIE description boilerplate
+engineer code summit	fragment		
+ai engineer code summit	generic		conference name in AIE description boilerplate
+suno	product		
+superconductor	generic		mixed: company and material
+superhuman	generic		mixed
+superpower	generic		
+mcp support	generic		
+clinical decision support	topic		
+surfing	generic		
+surrender	fragment		piece of cognitive surrender
+cognitive surrender	topic		
+svp	generic		job title
+swampup	org		conference
+swap	generic		
+swift	generic		mixed: language and adjective
+swing	generic		
+swipe	topic		interaction technique
+model switch	generic		
+sydney	generic		place; AIE description boilerplate
+aiei sydney	generic		event name in AIE description boilerplate
+symbolism	generic		
+speech synthesis	topic		
+research synthesis	topic		
+file system	topic	filesystem	
+evaluation system	topic		
+data system	generic		
+designing system	fragment		
+real system	generic		
+retrieval system	topic		
+ai agent system	generic		
+production ai system	generic		
+engineering system	generic		
+scalable ai system	generic		
+physical system	generic		
+whole system	generic		
+internal system	generic		
+automation system	generic		
+disconnected system	generic		
+enterprise system	generic		
+business system	generic		
+and scalable ai system	fragment		
+embedded system	topic		
+non-deterministic system	topic		
+inference system	topic		
+semantic system	generic		
+scoring system	generic		
+cognitive system	topic		
+coding system	generic		
+orchestration system	generic		
+ml system	topic		
+detection system	generic		
+deterministic system	generic		
+living system	generic		
+entire system	generic		
+complex ai system	generic		
+vision system	topic		
+nervous system	generic		
+no system	fragment		
+phone system	generic		
+audio system	generic		
+modern system	generic		
+autonomous ai system	generic		
+development system	generic		
+interface system	generic		
+music system	generic		
+building system	fragment		
+browser tab	generic		
+tagging	generic		
+tailscale	product		
+tailwind	product		
+hot take	generic		
+final takeaway	generic		
+actionable takeaway	generic		
+practical takeaway	generic		
+takeover	generic		
+lightning talk	generic		talk format
+whole talk	generic		
+10min lightning talk	generic		talk format
+attendee-led 10min lightning talk	generic		talk format
+tan	person		
+garry tan	person		
+tape	generic		
+moving target	generic		
+design target	generic		
+agentic task	generic		
+horizon task	fragment		from long-horizon task
+agent task	generic		
+long-running task	topic		
+long task	topic		
+verifiable task	topic		
+small task	generic		
+computer task	generic		
+difficult task	generic		
+single task	generic		
+specified task	generic		
+recurring task	generic		
+background task	topic		
+single-turn task	generic		
+critical task	generic		
+training task	generic		
+longer task	generic		
+analysis task	generic		
+review task	generic		
+simple task	generic		
+classification task	generic		
+ai task	generic		
+human taste	topic		
+taylor	person		
+tdd	topic	test-driven development	
+design team	topic		population
+experience team	fragment		
+tiny team	topic		
+agent team	topic		
+applied ai team	generic		
+cross-functional team	topic		
+lean team	topic		
+science team	fragment		
+developer experience team	generic		
+technical team	generic		
+and engineering team	fragment		
+data science team	generic		
+enterprise team	generic		
+agents engineering team	fragment		
+managed agents engineering team	fragment		
+anthropic's applied ai team	generic		
+openai's developer experience team	generic		
+multi-agent team	topic		
+internal team	generic		
+science and engineering team	fragment		
+learning team	fragment		
+machine learning team	generic		
+ml team	generic		
+relations team	fragment		
+developer relations team	generic		
+service team	fragment		
+customer service team	generic		
+ml platform team	generic		
+tech team	generic		
+best team	generic		
+smaller team	generic		
+systems team	generic		
+growth team	generic		
+core team	generic		
+success team	fragment		
+customer success team	generic		
+digital team	generic		
+ai red teaming	topic		
+big tech	topic		
+techcrunch	org		
+engineering technique	generic		
+prompting technique	topic		
+evaluation technique	generic		
+practical technique	generic		
+prompt engineering technique	topic		
+verification technique	generic		
+single technique	generic		
+advanced technique	generic		
+advanced technology	generic		
+agent technology	generic		
+learning technology	topic		
+communication technology	topic		
+telecom	topic		industry
+telegram	product		
+television	generic		
+tell	fragment		
+prompt template	topic		
+tempo	fragment		mixed
+temporal	product		Temporal workflow engine
+tenex	org		
+tensorrt-llm	product		
+tenth	generic		
+terabyte	generic		
+long term	generic		
+territory	generic		
+unit test	topic		
+flaky test	topic		
+integration test	topic		
+regression test	topic		
+statistical test	method		
+testimonial	generic		
+prompt testing	topic		
+adversarial testing	topic		
+automated testing	topic		
+b testing	fragment		from A/B testing
+local testing	generic		
+texa	fragment		Texas, misparsed
+unstructured text	topic		
+th	fragment		
+the-fly	fragment		from on-the-fly
+the-scene	fragment		from behind-the-scenes
+theater	generic		
+theo	person		
+thermostat	generic		
+thinker	generic		
+visual thinking	topic		
+systems thinking	topic		
+thoma	person		Thomas, misparsed
+final thought	generic		podcast/talk chapter boilerplate
+and final thought	fragment		
+round and final thought	fragment		
+closing thought	generic		
+concluding thought	generic		
+hundreds of thousand	fragment		
+slack thread	generic		
+existential threat	generic		
+throughline	generic		
+pr throughput	generic		
+support ticket	generic		
+timeout	generic		
+timescale	generic		
+timestamp	generic		AIE description boilerplate
+timestep	generic		
+tinder	product		
+practical tip	generic		
+tlm	fragment		mixed: tech lead manager and tiny LMs
+tmux	product		
+toddler	generic		
+toggle	generic		
+toil	generic		
+million token	generic		
+trillion token	generic		
+fewer token	fragment		
+output token	topic		
+reasoning token	topic		
+visual token	topic		
+billion token	generic		
+design token	topic		
+tokenization	topic		
+tokenizer	topic		
+tokyo	generic		place
+ton	fragment		
+tongue	generic		
+custom tool	generic		
+mcp tool	topic		
+agent tool	generic		
+source tool	fragment		from open source tool
+agentic tool	generic		
+ai developer tool	topic		
+better tool	generic		
+dev tool	topic	developer tool	
+good tool	generic		
+business tool	generic		
+similar tool	generic		
+cli tool	topic		
+right tool	generic		
+ai-powered developer tool	topic	ai developer tool	
+dynamic tool	generic		
+robust tool	generic		
+data tool	generic		
+development tool	topic	developer tool	
+call tool	fragment		
+composable tool	generic		
+familiar tool	generic		
+innovative tool	generic		
+specialized tool	generic		
+browser tool	topic		
+agentic ai tool	generic		
+deterministic tool	generic		
+calculator tool	generic		
+web search tool	topic		
+building tool	fragment		
+wrong tool	generic		
+retrieval tool	generic		
+bi tool	topic		business intelligence tools
+command-line tool	topic	cli tool	
+toolbox	generic		
+ai tooling	generic		
+developer tooling	topic		
+research topic	generic		
+complex topic	generic		
+toronto	generic		place
+evangelism tour	generic		
+toward	fragment		
+gas town	product		Steve Yegge's agent orchestrator
+agent trace	topic		
+decision trace	topic		
+real trace	generic		
+full trace	generic		
+issue tracker	topic		
+engineering tradeoff	generic		
+bot traffic	topic		
+agent traffic	topic		
+live traffic	generic		
+trailer	generic		
+rl training	topic		
+career training	generic		
+multimodal training	topic		
+execution trajectory	topic		
+tran	fragment		mixed: name and trans- prefix
+agent transaction	topic		
+corrected transcript	generic		AIE description boilerplate
+audio transcript	generic		
+meeting transcript	topic		
+podcast transcript	generic		show-note boilerplate
+lenny's podcast transcript	generic		show-note boilerplate
+transcriptomic	topic		transcriptomics
+spatial transcriptomic	topic		spatial transcriptomics
+vision transformer	topic		
+state transition	generic		
+trash	generic		
+medical treatment	generic		
+cancer treatment	topic		
+accessibility tree	topic		
+work tree	topic	worktree	
+decision tree	topic		
+trench	generic		
+industry trend	generic		
+adoption trend	generic		
+issue triage	topic		
+triangle	generic		
+trick	generic		
+trinity	product		Arcee Trinity models
+round trip	generic		
+trouble	generic		
+troubleshooting	generic		
+building trust	topic		
+blind trust	topic		
+customer trust	generic		
+no ground truth	fragment		
+hard truth	generic		
+tts	topic		text-to-speech
+tumor	topic		
+tune	fragment		from fine-tune
+tunnel	generic		
+turbopuffer	product		
+turkey	generic		mixed: place and bird
+fewer turn	fragment		
+tv	generic		
+tweak	generic		
+twilio	org		
+twist	generic		
+ucp	product		Universal Commerce Protocol
+web ui	generic		
+terminal ui	topic		
+unblocked	fragment		mixed: company name and adjective
+undo	topic		
+unemployment	topic		
+stanford university	org	stanford	
+columbia university	org		
+princeton university	org		
+harvard university	org	harvard	
+unlock	fragment		
+unreliability	generic		
+unsloth	product		
+up	fragment		
+next up	fragment		
+model update	generic		
+upload	generic		
+ups	fragment		
+tool usage	topic	tool calling	
+real usage	generic		
+and tool usage	fragment		
+real-world usage	generic		
+gpu utilization	topic		
+ai ux	topic		
+uxer	generic		Hatch description boilerplate
+v0	product		
+v2	fragment		
+deepseek v3	product		
+v4	fragment		
+experimental validation	generic		
+deterministic validation	generic		
+silicon valley	generic		place
+economic value	generic		
+business value	generic		
+real value	generic		
+varun	person		
+vault	generic		mixed
+vc	topic		venture capital
+development velocity	generic		
+engineering velocity	generic		
+nyc venue	generic		AIE description boilerplate
+engineer nyc venue	fragment		
+ai engineer nyc venue	generic		AIE description boilerplate
+veo	product		
+veracity	generic		
+verb	generic		
+final verdict	generic		
+human verification	topic		
+adversarial verification	topic		
+early version	generic		
+versioning	topic		
+vidal	person		
+youtube video	generic		
+generated video	topic		
+long video	generic		
+human video	topic		
+generative video	topic		
+short video	topic		
+launch video	generic		
+vienna	generic		place
+million view	generic		
+reusable view	generic		
+rule violation	generic		
+future vision	generic		
+ai vision	generic		mixed
+visualizer	generic		
+vit	topic	vision transformer	
+vital	generic		
+personal voice	generic		
+volkov	person	alex volkov	
+alex volkov	person		
+voss	person	laurie voss	
+laurie voss	person		
+vpc	topic		virtual private cloud
+vram	topic		
+security vulnerability	topic		
+waiting	fragment		
+code walkthrough	generic		
+workflow walkthrough	generic		
+detailed workflow walkthrough	generic		
+wang	person		
+data warehouse	topic		
+warp	product		
+watching	fragment		
+waterfall	topic		
+next wave	generic		
+waymo	org		
+waypoint	generic		mixed names
+weave	product		mixed: Figma Weave and W&B Weave
+figma weave	product		
+open web	topic		
+modern web	generic		
+webcam	generic		
+webmcp	product		
+webrtc	product		
+live website	generic		
+websocket	product		
+wedding	generic		
+wednesday	generic		
+weekend	generic		
+weekly	generic		
+weighting	generic		
+welcome	generic		
+guest welcome	generic		show-note boilerplate
+werry	person	peter werry	
+peter werry	person		
+while	fragment		
+whisper	product		
+white	fragment		mixed: surname and colour
+nguyen white	person	christina nguyen white	
+christina nguyen white	person		
+whoever	generic		
+wholesale	generic		
+wi-fi	generic		
+wiki	topic		
+will	fragment		
+william	person		
+willison	person	simon willison	
+simon willison	person		
+chat window	generic		
+bigger context window	topic		
+bigger context windows	topic	bigger context window	
+wing	generic		
+wip	generic		
+wire	generic		
+wiring	generic		
+wolf	person		
+wonder	generic		
+wood	generic		
+workday	generic		mixed: company and the workday
+complex workflow	generic		
+multi-agent workflow	topic		
+whole workflow	generic		
+reusable workflow	generic		
+document workflow	topic		
+practical workflow	generic		
+user workflow	generic		
+business workflow	generic		
+automated workflow	topic		
+long-running workflow	topic		
+dynamic workflow	generic		
+interactive workflow	generic		
+agentic coding workflow	topic		
+collaboration workflow	generic		
+multi-step workflow	generic		
+efficient workflow	generic		
+technical workflow	generic		
+node-based workflow	topic		
+exact workflow	generic		
+product workflow	generic		
+agent workload	topic		
+worko	org		WorkOS, misparsed
+worksheet	generic		
+hands-on workshop	generic		talk boilerplate
+agents workshop	fragment		
+managed agents workshop	fragment		
+claude managed agents workshop	generic		
+workstation	generic		
+worktree	topic		
+git worktree	topic	worktree	
+ai world	generic		
+agent-first world	generic		
+fictional world	generic		
+ai-first world	generic		
+wrap	fragment		
+wrap-up	generic		talk boilerplate
+wrapper	generic		
+write	fragment		
+ai writing	topic		
+wrong	generic		
+wu	person		
+scott wu	person		
+x402	product		
+yahoo	org		
+yamashita	person	yuhki yamashita	
+yuhki yamashita	person		
+yan	person		
+yaron	person	barr yaron	
+barr yaron	person		
+yegge	person	steve yegge	
+steve yegge	person		
+york	fragment		from New York
+engineer new york	fragment		
+ai engineer new york	generic		conference name in AIE description boilerplate
+youtuber	generic		
+z.ai	org		
+zach	person		
+zapier	org		
+zechner	person	mario zechner	
+mario zechner	person		
+zed	product		
+zendesk	org		
+zero	generic		
+zhang	person		
+zoning	generic		

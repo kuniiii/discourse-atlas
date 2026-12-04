@@ -1,0 +1,451 @@
+key	type	merge_into	note
+detection ability	generic		
+chatbots ability	generic		
+direct access	generic		
+people's access	generic		
+seamless access	generic		
+accomplishment	generic		
+human accountability	topic		
+predictive accuracy	generic		
+decoding accuracy	generic		
+tracking accuracy	generic		
+over 90 accuracy	fragment		
+acoustic	topic		acoustics and acoustic sensing
+skill acquisition	topic		
+users action	generic	user action	
+collaborative activity	generic		
+muscle activity	generic		
+thinking activity	generic		
+social actor	topic		AI as social actor
+ui adaptation	topic		
+online adaptation	generic		
+cultural adaptation	topic		
+adhesion	generic		
+college admission	topic		
+uncritical adoption	generic		
+av adoption	topic		autonomous vehicle adoption
+tool adoption	topic		
+black older adult	topic		population
+targeted advertising	topic		
+financial advisor	topic		
+affiliation	generic		
+south africa	generic		place
+worker agency	topic		
+children's agency	topic		
+public agency	topic		government agencies adopting AI
+human-centred ai	topic	human-centered ai	spelling variant
+ethical ai	topic		
+co-creative ai	topic		
+medical ai	topic		
+creative ai	topic		
+memory aid	topic		
+machine learning algorithm	generic		
+platform algorithm	topic		social platform algorithms
+preference alignment	topic		
+cultural alignment	topic		
+strong alignment	generic		
+alphabet	org		Google's parent company
+design alternative	generic		
+practical alternative	generic		
+amateur	generic		
+ambivalence	generic		
+latin america	generic		place
+amplitude	generic		
+quantitative analyse	method	quantitative analysis	lemma of "quantitative analyses"
+visual analysis	topic		
+detailed analysis	generic		
+computational analysis	generic		
+behavior analysis	method		
+qualitative content analysis	method		
+media analysis	fragment		from social media analysis
+social media analysis	method		
+critical analysis	generic		
+fine-grained analysis	generic		
+mixed-method analysis	method	mixed-methods analysis	spelling variant
+motion analysis	topic		
+conversation analysis	method		
+critical discourse analysis	method		
+learning analytics	topic		
+visual anchor	generic		
+anger	generic		
+animate	generic		
+antidote	generic		
+aphasia	topic		
+apparatus	generic		
+broad applicability	generic		
+learning application	fragment		from machine learning applications
+research application	generic		
+medical application	generic		
+web-based application	topic	web app	
+mental health application	topic		
+agent application	topic		
+archaeology	topic		
+learning architecture	fragment		from deep learning architecture
+network architecture	generic		
+spatial arrangement	generic		
+visual art	topic		
+software artifact	generic		
+visual artist	topic		population
+ai artist	topic		
+artistry	generic		
+interactive artwork	topic		
+asl	topic	american sign language	abbreviation
+human assessment	generic		
+skill assessment	topic		
+performance assessment	generic		
+contextual assistance	topic		context-aware AI assistance
+learning assistant	topic		
+ai-driven assistant	topic	ai assistant	
+support assistant	generic		
+information asymmetry	topic		
+joint attention	topic		
+far less attention	generic		
+positive attitude	generic		
+people's attitude	generic		
+causal attribution	topic		
+responsibility attribution	topic		
+ai audit	topic	ai auditing	
+algorithmic auditing	topic		
+human augmentation	topic		
+memory augmentation	topic		
+auroc	generic		evaluation metric, like auc
+user authentication	topic		
+cultural authenticity	topic		
+greater autonomy	generic		
+human autonomy	topic		
+system autonomy	topic		
+av	topic	autonomous vehicle	abbreviation
+data availability	generic		
+collision avoidance	topic		
+environmental awareness	generic		
+awe	generic		
+b-roll	topic		video editing
+backdrop	generic		
+bangladesh	topic		HCI4D research setting
+significant barrier	generic		
+social barrier	generic		
+systemic barrier	generic		
+critical barrier	generic		
+static baseline	generic		
+basket	generic		
+prosocial behavior	topic		
+communication behavior	generic		
+proactive behavior	topic		proactive agents
+harmful behavior	topic		
+problematic behavior	generic		
+online behavior	generic		
+risky behavior	generic		
+being	fragment		from human beings, well-being
+user belief	generic		
+bending	generic		
+relational benefit	generic		
+learning benefit	generic		
+ai bias	topic		
+cognitive bias	topic		
+human biase	topic		lemma of "human biases"
+biofeedback	topic		
+biosignal	topic		
+blame	generic		
+blurring	generic		
+bonsai	product		PrismML 1-bit and ternary models
+bpo	topic		business process outsourcing
+brightness	generic		
+product building	generic		
+community building	generic		
+wearable camera	topic		
+system capability	generic		
+processing capability	generic		
+decision-making capability	generic		
+capitalism	topic		
+captioning	topic		
+cancer care	topic		
+person-centered care	topic		
+caregiving	topic		
+carousel	generic		
+cdss	topic	clinical decision support	clinical decision support system
+charging	generic		
+companion chatbot	topic		
+mental health chatbot	topic		
+ai-driven chatbot	topic	ai chatbot	
+sighted children	topic		population in mixed-ability studies
+cinematography	topic		
+circumstance	generic		
+intent clarification	topic		
+learning classifier	fragment		from machine learning classifiers
+k-12 classroom	topic		K-12 education
+point cloud	topic		
+cm	generic		unit
+personalized coaching	topic		
+spatial cognition	topic		
+collab	generic		
+multidisciplinary collaboration	generic		
+cross-functional collaboration	generic		
+design collaboration	topic		
+future collaboration	generic		
+active collaborator	generic		
+human collaborator	generic		
+physical comfort	generic		
+commodification	topic		
+commoditization	topic		model commoditization
+communicating	generic		
+non-verbal communication	topic		
+ai communication	generic		
+science communication	topic		
+multilingual communication	topic		
+real-time communication	topic		
+human-robot communication	topic		
+social communication	generic		
+voice communication	generic		
+intergenerational communication	topic		
+mental health community	topic		
+local community	generic		
+virtual companion	topic		
+big tech company	topic	big tech	
+quantitative comparison	generic		
+story completion	method		story completion method
+unique complexity	generic		
+regulatory compliance	topic		
+team composition	topic		human-AI team composition
+users comprehension	generic	user comprehension	
+edge computing	topic		
+think-aloud computing	method		
+interaction concept	generic		
+strong concept	method		HCI intermediate-level knowledge
+chronic condition	topic		
+real-world condition	generic		
+lighting condition	generic		
+working condition	topic		labor conditions
+structural condition	generic		
+conduit	generic		
+user confidence	generic		
+decision confidence	generic		
+confidentiality	topic		
+conformity	topic		conformity effect
+personal connection	generic		
+technical constraint	generic		
+content consumption	generic		
+news consumption	topic		
+contagion	generic		
+news content	generic		
+textual content	generic		
+social media content	topic		
+emotional content	generic		
+screen content	generic		
+related content	generic		
+contestation	topic		contestability of AI
+remote control	topic		remote control of coding agents (Claude Code Remote Control); research uses the generic sense
+student control	generic		
+parameter control	generic		
+ai control	topic		
+pressure control	generic		
+algorithmic control	topic		
+role-based access control	topic		
+game controller	generic		
+controlnet	product		named model
+converging	generic		
+ongoing conversation	generic		
+voice conversation	generic		
+design conversation	generic		
+team coordination	topic		
+corporation	generic		
+error correction	topic		
+positive correlation	generic		
+corrigendum	generic		boilerplate
+cognitive cost	topic		cognitive cost of AI use
+peer counselor	topic		population
+countermeasure	generic		
+counterspeech	topic		
+introductory programming course	topic		
+crawler	topic		AI crawlers
+story creation	topic		
+computational creativity	topic		
+video creator	topic		population
+human creator	topic		
+crossing	generic		
+crowdsourcing	topic		
+cryptography	topic		
+csi	topic		mostly channel state information for WiFi sensing
+ct	generic		ambiguous, mostly CT scans
+audio cue	generic		
+multimodal cue	generic		
+cultivation	generic		
+visual culture	topic		
+algorithmic curation	topic		
+customisation	topic	customization	spelling variant
+cva	topic		mostly conversational visual analytics
+cyberbullying	topic		
+hype cycle	topic		
+cyclist	topic		population in AV studies
+danmaku	topic		bullet comments on video
+calibration data	generic		
+real-time data	generic		
+relevant data	generic		
+interview data	generic		
+user interaction data	generic		
+spatial data	topic		
+client data	generic		
+telemetry data	generic		
+generated data	generic		
+audio data	generic		
+conversation data	generic		
+large-scale dataset	generic		
+ai dataset	generic		
+online dating	topic		
+deactivation	generic		
+d deaf	topic	deaf	from d/Deaf
+health decision	generic		
+algorithmic decision	topic		
+allocation decision	generic		
+medical decision-making	topic		
+degeneration	generic		
+performance degradation	generic		
+varying degree	generic		
+growing demand	generic		
+temporal demand	generic		NASA-TLX subscale
+labor demand	generic		
+emergency department	topic		
+temporal dependency	generic		
+in-the-wild deployment	method		
+ai-generated description	topic		
+effective design	generic		
+factorial design	method		
+model design	generic		
+ai-assisted design	topic		
+early-stage design	topic		
+intervention design	generic		
+initial design	generic		
+experience design	topic		
+voice design	topic		
+interior design	topic		
+haptic design	topic		
+adaptive design	generic		
+textile design	topic		
+av design	topic		autonomous vehicle design
+interactive design	generic		
+interaction designer	topic		population
+ui ux designer	topic		population
+sound designer	topic		population
+emotion detection	topic		
+deepfake detection	topic		
+pattern detection	generic		
+community detection	method		
+deterioration	generic		
+game developer	topic		population
+model developer	topic		population
+system development	generic		
+tool development	generic		
+identity development	topic		
+responsible ai development	topic		
+personal device	generic		
+eeg device	topic		
+xr device	topic		
+wrist-worn device	topic		
+medical diagnosis	topic		
+sleep diary	topic		
+dictionary	generic		
+performance difference	generic		
+perceptual difference	generic		
+digitalization	topic		
+dilation	fragment		from pupil dilation
+pupil dilation	topic		
+cultural dimension	generic		
+intellectual disability	topic		
+disadvantage	generic		
+information disclosure	topic		
+online discourse	topic		
+content discovery	topic		
+reddit discussion	generic		
+ongoing discussion	generic		
+constructive discussion	generic		
+disentanglement	generic		
+disinformation	topic		
+tactile display	topic		
+dissatisfaction	generic		
+psychological distance	topic		
+data diversity	generic		
+specialized domain	generic		
+health domain	generic		
+frequency domain	generic		
+complex domain	generic		
+donation	generic		
+douyin	product		
+duo	generic		ambiguous, partly GitLab Duo
+gaze dynamics	topic		
+relationship dynamics	generic		
+complex dynamics	generic		
+learning dynamics	generic		
+workplace dynamics	generic		
+earphone	topic		earable sensing
+perceived ease	fragment		from perceived ease of use
+echoe	generic	echo	lemma of "echoes"
+language education	topic		
+special education	topic		
+literacy education	topic		
+creative education	topic		
+computational efficiency	generic		
+interaction efficiency	generic		
+workflow efficiency	generic		
+improved efficiency	generic		
+research effort	generic		
+minimal effort	generic		
+and ai effort	fragment		
+growing effort	generic		
+ehmis	topic	external human-machine interface	abbreviation
+cultural element	generic		
+medical emergency	topic		
+carbon emission	topic		
+emojis	generic	emoji	plural
+user emotion	topic		
+positive emotion	generic		
+increased engagement	generic		
+public engagement	topic		
+long-term engagement	generic		
+patient engagement	topic		
+high engagement	generic		
+stakeholder engagement	topic		
+and software engineering	fragment		
+interactive environment	generic		
+operational environment	generic		
+desktop environment	generic		
+envision	generic		
+envisioning	generic		
+equality	topic		
+digital era	generic		
+model error	generic		
+angular error	generic		
+essential	generic		
+estimating	generic		
+gaze estimation	topic		
+eu	org		European Union
+eva	generic		ambiguous acronym
+heuristic evaluation	method		
+qualitative evaluation	method		
+human-centered evaluation	method		
+risk evaluation	topic		
+real-world evaluation	generic		
+mixed-method evaluation	method	mixed-methods evaluation	spelling variant
+critical event	generic		
+adverse event	generic		
+emerging evidence	generic		
+rapid expansion	generic		
+social expectation	generic		
+emotional experience	generic		
+positive user experience	generic		
+daily experience	generic		
+student experience	generic		
+people's experience	generic		
+affective experience	generic		
+gaming experience	generic		
+educational experience	generic		
+engaging experience	generic		
+positive experience	generic		
+extensive experience	generic		
+tactile experience	generic		
+collaboration experience	generic		
+adults experience	fragment		from older adults' experiences
+older adults experience	generic		
+care experience	generic		
+better experience	generic		
+consumer experience	generic		
+practitioner experience	generic		
+algorithmic experience	topic		experience of platform algorithms

@@ -1,0 +1,106 @@
+key	type	merge_into	note
+participants ability	generic		
+people's ability	generic		
+limited ability	generic		
+decision accuracy	generic		
+average accuracy	generic		
+overall accuracy	generic		
+model accuracy	generic		
+technical accuracy	generic		
+perceived accuracy	generic		
+identification accuracy	generic		
+estimation accuracy	generic		
+knowledge acquisition	topic		
+data acquisition	generic		
+ai act	topic	eu ai act	the EU AI Act
+eu ai act	topic		EU regulation
+neural activity	topic		
+brain activity	topic		
+domain adaptation	method		
+growing adoption	generic		
+adrd	topic		Alzheimer's disease and related dementias
+adventure	generic		
+afterthought	generic		
+computer use agent	topic		
+mobile gui agent	topic		
+based agent	fragment		from LLM-based agents
+language model agent	topic	llm agent	
+agreeableness	topic		Big Five personality trait
+et al	generic		citation boilerplate
+decoding algorithm	topic		
+learning algorithm	generic		
+ai algorithm	generic		
+recommendation algorithm	topic		
+cognitive alignment	topic		
+temporal alignment	topic		syncing multimodal data streams
+large amount	generic		
+amplification	generic		
+statistical analyse	method	statistical analysis	bad singular of analyses
+sentiment analysis	method		
+network analysis	method		
+exploratory analysis	generic		
+interaction analysis	method		
+inductive thematic analysis	method		
+confirmatory factor analysis	method		
+animator	topic		role
+manual annotation	method		
+data annotation	topic		
+direct answer	generic		
+apology	topic		chatbot apologies
+android app	topic		
+real-world applicability	generic		
+ar application	topic		
+bci application	topic		
+future application	generic		
+smartphone application	topic	mobile app	
+arabia	fragment		from Saudi Arabia
+saudi arabia	generic		place
+quality assessment	generic		
+momentary assessment	method	ecological momentary assessment	fragment of EMA
+ecological momentary assessment	method		
+proactive assistance	topic		
+virtual assistant	topic		
+programming assistant	topic	coding assistant	
+design assumption	generic		
+power asymmetry	topic		
+ai autonomy	topic		
+promising avenue	generic		
+avs	topic	autonomous vehicle	AVs abbreviation
+situation awareness	topic	situational awareness	
+backpropagation	method		
+access barrier	generic		
+bci	topic	brain-computer interface	BCI abbreviation
+bcis	topic	brain-computer interface	BCIs abbreviation
+learning behavior	topic		
+human-like behavior	topic		
+search behavior	topic		
+between-subject	method		between-subjects study design
+beyond	generic		
+automation bias	topic		
+blur	generic		
+human body	generic		
+decision boundary	topic		
+cai	topic	conversational ai	CAI abbreviation; once an IEEE conference name
+technical capability	generic		
+llms capability	generic		
+motion capture	topic		
+health care	topic	healthcare	
+mental health care	topic		
+family caregiver	topic		
+censorship	topic		
+health chatbot	topic		
+chinese	generic		language or nationality
+gemini cli	product		
+clutter	generic		
+human cognition	topic		
+cognitive	fragment		
+effective human-ai collaboration	generic		adjective + human-ai collaboration
+interdisciplinary collaboration	topic		
+human-machine collaboration	topic		
+human-human collaboration	topic		
+collision	generic		
+user comment	generic		
+human-ai communication	topic		
+natural communication	generic		
+health community	topic		online health communities
+complication	generic		

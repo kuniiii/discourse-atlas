@@ -1,0 +1,1839 @@
+key	type	merge_into	note
+0.5	fragment		
+1.5m	fragment		
+10.5	fragment		
+100x	generic		
+10x	generic		
+1b	fragment		
+1d	fragment		
+1m	fragment		
+20m	fragment		
+20x	generic		
+26.6	fragment		
+2d	generic		
+3d	topic		3D as in 3D modelling and printing
+3pl	topic		third-party logistics
+5x	generic		
+69.0	fragment		
+81.5	fragment		
+87.5	fragment		
+91.7	fragment		
+a-judge	topic	llm judge	from LLM-as-a-judge
+a2a	product		
+aac	topic		augmentative and alternative communication
+abandonment	generic		
+task abandonment	topic		
+ability	generic		
+users ability	generic		
+agent's ability	generic		
+ai's ability	generic		
+problem-solving ability	generic		
+user's ability	generic		
+system's ability	generic		
+ablation	method		
+absence	generic		
+absent	fragment		
+absorption	generic		
+abstract	generic		
+abstraction	topic		
+computational abstraction	topic		
+abundance	generic		
+abuse	generic		
+sexual abuse	topic		
+academia	generic		
+academic	fragment		
+acceleration	generic		
+accelerator	generic		
+ai accelerator	topic		
+accent	generic		
+acceptability	generic		
+social acceptability	topic		
+acceptance	generic		
+user acceptance	topic		
+technology acceptance	topic		
+access	generic		
+information access	topic		
+equitable access	topic		
+limited access	generic		
+agent access	generic		
+visual access	generic		
+early access	generic		
+accessibility	topic		
+accident	generic		
+accommodation	generic		
+account	generic		
+bank account	generic		
+participants account	fragment		
+empirical account	generic		
+qualitative account	generic		
+structural account	generic		
+accountability	topic		
+accountant	topic		
+accounting	topic		
+accumulation	generic		
+accuracy	generic		
+high accuracy	generic		
+recognition accuracy	generic		
+balanced accuracy	generic		
+diagnostic accuracy	generic		
+classification accuracy	generic		
+detection accuracy	generic		
+factual accuracy	topic		
+ai accuracy	generic		
+response accuracy	generic		
+prediction accuracy	generic		
+improved accuracy	generic		
+task accuracy	generic		
+achievement	generic		
+acm	org		
+acp	product		Agent Client Protocol
+acquisition	generic		
+target acquisition	topic		
+language acquisition	topic		
+act	generic		
+action	generic		
+user action	generic		
+robot action	generic		
+physical action	generic		
+consequential action	generic		
+next action	generic		
+collective action	topic		
+executing action	fragment		
+agent action	generic		
+proposed action	generic		
+past action	generic		
+actionability	generic		
+activation	generic		
+activist	generic		
+activity	generic		
+daily activity	generic		
+physical activity	topic		
+design activity	generic		
+everyday activity	generic		
+human activity	generic		
+learning activity	generic		
+creative activity	generic		
+electrodermal activity	topic		
+co-design activity	method		
+cognitive activity	generic		
+classroom activity	generic		
+agent activity	generic		
+actor	generic		
+bad actor	generic		
+actuary	topic		
+actuation	topic		
+actuator	topic		
+ad	generic		mixed: audio description (AD) and ads
+adapt	fragment		
+adaptability	generic		
+adaptation	generic		
+adapter	generic		
+adaptive	fragment		
+adaptivity	generic		
+add-on	generic		
+addiction	topic		
+addition	generic		
+address	generic		
+adequacy	generic		
+adhd	topic		
+adherence	generic		
+adjudication	generic		
+adjuster	generic		
+adjustment	generic		
+admin	generic		
+administration	generic		
+administrator	generic		
+adobe	org		
+adolescent	topic		
+adopter	generic		
+early adopter	generic		
+adoption	generic		
+ai adoption	topic		
+rapid adoption	generic		
+widespread adoption	generic		
+broader adoption	generic		
+llm adoption	topic		
+ads	topic		
+paid ads	topic		
+adult	generic		
+older adult	topic		
+young adult	topic		
+u.s adult	generic		
+autistic adult	topic		
+advance	generic		
+technological advance	generic		
+advancement	generic		
+rapid advancement	generic		
+ai advancement	generic		
+significant advancement	generic		
+advantage	generic		
+significant advantage	generic		
+advent	generic		
+adversary	generic		
+advertisement	topic		
+advertising	topic		
+advice	generic		
+health advice	topic		
+llm advice	topic		
+ai advice	topic		
+financial advice	topic		
+legal advice	topic		
+advice-giving	generic		
+advice-seeking	topic		
+adviser	generic	advisor	
+advisor	generic		
+human advisor	generic		
+llm advisor	generic		
+advocate	generic		
+aerospace	topic		
+aesthetic	topic		
+affair	generic		
+affect	topic		
+positive affect	generic		
+negative affect	generic		
+higher positive affect	fragment		
+affinity	generic		
+affordance	topic		
+africa	topic		
+afternoon	generic		
+age	generic		
+agency	topic		
+user agency	topic		
+human agency	topic		
+creative agency	topic		
+learner agency	topic		
+users agency	topic	user agency	
+perceived agency	generic		
+player agency	topic		
+epistemic agency	topic		
+expert agency	generic		
+government agency	generic		
+agenda	generic		
+research agenda	generic		
+agent	generic		too broad alone, per brief
+ai agent	topic		
+conversational agent	topic		
+coding agent	topic		
+voice agent	topic		
+llm agent	topic		
+autonomous agent	topic		
+computer-use agent	topic		
+virtual agent	topic		
+research agent	topic		
+ai coding agent	topic	coding agent	
+conversational ai agent	topic	conversational agent	
+embodied agent	topic		
+gui agent	topic		
+intelligent agent	topic		
+llm-based agent	topic	llm agent	
+generative agent	topic		
+building agent	fragment		
+artificial agent	topic		
+support agent	topic		
+proactive agent	topic		
+multiple agent	generic		
+use agent	fragment		
+multimodal agent	topic		
+autonomous ai agent	topic	autonomous agent	
+ai voice agent	topic	voice agent	
+specialized ai agent	generic		
+generative ai agent	topic		
+llm-powered agent	topic	llm agent	
+embodied conversational agent	topic		
+personal agent	topic		
+language-model agent	topic	llm agent	
+web agent	topic		
+browser agent	topic		
+model llm agent	fragment		
+language model llm agent	fragment		
+multiple ai agent	generic		
+personal ai agent	topic	personal agent	
+collaborative agent	topic		
+social agent	topic		
+assistive agent	topic		
+specialized agent	generic		
+enterprise agent	topic		
+managed agent	topic		
+long-horizon agent	topic		
+llm-powered conversational agent	topic	llm-based conversational agent	
+pedagogical agent	topic		
+llm-based conversational agent	topic		
+peer agent	topic		
+human agent	generic		
+computer-using agent	topic	computer-use agent	
+voice ai agent	topic	voice agent	
+claude managed agent	product		
+self-improving agent	topic		
+embodied ai agent	topic	embodied agent	
+computational agent	generic		
+persona agent	topic		
+mobile agent	topic		
+automated agent	generic		
+active agent	generic		
+intelligent virtual agent	topic		
+companion agent	topic		
+code agent	topic	coding agent	
+model agent	fragment		
+large language model agent	topic	llm agent	
+language agent	topic	llm agent	
+intelligence ai agent	fragment		
+artificial intelligence ai agent	fragment		
+shopping agent	topic		
+interface gui agent	fragment		
+user interface gui agent	fragment		
+autonomous research agent	topic		
+openai agent	generic		
+cloud agent	topic		
+financial agent	topic		
+enterprise ai agent	topic	enterprise agent	
+always-on agent	topic		
+gtm agent	topic		
+team's agent	fragment		
+proactive conversational agent	topic		
+ai conversational agent	topic	conversational agent	
+genai agent	topic	generative ai agent	
+ai-powered agent	topic	ai agent	
+estate agent	generic		human real estate agent
+voice-based conversational agent	topic		
+design agent	topic		
+autonomous coding agent	topic		
+general agent	topic		
+analytics agent	topic		
+synthetic agent	topic		
+datasette agent	product		
+grade agent	fragment		
+internal agent	generic		
+sales agent	topic		
+security agent	topic		
+agentic	fragment		
+aggregate	generic		
+aggregation	generic		
+aggression	topic		
+agi	topic		
+aging	topic		
+agreement	generic		
+strong agreement	generic		
+agriculture	topic		
+ai	generic		too broad alone
+generative ai	topic		
+conversational ai	topic		
+agentic ai	topic		
+voice ai	topic		
+physical ai	topic		
+explainable ai	topic		
+frontier ai	topic		
+import ai	org		newsletter
+proactive ai	topic		
+embodied ai	topic		
+enterprise ai	topic		
+responsible ai	topic		
+specialized ai	generic		
+personalized ai	topic		
+human-centered ai	topic		
+multimodal ai	topic		
+no ai	fragment		
+shipping ai	fragment		
+vertical ai	topic		
+local ai	topic		
+multimodal generative ai	topic		
+music generative ai	topic		
+future ai	generic		
+clinical ai	topic		
+participatory ai	topic		
+shadow ai	topic		
+general-purpose ai	topic		
+financial ai	topic		
+scale ai	org		
+efficient ai	topic		
+aid	generic		
+visual aid	generic		
+aigc	topic	ai-generated content	
+aim	generic		
+ainew	org		AINews newsletter
+air	generic		
+aircraft	generic		
+airline	generic		
+airplane	generic		
+airport	generic		
+airspace	generic		
+ais	generic		plural of AI
+al	fragment		
+alarm	generic		
+false alarm	generic		
+alert	generic		
+algorithm	generic		
+align	fragment		
+alignment	topic		
+human-ai alignment	topic		
+value alignment	topic		
+ai alignment	topic		
+semantic alignment	generic		
+affective alignment	generic		
+stronger alignment	generic		
+social alignment	generic		
+human-agent alignment	topic		
+human-llm alignment	topic		
+intent alignment	topic		
+safety alignment	topic		
+alliance	generic		
+allocation	generic		
+task allocation	topic		
+ally	generic		
+alpha	generic		
+alteration	generic		
+alternative	generic		
+promising alternative	generic		
+scalable alternative	generic		
+amazon	org		
+ambiguity	topic		
+semantic ambiguity	generic		
+ambition	generic		
+america	generic		
+american	generic		
+amount	generic		
+vast amount	generic		
+analogy	generic		
+analyse	generic		bad singular of analyses
+exploratory analyse	method		
+qualitative analyse	method	qualitative analysis	
+analysis	generic		
+thematic analysis	method		
+data analysis	topic		
+qualitative analysis	method		
+content analysis	method		
+statistical analysis	method		
+comparative analysis	method		
+reflexive thematic analysis	method		
+factor analysis	method		
+exploratory data analysis	topic		
+quantitative analysis	method		
+large-scale analysis	generic		
+exploratory factor analysis	method		
+text analysis	topic		
+mixed-methods analysis	method		
+systematic analysis	generic		
+qualitative thematic analysis	method		
+llm-assisted thematic analysis	topic		
+automated analysis	generic		
+semantic analysis	generic		
+discourse analysis	method		
+empirical analysis	generic		
+collaborative data analysis	topic		
+formative analysis	method		
+error analysis	method		
+comprehensive analysis	generic		
+review analysis	generic		
+behavioral analysis	method		
+linguistic analysis	method		
+failure analysis	method		
+sensitivity analysis	method		
+analyst	generic		
+data analyst	topic		
+human analyst	generic		
+ai analyst	topic		
+ai data analyst	topic		
+analytics	topic		
+visual analytics	topic		
+immersive analytics	topic		
+analyzer	generic		
+anatomy	generic		
+anchor	generic		
+anchoring	topic		
+android	product		
+angel	generic		
+angle	generic		
+animal	generic		
+animation	topic		
+annotation	topic		
+human annotation	method		
+chart annotation	topic		
+annotator	generic		
+human annotator	generic		
+announcement	generic		
+anomaly	generic		
+anonymity	topic		
+answer	generic		
+correct answer	generic		
+incorrect answer	generic		
+right answer	generic		
+final answer	generic		
+wrong answer	generic		
+answering	fragment		
+question answering	topic		
+antenna	generic		
+anthropic	org		
+anthropomorphism	topic		
+perceived anthropomorphism	topic		
+anticipation	generic		
+anxiety	topic		
+social anxiety	topic		
+anyone	fragment		
+apartment	generic		
+api	generic		
+agents api	product		
+rest api	product		
+apis	generic	api	
+apollo	product		mostly Apollo.io sales tool
+app	generic		
+mobile app	topic		
+web app	topic		
+ai app	topic		
+desktop app	generic		
+llm app	topic		
+mcp app	product		
+ai-powered app	topic	ai app	
+internal app	topic		
+consumer app	topic		
+health app	topic		
+mac app	generic		
+appeal	generic		
+aesthetic appeal	generic		
+appearance	generic		
+apple	org		
+appliance	generic		
+applicability	generic		
+broader applicability	generic		
+applicant	generic		
+application	generic		
+web application	topic	web app	
+real-world application	generic		
+ai application	topic	ai app	
+diverse application	generic		
+mobile application	topic	mobile app	
+llm application	topic	llm app	
+practical application	generic		
+example application	generic		
+health application	topic	health app	
+xr application	topic		
+agentic application	topic		
+interactive application	generic		
+desktop application	generic	desktop app	
+llm-based application	topic	llm app	
+genai application	topic		
+vr application	topic		
+reality application	fragment		
+appointment	generic		
+appraisal	generic		
+appreciation	generic		
+appropriateness	generic		
+appropriation	topic		
+approval	generic		
+approve	fragment		
+april	fragment		
+ar	topic	augmented reality	
+arbitration	generic		
+arc	generic		mixed: ARC-AGI and story arc
+archetype	generic		
+architect	generic		
+architecture	generic		
+multi-agent architecture	topic		
+system architecture	generic		
+agent architecture	topic		
+modular architecture	generic		
+software architecture	topic		
+llm architecture	topic		
+archive	generic		
+arena	topic		
+argon	product	gemini 4 argon	
+gemini 4 argon	product		
+argument	generic		
+argumentation	topic		
+arm	generic		
+robotic arm	topic		
+robot arm	topic	robotic arm	
+army	generic		
+arousal	generic		
+arr	generic		
+500k arr	fragment		
+arrangement	generic		
+array	generic		
+art	topic		
+art-making	topic		
+artefact	generic	artifact	
+article	generic		
+news article	generic		
+articulation	generic		
+emotional articulation	generic		
+artifact	generic		
+visual artifact	generic		
+intermediate artifact	generic		
+generated artifact	generic		
+artist	topic		
+digital artist	topic		
+artwork	generic		
+asd	topic	autism spectrum disorder	
+asia	generic		
+ask	fragment		
+aspiration	generic		
+asr	topic	automatic speech recognition	
+assembly	generic		
+manual assembly	generic		
+assessment	generic		
+risk assessment	topic		
+educational assessment	topic		
+expert assessment	generic		
+quantitative assessment	generic		
+automated assessment	topic		
+assessor	generic		
+asset	generic		
+3d asset	topic		
+assignment	generic		
+role assignment	generic		
+assist	fragment		
+assistance	generic		
+ai assistance	topic		
+llm assistance	topic		
+context-aware assistance	topic		
+personalized assistance	generic		
+reliable assistance	generic		
+human assistance	generic		
+visual assistance	topic		
+reactive assistance	generic		
+assistant	generic		
+ai assistant	topic		
+coding assistant	topic		
+writing assistant	topic		
+llm assistant	topic		
+ai coding assistant	topic	coding assistant	
+voice assistant	topic		
+personal assistant	topic		
+llm-based assistant	topic	llm assistant	
+code assistant	topic	coding assistant	
+task assistant	topic		
+proactive assistant	topic		
+teaching assistant	topic		
+conversational assistant	topic		
+ai writing assistant	topic	writing assistant	
+proactive ai assistant	topic	proactive assistant	
+llm-powered assistant	topic	llm assistant	
+human assistant	generic		
+conversational ai assistant	topic	conversational assistant	
+intelligent assistant	topic		
+proof assistant	topic		
+home assistant	topic		
+associate	generic		
+ai associate	generic		
+association	generic		
+assumption	generic		
+implicit assumption	generic		
+assurance	generic		
+astra	product	gpt-6 astra	
+gpt-6 astra	product		
+gpt-6.2 astra	product		
+asymmetry	generic		
+at	fragment		
+atc	generic		mixed acronym
+athena	product		
+athlete	topic		
+atlas	generic		several different names
+atmosphere	generic		
+attachment	topic		emotional attachment to AI
+attack	generic		
+attacker	generic		
+attempt	generic		
+attendee	generic		
+attention	topic		
+limited attention	generic		
+less attention	generic		
+little attention	generic		
+visual attention	topic		
+human attention	topic		
+user attention	generic		
+sustained attention	topic		
+attitude	generic		
+attorney	generic		
+attraction	generic		
+attribute	generic		
+semantic attribute	generic		
+visual attribute	generic		
+user attribute	generic		
+user-specified attribute	generic		
+attribution	topic		
+gender attribution	topic		
+attune	fragment		
+attunement	generic		
+auc	generic		
+audience	generic		
+blv audience	topic		
+target audience	generic		
+general audience	generic		
+audio	topic		
+audit	topic		
+auditability	generic		
+auditing	topic		
+ai auditing	topic		
+auditor	generic		
+augmentation	generic		
+visual augmentation	topic		
+ai augmentation	topic		
+data augmentation	topic		
+august	fragment		
+aum	generic		
+australia	generic		
+auth	topic		
+authentication	topic		
+authenticity	topic		
+author	generic		
+authoring	topic		
+authority	generic		
+decision authority	generic		
+epistemic authority	topic		
+authorization	topic		
+authorship	topic		
+autism	topic		
+autoethnography	method		
+automate	fragment		
+automation	topic		
+task automation	topic		
+web automation	topic		
+workflow automation	topic		
+traditional automation	generic		
+autonomy	topic		
+user autonomy	topic		
+agent autonomy	topic		
+shared autonomy	topic		
+perceived autonomy	generic		
+autopilot	generic		
+autoresearch	product		
+availability	generic		
+limited availability	generic		
+avatar	topic		
+virtual avatar	topic		
+embodied avatar	topic		
+avenue	generic		
+average	generic		
+aversion	generic		
+aviation	topic		
+avoidance	generic		
+award	generic		
+awareness	generic		
+situational awareness	topic		
+users awareness	generic	user awareness	
+context awareness	topic		
+user awareness	generic		
+spatial awareness	topic		
+sustainability awareness	topic		
+mutual awareness	topic		
+emotional awareness	topic		
+privacy awareness	topic		
+public awareness	generic		
+aws	product		
+ax	generic		mostly bad singular of axes
+axis	generic		
+backbone	generic		
+backdoor	topic		
+backend	generic		
+background	generic		
+diverse background	generic		
+cultural background	generic		
+backlog	generic		
+bag	generic		
+balance	generic		
+banana	generic		mixed: Nano Banana and "bananas"
+band	generic		
+bank	generic		
+banking	topic		
+bar	generic		
+barrier	generic		
+entry barrier	generic		
+accessibility barrier	topic		
+technical barrier	generic		
+communication barrier	generic		
+language barrier	topic		
+structural barrier	generic		
+base	generic		
+knowledge base	topic		
+baseline	generic		
+llm baseline	generic		
+strong baseline	generic		
+competitive baseline	generic		
+strongest baseline	generic		
+basis	generic		
+batch	generic		
+battery	generic		
+battle	generic		
+bead	generic		
+beauty	generic		
+bed	generic		
+beginner	generic		
+beginning	generic		
+behalf	fragment		
+users behalf	fragment		
+user's behalf	fragment		
+behavior	generic		
+model behavior	topic		
+agent behavior	topic		
+user behavior	topic		
+human behavior	topic		
+social behavior	generic		
+llm behavior	topic		
+system behavior	generic		
+agent's behavior	topic	agent behavior	
+interactive behavior	generic		
+ai behavior	topic		
+nonverbal behavior	topic		
+robot behavior	topic		
+observed behavior	generic		
+interaction behavior	generic		
+chatbot behavior	topic		
+gaze behavior	topic		
+observable behavior	generic		
+reliance behavior	topic		
+sustainable behavior	topic		
+agentic behavior	topic		
+collaborative behavior	generic		
+desired behavior	generic		
+npc behavior	topic		
+conversational behavior	generic		
+verbal behavior	generic		
+believable behavior	topic		
+users behavior	topic	user behavior	
+verification behavior	topic		
+behaviour	generic	behavior	
+human behaviour	topic	human behavior	
+belief	generic		
+users belief	generic		
+believability	generic		
+bench	generic		
+benchmark	topic		
+public benchmark	generic		
+standardized benchmark	generic		
+agent benchmark	topic		
+open benchmark	generic		
+crowdsourced benchmark	topic		
+benchmarking	topic		
+beneficiary	generic		
+benefit	generic		
+perceived benefit	generic		
+practical benefit	generic		
+benevolence	generic		
+berkeley	org	uc berkeley	
+uc berkeley	org		
+bet	generic		
+beta	generic		
+bias	topic		
+algorithmic bias	topic		
+gender bias	topic		
+cultural bias	topic		
+biase	topic	bias	bad singular of biases
+social biase	topic		social biases, bad singular
+cognitive biase	topic		cognitive biases, bad singular
+bid	generic		
+bill	generic		
+ai bill	generic		
+billing	generic		
+billion	generic		
+binary	generic		
+binding	generic		
+bio	generic		
+biography	generic		
+biology	topic		
+human biology	topic		
+biomarker	topic		
+biomechanic	topic		biomechanics, bad singular
+biometric	topic		
+biotech	topic		
+bird	generic		
+bit	generic		
+blend	generic		
+blender	product		
+blending	topic		
+blindness	topic		
+bloat	generic		
+block	generic		
+building block	generic		
+blocker	generic		
+blog	generic		
+bloomberg	org		
+blueprint	generic		
+bluesky	product		
+bluetooth	product		
+blv	topic		blind and low vision people
+board	generic		
+circuit board	topic		
+body	generic		
+growing body	generic		
+bond	generic		
+emotional bond	topic		
+bonding	generic		
+book	generic		
+booking	generic		
+bookkeeping	topic		
+boom	generic		
+boost	generic		
+boot	generic		
+border	generic		
+borrower	generic		
+bot	generic		
+bottleneck	generic		
+biggest bottleneck	generic		
+bottom-up	fragment		
+bound	generic		
+boundary	generic		
+delegation boundary	topic		
+box	generic		
+black box	topic		
+brace	generic		
+brain	generic		
+company brain	topic		
+brainstorming	topic		
+branch	generic		
+branching	generic		
+brand	generic		
+consumer brand	generic		
+brazil	generic		
+breach	generic		
+breadth	generic		
+break	generic		
+breakdown	generic		
+breakthrough	generic		
+brex	org		
+bridge	generic		
+bridgewater	org		
+brief	generic		
+broker	generic		
+insurance broker	topic		
+licensed broker	generic		
+brokerage	generic		
+insurance brokerage	topic		
+commercial insurance brokerage	topic		
+estate brokerage	fragment		
+real estate brokerage	topic		
+brother	generic		
+browser	topic		
+web browser	topic	browser	
+browsing	topic		
+bubble	generic		mixed: AI bubble and filter bubble
+buddy	generic		
+budget	generic		
+bug	generic		
+build	generic		
+builder	generic		
+tool builder	generic		
+building	generic		
+experience building	fragment		
+buildout	generic		
+burden	generic		
+cognitive burden	topic		
+administrative burden	topic		
+burst	generic		
+business	generic		
+small business	topic		
+real business	generic		
+service business	generic		
+busywork	generic		
+button	generic		
+buyer	generic		
+bystander	topic		
+byte	generic		
+ca	fragment		mixed acronym
+cache	generic		
+cad	topic		
+calculation	generic		
+calendar	generic		
+calibration	topic		
+trust calibration	topic		
+california	generic		
+call	generic		
+tool call	topic		
+phone call	generic		
+missed call	generic		
+sales call	topic		
+video call	topic		
+model call	generic		
+api call	generic		
+llm call	generic		
+cold call	topic		
+caller	generic		
+calling	fragment		from function calling
+camera	generic		
+security camera	topic		
+campaign	generic		
+marketing campaign	topic		
+canada	generic		
+cancer	topic		
+candidate	generic		
+canvas	topic		
+cap	generic		
+capability	generic		
+reasoning capability	topic		
+ai capability	topic		
+llm capability	topic		
+model capability	topic		
+sensing capability	generic		
+generative capability	generic		
+conversational capability	generic		
+agent's capability	generic	agent capability	
+agent capability	generic		
+generation capability	generic		
+remarkable capability	generic		
+human capability	generic		
+memory capability	generic		
+robot capability	generic		
+capacity	generic		
+capital	generic		
+captcha	topic		
+caption	topic		
+capture	generic		
+data capture	generic		
+capturing	fragment		
+car	generic		
+self-driving car	topic		
+carbon	product	gemini 4 carbon	
+gemini 4 carbon	product		
+card	generic		
+credit card	generic		
+care	generic		
+patient care	topic		
+dementia care	topic		
+primary care	topic		
+career	generic		
+caregiver	topic		
+carrier	generic		
+insurance carrier	generic		
+carryover	generic		
+cas	topic	conversational agent	CAs abbreviation
+cascade	generic		
+cash	generic		
+cat	generic		
+catalog	generic		
+catalyst	generic		
+category	generic		
+product category	generic		
+catia	product		
+causality	topic		
+cause	generic		
+root cause	topic		
+caution	generic		
+cbt	topic		
+cd	fragment		
+ci cd	topic		
+ceiling	generic		
+cell	generic		
+cent	generic		
+center	generic		
+data center	topic		
+call center	topic		
+ai data center	topic		
+contact center	topic		
+centrality	generic		
+centre	generic		
+century	generic		
+ceo	generic		
+ceramic	topic		
+cerebra	org		mostly Cerebras, bad singular
+certainty	generic		
+certificate	generic		
+certification	generic		
+chain	generic		
+supply chain	topic		
+llm supply chain	topic		
+chair	generic		
+chamber	generic		
+champion	generic		
+chance	generic		
+change	generic		
+behavior change	topic		
+code change	generic		
+behavioral change	topic	behavior change	
+meaningful change	generic		
+climate change	topic		
+opinion change	topic		
+health behavior change	topic		
+behaviour change	topic	behavior change	
+significant change	generic		
+state change	generic		
+no change	fragment		
+channel	generic		
+communication channel	generic		
+youtube channel	generic		
+chaos	generic		
+chapter	generic		
+character	generic		
+non-player character	topic		
+ai character	topic		
+virtual character	topic		
+characteristic	generic		
+user characteristic	generic		
+unique characteristic	generic		
+characterization	generic		
+technical characterization	generic		
+charge	generic		
+chart	topic		
+chase	generic		
+chat	topic		
+group chat	topic		
+ai chat	topic		
+chatbot	topic		
+ai chatbot	topic		
+llm-based chatbot	topic	llm chatbot	
+llm chatbot	topic		
+llm-powered chatbot	topic	llm chatbot	
+generative ai chatbot	topic		
+based chatbot	fragment		
+genai chatbot	topic	generative ai chatbot	
+llm-driven chatbot	topic	llm chatbot	
+model chatbot	fragment		
+language model chatbot	fragment		
+large language model chatbot	topic	llm chatbot	
+chatgpt	product		
+e.g chatgpt	fragment		
+chatgpt-4o	product	gpt-4o	
+check	generic		
+check-in	generic		
+checker	generic		
+checking	generic		
+checklist	generic		
+checkout	generic		
+checkpoint	generic		
+chef	generic		
+chemical	generic		
+chemist	generic		
+chemistry	topic		
+chi	org		CHI conference
+chief	fragment		
+child	topic	children	
+childhood	generic		
+children	topic		
+autistic children	topic		
+china	topic		China in AI geopolitics and research settings
+chip	topic		
+ai chip	topic		
+choice	generic		
+design choice	generic		
+user choice	generic		
+model choice	generic		
+word choice	generic		
+choreography	generic		
+chrome	product		
+chunk	generic		
+churn	generic		
+ci	generic		mixed: continuous integration and confidence interval
+circle	generic		
+circuit	generic		
+circulation	generic		
+cis	fragment		
+cisco	org		
+citadel	org		
+citation	generic		
+citizen	generic		
+city	generic		
+civilization	generic		
+claim	generic		
+insurance claim	topic		
+false claim	generic		
+clarification	topic		
+clarity	generic		
+clash	generic		
+class	generic		
+asset class	generic		
+classification	generic		
+classifier	generic		
+classroom	topic		
+claude	product		
+claude.md	product		
+clause	generic		
+claw	topic		OpenClaw-style agent, talks slang
+clay	generic		mixed: Clay tool and clay material
+cleaning	generic		
+data cleaning	topic		
+cleanup	generic		
+cli	topic		
+click	generic		
+single click	generic		
+clicking	generic		
+client	generic		
+clinic	generic		
+clinician	topic		
+clip	generic		
+video clip	generic		
+clis	topic	cli	
+cloak	product		
+clock	generic		
+clone	generic		
+cloning	fragment		
+voice cloning	topic		
+close	generic		
+closeness	generic		
+closure	generic		
+clothing	generic		
+cloud	generic		
+inference cloud	topic		
+cloudflare	org		
+cluster	generic		
+compute cluster	topic		
+clustering	topic		
+cnn	generic		mixed: CNN news and conv nets
+co	fragment		
+human-ai co	fragment		
+ai co	fragment		
+coach	generic		
+health coach	topic		
+ai coach	topic		
+coaching	topic		
+health coaching	topic		
+coating	generic		
+cobot	topic		
+code	generic		
+claude code	product		
+source code	generic		
+ai-generated code	topic		
+generated code	topic	ai-generated code	
+analysis code	generic		
+legacy code	topic		
+application code	generic		
+no code	topic		no-code
+codebase	generic		
+codebook	method		
+coder	generic		
+human coder	generic		
+codex	product		
+coding	generic		mixed: programming and qualitative coding
+vibe coding	topic		
+qualitative coding	method		
+agentic coding	topic		
+ai coding	topic		
+ai-assisted coding	topic	ai coding	
+open coding	method		
+coefficient	generic		
+cofounder	generic		
+cognition	topic		
+distributed cognition	topic		
+coherence	generic		
+narrative coherence	generic		
+cohesion	generic		
+cohort	generic		
+coil	generic		
+collaborate	fragment		
+collaboration	topic		
+human-ai collaboration	topic		
+ai collaboration	topic	human-ai collaboration	
+human-agent collaboration	topic		
+human-llm collaboration	topic		
+human-robot collaboration	topic		
+human collaboration	generic		
+effective collaboration	generic		
+agent collaboration	topic		
+creative collaboration	topic		
+close collaboration	generic		
+collaborative	fragment		
+collaborator	generic		
+collage	generic		
+collapse	generic		
+colleague	generic		
+collection	generic		
+data collection	method		
+qualitative data collection	method		
+debt collection	topic		
+collective	generic		
+collector	generic		
+college	generic		
+color	generic		
+column	generic		
+combination	generic		
+combinator	org	y combinator	
+y combinator	org		
+comfort	generic		
+comic	generic		
+command	generic		
+voice command	topic		
+user command	generic		
+comment	generic		
+audience comment	generic		
+commentary	generic		
+commerce	topic		
+agentic commerce	topic		
+commission	generic		
+commit	generic		
+commitment	generic		
+commodity	generic		
+common	fragment		
+communication	generic		
+effective communication	generic		
+interpersonal communication	topic		
+ai-mediated communication	topic		
+human communication	generic		
+risk communication	topic		
+health communication	topic		
+text-based communication	generic		
+computer-mediated communication	topic		
+visual communication	topic		
+digital communication	generic		
+community	generic		
+online community	topic		
+hci community	org		
+research community	generic		
+creative community	generic		
+reddit community	generic		
+marginalized community	topic		
+user community	generic		
+uist community	org		
+knowledge community	generic		
+cscw community	org		
+iui community	org		
+companion	topic		
+ai companion	topic		
+companionship	topic		
+ai companionship	topic		
+company	generic		
+ai company	generic		
+software company	generic		
+robotics company	generic		
+technology company	generic		
+insurance company	generic		
+tech company	generic		
+fortune 500 company	generic		
+trucking company	generic		
+pharma company	generic		
+saas company	generic		
+public company	generic		
+management company	generic		
+hardware company	generic		
+data company	generic		
+ai-native company	topic		
+service company	generic		
+crypto company	generic		
+pharmaceutical company	generic		
+yc company	generic		
+logistics company	generic		
+infrastructure company	generic		
+b2c company	generic		
+construction company	generic		
+b2b company	generic		
+whole company	generic		
+ai-native insurance company	generic		
+industrial company	generic		
+comparability	generic		
+comparison	generic		
+pairwise comparison	method		
+baseline comparison	generic		
+controlled comparison	method		
+empirical comparison	generic		
+compass	product		research system name
+compatibility	generic		
+compensation	generic		
+competence	generic		
+competency	generic		
+competition	generic		
+competitor	generic		
+compilation	generic		
+compiler	topic		
+complaint	generic		
+complement	generic		
+complementarity	topic		
+completeness	generic		
+completion	generic		
+task completion	generic		
+complexity	generic		
+structural complexity	generic		
+inherent complexity	generic		
+increasing complexity	generic		
+compliance	topic		
+policy compliance	topic		
+component	generic		
+core component	generic		
+ui component	topic		
+electronic component	generic		
+visual component	generic		
+essential component	generic		
+system component	generic		
+individual component	generic		
+composite	generic		
+composition	generic		
+spatial composition	generic		
+visual composition	generic		
+compound	generic		
+comprehension	generic		
+user comprehension	generic		
+code comprehension	topic		
+comprehensiveness	generic		
+compression	generic		
+computation	generic		
+compute	topic		
+computer	generic		
+cloud computer	topic		
+computing	generic		
+scientific computing	topic		
+spatial computing	topic		
+concealment	generic		
+concept	generic		
+abstract concept	generic		
+design concept	generic		
+visual concept	generic		
+interface concept	generic		
+product concept	generic		
+underlying concept	generic		
+ai concept	generic		
+domain concept	generic		
+conception	generic		
+conceptualization	generic		
+concern	generic		
+privacy concern	topic		
+ethical concern	topic		
+critical concern	generic		
+safety concern	generic		
+health concern	generic		
+and ethical concern	fragment		
+significant concern	generic		
+concert	generic		
+concise	fragment		
+conclusion	generic		
+concrete	generic		
+condition	generic		
+control condition	method		
+experimental condition	method		
+health condition	generic		
+llm condition	method		
+controlled condition	method		
+matched condition	method		
+adaptive condition	generic		
+memory condition	generic		
+prompt condition	generic		
+conditioning	generic		
+conductor	generic		
+conference	generic		
+ai conference	generic		
+confidence	generic		
+higher confidence	generic		
+greater confidence	generic		
+configuration	generic		
+manual configuration	generic		
+model configuration	generic		
+confirmation	generic		
+conflict	generic		
+confusion	generic		
+congestion	generic		
+congruence	generic		
+conjunction	fragment		
+connection	generic		
+social connection	topic		
+human connection	topic		
+emotional connection	topic		
+connectivity	generic		
+connector	generic		
+connotation	generic		
+consensus	generic		
+consent	topic		
+informed consent	topic		
+consequence	generic		
+unintended consequence	generic		
+conservation	topic		
+consideration	generic		
+design consideration	generic		
+ethical consideration	generic		
+important consideration	generic		
+consistency	generic		
+narrative consistency	generic		
+console	generic		
+consolidation	generic		
+constraint	generic		
+physical constraint	generic		
+resource constraint	generic		
+time constraint	generic		
+geometric constraint	generic		
+spatial constraint	generic		
+construct	generic		
+cognitive construct	generic		
+construction	topic		
+consultant	generic		
+consultation	generic		
+consulting	generic		
+consumer	generic		
+consumption	generic		
+energy consumption	topic		
+power consumption	topic		
+contact	generic		
+container	generic		
+containment	topic		
+contamination	generic		
+data contamination	topic		
+content	generic		
+ai-generated content	topic		
+visual content	generic		
+generated content	topic	ai-generated content	
+llm-generated content	topic		
+video content	generic		
+media content	generic		
+3d content	topic		
+user-generated content	topic		
+harmful content	topic		
+digital content	generic		
+generative content	generic		
+conversation content	generic		
+original content	generic		
+semantic content	generic		
+contest	generic		
+contestability	topic		
+contextualization	generic		
+continent	generic		
+continuity	generic		
+continuum	generic		
+contract	generic		
+enterprise contract	generic		
+contracting	generic		
+contraction	generic		
+contractor	generic		
+construction contractor	generic		
+contradiction	generic		
+contrast	generic		
+contributor	generic		
+control	generic		
+user control	topic		
+perceived control	generic		
+human control	topic		
+creative control	topic		
+fine-grained control	generic		
+greater control	generic		
+interactive control	generic		
+full control	generic		
+traffic control	fragment		from air traffic control
+air traffic control	topic		
+privacy control	topic		
+shared control	topic		
+teacher control	generic		
+authorial control	topic		
+author control	topic	authorial control	
+meaningful human control	topic		
+robot control	topic		
+motor control	topic		
+controllability	topic		
+controller	generic		
+controversy	generic		
+convenience	generic		
+convention	generic		
+convergence	generic		
+convergent	fragment		
+conversation	generic		
+multi-turn conversation	topic		
+human-ai conversation	topic		
+natural conversation	generic		
+ai conversation	topic		
+health conversation	topic		
+group conversation	topic		
+agent conversation	generic		
+human conversation	generic		
+everyday conversation	generic		
+real conversation	generic		
+live conversation	generic		
+multi-party conversation	topic		
+mental health conversation	topic		
+user conversation	generic		
+conversion	generic		
+convert	fragment		
+cooking	topic		
+cooperation	generic		
+coordinate	generic		
+coordination	generic		
+agent coordination	topic		
+copilot	topic		
+github copilot	product		
+ai copilot	topic	copilot	
+copy	generic		
+copyright	topic		
+core	generic		
+corgi	org		startup name
+cornerstone	generic		
+corpora	generic	corpus	
+corpus	generic		
+correction	generic		
+explicit correction	generic		
+correctness	generic		
+correlation	generic		
+strong correlation	generic		
+correspondence	generic		
+cost	generic		
+lower cost	generic		
+computational cost	generic		
+high cost	generic		
+interaction cost	generic		
+inference cost	topic		
+production cost	generic		
+cot	generic		mixed: chain-of-thought and finger cot
+counseling	topic		
+counselor	generic		
+count	generic		
+counter	generic		
+counterfactual	topic		
+counterpart	generic		
+country	generic		
+couple	generic		
+coupling	generic		
+course	generic		
+university course	generic		
+design course	generic		
+engineering course	generic		
+science course	fragment		
+computer science course	generic		
+programming course	generic		
+online course	generic		
+coursework	generic		
+court	generic		
+coverage	generic		
+limited coverage	generic		
+coworker	generic		
+ai coworker	topic		
+cps	fragment		mixed acronym
+cpus	generic		
+cqs	fragment		mixed acronym
+craft	topic		
+crafting	topic		
+craftsmanship	generic		
+crash	generic		
+cre	fragment		
+creation	generic		
+content creation	topic		
+music creation	topic		
+image creation	topic		
+3d content creation	topic		
+persona creation	topic		
+visual creation	generic		
+artistic creation	topic		
+video creation	topic		
+creative	fragment		
+creativity	topic		
+human creativity	topic		
+perceived creativity	generic		
+creator	generic		
+content creator	topic		
+individual creator	generic		
+credential	generic		
+credibility	topic		
+credit	generic		
+private credit	topic		
+crew	generic		
+crime	generic		
+financial crime	topic		
+crise	generic		bad singular of crises
+crisis	generic		
+criteria	generic		
+evaluation criteria	generic		
+inclusion criteria	method		
+success criteria	generic		
+criterion	generic		
+critic	generic		
+criticality	generic		
+criticism	generic		
+critique	generic		
+crm	topic		
+cro	generic		
+crop	generic		
+cross	fragment		
+crowd	generic		
+crowdworker	topic		
+crypto	topic		
+cs	fragment		
+cscw	topic		the CSCW field
+css	product		
+cst	topic	creativity support tool	
+cto	generic		
+cua	topic	computer-use agent	
+cue	generic		
+visual cue	generic		
+nonverbal cue	topic		
+social cue	topic		
+emotional cue	generic		
+facial cue	generic		
+conversational cue	generic		
+auditory cue	generic		
+non-verbal cue	topic	nonverbal cue	
+contextual cue	generic		
+linguistic cue	generic		
+cuis	topic	conversational user interface	CUIs abbreviation
+culture	generic		
+curation	generic		
+curator	generic		
+cure	generic		
+curiosity	topic		
+curricula	generic	curriculum	
+curriculum	generic		
+cursor	product		
+curvature	generic		
+curve	generic		
+learning curve	generic		
+steep learning curve	generic		
+custom	fragment		
+customer	generic		
+next customer	generic		
+early customer	generic		
+customization	topic		
+cut	generic		
+cutting	fragment		
+laser cutting	topic		
+cyber	topic	cybersecurity	
+cybersecurity	topic		
+cycle	generic		
+development cycle	generic		
+life cycle	generic		
+cycling	generic		
+dall-e	product		
+damage	generic		
+dance	topic		
+dancer	generic		
+darkness	generic		
+dashboard	topic		
+interactive dashboard	topic		
+analytics dashboard	topic		
+data	generic		
+training data	topic		
+personal data	topic		
+user data	topic		
+structured data	topic		
+real-world data	generic		
+historical data	generic		
+company data	generic		
+unstructured data	topic		
+interaction data	generic		
+health data	topic		
+tabular data	topic		
+sensitive data	topic		
+operational data	generic		
+survey data	generic		
+media data	fragment		
+social media data	topic		
+visual data	generic		
+sensor data	topic		
+raw data	generic		
+synthetic data	topic		
+real data	generic		
+physiological data	topic		
+clinical data	topic		
+underlying data	generic		
+collected data	generic		
+behavioral data	generic		
+conversational data	generic		
+qualitative data	method		
+human data	generic		
+labeled data	generic		
+customer data	generic		
+market data	generic		
+wearable data	topic		
+textual data	generic		
+multimodal data	topic		
+test data	generic		
+evaluation data	generic		
+quantitative data	generic		
+simulation data	generic		
+domain-specific data	generic		
+preference data	topic		
+source data	generic		
+motion data	generic		
+reference data	generic		
+streaming data	generic		
+performance data	generic		
+clean data	generic		
+fragmented data	generic		
+erp data	generic		
+experimental data	generic		
+database	topic		
+datacenter	topic	data center	
+datadog	org		
+dataset	generic		
+benchmark dataset	generic		
+public dataset	generic		
+custom dataset	generic		
+training dataset	generic		
+annotated dataset	generic		
+longitudinal dataset	generic		
+comprehensive dataset	generic		
+open dataset	generic		
+specialized dataset	generic		
+diverse dataset	generic		
+synthetic dataset	generic		
+real-world dataset	generic		
+datasette	product		
+datasette-chart	product		
+datasheet	generic		
+date	generic		
+dating	topic		
+david	fragment		
+db	topic	database	
+de	fragment		
+deadline	generic		
+deaf	topic		
+deal	generic		
+dealer	generic		
+death	generic		
+debate	generic		
+debt	generic		
+debugging	topic		
+decade	generic		
+past decade	generic		
+decay	generic		
+deception	topic		
+decision	generic		
+design decision	generic		
+informed decision	generic		
+better decision	generic		
+reliance decision	generic		
+implicit decision	generic		
+human decision	generic		
+group decision	topic	group decision-making	
+calibrated decision	generic		
+policy decision	generic		
+consequential decision	generic		
+faster decision	generic		
+investment decision	generic		
+decision-maker	generic		
+decision-making	topic		
+human decision-making	topic		
+ai-assisted decision-making	topic		
+clinical decision-making	topic		
+group decision-making	topic		
+collaborative decision-making	topic		
+deck	generic		
+decline	generic		
+cognitive decline	topic		
+decoder	generic		
+decomposition	generic		
+decoupling	generic		
+decrease	generic		
+deepfake	topic		
+deepmind	org	google deepmind	
+google deepmind	org		
+deepseek	org		
+defamiliarization	topic		
+default	generic		
+defect	generic		
+defender	generic		
+defense	topic		
+air defense	topic		
+deficit	generic		
+definition	generic		
+deformation	generic		
+degradation	generic		
+degree	generic		
+delay	generic		
+delegate	fragment		
+delegation	topic		
+deletion	generic		
+deliberation	topic		
+multi-agent deliberation	topic		
+deliverable	generic		
+delivery	generic		
+information delivery	generic		
+content delivery	generic		
+service delivery	generic		
+delta	generic		
+delusion	topic		
+demand	generic		
+mental demand	generic		
+cognitive demand	generic		
+physical demand	generic		
+metacognitive demand	topic		
+dementia	topic		
+demo	generic		
+live demo	generic		
+democracy	topic		
+democratization	generic		
+demographic	generic		
+demonstration	generic		
+human demonstration	topic		
+live demonstration	generic		
+denial	generic		
+density	generic		
+dentist	generic		
+department	generic		
+dependence	generic		
+dependency	generic		
+depiction	generic		
+deploy	fragment		

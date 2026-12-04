@@ -1,0 +1,922 @@
+key	type	merge_into	note
+1.5	fragment		
+100m	fragment		
+1t	fragment		
+2b	fragment		model size number
+2x	fragment		
+4.4	fragment		
+4b	fragment		model size number
+4x	fragment		
+500k	fragment		
+7b	fragment		model size number
+7x	fragment		
+99.2	fragment		
+a-service	fragment		from X-as-a-service
+abdelwahab	person		
+mahmoud abdelwahab	person		
+coding ability	topic		model coding capability
+abu	person		Jemima Abu
+academy	generic		
+khan academy	org		
+data access	topic		
+tool access	topic		agent tool permissions
+programmatic access	generic		
+app access	fragment		from cross-app access
+full access	generic		
+service account	topic		identity for agents and services
+honest account	generic		
+answer accuracy	generic		
+higher accuracy	generic		
+ace	product		ACE, agentic context engineering framework
+acknowledgment	generic		
+acl	org		ACL conference, in speaker bios
+acq	fragment		abbreviation of acquired
+nova act	product		Amazon Nova Act
+github action	product		GitHub Actions
+sensitive action	generic		
+unsafe action	generic		
+workshop activity	generic		
+adam	person		
+email address	generic		
+adk	product	google adk	Google Agent Development Kit
+google adk	product		
+admission	generic		
+user adoption	generic		
+enterprise adoption	topic		
+enterprise ai adoption	topic	enterprise adoption	
+agent adoption	topic		
+google ads	product		
+technological advancement	generic		
+competitive advantage	topic		strategy, moats
+practical advice	generic		
+career advice	generic		
+actionable advice	generic		
+final advice	generic		
+strategic advice	generic		
+closing advice	generic		
+advisory	generic		
+advocacy	generic		
+developer advocate	generic		speaker bio role
+senior developer advocate	generic		speaker bio role
+designer advocate	generic		speaker bio role
+enterprise advocate	generic		speaker bio role
+aeo	topic		answer engine optimization
+aftermath	generic		
+golden age	generic		
+digital age	generic		
+ai agency	generic		ambiguous: AI's agency or an AI consultancy
+excessive agency	topic		OWASP LLM risk
+review agent	topic		
+sub agent	topic	subagent	
+parallel agent	topic		
+local agent	topic		
+background agent	topic		
+production agent	generic		
+single agent	generic		
+running agent	fragment		
+specialist agent	generic		
+reliable agent	generic		
+custom agent	generic		
+effective agent	generic		
+strands agent	product		Strands Agents SDK
+code review agent	topic		
+long-running agent	topic		
+building ai agent	fragment		
+software agent	topic		
+customer support agent	topic	support agent	
+durable agent	topic		
+qa agent	topic		
+triage agent	topic		
+finance agent	topic		
+multiplayer agent	topic		
+future agent	generic		
+reasoning agent	topic		
+cloud coding agent	topic		
+chat agent	topic		
+training agent	fragment		verb-led
+sre agent	topic		
+next agent	generic		
+search agent	topic		
+capable agent	generic		
+figma agent	product		Figma's agent feature
+rl agent	topic		
+knowledge agent	topic		
+self-improving ai agent	topic	self-improving agent	
+stateful agent	topic		
+general-purpose agent	topic		
+enterprise voice agent	topic		
+user agent	topic		web user agents and bot identification
+zapier agent	product		Zapier Agents
+swe agent	topic		software engineering agents
+production ai agent	generic	production agent	
+onboarding agent	topic		
+benchmarking agent	fragment		verb-led
+deep research agent	topic		
+local coding agent	topic		
+real agent	generic		
+claude agent	product		Claude Agent SDK
+tool-using agent	topic		
+travel agent	topic		
+vision agent	topic		
+service agent	fragment		
+demo agent	generic		
+adversarial agent	topic		
+fully autonomous agent	topic	autonomous agent	
+interactive agent	topic		
+openclaw agent	product	openclaw	
+scoped agent	generic		
+judge agent	topic		LLM-as-judge agents
+video agent	topic		
+testing agent	topic		
+phone agent	topic		
+cursor agent	product		Cursor Agent
+custom ai agent	generic	custom agent	
+agentcraft	product		
+aggregator	generic		
+agnostic	fragment		
+agrawal	person		
+arize ai	org	arize	
+production ai	generic		
+gen ai	topic	generative ai	
+together ai	org		
+applied ai	topic		
+healthcare ai	topic		
+autonomous ai	topic		
+pydantic ai	product		
+contextual ai	org		
+real-time ai	topic		
+large-scale ai	generic		
+meta ai	org		
+modern ai	generic		
+notion ai	product		
+open-source ai	topic		
+reliable ai	generic		
+cutting-edge ai	generic		
+sovereign ai	topic		
+snorkel ai	org		
+health ai	topic	healthcare ai	
+adaptive ai	generic		
+aie	org		AI Engineer conference
+aiei	generic		AI Engineer promo boilerplate in every talk description
+airbnb	org		
+tempelhof airport	generic		Hatch venue boilerplate
+akamai	org		
+slack alert	generic		
+alex	person		
+alexa	product		
+amazon alexa	product	alexa	
+algebra	generic		
+ali	person		
+fuad ali	person		
+alibaba	org		
+alien	generic		
+model alignment	topic		
+alixpartner	org		AlixPartners
+alphafold	product		
+open-source alternative	generic		
+altitude	generic		
+altman	person		
+alum	generic		
+amd	org		
+amendment	generic		
+north america	generic		place
+amnesia	generic		
+no amount	fragment		
+amp	product		Sourcegraph Amp
+amplifier	generic		
+analogue	generic		
+artificial analysis	org		
+performance analysis	generic		
+image analysis	topic		
+feedback analysis	topic		
+ai analysis	generic		
+manual analysis	generic		
+cause analysis	fragment		from root cause analysis
+root cause analysis	topic		
+video analysis	topic		
+financial analysis	topic		
+financial analyst	topic		population
+andrew	person		
+anecdote	generic		
+anniversary	generic		
+generated answer	generic		
+better answer	generic		
+clean answer	generic		
+anterior	org		health AI company
+anti	fragment		
+antigravity	product		Google Antigravity
+antipattern	generic		
+apache	org		
+aperture	product		Tailscale Aperture LLM gateway
+interactions api	product		
+live api	product		
+no api	fragment		
+realtime api	product		
+gemini api	product		
+anthropic api	product		
+frontier api	generic		
+search api	topic		search APIs for agents
+apify	org		
+simple apis	generic		
+apocalypse	generic		
+ios app	generic		
+codex app	product		
+chat app	generic		
+building app	fragment		
+demo app	generic		
+messaging app	generic		
+native app	generic		
+cash app	product		
+append	fragment		
+appetite	generic		
+generative ai application	topic		
+consumer application	generic		
+software application	generic		
+building application	fragment		
+model application	fragment		
+language model application	topic		LLM applications
+multimodal application	generic		
+reliable application	generic		
+human approval	topic		human-in-the-loop approval
+approximation	generic		
+arc-agi	product		benchmark
+solutions architect	generic		speaker bio role
+ai architect	topic		emerging role
+model architecture	topic		
+technical architecture	generic		
+memory architecture	topic		
+application architecture	generic		
+ai architecture	generic		
+agentic architecture	topic		
+complex architecture	generic		
+bad architecture	generic		
+production architecture	generic		
+transformer architecture	topic		
+chatbot arena	product		benchmark leaderboard
+closing argument	generic		
+broader argument	generic		
+whole argument	generic		
+aria	product		ambiguous: ARIA accessibility spec and W&B Aria agent
+arithmetic	topic		
+arize	org		
+armin	person		
+arora	person		
+arrow	generic		
+ai art	topic		
+research artifact	generic		
+final artifact	generic		
+interactive artifact	generic		
+design artifact	generic		
+artisan	generic		
+arxiv	org		
+assertion	generic		
+impact assessment	topic		
+digital asset	topic		
+research assistant	topic		
+personal ai assistant	topic	personal assistant	
+terminal assistant	generic		
+multimodal assistant	topic		
+quality assurance	topic		
+async	generic		
+atg	org	uber atg	only as Uber ATG
+uber atg	org		
+atlassian	org		
+atom	product		Atom editor
+emotional attachment	topic		
+failed attempt	generic		
+attendance	generic		Hatch invitation boilerplate
+sparse attention	topic		
+attestation	topic		
+broader audience	generic		
+ai audio	topic		
+audiobook	generic		
+augment	fragment		verb or Augment Code
+aura	product		Neo4j Aura
+austin	generic		
+auto	generic		
+auto-merge	topic		
+autocomplete	topic		
+autoencoder	topic		
+automating	fragment		
+ai automation	topic		
+full automation	generic		
+browser automation	topic		
+full autonomy	generic		
+ai avatar	topic		
+awais	person		
+ahmad awais	person		
+contextual awareness	generic		
+structural awareness	generic		
+arize ax	product		
+b200	product		
+b2b	generic		
+baby	generic		
+bachelor	generic		
+back	fragment		
+speaker background	generic		description boilerplate
+and speaker background	fragment		
+introduction and speaker background	fragment		
+technical background	generic		
+backlash	generic		
+backstory	generic		
+backtracking	topic		
+backup	generic		
+balancer	fragment		from load balancer
+load balancer	topic		
+balancing	generic		
+ball	generic		
+ban	generic		
+nano banana	product		
+largest bank	generic		
+bankruptcy	generic		
+barr	person		
+code base	generic	codebase	
+user base	generic		
+basement	generic		
+baseten	org		
+bash	product		
+basic	generic		
+basketball	generic		
+batching	topic		
+continuous batching	topic		
+beacon	product		SignalFire Beacon
+bear	generic		
+beat	generic		
+behave	fragment		
+unexpected behavior	generic		
+runtime behavior	generic		
+robot's behavior	generic		
+expected behavior	generic		
+unsafe behavior	generic		
+believer	generic		
+ben	person		
+terminal bench	product		benchmark
+reasoning benchmark	topic		
+static benchmark	generic		
+performance benchmark	generic		
+interactive reasoning benchmark	topic		
+ai benchmark	topic		
+coding benchmark	topic		
+safety benchmark	topic		
+agentic benchmark	topic		
+better benchmark	generic		
+berlin	generic		place, Hatch boilerplate
+bespoke	generic		
+bhardwaj	person		
+confirmation bias	topic		
+bigquery	product		
+bike	generic		
+token bill	generic		
+of billion	fragment		
+tens of billion	fragment		
+birth	generic		
+black	generic		
+blackstone	org		
+blackwell	product		
+context bloat	topic		
+blob	generic		
+creative block	generic		
+blockchain	topic		
+blocking	generic		
+blumenfeld	person		
+bm25	topic		ranking algorithm
+kanban board	topic		
+boardroom	generic		
+boilerplate	generic		
+bolt	product		Bolt.new
+ai boom	topic		
+productivity boost	generic		
+booth	generic		
+boris	person		
+boss	generic		
+grok bot	product		
+ai bot	topic		
+next bottleneck	generic		
+real bottleneck	generic		
+operational bottleneck	generic		
+gpu bottleneck	generic		
+bottom	generic		
+trust boundary	topic		
+security boundary	topic		
+approval boundary	generic		
+clear boundary	generic		
+hard boundary	generic		
+search box	generic		
+braintrust	org		
+branding	topic		
+breaker	fragment		from circuit breaker
+circuit breaker	topic		
+breakpoint	generic		
+ai breakthrough	generic		
+breath	generic		
+brian	person		
+brick	person		Cormac Brick
+brockman	person		
+brown	person		
+will brown	person		
+brownfield	topic		
+browserbase	org		
+brush	generic		
+bs	generic		
+bucket	generic		
+latency budget	topic		
+token budget	topic		
+fixed budget	generic		
+buffer	generic		
+real bug	generic		
+app builder	topic		AI app builders
+core builder	generic		
+agent builder	topic		
+ai builder	generic		
+product builder	topic		role
+agent building	topic		
+world building	topic		
+bulk	generic		
+bullet	generic		
+bunch	generic		
+bundle	generic		
+verification burden	topic		
+burn	generic		
+token burn	generic		
+burnout	topic		
+whole business	generic		
+software business	generic		
+buy	generic		
+buy-in	generic		
+buying	generic		
+buzz	generic		
+figma buzz	product		
+buzzword	generic		
+byproduct	generic		
+c++	product		
+cach	generic	cache	lemma of caches
+kv cache	topic		
+caching	topic		
+prompt caching	topic		
+cadence	generic		
+cage	generic		
+cake	generic		
+calculator	generic		
+calculus	generic		
+customer call	generic		
+live call	generic		
+and tool call	fragment		
+single api call	generic		
+callback	generic		
+tool calling	topic		
+function calling	topic	tool calling	same capability, older name
+cam	generic		
+cameron	person		
+george cameron	person		
+camp	generic		
+cancellation	generic		
+canva	product		
+infinite canvas	topic		
+shared canvas	topic		
+agentic capability	generic		
+research capability	generic		
+core capability	generic		
+detection capability	generic		
+product capability	generic		
+multimodal capability	generic		
+model's capability	generic		
+device capability	generic		
+ai agent capability	generic		
+gpu capacity	topic		
+inference capacity	topic		
+venture capital	topic		
+model card	topic		
+design career	topic		design careers in the AI era
+cargo	generic		
+cart	generic		
+casa	person		Ruben Casas
+catalogue	generic		
+catch	generic		
+categorization	generic		
+cattle	generic		
+caveat	generic		
+single cell	generic		
+cemaj	person		
+gabe cemaj	person		
+research center	generic		
+and data center	fragment		
+cfo	generic		
+cfp	generic		
+delegation chain	topic		
+chaining	generic		
+conference chair	generic		
+model change	generic		
+small change	generic		
+step change	generic		
+prompt change	generic		
+rapid change	generic		
+proposed change	generic		
+design change	generic		
+technological change	topic		
+ai change	generic		
+changelog	generic		
+slack channel	generic		
+side channel	topic		side-channel attacks
+agent chaos	generic		
+untitled chapter	fragment		YouTube chapter boilerplate
+org chart	topic		
+chasm	generic		
+fireside chat	generic		
+text-based chat	generic		
+chatprd	product		
+cheating	topic		
+deterministic check	topic		
+vibe check	topic		
+eligibility check	generic		
+automated check	generic		
+health check	generic		
+quality check	generic		
+checkbox	generic		
+checkpointing	topic		
+chen	person		
+chess	topic		
+chieng	person		
+sarah chieng	person		
+four-legged child	generic		
+chin	person		
+stephen chin	person		
+choi	person		
+choreographer	generic		
+chris	person		
+christopher	person		
+cinema	generic		
+cio	generic		
+ciso	generic		
+york city	fragment		from New York City
+cj	person		
+bold claim	generic		
+medical claim	generic		
+claire	person		
+classify	fragment		
+codex cli	product		
+copilot cli	product		
+agentic cli	topic		
+clickhouse	product		
+mcp client	topic		
+email client	generic		
+cliff	generic		
+climate	topic		
+climb	generic		
+cline	product		
+closing	generic		
+clothe	generic	clothing	lemma of clothes
+google cloud	product		
+ai cloud	generic		
+club	generic		
+clue	generic		
+gpu cluster	topic		
+cms	topic		content management system
+co-founder	generic		
+and co-founder	fragment		
+ceo and co-founder	fragment		
+cockpit	generic		
+coda	product		
+aie code	generic		AI Engineer promo boilerplate
+engineers aie code	fragment		
+ai code	generic		
+production code	generic		
+deterministic code	generic		
+writing code	generic		
+agent code	generic		
+augment code	org		
+cloud code	product	claude code	transcription of Claude Code
+engineer code	fragment		
+agent-written code	topic	agent-generated code	
+ai-written code	topic	ai-generated code	
+executable code	generic		
+and claude code	fragment		
+custom code	generic		
+studio code	fragment		from Visual Studio Code
+visual studio code	product		
+rust code	generic		
+open code	product	opencode	
+final code	generic		
+agent-generated code	topic		
+frontend code	generic		
+underlying code	generic		
+qr code	generic		
+ai engineer code	fragment		
+functional code	generic		
+large codebase	topic		
+production codebase	generic		
+whole codebase	generic		
+unfamiliar codebase	generic		
+codegen	topic	code generation	
+coderabbit	product		
+codespace	product		GitHub Codespaces
+live coding	generic		
+autonomous coding	topic		
+cody	person		
+coffee	generic		
+morning coffee	generic		
+cohost	generic		
+coinbase	org		
+team collaboration	topic		
+real-time collaboration	topic		
+hands-on collaboration	generic		
+feedback collection	generic		
+evidence collection	generic		
+colvin	person		
+samuel colvin	person		
+combine	fragment		
+comedian	generic		
+comedy	generic		
+slash command	topic		
+language command	fragment		
+natural language command	topic		
+generated comment	generic		
+review comment	generic		
+tiktok comment	generic		
+committee	generic		
+agent communication	topic		
+team communication	generic		
+design community	generic		
+developer community	generic		
+ai community	generic		
+open-source community	generic		
+compaction	topic		
+context compaction	topic	compaction	
+fortune 100 company	generic		
+fastest-growing company	generic		
+portfolio company	generic		
+agent company	generic		
+enterprise company	generic		
+largest company	generic		
+research company	generic		
+payments company	generic		
+000+ company	fragment		
+compile	generic		
+code completion	topic		
+hidden complexity	generic		
+task complexity	generic		
+compliment	generic		
+reusable component	generic		
+ai component	generic		
+evaluation component	generic		
+web component	product		web standard
+composability	topic		
+composio	org		
+context compression	topic		
+compromise	generic		
+ai compute	generic		
+confidential compute	topic		
+con	fragment		
+core concept	generic		
+complex concept	generic		
+security concern	generic		
+concurrency	topic		
+environmental condition	generic		
+conf	generic		
+engineer conference	generic		AI Engineer promo boilerplate
+ai engineer conference	generic		AI Engineer promo boilerplate
+upcoming ai engineer conference	fragment		promo boilerplate
+figma's conference	generic		Config description boilerplate
+hatch conference	generic		Hatch description boilerplate
+premier conference	generic		
+numerous conference	generic		
+confession	generic		
+high confidence	generic		
+config	generic		Figma Config conference name, source boilerplate
+agent configuration	generic		
+configure	fragment		
+confirm	fragment		
+congress	generic		
+connect	fragment		
+code connect	product		Figma Code Connect
+conrad	person		
+constant	generic		
+constitution	topic		model constitutions
+hard constraint	generic		
+real-world constraint	generic		
+engineering constraint	generic		
+graph construction	topic		knowledge graph construction
+engaging content	generic		
+multimodal content	generic		
+technical content	generic		
+educational content	generic		
+untrusted content	topic		prompt injection surface
+viral content	generic		
+social content	generic		
+continuation	generic		
+smart contract	topic		
+core contributor	generic		
+access control	topic		
+version control	topic		
+quality control	generic		
+agent control	generic		
+execution control	generic		
+export control	topic		
+and export control	fragment		
+computer control	topic		
+naming convention	generic		
+human-like conversation	generic		
+assistant conversation	generic		
+long conversation	generic		
+past conversation	generic		
+conviction	generic		mixed: Conviction (VC firm) and the word
+coo	generic		
+cooky	generic		lemma of cookies
+coordinator	generic		
+microsoft copilot	product		
+copy-paste	generic		
+tensor core	topic		GPU hardware
+cornell	org		
+corner	generic		
+failure corner	generic		podcast segment name
+cortana	product		
+token cost	topic		
+low cost	generic		
+hidden cost	generic		
+compute cost	topic		
+ai cost	generic		
+model cost	generic		
+total cost	generic		
+half the cost	fragment		
+development cost	generic		
+couch	generic		
+council	generic		
+parameter count	generic		
+counterexample	generic		
+counterparty	generic		
+counting	generic		
+courage	generic		
+advanced course	generic		Dive Club course promotion
+cover	generic		
+test coverage	topic		
+task coverage	generic		
+cowork	product	claude cowork	
+claude cowork	product		
+coyle	person		
+frank coyle	person		
+cpo	generic		
+cpu	topic		
+crack	generic		
+software creation	generic		
+creature	generic		
+scoped credential	topic		
+crewai	product		
+identity crisis	generic		
+acceptance criteria	topic		
+completion criteria	generic		
+crossover	generic		
+crossroad	generic		
+cruise	org		Cruise self-driving, in bios
+cso	generic		
+csv	product		
+former cto	generic		
+cuda	product		
+culprit	generic		
+engineering culture	topic		
+design culture	topic		
+company culture	topic		
+research culture	topic		
+cup	generic		
+curate	fragment		
+data curation	topic		
+curl	product		
+curn	person		Jan Curn
+currency	generic		
+curtain	generic		
+enterprise customer	generic		
+real customer	generic		
+million customer	fragment		
+paying customer	generic		
+cutoff	generic		
+cv	generic		ambiguous: resume or computer vision
+cve	topic		
+development life cycle	topic		SDLC
+improvement cycle	generic		
+iteration cycle	generic		
+cypher	product		graph query language
+dag	topic		
+dagger	product		
+daily	generic		
+danger	generic		
+daniel	person		
+production data	generic		
+private data	topic		
+financial data	generic		
+trace data	topic		
+live data	generic		
+stale data	generic		
+external data	generic		
+no data	fragment		
+reasoning data	topic		
+usage data	generic		
+eval data	topic		
+web data	topic		
+enterprise data	topic		
+institutional data	generic		
+text data	generic		
+proprietary data	topic		
+valuable data	generic		
+session data	generic		
+bad data	generic		
+voice data	topic		
+product data	generic		
+resulting data	generic		
+messy data	generic		
+patient data	topic		
+quality data	generic		
+high quality data	generic		
+biological data	topic		
+research data	generic		
+complex data	generic		
+trial data	generic		
+vector database	topic		
+production database	generic		
+graph database	topic		
+custom database	generic		
+databrick	org		Databricks
+static dataset	generic		
+evaluation dataset	topic	eval dataset	
+golden dataset	topic		
+eval dataset	topic		
+representative dataset	generic		
+labeled dataset	generic		
+daughter	generic		
+davis	person		
+daytona	org		
+enterprise deal	generic		
+technical debt	topic		
+tech debt	topic	technical debt	
+cognitive debt	topic		
+debug	fragment		
+over a decade	fragment		
+next decade	generic		
+nearly a decade	fragment		
+last decade	generic		
+december	generic		
+architectural decision	topic		ADRs
+product decision	generic		
+past decision	generic		
+engineering decision	generic		
+creative decision	generic		
+strategic decision	generic		
+agent decision	generic		
+deliberate decision	generic		
+ai decision	generic		
+pitch deck	generic		
+slide deck	generic		
+decode	topic		decode phase of LLM inference
+decoding	topic		
+speculative decoding	topic		
+decompose	fragment		
+deconstruction	generic		
+deduplication	topic		
+deeper	fragment		
+deferral	generic		
+define	fragment		
+tool definition	topic		
+working definition	generic		
+degrade	fragment		
+master's degree	generic		
+delight	topic		design quality, delight
+compute demand	topic		
+product demo	generic		
+ai demo	generic		
+agent demo	generic		
+agent demonstration	generic		
+system demonstration	generic		
+product demonstration	generic		
+practical demonstration	generic		
+information density	topic		
+deploying	fragment		
+agent deployment	topic		
+model deployment	topic		
+cloud deployment	generic		
+large-scale deployment	generic		
+production deployment	generic		
+technical depth	generic		
+desai	person		
+descent	fragment		from gradient descent
+gradient descent	topic		
+tool description	topic		
+request description	fragment		
+pull request description	generic		
+job description	generic		
+good design	generic		
+human design	generic		
+ux design	topic		
+great design	generic		
+agentic design	topic		
+software design	topic		
+architecture design	generic		
+claude design	product		
+web design	topic		
+accessible design	topic		
+figma design	product		
+rubric design	topic		
+api design	topic		
+evaluation design	topic		
+reward design	topic		
+better design	generic		
+and tool design	fragment		
+industrial design	topic		
+early design	generic		
+human-centric design	topic	human-centered design	

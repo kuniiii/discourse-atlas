@@ -1,0 +1,112 @@
+key	type	merge_into	note
+differential equation	topic		
+absolute error	fragment		from mean absolute error
+mean absolute error	method		evaluation metric
+human error	topic		
+human pose estimation	topic		
+formative evaluation	method		
+system evaluation	generic		
+usability evaluation	method		
+human evaluator	topic		population in evaluation studies
+overall user experience	generic		
+mr experience	generic		
+pre-registered experiment	method		
+quantitative experiment	generic		
+real-world experiment	generic		
+hci expert	generic		
+matter expert	fragment		from subject matter expert
+subject matter expert	topic		population
+user expertise	generic		
+design expertise	generic		
+visual explanation	topic		xai sense
+counterfactual explanation	method		xai technique
+detailed explanation	generic		
+ai-generated explanation	topic		
+interactive exploration	topic		data and visual exploration
+deeper exploration	generic		
+exposition	generic		
+feature extraction	method		
+human facilitator	generic		
+fact-checker	topic		population
+visual feature	generic		
+linguistic feature	generic		
+gaze feature	generic		
+visual fidelity	generic		
+finetuning	topic	fine-tuning	spelling variant
+interaction flow	generic		
+fluctuation	generic		
+fluidity	generic		
+fold	generic		cross-validation folds and "n-fold"
+forensic	topic		digital and media forensics
+random forest	method		
+data format	generic		
+theoretical foundation	generic		
+conceptual foundation	generic		
+empirical foundation	generic		
+strong foundation	generic		
+fragility	generic		
+analytics framework	generic		
+comprehensive framework	generic		
+generative framework	generic		
+cognitive function	topic		
+ai function	generic		
+multimodal fusion	method		
+performance gain	generic		
+role-playing game	topic	rpg	
+gaussian	fragment		from gaussian splatting and similar
+broader goal	generic		
+gold	generic		mostly gold standard or gold labels
+gpt-2	product		
+middle ground	generic		
+actionable guidance	generic		
+limited guidance	generic		
+expert guidance	generic		
+ai guidance	generic		
+haptic	topic	haptics	
+har	topic	human activity recognition	abbreviation
+hcai	topic	human-centered ai	abbreviation
+hcp	topic	healthcare professional	abbreviation
+ar headset	topic		
+digital health	topic		
+mental healthcare	topic	mental health care	spelling variant
+help-seeking	topic		
+hinge	generic		verb: hinges on
+hitl	topic		human-in-the-loop
+launch hn	generic		Hacker News title prefix for YC launches
+long horizon	topic		long-horizon agent tasks
+hpe	topic	human pose estimation	abbreviation in research abstracts
+huggingface	org	hugging face	spelling variant
+digital human	topic		
+hyper	fragment		from hyper-parameter, hyper-growth
+human identity	generic		
+motor imagery	topic		BCI paradigm
+motor impairment	topic		accessibility population
+statistically significant improvement	generic		
+future improvement	generic		
+inadequacy	generic		
+rich information	generic		
+factual information	generic		
+complex information	generic		
+ai innovation	generic		
+academic institution	generic		
+user instruction	generic		
+increasing integration	generic		
+successful integration	generic		
+explainable artificial intelligence	topic	explainable ai	
+hybrid intelligence	topic		
+intelligibility	topic		xai sense
+human-machine interaction	topic		
+group interaction	topic		
+student interaction	generic		
+multi-agent interaction	topic		
+parent-child interaction	topic		
+interdependence	generic		
+best interest	generic		
+human-machine interface	topic		
+external human-machine interface	topic		eHMI for autonomous vehicles
+speech interface	topic	voice interface	
+language interface	fragment		from natural language interface
+natural language interface	topic		
+ar interface	topic		
+voice user interface	topic	voice interface	VUI
+generative interface	topic	generative ui	

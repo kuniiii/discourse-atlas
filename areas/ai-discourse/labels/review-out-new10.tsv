@@ -1,0 +1,106 @@
+key	type	merge_into	note
+model internal	topic		model internals, interpretability sense
+model interpretability	topic	interpretability	
+contextual interpretation	generic		
+mental health intervention	topic		
+systematic investigation	generic		
+social isolation	topic		
+social judgment	topic		
+cohen's kappa	method	kappa	
+kinematic	topic		motion and joint kinematics
+kingdom	fragment		from united kingdom
+united kingdom	topic	uk	country
+educational landscape	generic		
+online learning	topic		
+self-regulated learning	topic		
+adaptive learning	topic		
+representation learning	topic		
+informal learning	topic		
+social life	generic		
+family life	generic		
+limb	generic		
+fundamental limitation	generic		
+visualization literacy	topic		
+media literacy	topic		
+daily living	fragment		from activities of daily living
+lmm	topic	large multimodal model	abbreviation
+high cognitive load	generic		
+intelligent machine	generic		
+masking	generic		mixed: PII masking, persona masking, model masking
+instructional material	generic		
+learning material	generic		
+quantitative measure	generic		
+control mechanism	generic		
+psychological mechanism	generic		
+cognitive mechanism	generic		
+memory mechanism	topic		memory for LLM agents
+online meeting	topic		
+merit	generic		
+meta-analysis	method		
+metaverse	topic		
+design methodology	generic		
+quantitative metrics	generic		
+quality metrics	generic		
+risk mitigation	topic		
+mlx	product		Apple ML framework
+multiple modality	generic		
+sensing modality	generic		
+regression model	method		
+recognition model	generic		
+proposed model	generic		
+prediction model	generic		
+acceptance model	fragment		from technology acceptance model
+process model	generic		
+transformer model	topic	transformer	
+shared mental model	topic		
+predictive modeling	topic		
+moe	topic		mixture of experts
+motif	generic		
+hand motion	topic		
+human movement	topic		
+head movement	topic		
+movy	generic	movie	lemmatizer artifact of movies
+multitude	generic		
+dynamic nature	generic		
+navigating	generic		
+notation	topic		notation design in programming, math and vis
+emotional nuance	generic		
+nurse	topic		population
+o1	product		OpenAI model
+optimisation	generic	optimization	spelling variant
+performance optimization	topic		
+spatial organization	generic		
+interaction outcome	generic		
+patient outcome	topic		
+visual output	generic		
+intermediate output	generic		
+psychological ownership	topic		
+pathologist	topic		population
+engagement pattern	generic		
+recurring pattern	generic		
+linguistic pattern	generic		
+conversational pattern	generic		
+students perception	generic		
+positive perception	generic		
+classification performance	generic		
+user performance	generic		
+decoding performance	generic		
+predictive performance	generic		
+recognition performance	generic		
+live performance	topic		music and stage performance
+retrieval performance	generic		
+chatbot performance	generic		
+sensing performance	generic		
+personalisation	topic	personalization	spelling variant
+personnel	generic		
+stakeholder perspective	generic		
+students perspective	generic		
+detection pipeline	generic		
+plagiarism	topic		
+web-based platform	generic		
+simulation platform	generic		
+web platform	generic		
+time point	generic		
+polarity	generic		
+polarization	topic		
+organizational policy	generic		

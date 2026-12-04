@@ -1,0 +1,1850 @@
+key	type	merge_into	note
+invoice	topic		
+invoicing	topic		
+involvement	generic		
+human involvement	topic		
+ai involvement	generic		
+user involvement	topic		
+iphone	product		
+ipo	topic		
+irl	generic		
+isolation	topic		
+item	generic		
+line item	generic		
+iterate	fragment		
+iteration	generic		
+rapid iteration	generic		
+design iteration	topic		
+multiple iteration	generic		
+faster iteration	generic		
+iterative	fragment		
+itself	fragment		
+iui	org		
+iva	topic	intelligent virtual agent	
+jail	generic		
+jailbreak	topic		
+january	generic		
+jargon	generic		
+javascript	product		
+jev	product		Jev, named product
+jira	product		
+jitais	topic		just-in-time adaptive interventions
+job	generic		
+full-time job	generic		
+joint	generic		
+joke	generic		
+journal	generic		
+ai journal	generic		
+journaling	topic		
+reflective journaling	topic		
+journalism	topic		
+journalist	topic		
+journey	generic		
+reflective journey	generic		
+joy	generic		
+js	product	javascript	
+json	product		
+judge	generic		
+llm judge	topic		
+ai judge	topic		
+automated judge	topic		
+judgement	generic	judgment	
+judgment	generic		
+human judgment	topic		
+expert judgment	topic		
+consistent judgment	generic		
+july	generic		
+june	generic		
+justice	topic		
+justification	generic		
+kalshi	org		
+kappa	method		
+kenya	topic		
+kernel	topic		
+keyboard	topic		
+keyframe	topic		
+keynote	generic		
+keystroke	generic		
+keyword	generic		
+kg	topic	knowledge graph	
+kgs	topic	knowledge graph	
+kid	topic		
+kit	generic		
+kitchen	topic		
+knitting	topic		
+korea	topic		
+kpis	generic		
+krea	product		
+kyc	topic		
+l2	topic		second language
+lab	generic		
+ai lab	generic		
+research lab	generic		
+frontier lab	topic		
+frontier ai lab	topic	frontier lab	
+ai research lab	generic		
+wet lab	topic		
+applied research lab	generic		
+applied ai research lab	generic		
+data research lab	generic		
+data lab	generic		
+label	generic		
+source label	generic		
+gold label	generic		
+human label	generic		
+labeling	topic		
+labelling	topic	labeling	
+labor	topic		
+human labor	topic		
+creative labor	topic		
+cognitive labor	topic		
+emotional labor	topic		
+manual labor	generic		
+laboratory	generic		
+labour	topic	labor	
+lack	generic		
+ladder	generic		
+lag	generic		
+lamp	generic		
+land	generic		
+landmark	generic		
+landscape	generic		
+langfuse	product		
+language	generic		
+natural language	topic		
+programming language	topic		
+plain language	topic		
+query language	topic		
+domain-specific language	topic		
+sign language	topic		
+shared language	generic		
+low-resource language	topic		
+lapse	generic		
+laptop	generic		
+laser	generic		
+latency	topic		
+response latency	topic		
+lower latency	generic		
+latent	fragment		
+latter	fragment		
+launch	generic		
+laundering	topic		
+law	topic		
+lawyer	topic		
+layer	generic		
+intelligence layer	generic		
+context layer	topic		
+data layer	generic		
+infrastructure layer	generic		
+semantic layer	topic		
+mediation layer	generic		
+control layer	generic		
+memory layer	topic		
+missing layer	generic		
+verification layer	generic		
+ai layer	generic		
+layout	topic		
+spatial layout	topic		
+laypeople	topic		
+layperson	topic	laypeople	
+lead	generic		
+qualified lead	generic		
+leader	generic		
+leaderboard	topic		
+leadership	generic		
+ai leadership	generic		
+leak	generic		
+leakage	generic		
+lean	product		
+leap	generic		
+learnability	topic		
+learner	topic		
+language learner	topic		
+esl learner	topic		
+learning	topic		
+reinforcement learning	topic		
+machine learning	topic		
+continual learning	topic		
+student learning	topic		
+language learning	topic		
+collaborative learning	topic		
+active learning	topic		
+social learning	topic		
+preference learning	topic		
+agent learning	topic		
+project-based learning	topic		
+personalized learning	topic		
+self-directed learning	topic		
+game-based learning	topic		
+ai-supported learning	topic		
+cooperative learning	topic		
+video-based learning	topic		
+mathematics learning	topic		
+lecture	generic		
+legacy	generic		
+legitimacy	topic		
+legora	org		
+lender	generic		
+lending	topic		
+length	generic		
+response length	generic		
+lens	generic		
+analytical lens	generic		
+design lens	generic		
+analytic lens	generic		
+conceptual lens	generic		
+lense	generic	lens	
+lesson	generic		
+bitter lesson	topic		
+letter	generic		
+lever	generic		
+leverage	generic		
+liability	topic		
+library	generic		
+python library	generic		
+digital library	topic		
+public library	topic		
+license	generic		
+life	generic		
+daily life	topic		
+everyday life	topic		
+real life	generic		
+lifecycle	generic		
+development lifecycle	topic		
+lifestyle	generic		
+lifetime	generic		
+lifting	generic		
+light	generic		
+lighting	topic		
+lightweight	fragment		
+likability	topic		
+likelihood	generic		
+limit	generic		
+limitation	generic		
+technical limitation	generic		
+critical limitation	generic		
+line	generic		
+lineage	topic		
+linear	product		mostly the Linear app
+lineup	generic		
+link	generic		
+linkedin	product		
+linting	topic		
+linux	product		
+list	generic		
+ranked list	generic		
+listener	generic		
+listening	generic		
+listing	generic		
+lite	fragment		
+datasette lite	product		
+literacy	topic		
+ai literacy	topic		
+digital literacy	topic		
+health literacy	topic		
+literature	generic		
+hci literature	generic		
+relevant literature	generic		
+litigation	topic		
+live	generic		singular of lives, vague
+everyday live	topic	everyday life	
+daily live	topic	daily life	
+living	generic		
+llama	product		
+llm	topic		
+multimodal llm	topic		
+frontier llm	topic		
+open-weight llm	topic		
+conversational llm	topic		
+general-purpose llm	generic		
+tiny llm	topic		
+multi-agent llm	topic		
+advanced llm	generic		
+multiple llm	generic		
+commercial llm	generic		
+fine-tuned llm	topic		
+lms	topic	language model	
+load	generic		
+cognitive load	topic		
+task load	topic		
+perceived cognitive load	topic		
+and cognitive load	fragment		
+increasing cognitive load	fragment		
+reduced cognitive load	generic		
+lower cognitive load	generic		
+loan	topic		
+local	fragment		
+localization	topic		
+location	generic		
+real-world location	generic		
+body location	generic		
+lock-in	topic		
+vendor lock-in	topic		
+locomotion	topic		
+log	generic		
+interaction log	method		
+chat log	generic		
+action log	generic		
+logging	generic		
+logic	generic		
+business logic	generic		
+login	generic		
+no login	fragment		
+logistics	topic		
+loi	generic		
+lois	generic	loi	
+london	topic		
+loneliness	topic		
+look	generic		
+loom	topic		mostly weaving looms
+loop	generic		
+feedback loop	topic		
+interaction loop	generic		
+closed loop	topic		
+lora	topic		
+loss	generic		
+information loss	generic		
+low-cost	fragment		
+lower	fragment		
+luna	product		
+lyric	topic		
+song lyric	topic		
+mac	product		
+machine	generic		
+virtual machine	topic		
+machinery	generic		
+macos	product		
+macro	generic		
+mae	generic		
+magnet	generic		
+magnitude	generic		
+mail	generic		
+maintain	fragment		
+maintenance	topic		
+majority	generic		
+vast majority	generic		
+maker	topic		
+making	topic		
+malleability	topic		
+man	generic		
+management	generic		
+context management	topic		
+data management	topic		
+risk management	topic		
+state management	topic		
+privacy management	topic		
+energy management	topic		
+home energy management	topic		
+manager	generic		
+product manager	topic		
+portfolio manager	topic		
+asset manager	topic		
+property manager	topic		
+wealth manager	topic		
+mandate	generic		
+manifestation	generic		
+manifesto	generic		
+manipulation	generic		
+direct manipulation	topic		
+spatial manipulation	topic		
+object manipulation	topic		
+manipulator	topic		
+manner	generic		
+manual	generic		
+manufacturability	topic		
+manufacture	generic		
+manufacturer	generic		
+manufacturing	topic		
+mass manufacturing	topic		
+manuscript	generic		
+map	generic		
+journey map	method		
+3d map	topic		
+mapping	generic		
+march	generic		
+margin	generic		
+marginalization	topic		
+mark	generic		
+marker	generic		
+market	generic		
+prediction market	topic		
+data market	topic		
+emerging market	topic		
+financial market	topic		
+global market	generic		
+marketer	topic		
+marketing	topic		
+marketplace	generic		
+markup	generic		
+mass	generic		
+master	generic		
+masterclass	generic		
+match	generic		
+matching	generic		
+material	generic		
+design material	topic		
+course material	generic		
+supplemental material	generic		
+training material	generic		
+narrative material	generic		
+study material	generic		
+source material	generic		
+conductive material	topic		
+math	topic	mathematics	
+mathematician	topic		
+mathematics	topic		
+matrix	generic		
+matter	generic		
+context matter	fragment		
+subject matter	generic		
+maturity	generic		
+maxim	generic		
+grice's maxim	topic		
+may	generic		
+mckinsey	org		
+mcp	product		
+me	fragment		
+meal	generic		
+mean	generic		
+meaning	generic		
+cultural meaning	generic		
+meaning-making	topic		
+personal meaning-making	topic		
+measure	generic		
+objective measure	method		
+behavioral measure	method		
+outcome measure	method		
+measurement	generic		
+mechanics	generic		
+game mechanics	topic		
+mechanism	generic		
+interaction mechanism	generic		
+collaboration mechanism	generic		
+feedback mechanism	generic		
+underlying mechanism	generic		
+actuation mechanism	topic		
+attention mechanism	topic		
+lack mechanism	fragment		
+reward mechanism	generic		
+behavioral mechanism	generic		
+principled mechanism	generic		
+medalist	generic		
+media	generic		
+social media	topic		
+visual media	generic		
+digital media	topic		
+median	generic		
+mediation	topic		
+mediator	topic		
+medical	fragment		
+medication	topic		
+medicine	topic		
+meditation	topic		
+medium	generic		
+powerful medium	generic		
+meeting	topic		
+qualified meeting	generic		
+mellon	fragment		
+carnegie mellon	org		
+member	generic		
+family member	topic		
+community member	generic		
+team member	generic		
+group member	generic		
+membership	generic		
+meme	topic		
+memo	generic		
+memorization	topic		
+memory	topic		
+agent memory	topic		
+persistent memory	topic		
+spatial memory	topic		
+shared memory	topic		
+human memory	topic		
+personal memory	topic		
+working memory	topic		
+men	topic		
+mentor	topic		
+mentorship	topic		
+menu	generic		
+merchant	generic		
+mesh	topic		
+message	generic		
+error message	topic		
+messaging	topic		
+messenger	generic		
+meta	org		
+metacognition	topic		
+metadata	topic		
+metal	generic		
+metaphor	topic		
+meter	generic		
+methodology	generic		
+research methodology	generic		
+metric	generic	metrics	
+metrics	generic		
+evaluation metrics	method		
+objective metrics	method		
+mga	generic		
+michael	person		
+micro	fragment		
+microphone	generic		
+microsoft	org		
+mid	fragment		
+midjourney	product		
+midpoint	generic		
+migration	topic		
+mile	generic		
+military	topic		
+million	generic		
+of million	fragment		
+hundreds of million	generic		
+millisecond	generic		
+mimicry	topic		
+min	generic		
+mind	generic		
+mindfulness	topic		
+mindset	generic		
+mine	fragment		
+minecraft	product		
+mini	fragment		
+reachy mini	product		
+gpt-4o mini	product		
+miniature	generic		
+minimization	generic		
+minimum	generic		
+minority	generic		
+minute	generic		
+mirror	generic		
+misalignment	topic		
+miscommunication	topic		
+misconception	topic		
+misinformation	topic		
+misinterpretation	generic		
+mismatch	generic		
+misrepresentation	topic		
+cultural misrepresentation	topic		
+miss	generic		
+missile	topic		
+mission	generic		
+mistake	generic		
+mistral	org		
+misunderstanding	generic		
+misuse	topic		
+mit	org		
+mitigation	generic		
+mix	generic		
+mixed-method	method		
+mixture	generic		
+ml	topic	machine learning	
+ai ml	fragment		
+mllm	topic	multimodal large language model	
+mm	generic		
+moat	topic		
+mobile	topic		
+mobility	topic		
+mobilization	generic		
+mockup	topic		
+modal	fragment		adjective or Modal Labs, ambiguous
+modality	generic		
+interaction modality	topic		
+input modality	topic		
+visual modality	generic		
+task modality	generic		
+either modality	fragment		
+output modality	topic		
+mode	generic		
+interaction mode	generic		
+failure mode	topic		
+ai mode	product		
+control mode	generic		
+model	generic		
+language model	topic		
+large language model	topic		
+ai model	generic		
+multimodal large language model	topic		
+vision-language model	topic		
+foundation model	topic		
+frontier model	topic		
+mental model	topic		
+generative model	topic		
+generative ai model	topic		
+world model	topic		
+3d model	topic		
+open model	topic		
+learning model	fragment		
+open-weight model	topic		
+decision model	topic		
+generation model	generic		
+multimodal model	topic		
+machine learning model	topic		
+open-source model	topic		
+reasoning model	topic		
+vision model	topic		
+ml model	topic	machine learning model	
+conceptual model	topic		
+user model	topic		
+voice model	topic		
+fine-tuned model	topic		
+base model	topic		
+users mental model	topic	mental model	
+genai model	topic	generative ai model	
+llm model	topic	llm	
+diffusion model	topic		
+interaction model	topic		
+particularly large language model	fragment		
+deep learning model	topic		
+underlying model	generic		
+agent model	topic		
+data model	topic		
+computational model	topic		
+large multimodal model	topic		
+predictive model	topic		
+single model	generic		
+frontier ai model	topic	frontier model	
+custom model	generic		
+training model	fragment		
+small model	topic		
+best model	generic		
+speech model	topic		
+classification model	generic		
+participants mental model	topic	mental model	
+small language model	topic		
+large vision-language model	topic		
+task-specific model	topic		
+image model	topic		
+evaluated model	generic		
+specialized model	generic		
+no model	fragment		
+video model	topic		
+local model	topic		
+better model	generic		
+ai genai model	fragment		
+generative ai genai model	fragment		
+image generation model	topic		
+multi-agent large language model	topic		
+mixed model	method	mixed-effects model	
+linear mixed model	method	linear mixed-effects model	
+audio language model	topic		
+statistical model	method		
+cognitive model	topic		
+alternative model	generic		
+agent-based model	method		
+design model	generic		
+multimodal foundation model	topic		
+audio model	topic		
+mixed-effects model	method		
+linear mixed-effects model	method		
+open-weight large language model	topic		
+reward model	topic		
+newer model	generic		
+proprietary model	topic		
+foundational model	topic	foundation model	
+financial model	topic		
+pricing model	topic		
+modeling	generic		
+user modeling	topic		
+3d modeling	topic		
+memory modeling	topic		
+world modeling	topic		
+modelling	generic	modeling	
+moderation	topic		
+content moderation	topic		
+moderator	topic		
+modification	generic		
+modularity	generic		
+modulation	generic		
+module	generic		
+molecule	topic		
+moment	generic		
+right moment	generic		
+momentum	generic		
+monetization	topic		
+money	generic		
+monitor	generic		
+monitoring	topic		
+health monitoring	topic		
+month	generic		
+twelve month	generic		
+past twelve month	generic		
+mood	topic		
+moon	generic		
+morality	topic		
+morphology	generic		
+motion	generic		
+human motion	topic		
+motivation	topic		
+intrinsic motivation	topic		
+motor	generic		
+electric motor	topic		
+mouse	topic		
+mouth	generic		
+move	generic		
+design move	topic		
+movement	generic		
+eye movement	topic		
+hand movement	topic		
+finger movement	topic		
+physical movement	generic		
+mr	topic	mixed reality	
+mrr	generic		
+ms	generic		
+multi	fragment		
+multimodal	topic	multimodality	
+multimodality	topic		
+multiplayer	topic		
+multiverse	generic		
+mural	generic		
+muscle	generic		
+muse	generic		several unrelated names
+museum	topic		
+music	topic		
+musician	topic		
+mystery	generic		
+historical mystery	generic		
+myth	generic		
+mytho	product		Claude Mythos, misparsed singular
+name	generic		
+narration	topic		
+narrative	topic		
+interactive narrative	topic		
+coherent narrative	generic		
+personal narrative	topic		
+digital narrative	topic		
+interactive digital narrative	topic		
+ai-generated narrative	topic		
+narrator	generic		
+nasa	org		
+nasdaq	org		
+nation	generic		
+naturalness	generic		
+perceived naturalness	generic		
+nature	generic		
+unstructured nature	generic		
+navigation	topic		
+spatial navigation	topic		
+necessity	generic		
+needle	generic		
+negative	fragment		
+negotiation	topic		
+collective negotiation	topic		
+neighbor	generic		
+neighborhood	generic		
+neither	fragment		
+neobank	topic		
+neocloud	topic		
+neolab	topic		
+neon	product	gemini 4 neon	
+gemini 4 neon	product		
+net	generic		
+netflix	org		
+netsuite	product		
+network	generic		
+social network	topic		
+neural network	topic		
+networking	topic		
+neurip	org		NeurIPS, misparsed singular
+neuron	generic		
+neutral	fragment		
+neutrality	topic		
+news	topic		
+hacker news	org		
+newsroom	topic		
+nfc	product		
+niche	generic		
+nigeria	topic		
+night	generic		
+nightmare	generic		
+nlp	topic	natural language processing	
+no	fragment		
+nobody	fragment		
+node	generic		
+noise	generic		
+non	fragment		
+none	fragment		
+norm	generic		
+social norm	topic		
+normalization	generic		
+note	generic		
+voice note	topic		
+clinical note	topic		
+field note	method		
+note-taking	topic		
+notebook	topic		
+computational notebook	topic		
+notification	topic		
+notion	generic		mostly 'the notion of' in research
+novelty	generic		
+november	generic		
+novice	topic		
+especially novice	fragment		
+np	fragment		
+npc	topic		
+nuance	generic		
+nudge	topic		
+nvidia	org		
+object	generic		
+physical object	generic		
+everyday object	topic		
+3d object	topic		
+virtual object	topic		
+real-world object	generic		
+interactive object	topic		
+boundary object	topic		
+surrounding object	generic		
+manipulating object	fragment		
+passive object	generic		
+objection	generic		
+objective	generic		
+learning objective	topic		
+design objective	generic		
+objectivity	topic		
+obligation	generic		
+observability	topic		
+observation	method		
+qualitative observation	method		
+egocentric observation	generic		
+observe	fragment		
+observer	generic		
+obstacle	generic		
+occlusion	topic		
+occupant	generic		
+occupation	generic		
+occurrence	generic		
+ocean	generic		
+october	generic		
+odd	fragment		
+oem	generic		
+offer	generic		
+offering	generic		
+office	generic		
+back office	topic		
+officer	generic		
+offline	fragment		
+offloading	topic		
+cognitive offloading	topic		
+offset	generic		
+olive	product		
+ollama	product		
+omission	generic		
+on-demand	fragment		
+on-prem	topic		
+onboarding	topic		
+oncologist	topic		
+oneself	fragment		
+onset	generic		
+ontology	topic		
+opacity	topic		
+openai	org		
+openclaw	product		
+opencode	product		
+opening	generic		
+openness	generic		
+interpretive openness	topic		
+openrouter	product		
+operation	generic		
+manufacturing operation	generic		
+bulk operation	generic		
+operator	generic		
+human operator	generic		
+opinion	generic		
+public opinion	topic		
+opponent	generic		
+ops	generic		
+optimism	generic		
+optimization	generic		
+prompt optimization	topic		
+bayesian optimization	topic		
+preference optimization	topic		
+option	generic		
+opus	product	claude opus	
+claude opus	product		
+oracle	generic		mostly the concept, not the company
+orbit	generic		
+orchestration	topic		
+orchestrator	topic		
+ordering	generic		
+org	generic	organization	
+engineering org	generic		
+organisation	generic	organization	
+organization	generic		
+healthcare organization	generic		
+organizer	generic		
+orientation	generic		
+origin	generic		
+originality	topic		
+orosz	person	gergely orosz	
+gergely orosz	person		
+os	generic		
+agentic os	generic		
+ourselve	fragment		
+out	fragment		
+outage	topic		
+outbound	generic		
+outcome	generic		
+learning outcome	topic		
+task outcome	generic		
+design outcome	generic		
+desired outcome	generic		
+business outcome	generic		
+decision outcome	generic		
+creative outcome	generic		
+better outcome	generic		
+clinical outcome	topic		
+outlet	generic		
+outline	generic		
+output	generic		
+llm output	generic		
+ai output	generic		
+model output	generic		
+ai-generated output	generic		
+agent output	generic		
+multimodal output	generic		
+generated output	generic		
+genai output	generic		
+system output	generic		
+generative ai output	generic		
+unexpected output	generic		
+creative output	generic		
+ai's output	generic		
+llm's output	generic		
+generative output	generic		
+unpredictable output	generic		
+model's output	generic		
+outreach	generic		
+over-reliance	topic	overreliance	
+overconfidence	topic		
+overflow	fragment		
+stack overflow	org		
+overhead	generic		
+computational overhead	generic		
+overlap	generic		
+overlay	generic		
+overload	generic		
+information overload	topic		
+cognitive overload	topic		
+overreliance	topic		
+override	generic		
+oversight	topic		
+human oversight	topic		
+overview	generic		
+owner	generic		
+property owner	generic		
+ownership	topic		
+perceived ownership	topic		
+oz	method		Wizard of Oz, split by the parser
+pace	generic		
+pacing	generic		
+pack	generic		
+battery pack	topic		
+package	generic		
+packaging	generic		
+pad	generic		
+page	generic		
+project page	generic		
+web page	generic		
+landing page	generic		
+pain	generic		
+painter	topic		
+painting	topic		
+pair	generic		
+question-answer pair	generic		
+pairing	generic		
+pakistan	topic		
+palantir	org		
+palette	generic		
+pandemic	topic		
+covid-19 pandemic	topic		
+panel	generic		
+paperwork	generic		
+par	fragment		
+paradigm	generic		
+interaction paradigm	generic		
+design paradigm	generic		
+collaboration paradigm	generic		
+paradox	generic		
+paragraph	generic		
+paralegal	topic		
+parallel	fragment		
+parameter	generic		
+design parameter	generic		
+parameterization	generic		
+parent	topic		
+parity	generic		
+parsing	topic		
+participation	generic		
+active participation	generic		
+community participation	generic		
+effective participation	generic		
+user participation	generic		
+partition	generic		
+partner	generic		
+human partner	generic		
+ai partner	topic		
+thought partner	topic		
+collaborative partner	generic		
+learning partner	topic		
+creative partner	topic		
+thinking partner	topic		
+capital partner	generic		
+partnership	generic		
+human-ai partnership	topic		
+party	generic		
+pass	generic		
+passage	generic		
+passenger	topic		
+passport	generic		
+passthrough	topic		
+password	topic		
+past	generic		
+patch	generic		
+patchwork	generic		
+patent	topic		
+path	generic		
+pathway	generic		
+patient	topic		
+virtual patient	topic		
+standardized patient	topic		
+cancer patient	topic		
+pattern	generic		
+interaction pattern	generic		
+design pattern	topic		
+usage pattern	generic		
+behavioral pattern	generic		
+dark pattern	topic		
+communication pattern	generic		
+distinct pattern	generic		
+movement pattern	generic		
+gaze pattern	topic		
+decision pattern	generic		
+collaboration pattern	generic		
+error pattern	generic		
+failure pattern	generic		
+systematic pattern	generic		
+temporal pattern	generic		
+sewing pattern	topic		
+similar pattern	generic		
+paul	person		
+pause	generic		
+pay	fragment		
+payer	generic		
+payload	generic		
+payment	topic		
+payoff	generic		
+payroll	topic		
+pcb	topic		
+pdf	product		
+peak	generic		
+pedagogy	topic		
+pedestrian	topic		
+peer	generic		
+ai peer	topic		
+human peer	generic		
+pelican	topic		the pelican-on-a-bicycle benchmark
+pen	topic		
+penalty	generic		
+pentagon	org		
+percent	generic		
+percentage	generic		
+perception	generic		
+user perception	generic		
+users perception	generic	user perception	
+human perception	topic		
+participants perception	generic	participant perception	
+participant perception	generic		
+people's perception	generic		
+social perception	topic		
+shape perception	topic		
+visual perception	topic		
+risk perception	topic		
+player perception	generic		
+performance	generic		
+task performance	generic		
+model performance	generic		
+human performance	generic		
+strong performance	generic		
+improved performance	generic		
+better performance	generic		
+system performance	generic		
+llm performance	generic		
+superior performance	generic		
+team performance	generic		
+decision performance	generic		
+ai performance	generic		
+promising performance	generic		
+human-ai performance	generic		
+agent performance	generic		
+performer	generic		
+period	generic		
+time period	generic		
+permission	topic		
+permit	generic		
+permitting	topic		
+perpetrator	generic		
+perplexity	product		mostly the company
+persist	fragment		
+persistence	generic		
+persona	topic		
+ai persona	topic		
+synthetic persona	topic		
+user persona	topic		
+agent persona	topic		
+ai-generated persona	topic		
+diverse persona	generic		
+personality	topic		
+personalization	topic		
+personhood	topic		
+perspective	generic		
+diverse perspective	generic		
+alternative perspective	generic		
+human perspective	generic		
+multiple perspective	generic		
+users perspective	generic		
+human-centered perspective	generic		
+external perspective	generic		
+individual perspective	generic		
+design perspective	generic		
+complementary perspective	generic		
+perspective-taking	topic		
+persuasion	topic		
+persuasiveness	topic		
+perturbation	generic		
+pharma	topic		
+pharmacy	topic		
+phase	generic		
+design phase	generic		
+phd	generic		
+phenomena	generic	phenomenon	
+phenomenon	generic		
+philosophy	topic		
+phone	generic		
+photo	generic		
+meal photo	generic		
+photograph	generic		
+photographer	topic		
+phrase	generic		
+phrasing	generic		
+physicality	topic		
+physician	topic		
+physicist	generic		
+physics	topic		
+physiology	topic		
+pi	product		
+picker	generic		
+pictorial	generic		
+picture	generic		
+pie	generic		
+piece	generic		
+pii	topic		
+pillar	generic		
+pilot	generic		
+pipeline	generic		
+llm pipeline	topic		
+generation pipeline	generic		
+ai pipeline	generic		
+data pipeline	topic		
+rag pipeline	topic		
+processing pipeline	generic		
+evaluation pipeline	topic		
+llm-powered pipeline	topic	llm pipeline	
+generative ai pipeline	generic		
+multi-agent pipeline	topic		
+development pipeline	generic		
+automatic pipeline	generic		
+retrieval-augmented generation pipeline	topic	rag pipeline	
+vision pipeline	generic		
+computational pipeline	generic		
+analysis pipeline	generic		
+learning pipeline	generic		
+design pipeline	generic		
+pitch	generic		
+pivot	generic		
+pixel	generic		
+place	generic		
+placement	generic		
+device placement	generic		
+plan	generic		
+health plan	topic		
+treatment plan	topic		
+research plan	generic		
+lesson plan	topic		
+plane	generic		
+control plane	topic		
+planet	generic		
+planner	generic		
+planning	topic		
+urban planning	topic		
+travel planning	topic		
+plant	generic		
+power plant	topic		
+platform	generic		
+ai platform	generic		
+online platform	generic		
+media platform	generic		
+cloud platform	generic		
+social media platform	topic		
+research platform	generic		
+agent platform	topic		
+trading platform	topic		
+agentic platform	generic		
+open-source platform	generic		
+ai-native platform	generic		
+social platform	generic		
+genai platform	generic		
+multiple platform	generic		
+immersive platform	generic		
+video-sharing platform	topic		
+generative ai platform	generic		
+experimental platform	generic		
+messaging platform	topic		
+digital platform	generic		
+computing platform	generic		
+ai-powered platform	generic		
+management platform	generic		
+plausibility	generic		
+play	topic		
+role play	topic		
+playback	generic		
+playbook	generic		
+player	topic		
+playfulness	topic		
+playground	generic		
+plot	generic		
+plug	generic		
+plugin	topic		
+plumbing	generic		
+plurality	generic		
+pm	generic		product manager or project management, ambiguous
+pms	generic		
+podcast	topic		
+poem	topic		
+poet	topic		
+poetry	topic		
+point	generic		
+percentage point	generic		
+starting point	generic		
+data point	generic		
+pain point	generic		
+entry point	generic		
+interaction point	generic		
+decision point	generic		
+pointing	topic		
+pole	generic		
+police	topic		
+policy	generic		
+privacy policy	topic		
+ai policy	topic		
+policymaker	topic		
+politeness	topic		
+politic	topic		politics, misparsed singular
+pool	generic		
+popularity	generic		
+population	generic		
+port	generic		
+portability	generic		
+portal	generic		
+payer portal	generic		
+portfolio	generic		
+portion	generic		
+pos	generic		
+pose	topic		
+position	generic		
+positioning	generic		
+positive	fragment		
+false positive	generic		
+positivity	generic		
+possibility	generic		
+design possibility	generic		
+post	generic		
+reddit post	generic		
+media post	fragment		
+social media post	generic		
+post-training	topic		
+poster	generic		
+postgre	product		PostgreSQL, misparsed singular
+posthog	product		
+postphenomenology	topic		
+posture	generic		
+pov	generic		
+power	generic		
+pr	generic		pull request or public relations, ambiguous
+practicality	generic		
+practitioner	generic		
+creative practitioner	topic		
+ai practitioner	topic		
+hci practitioner	topic		
+ux practitioner	topic		
+pre	fragment		
+precision	generic		
+precondition	generic		
+predecessor	generic		
+predictability	topic		
+prediction	generic		
+llm-based prediction	generic		
+model prediction	generic		
+predictor	generic		
+preference	generic		
+user preference	generic		
+personal preference	generic		
+individual preference	generic		
+human preference	topic		
+privacy preference	topic		
+users preference	generic	user preference	
+communication preference	generic		
+explicit preference	generic		
+implicit preference	generic		
+stated preference	generic		
+prefix	generic		
+prem	fragment		
+premise	generic		
+premium	generic		
+prep	generic		
+preparation	generic		
+preparedness	generic		
+prerequisite	generic		
+prescription	topic		
+presence	topic		
+social presence	topic		
+human presence	generic		
+and social presence	fragment		
+present	fragment		
+presentation	generic		
+paper presentation	generic		
+preservation	generic		
+press	generic		
+pressure	generic		
+time pressure	topic		
+social pressure	topic		
+pretraining	topic		
+prevalence	generic		
+prevention	generic		
+preview	generic		
+3d preview	generic		
+price	generic		
+better price	generic		
+pricing	topic		
+prime	generic		
+primitive	generic		
+principal	generic		
+principle	generic		
+design principle	topic		
+print	generic		
+printer	generic		
+3d printer	topic		
+printing	topic		
+3d printing	topic		
+fdm 3d printing	topic		
+prioritization	generic		
+priority	generic		
+research priority	generic		
+privacy	topic		
+data privacy	topic		
+user privacy	topic		
+prize	generic		
+pro	fragment		
+vision pro	product	apple vision pro	
+apple vision pro	product		
+proactive	fragment		
+proactivity	topic		
+probability	generic		
+probe	method		
+design probe	method		
+technology probe	method		
+research probe	method		
+technical probe	method		
+problem	generic		
+design problem	generic		
+complex problem	generic		
+open problem	generic		
+engineering problem	generic		
+optimization problem	generic		
+interaction problem	generic		
+security problem	generic		
+problem-solving	topic		
+procedure	generic		
+proceeding	generic		
+processing	generic		
+language processing	fragment		
+natural language processing	topic		
+cognitive processing	generic		
+information processing	generic		
+data processing	generic		
+processor	generic		
+payment processor	generic		
+procurement	topic		
+prod	generic		
+producer	generic		
+product	generic		
+ai product	topic		
+building product	fragment		
+software product	generic		
+digital product	generic		
+right product	generic		
+core product	generic		
+production	generic		
+knowledge production	topic		
+creative production	topic		
+content production	topic		
+video production	topic		
+mass production	topic		
+productivity	topic		
+developer productivity	topic		
+increased productivity	generic		
+profession	generic		
+professional	generic		
+healthcare professional	topic		
+creative professional	topic		
+health professional	topic		
+industry professional	generic		
+legal professional	topic		
+professor	generic		
+proficiency	generic		
+profile	generic		
+user profile	topic		
+profiling	topic		
+profit	generic		
+program	generic		
+training program	generic		
+programmer	topic		
+novice programmer	topic		
+programming	topic		
+end-user programming	topic		
+progress	generic		
+significant progress	generic		
+progression	generic		
+project	generic		
+research project	generic		
+open-source project	topic		
+projection	generic		
+proliferation	generic		
+prominence	generic		
+promise	generic		
+promotion	generic		
+prompt	topic		
+text prompt	topic		
+natural language prompt	topic		
+language prompt	fragment		
+user prompt	generic		
+system prompt	topic		
+effective prompt	generic		
+single prompt	generic		
+visual prompt	topic		
+llm prompt	generic		
+image prompt	topic		
+neutral prompt	generic		
+users prompt	generic	user prompt	
+textual prompt	topic	text prompt	
+prompting	topic		
+proof	topic		
+prop	topic		
+propagate	fragment		
+propagation	generic		
+property	generic		
+proportion	generic		
+proposal	generic		
+proposition	generic		
+prose	generic		
+prospect	generic		
+protection	generic		
+privacy protection	topic		
+protein	topic		
+protocol	generic		
+context protocol	product	mcp	
+model context protocol	product	mcp	
+evaluation protocol	method		
+prototype	generic		
+research prototype	generic		
+working prototype	generic		
+interactive prototype	generic		
+initial prototype	generic		
+early prototype	generic		
+application prototype	generic		
+prototyping	topic		
+rapid prototyping	topic		
+provenance	topic		
+data provenance	topic		
+provider	generic		
+healthcare provider	topic		
+medical provider	generic		
+model provider	topic		
+service provider	generic		
+provision	generic		
+provocation	method		
+design provocation	method		
+proxemic	topic		proxemics, misparsed singular
+proximity	generic		
+proxy	generic		
+prs	topic		
+merged prs	generic		
+psychology	topic		
+psychotherapy	topic		
+public	generic		
+general public	generic		
+publication	generic		
+publisher	generic		
+publishing	topic		
+pull	generic		
+pulse	generic		
+pump	generic		
+purchase	generic		
+purpose	generic		
+pursuit	generic		
+push	generic		
+pushback	generic		
+puzzle	generic		
+python	product		
+qa	topic		
+qualification	generic		
+qualitative	fragment		
+quality	generic		
+output quality	generic		
+response quality	generic		
+data quality	topic		
+interaction quality	generic		
+decision quality	generic		
+design quality	generic		
+perceived quality	generic		
+feedback quality	generic		
+higher quality	generic		
+code quality	topic		
+idea quality	generic		
+collaboration quality	generic		
+writing quality	generic		
+model quality	generic		
+quant	topic		
+quantification	generic		
+quantity	generic		
+quarter	generic		
+query	generic		
+user query	generic		
+language query	fragment		
+natural language query	topic		
+sql query	topic		
+search query	topic		
+semantic query	generic		
+complex query	generic		
+querying	generic		
+quest	product	meta quest	
+meta quest	product		
+questioning	generic		
+questionnaire	method		
+queue	generic		
+quizz	topic		quizzes, misparsed singular
+quote	generic		
+qwen	product		
+race	topic		
+radar	topic		
+radio	generic		
+radiologist	topic		
+rag	topic		
+rai	topic	responsible ai	
+rail	generic		
+payment rail	topic		
+raising	fragment		
+ram	generic		
+ramp	org		
+randomization	method		
+randomness	generic		
+rank	generic		
+ranking	topic		
+rapport	topic		
+rate	generic		
+success rate	generic		
+error rate	generic		
+acceptance rate	generic		
+pass rate	generic		
+task success rate	generic		
+detection rate	generic		
+response rate	generic		
+approval rate	generic		
+heart rate	topic		
+run rate	generic		
+conversion rate	generic		
+rater	generic		
+rating	generic		
+human rating	generic		
+usability rating	generic		
+confidence rating	generic		
+higher rating	generic		
+trust rating	generic		
+ratio	generic		
+rationale	generic		
+design rationale	topic		
+llm rationale	generic		
+graphical rationale	generic		
+ray	generic		
+rce	topic		
+re	fragment		
+reach	generic		
+reactance	topic		
+reaction	generic		
+emotional reaction	generic		
+user reaction	generic		
+reactor	generic		
+nuclear reactor	topic		
+read	fragment		
+readability	topic		
+reader	generic		
+screen reader	topic		
+readiness	generic		
+reading	topic		
+news reading	topic		
+real-time	fragment		
+realism	topic		
+perceived realism	generic		
+reality	generic		
+virtual reality	topic		
+mixed reality	topic		
+augmented reality	topic		
+extended reality	topic		
+lived reality	generic		
+social virtual reality	topic		
+immersive virtual reality	topic		
+and augmented reality	fragment		
+virtual and augmented reality	topic		
+realization	generic		
+realm	generic		
+reason	generic		
+reasoning	topic		
+llm reasoning	topic		
+visual reasoning	topic		
+spatial reasoning	topic		
+human reasoning	topic		
+logical reasoning	topic		
+agent reasoning	topic		
+verbal reasoning	topic		
+semantic reasoning	topic		
+legal reasoning	topic		
+scientific reasoning	topic		
+reassessment	generic		
+reassurance	generic		
+rebuild	fragment		
+recall	generic		
+memory recall	topic		
+receipt	generic		
+reception	generic		
+receptionist	topic		
+recipe	generic		
+recipient	generic		
+passive recipient	generic		
+reciprocity	topic		
+recognition	generic		
+speech recognition	topic		
+activity recognition	topic		
+emotion recognition	topic		
+gesture recognition	topic		
+automatic speech recognition	topic	speech recognition	
+object recognition	topic		
+streaming speech recognition	topic		
+pattern recognition	topic		
+recognizability	generic		
+recombination	generic		
+recommendation	generic		
+design recommendation	generic		
+ai recommendation	topic		
+policy recommendation	generic		
+personalized recommendation	topic		
+recommender	topic		
+reconciliation	topic		
+reconfiguration	generic		
+reconstruction	generic		
+3d reconstruction	topic		
+record	generic		
+medical record	topic		
+health record	topic		
+public record	generic		
+interaction record	generic		
+electronic health record	topic		
+track record	generic		
+decision record	generic		
+source record	generic		
+compliance record	generic		
+recording	generic		
+screen recording	topic		
+video recording	generic		
+recover	fragment		
+recovery	generic		
+recreation	generic		
+recruiter	topic		
+recruiting	topic		
+recruitment	topic		
+recursion	generic		
+redaction	topic		
+reddit	org		
+redesign	generic		
+redirection	topic		
+redistribution	generic		
+reduction	generic		
+reel	generic		
+reference	generic		
+visual reference	generic		
+spatial reference	generic		
+referencing	generic		
+referral	generic		
+refill	generic		
+refine	fragment		
+refinement	generic		
+iterative refinement	generic		
+refining	fragment		
+reflection	topic		
+critical reflection	topic		
+deeper reflection	generic		
+user reflection	generic		
+personal reflection	topic		
+reframing	topic		
+cognitive reframing	topic		
+refusal	topic		
+regeneration	generic		
+regime	generic		
+region	generic		
+register	generic		
+registration	generic		
+registry	generic		
+regression	generic		
+regret	generic		
+regularity	generic		
+regulation	topic		
+emotion regulation	topic		
+emotional regulation	topic	emotion regulation	
+regulator	generic		
+rehabilitation	topic		
+rehearsal	topic		
+reinforcement	generic		
+reinterpretation	generic		
+rejection	generic		
+relatability	generic		
+relatedness	generic		
+relation	generic		
+power relation	topic		
+relational	fragment		
+relationship	generic		
+human-ai relationship	topic		
+romantic relationship	topic		
+interpersonal relationship	topic		
+customer relationship	generic		
+semantic relationship	generic		
+relative	generic		
+release	generic		
+relevance	generic		
+reliability	topic		
+inter-rater reliability	method		
+reliance	topic		
+appropriate reliance	topic		
+relief	generic		
+reluctance	generic		
+remediation	generic		
+remedy	generic		
+remembering	generic		
+reminder	generic		
+reminiscence	topic		
+removal	generic		
+render	fragment		
+rendering	topic		
+renewal	generic		
+rent	generic		
+rental	generic		
+rep	generic		
+sales rep	generic		
+repair	topic		
+repertoire	generic		
+repetition	generic		
+replacement	generic		
+replay	generic		
+replica	generic		
+replication	generic		
+replika	product		
+reply	generic		
+repo	generic	repository	
+report	generic		
+inspection report	generic		
+reporting	generic		
+repositioning	generic		
+repository	generic		
+github repository	generic		
+representation	generic		
+visual representation	generic		
+intermediate representation	topic		
+shared representation	generic		
+structured representation	generic		
+latent representation	topic		
+cultural representation	topic		
+graph representation	generic		
+reasoning representation	generic		
+interactive representation	generic		
+explicit representation	generic		
+representative	generic		
+reproducibility	topic		
+reproduction	generic		
+republican	generic		
+reputation	generic		
+request	generic		
+pull request	topic		
+user request	generic		
+natural-language request	generic		
+service request	generic		
+requirement	generic		
+design requirement	generic		
+task requirement	generic		
+rescue	generic		
+research	generic		
+future research	generic		
+hci research	generic		
+ai research	topic		
+empirical research	generic		
+little research	generic		
+scientific research	generic		
+qualitative research	method		
+interaction research	fragment		
+deep research	topic		
+design research	topic		
+doctoral research	generic		
+market research	topic		
+ml research	topic		
+accessibility research	topic		
+academic research	generic		
+interaction hci research	fragment		
+human-computer interaction hci research	fragment		
+researcher	generic		
+hci researcher	topic		
+ai researcher	topic		
+human researcher	generic		
+qualitative researcher	topic		
+science researcher	generic		
+ml researcher	topic		
+reservation	generic		
+reserve	generic		
+residency	generic		
+resident	generic		
+resilience	topic		
+resistance	generic		
+resolution	generic		
+resolve	product	davinci resolve	
+davinci resolve	product		
+resonance	generic		
+emotional resonance	generic		
+resource	generic		
+learning resource	generic		
+computational resource	generic		
+respect	generic		
+respond	fragment		
+respondent	generic		
+responder	generic		
+response	generic		
+llm response	generic		
+ai response	generic		
+model response	generic		
+human response	generic		
+emotional response	generic		
+llm-generated response	generic		
+empathetic response	generic		
+system response	generic		
+conversational response	generic		
+behavioral response	generic		
+generated response	generic		
+patient response	generic		
+qualitative response	generic		
+open-ended response	generic		
+user response	generic		
+appropriate response	generic		
+inconsistent response	generic		
+no response	generic		

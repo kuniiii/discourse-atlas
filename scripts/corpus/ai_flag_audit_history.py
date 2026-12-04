@@ -6,7 +6,7 @@ Reads corpus/work/ai-audit-history-sample.json (588 items drawn at random from 3
 half-year, with each stratum's population size; plus 240 more in the four Hacker News "neither" strata, added after the
 first scoring because one hit in 19 swung a half-year's recall by 18 points) and the final verdicts SCRATCH_DIR/hist-final-{1,2}.tsv (two
 independent judges per item, disagreements settled by an adjudicator; all read whole abstracts). Copies the verdicts
-into corpus/work/ai-audit-history-verdicts.tsv and writes corpus/work/ai-audit-history.json.
+into corpus/work/ai-audit-history-verdicts.tsv and writes areas/ai-discourse/labels/ai-audit-history.json.
 
 Estimates are weighted by stratum size, so they hold for the population, not the sample:
   precision  of items the flag keeps (word rule or Jev), the share judged about AI
@@ -18,6 +18,7 @@ import collections, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 
 
 def main(sp):
@@ -74,7 +75,7 @@ def main(sp):
                 if e[m] is not None and abs(e[m] - out[src][m]) > 0.05:
                     gate.append(f"{src} {h} {m} {e[m]} vs {out[src][m]}")
     out["gate"] = {"passed": not gate, "fails": gate}
-    json.dump(out, open(os.path.join(W, "ai-audit-history.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(LABELS, "ai-audit-history.json"), "w"), indent=1)
     print(json.dumps({k: out[k] for k in ("sample", "verdicts", "adjudicated", "overall", "hn", "arxiv", "gate")}, indent=1))
 
 

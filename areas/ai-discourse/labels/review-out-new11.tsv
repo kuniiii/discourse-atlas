@@ -1,0 +1,107 @@
+key	type	merge_into	note
+diverse population	generic		
+hand pose	topic		hand pose estimation and tracking
+generative power	generic		
+ppg	topic		photoplethysmography, wearable heart sensing
+industry practitioner	generic		
+precedence	generic		
+strongest predictor	generic		
+significant predictor	generic		
+design preference	generic		
+strong preference	generic		
+2.5 pro	fragment		from Gemini 2.5 Pro
+collaborative problem	fragment		from collaborative problem solving
+medical professional	topic		
+mental health professional	topic		
+learner profile	topic		learner modelling in personalised learning
+ai-assisted programming	topic	ai coding	same as ai-assisted coding
+pair programming	topic		
+significant promise	generic		
+think-aloud protocol	method		
+chatbot prototype	generic		
+functional prototype	generic		
+cognitive psychology	topic		
+psychotherapist	topic		
+pvi	topic		people with visual impairments
+overall quality	generic		
+signal quality	generic		
+standardized questionnaire	method		
+rationalization	generic		
+reappraisal	topic		cognitive reappraisal, emotion regulation
+reasoner	generic		
+diagnostic reasoning	topic		
+receptivity	generic		
+human activity recognition	topic	activity recognition	
+facial recognition	topic		
+multimodal emotion recognition	topic		
+hand gesture recognition	topic		
+recourse	topic		algorithmic recourse
+significant reduction	generic		
+dimensionality reduction	method		
+referent	generic		
+prompt refinement	topic		
+structured reflection	generic		
+regard	generic		
+human relationship	topic		AI companions and human relationships
+spatial relationship	generic		
+contextual relevance	generic		
+reorganization	generic		
+technical report	generic		
+user requirement	generic		
+limited research	generic		
+visualization research	generic		
+reshape	generic		
+conflict resolution	topic		
+limited resource	generic		
+valuable resource	generic		
+cognitive resource	generic		
+physiological response	generic		
+survey response	generic		
+affective response	generic		
+chatbot response	generic		
+restoration	generic		
+retraining	generic		ambiguous: model retraining or worker retraining
+comprehensive review	generic		
+rigidity	generic		
+perceived risk	generic		
+systemic risk	topic		AI policy term
+rmse	generic		error metric
+assistive robot	topic		
+role-play	topic	roleplay	
+rtd	method		research through design
+sa	generic		ambiguous: situation awareness, social anxiety, solutions architect
+sadness	generic		
+sae	generic		ambiguous: sparse autoencoder, Standard American English, sentiment analysis
+perceived safety	topic		robot and AV safety perception
+high user satisfaction	generic		
+decision-making scenario	generic		
+season	generic		
+feature selection	method		
+self-assessment	generic		
+self-confidence	generic		
+wearable sensing	topic		
+acoustic sensing	topic		
+pressure sensor	topic		
+serendipity	topic		serendipity in exploration and recommendation
+time series	topic		
+design session	generic		
+high-stakes setting	generic		
+controlled setting	generic		
+resource-constrained setting	generic		
+eeg signal	topic	eeg	
+brain signal	topic		
+control signal	generic		
+statistical significance	generic		
+programming skill	generic		
+open-source software	topic	open source	
+effective solution	generic		
+feature space	generic		
+semantic space	generic		
+safe space	generic		
+full spectrum	generic		
+developmental stage	generic		
+staging	generic		
+ethical standard	generic		
+standpoint	generic		
+significant step	generic		
+initial step	generic		

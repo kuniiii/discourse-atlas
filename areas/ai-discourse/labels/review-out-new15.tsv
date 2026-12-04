@@ -1,0 +1,413 @@
+key	type	merge_into	note
+ethical principle	topic		
+interactive probe	method		design probe
+social problem	generic		
+alignment problem	topic		
+technical problem	generic		
+proc	fragment		from Proc. ACM
+signal processing	topic		
+music production	topic		
+design professional	topic		population
+ai professional	generic		
+language proficiency	topic		
+design project	generic		
+prolific	product		crowdsourcing platform for study participants
+great promise	generic		
+structured prompt	topic		
+detailed prompt	generic		
+input prompt	generic		
+propensity	generic		
+material property	generic		
+intellectual property	topic		
+high-fidelity prototype	generic		
+physical prototype	generic		
+system prototype	generic		
+information provision	generic		
+ps	fragment		
+educational purpose	generic		
+explanation quality	topic		xai evaluation
+high quality	generic		
+annotation quality	topic		
+audio quality	generic		
+experiential quality	generic		
+database querying	topic		
+r2	fragment		R-squared statistic
+higher rate	generic		
+task completion rate	method		evaluation metric
+adoption rate	topic		ai adoption
+human rater	topic		population in evaluation studies
+subjective rating	generic		
+expert rating	generic		
+rationality	generic		
+reachability	topic		touchscreen reachability
+close reading	method		
+and extended reality	fragment		
+physical reality	generic		
+social reality	generic		
+model reasoning	topic		
+complex reasoning	topic		
+expression recognition	topic	facial expression recognition	from facial expression recognition
+facial expression recognition	topic		
+recognizer	generic		
+recollection	generic		
+algorithmic recommendation	topic		
+health recommendation	topic		
+reconceptualization	generic		
+reconstruct	fragment		
+recorder	generic		
+field recording	topic		sound practice
+human reflection	generic		
+collective reflection	topic		
+reflex	generic		
+reflexivity	topic		research reflexivity
+logistic regression	method		
+reification	generic		
+social relation	generic		
+relationality	topic		
+complex relationship	generic		
+intimate relationship	topic		
+social relationship	topic		
+relay	generic		
+practical relevance	generic		
+system reliability	generic		
+ai reliance	topic		
+inappropriate reliance	topic		
+growing reliance	generic		
+religion	topic		
+rely	fragment		
+remix	topic		
+replicability	topic		
+formal representation	generic		
+symbolic representation	generic		
+graphical representation	generic		
+storage requirement	generic		
+compliance requirement	generic		
+science research	generic		
+cscw research	generic		
+past research	generic		
+human-ai interaction research	topic		
+interdisciplinary research	generic		
+xai research	topic		
+growing research	generic		
+and cscw research	fragment		
+hci and cscw research	generic		
+future researcher	generic		
+academic researcher	generic		
+interaction researcher	fragment		from human-computer interaction researcher
+human resource	topic		HR
+available resource	generic		
+participants response	generic		
+personalized response	generic		
+high-quality response	generic		
+shared responsibility	topic		
+oura ring	product		
+imu ring	topic		ring-worn input
+single imu ring	topic	imu ring	
+social risk	generic		
+legal risk	topic		
+river	generic		
+companion robot	topic		
+social robotics	topic		
+role-playing	topic	roleplay	spelling variant
+romance	topic		human-AI romance
+everyday routine	generic		
+rq1	generic		research question label
+rq2	generic		research question label
+saccade	topic		eye movement
+user safety	topic		
+saliency	topic		
+training sample	generic		
+audio sample	generic		
+sand	generic		
+overall satisfaction	generic		
+explanation satisfaction	generic		
+speculative scenario	method		speculative design
+hci scholar	generic		
+hci scholarship	generic		
+responsible data science	topic		
+screenwriter	topic		
+screenwriting	topic		
+wrangling script	fragment		from data wrangling script
+data wrangling script	topic		
+sculpture	topic		
+sd	fragment		standard deviation
+sdt	topic	self-determination theory	abbreviation
+information search	topic		
+job seeker	topic		
+self-advocacy	topic		
+self-clone	topic		
+self-harm	topic		
+self-observation	generic		
+self-portrait	topic		
+selfhood	topic		
+future selve	topic		future selves
+seminar	generic		
+participants sense	generic		
+collaborative sensemaking	topic		
+pressure sensing	topic		
+external sensor	generic		
+sentient	generic		
+serve	fragment		
+health service	topic		
+training session	generic		
+classroom setting	generic		
+care setting	generic		
+low-resource setting	topic		
+experimental setting	generic		
+naturalistic setting	generic		
+laboratory setting	generic		
+everyday setting	generic		
+professional setting	generic		
+social setting	generic		
+enterprise setting	generic		
+cultural setting	generic		
+shap	method		xai attribution technique
+shelve	fragment		
+distribution shift	topic		
+emotional shift	generic		
+industry shift	generic		
+acoustic signal	generic		
+motion signal	generic		
+input signal	generic		
+signaling	generic		
+signer	topic		sign language users
+silhouette	generic		
+biomechanical simulation	topic		
+driving simulator	topic		
+siri	product		
+situatedness	topic		
+complex situation	generic		
+everyday situation	generic		
+and communication skill	fragment		
+human skill	generic		
+slope	generic		
+slp	topic	speech-language pathologist	abbreviation
+smart	generic		
+commodity smartphone	generic		
+source software	fragment		from open source software
+solidarity	topic		
+ml solution	generic		
+soundtrack	generic		
+sourcing	generic		
+urban space	topic		
+digital space	generic		
+immersive space	generic		
+emerging design space	generic		
+conceptual space	generic		
+exploration space	generic		
+spatial	generic		
+non-native speaker	topic		
+english speaker	fragment		from non-native english speaker
+non-native english speaker	topic	non-native speaker	
+intent specification	topic		
+specimen	generic		
+spectrogram	generic		
+hate speech	topic		
+motion speed	generic		
+spoiler	generic		
+srh	topic		sexual and reproductive health
+srl	topic	self-regulated learning	abbreviation
+later stage	generic		
+multiple stakeholder	generic		
+diverse stakeholder	generic		
+gender stereotype	topic		
+generated story	topic		ai-generated stories
+bedtime story	generic		
+video storytelling	topic		
+digital storytelling	topic		
+adaptive strategy	generic		
+training strategy	generic		
+coping strategy	topic		
+adaptation strategy	generic		
+cognitive strategy	generic		
+prompt strategy	topic		prompting strategies
+personalized strategy	generic		
+teaching strategy	generic		
+feedback strategy	generic		
+streamer	topic		
+spatial structure	generic		
+power structure	generic		
+governance structure	generic		
+k-12 student	topic		K-12 education
+design student	topic		population
+decision subject	topic		people subject to algorithmic decisions
+actionable suggestion	generic		
+textual summary	generic		
+informational support	topic		social support type
+psychological support	topic		
+language support	generic		
+better support	generic		
+communication support	generic		
+lack support	fragment		
+no ai support	generic		study condition
+targeted support	generic		
+technological support	generic		
+interface support	generic		
+flat surface	generic		
+large-scale survey	generic		
+qualitative survey	method		
+cultural symbol	topic		
+narrative synthesis	topic		
+information synthesis	topic		
+computational system	generic		
+clinical decision support system	topic	clinical decision support	
+ai-driven system	generic		
+human-ai collaborative system	generic		
+moderation system	topic		
+automated driving system	topic	autonomous driving	
+fact-checking system	topic		
+multimodal ai system	topic		
+human-centered ai system	generic		
+socio-technical system	topic	sociotechnical system	spelling variant
+analysis system	generic		
+chat system	generic		
+computer system	generic		
+asr system	topic	speech recognition	
+recognition asr system	fragment		
+speech recognition asr system	topic	speech recognition	
+explanation system	generic		
+captioning system	topic		
+decision system	generic		
+expert system	topic		
+informatics system	fragment		
+grading system	topic		
+telepresence system	topic		
+camera system	generic		
+capture system	fragment		from motion capture system
+explainable ai system	topic	explainable ai	
+co-writing system	topic		
+mobile system	generic		
+hci system	generic		
+entry system	fragment		from text entry system
+text entry system	topic	text entry	
+legal system	topic		
+animation system	generic		
+fabrication system	generic		
+t2i	topic		text-to-image
+taking	fragment		
+decision task	generic		
+selection task	generic		
+information task	generic		
+assembly task	generic		
+primary task	generic		
+labeling task	generic		
+important task	generic		
+generative task	generic		
+modeling task	generic		
+detection task	generic		
+software task	generic		
+and creative task	fragment		
+ml task	generic		
+bloom's taxonomy	method		
+multidisciplinary team	generic		
+human-ai teaming	topic		
+effective technique	generic		
+obfuscation technique	generic		
+augmentation technique	generic		
+intelligence ai technology	fragment		
+artificial intelligence ai technology	generic		
+ml technology	generic		
+ar technology	topic	augmented reality	
+recognition technology	fragment		from facial recognition technology
+care technology	topic		
+xr technology	topic	extended reality	
+cloning technology	fragment		from voice cloning technology
+voice cloning technology	topic	voice cloning	
+workplace technology	generic		
+everyday technology	generic		
+designing technology	fragment		
+reality xr technology	fragment		
+extended reality xr technology	topic	extended reality	
+users tendency	generic		
+value tension	topic		
+static text	generic		
+cognitive theory	generic		
+folk theory	topic		
+art therapist	topic		
+art therapy	topic		
+think-aloud	method	think-aloud protocol	
+computational thinking	topic		
+human thought	generic		
+thumb	generic		
+positive tone	generic		
+health tool	generic		
+training tool	generic		
+passive tool	generic		
+creativity tool	topic		
+auditing tool	topic		
+supportive tool	generic		
+collaboration tool	topic		
+designing tool	fragment		
+moderation tool	topic		
+future ai tool	generic		
+ml tool	generic		
+risk assessment tool	topic		
+conversational ai tool	generic		
+intervention tool	generic		
+appropriate tool	generic		
+marketing tool	generic		
+relevant tool	generic		
+today's tool	generic		
+decision-making tool	generic		
+optimization tool	generic		
+production tool	generic		
+hardware tool	generic		
+co-creation tool	topic		
+touchpad	generic		
+tourist	generic		
+knowledge tracing	method		
+professional training	generic		
+human trait	generic		
+style transfer	method		
+language translation	topic		
+speech translation	topic		
+greater transparency	generic		
+algorithmic transparency	topic		
+triangulation	method		
+lower trust	generic		
+increased trust	generic		
+low trust	generic		
+prompt tuning	method		
+turnover	generic		
+unfamiliarity	generic		
+urdu	topic		language
+system usability	fragment		from System Usability Scale
+user value	generic		
+design variant	generic		
+real video	generic		
+coordinated view	method		coordinated multiple views in visualization
+holistic view	generic		
+detail view	fragment		from overview-detail
+detailed view	generic		
+village	generic		
+partner violence	fragment		from intimate partner violence
+intimate partner violence	topic		
+sexual violence	topic		
+virtuality	generic		
+vividness	generic		
+shared vocabulary	generic		
+synthetic voice	topic		
+volatility	generic		
+vuis	topic	voice interface	plural abbreviation of voice user interfaces
+wage	topic		
+interactive website	generic		
+human well-being	topic	well-being	
+wheelchair	topic		
+ui widget	generic		
+users willingness	generic		
+participants willingness	generic		
+people's willingness	generic		
+wireframe	generic		
+withdrawal	generic		
+workbook	generic		
+data worker	topic		
+community health worker	topic		
+care worker	topic		
+structured workflow	generic		
+ai-assisted workflow	generic		
+content creation workflow	generic		
+production workflow	generic		
+workout	topic		
+speculative design workshop	method		
+formative workshop	method		
+email writing	topic		

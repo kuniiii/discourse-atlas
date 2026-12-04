@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 RAW = os.path.join(ROOT, "corpus", "raw")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 
 # DOI proceedings prefixes, container titles checked on Crossref on 1 Dec 2026.
 TRACK = {"3708557": "companion", "3742414": "companion", "3715668": "companion", "3802974": "companion",
@@ -368,9 +369,9 @@ def main():
     # id in work/jev-about-ai.json (scripts/corpus/jev_ai_test.py all). Each catches what the other misses: on the
     # 1,012 items the word rule called not AI, Jev agreed with three model checkers on 95%; where Jev alone said "not
     # AI" against the word rule it was right about half the time (it sees only 600 characters). See corpus/README.md.
-    jp = os.path.join(ROOT, "corpus", "work", "jev-about-ai.json")
+    jp = os.path.join(LABELS, "jev-about-ai.json")
     JEV = json.load(open(jp))["answers"] if os.path.exists(jp) else {}
-    jr = os.path.join(ROOT, "corpus", "work", "jev-about-ai-raw.json")  # history items: cached by source key
+    jr = os.path.join(LABELS, "jev-about-ai-raw.json")  # history items: cached by source key
     JEVR = json.load(open(jr))["answers"] if os.path.exists(jr) else {}
     for r in out:
         w = bool(r["ai"])
