@@ -1,0 +1,85 @@
+key	type	merge_into	note
+legal agent	topic		
+rogue agent	topic		
+and ai agent	fragment		
+airtable	product		
+aliase	generic		bad lemma of aliases
+balloon	generic		
+review bottleneck	topic		code review as the bottleneck
+front-end code	generic	frontend code	
+codec	topic		neural audio codecs
+database company	generic		
+successful company	generic		
+growing company	generic		
+team culture	topic		
+internal data	generic		
+enterprise deployment	topic		
+fashion design	topic		
+ai-generated design	topic		
+claude duet	product		
+dynamo	product		NVIDIA Dynamo inference framework
+ea	generic		mixed: executive assistant, Electronic Arts
+no engineer	generic		"no engineers required" promo boilerplate
+test environment	generic		
+eskildsen	person		
+aie europe	org	ai engineer europe	conference
+eve	product		mostly Vercel Eve framework; one person named Eve
+engineering experience	generic		
+high fidelity	generic		mixed: voice, prototypes, environments
+agents.md file	topic		
+forking	generic		mixed: agent run forking and generic use
+engineering fundamental	generic		
+fundraise	topic		startup fundraising
+hickey	person		mixed: Rich Hickey, Cortney Hickey
+jack	person		several people named Jack
+khalil	person	nader khalil	
+nader khalil	person		
+model lab	topic		frontier model labs
+public launch	generic		
+lin	person		several people named Lin
+napkin math	method		
+common mistake	generic		
+trillion-parameter model	topic		
+today's model	generic		
+security model	topic		
+engineer nyc	fragment	ai engineer nyc	
+ai engineer nyc	org		conference
+durable object	product		Cloudflare Durable Objects
+strong opinion	generic		
+peter	person		several people named Peter
+model picker	topic		
+pizza	generic		
+automation platform	topic		
+ai playbook	generic		
+meeting prep	topic		
+core primitive	generic		
+targeted prompt	generic		
+formal proof	topic		
+revert rate	topic		code quality metric
+remixing	topic		
+data room	topic		
+cursor rule	topic		
+secure sandbox	topic		
+chief ai scientist	generic		job title
+screen-sharing	generic		mostly show-note phrasing
+single session	generic		
+hand-drawn sketch	topic		
+durable skill	topic		
+conflicting source	generic		
+cost structure	generic		
+structured	fragment		
+translation system	topic		
+infrastructure team	generic		
+hybrid team	topic		human-agent teams
+notion's design team	org		Notion design team
+tpus	topic		
+tractor	generic		
+future trend	generic		
+trucking	topic		
+company value	generic		show-note phrasing
+core value	generic		
+dynamic worker	product		Cloudflare Dynamic Workers
+financial workflow	topic		
+prototyping workflow	topic		
+agentic workload	topic		
+xcode	product		

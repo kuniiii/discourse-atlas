@@ -1,6 +1,6 @@
 """Jev's "What does this research paper mainly contribute?" for every research item that has no label yet (the papers the
 history and the whole venues added). Same question, options and model as the trial that kept it (85% on the Opus gold,
-corpus/README.md); answers cached by id in corpus/work/jev-labels.json next to the earlier ones.
+corpus/README.md); answers cached by id in areas/ai-discourse/labels/jev-labels.json next to the earlier ones.
 
   python3 -I scripts/corpus/jev_contribution.py
 The key is read from ~/.config/jev/env at run time and never written anywhere.
@@ -18,7 +18,7 @@ AGENT = "canon-atlas/0.4 (jev_contribution)"
 
 def main():
     items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
-    path = os.path.join(ROOT, "corpus", "work", "jev-labels.json")
+    path = os.path.join(ROOT, "areas", "ai-discourse", "labels", "jev-labels.json")
     cache = json.load(open(path))
     todo = [r for r in items if r["lens"] == "research" and "contribution" not in (cache["answers"].get(r["id"]) or {})]
     print("to label", len(todo), flush=True)

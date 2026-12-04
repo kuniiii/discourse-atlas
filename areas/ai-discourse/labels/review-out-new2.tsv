@@ -1,0 +1,907 @@
+key	type	merge_into	note
+top designer	generic		Dive Club course promo boilerplate
+best designer	generic		Dive Club promo boilerplate
+experienced designer	generic		
+600+ designer	generic		
+content designer	topic		
+founding designer	generic		
+brand designer	topic		
+senior designer	generic		
+despair	generic		
+destination	generic		
+personal detail	generic		
+turn detection	topic		
+anomaly detection	topic		
+determinism	topic		
+devday	org		OpenAI DevDay, event
+web developer	topic		
+human developer	generic		
+ai developer	topic		
+junior developer	topic		
+agent development	topic		
+web development	topic		
+agentic development	topic		
+spec-driven development	topic		
+modern product development	generic		
+modern software development	generic		
+test-driven development	topic		same as tdd
+app development	topic		
+feature development	generic		
+iterative development	topic		
+ai-driven development	topic		
+local development	generic		
+devin	product		
+devnexus	org		conference
+devops	topic		
+devoxx	org		conference
+devsummit	org		conference
+ai devsummit	org		conference
+devtool	topic		
+chrome devtool	product		
+dhh	person		
+dhinakaran	person	aparna dhinakaran	
+aparna dhinakaran	person		
+architecture diagram	generic		
+dial	generic		
+human dialogue	generic		
+diamond	generic		
+diarization	topic		
+dictation	topic		
+differentiator	generic		
+dinner	generic		
+diplomacy	topic		the board game as an AI benchmark
+creative director	generic		
+design director	generic		
+executive creative director	generic		
+senior director	generic		
+product director	generic		
+directory	generic		
+disaggregation	topic		
+decode disaggregation	fragment		
+prefill decode disaggregation	topic		
+user disagreement	generic		
+engineering discipline	generic		
+progressive disclosure	topic		
+discoverability	topic		
+tool discovery	topic		
+product discovery	topic		
+progressive discovery	topic		
+jira product discovery	product		
+final discussion	generic		
+closing discussion	generic		
+dish	generic		
+disk	generic		
+distill	fragment		
+figma deep dive	generic		Config session series label
+technical deep dive	generic		
+dj	generic		
+dms	generic		
+dns	product		
+google doc	product		
+financial document	generic		
+unstructured document	topic		
+design document	topic		
+single document	generic		
+word document	generic		
+dodd	person	kent c dodd	
+c dodd	person	kent c dodd	
+kent c dodd	person		
+million dollar	generic		
+trillion dollar	generic		
+dom	product		document object model
+technical domain	generic		
+donor	generic		
+doom	generic		
+front door	generic		
+million download	generic		
+downside	generic		
+dpo	topic		direct preference optimization
+dr	fragment		
+tl dr	generic		
+dragon	generic		
+draw	fragment		
+figma draw	product		
+google drive	product		
+autonomous driving	topic		
+droid	product		Factory Droids
+dspy	product		
+dubbing	topic		
+duet	product		
+duplicate	generic		
+duplication	generic		
+dx	topic	developer experience	
+dynamism	generic		
+ecommerce	topic		
+agent economy	topic		
+ai ecosystem	generic		
+mcp ecosystem	generic		
+developer ecosystem	generic		
+tech ecosystem	generic		
+ed	fragment		
+file edit	generic		
+text editing	topic		
+code editor	topic		
+ai code editor	topic		
+ee	fragment		
+eec	fragment		
+cost efficiency	generic		
+token efficiency	topic		
+energy efficiency	topic		
+and cost efficiency	fragment		
+efficient	fragment		
+ai effort	generic		
+less effort	generic		
+elastic	org		
+elasticsearch	product		
+electric	generic		
+electron	product		
+elevenlab	org		ElevenLabs, misparsed singular
+emoji	generic		
+human employee	generic		
+ai enablement	topic		
+enemy	generic		
+enforce	fragment		
+eng	generic		
+customer engagement	generic		
+recommendation engine	topic		
+retrieval engine	topic		
+relational context engine	topic		
+query engine	topic		
+rendering engine	topic		
+forward deployed engineer	topic		
+senior engineer	generic		
+principal engineer	generic		
+staff engineer	generic		
+research engineer	generic		
+solutions engineer	generic		
+staff software engineer	generic		
+junior engineer	topic		
+product engineer	topic		
+senior software engineer	generic		
+design engineer	topic		
+learning engineer	fragment		
+machine learning engineer	topic		
+relations engineer	fragment		
+developer relations engineer	generic		
+distinguished engineer	generic		
+principal software engineer	generic		
+devops engineer	topic		
+full-stack software engineer	generic		
+infrastructure engineer	generic		
+early engineer	generic		
+senior staff software engineer	generic		
+prompt engineer	topic		
+harness engineer	topic		
+ai research engineer	generic		
+best engineer	generic		
+great engineer	generic		
+10x engineer	topic		
+hardware engineer	topic		
+product engineering	topic		
+data engineering	topic		
+loop engineering	topic		
+systems engineering	topic		
+design engineering	topic		
+enough	fragment		
+large enterprise	generic		
+entitlement	generic		
+serial entrepreneur	generic		
+entropy	generic		
+memory entry	generic		
+production environment	generic		
+agent environment	topic		
+execution environment	topic		
+isolated environment	generic		
+dev environment	generic		
+unified environment	generic		
+realistic environment	generic		
+python environment	generic		
+complex enterprise environment	generic		
+engineering environment	generic		
+cloud development environment	topic		
+customer's environment	generic		
+verifiable environment	topic		
+controlled environment	generic		
+writing environment	generic		
+week's episode	generic		show-note boilerplate
+today's episode	generic		show-note boilerplate
+agent era	generic		
+eric	person		
+fewer error	generic		
+llm error	generic		
+est	fragment		
+estimator	generic		
+ethos	generic		
+etsy	org		
+engineer europe	fragment		
+ai engineer europe	org		conference
+ai evals	topic		
+offline evals	topic		
+llm evals	topic		
+online evals	topic		
+code evals	topic		
+multi-turn evaluation	topic		
+rigorous evaluation	generic		
+reliable evaluation	generic		
+performance evaluation	generic		
+evangelist	generic		
+upcoming event	generic		AIE description boilerplate
+next event	generic		AIE description boilerplate
+live event	generic		
+everybody	fragment		
+eviction	generic		
+verification evidence	generic		
+evo	product		Evo, DNA model
+rapid evolution	generic		
+exa	org		Exa, search company
+excellence	generic		
+token exchange	topic		
+oauth token exchange	topic		
+excuse	generic		
+execute	fragment		
+code execution	topic		
+durable execution	topic		
+technical execution	generic		
+parallel execution	topic		
+model execution	generic		
+technology executive	generic		
+executor	generic		
+exfiltration	topic		
+data exfiltration	topic		
+exhaustion	generic		
+exist	fragment		
+exit	generic		
+realistic expectation	generic		
+product experience	generic		
+customer experience	topic		
+real-world experience	generic		
+practical experience	generic		
+search experience	generic		
+production experience	generic		
+client experience	generic		
+and industry experience	fragment		
+unique experience	generic		
+meaningful experience	generic		
+and user experience	fragment		
+physical experiment	generic		
+small experiment	generic		
+ai experiment	generic		
+deep technical expertise	generic		
+expiry	generic		
+early exploration	generic		
+exponential	generic		
+american express	org		
+extensibility	topic		
+extractor	generic		
+facebook	org		
+token factory	topic		
+fade	fragment		
+agent failure	topic		
+task failure	generic		
+ci failure	generic		
+model failure	generic		
+real failure	generic		
+ai failure	topic		
+common failure	generic		
+production failure	generic		
+safety failure	generic		
+world's fair	fragment		piece of AI Engineer World's Fair
+engineer world's fair	fragment		piece of AI Engineer World's Fair
+ai engineer world's fair	generic		conference name in AIE description boilerplate (306 talks)
+aie world's fair	org		conference
+fairy	generic		
+fallacy	generic		
+fandom	topic		
+faq	generic		
+fargo	org	wells fargo	misparsed piece of Wells Fargo
+wells fargo	org		
+farming	topic		
+father	generic		
+decision fatigue	topic		
+fax	generic		
+advanced feature	generic		
+next feature	generic		
+shipping feature	generic		
+core feature	generic		
+unique feature	generic		
+february	generic		
+design feedback	topic		
+community feedback	generic		
+textual feedback	topic		
+fellow	generic		
+fellowship	generic		
+fence	generic		
+fer	fragment		
+sch fer	fragment		
+annabell sch fer	person		Annabell Schäfer, misparsed umlaut
+fernandez	person		
+fetch	generic		
+few-shot	topic		
+fiat	generic		
+science fiction	topic		
+markdown file	topic		markdown files as agent context
+skill file	topic		
+context file	topic		
+source file	generic		
+json file	generic		
+skills file	topic	skill file	
+instruction file	topic		
+skill.md file	topic	skill file	
+figma file	generic		
+fill	fragment		
+filling	fragment		
+form filling	topic		
+fin	fragment		
+finalist	generic		
+quantitative finance	topic		
+fine-tune	topic	fine-tuning	
+firefox	product		
+services firm	generic		
+investment firm	generic		
+tax firm	generic		
+product-market fit	topic		
+bug fix	generic		
+real fix	generic		
+security fix	generic		
+fixing	fragment		
+feature flag	topic		
+gemini flash	product		
+flattening	generic		
+agent fleet	topic		
+control flow	topic		
+natural flow	generic		
+ai fluency	topic		
+data flywheel	topic		
+eval flywheel	topic		
+fog	generic		
+folk	generic		
+instruction following	topic		
+followup	generic		
+fomo	generic		
+font	topic		
+real footage	generic		
+footnote	generic		
+forbe	org		Forbes, misparsed singular
+forefront	generic		
+forge	generic		
+output format	generic		
+query formulation	topic		
+economic forum	fragment		
+world economic forum	org		
+forward	fragment		
+data foundation	generic		
+solid foundation	generic		
+technical foundation	generic		
+ai foundation	fragment		
+agentic ai foundation	org		
+startup founder	generic		
+solo founder	topic		
+ai startup founder	generic		
+technical founder	generic		
+foundry	product		Azure AI Foundry
+fox	generic		
+inference framework	topic		
+robust evaluation framework	generic		
+ai agent framework	topic		
+comprehensive evaluation framework	generic		
+orchestration framework	topic		
+agents framework	topic		
+training framework	generic		
+communication framework	generic		
+measurement framework	generic		
+problem framing	topic		
+freeze	generic		
+code freeze	topic		
+freshness	topic		
+friday	generic		
+friedman	person		
+frontend	topic		
+ai frontier	generic		
+jagged frontier	topic		
+fruit	generic		
+user frustration	topic		
+fte	generic		
+reward function	topic		
+python function	generic		
+scoring function	generic		
+ai functionality	generic		
+quant fund	generic		
+software fundamental	generic		
+funnel	generic		
+rank fusion	topic		
+reciprocal rank fusion	topic		
+near future	generic		
+g2i	org		
+ga	generic		
+gabe	person		
+modest gain	generic		
+galaxy	generic		
+galileo	org		Galileo, AI eval company (one news mention is the astronomer)
+gallon	generic		
+playable game	generic		
+gamer	generic		
+gamma	product		Gamma, presentation app
+ganesh	person	vinoo ganesh	
+vinoo ganesh	person		
+trust gap	topic		
+infrastructure gap	generic		
+capability gap	generic		
+evaluation gap	generic		
+quality gap	generic		
+garbage	generic		
+gardener	generic		
+quality gate	topic		
+verification gate	topic		
+ci gate	topic		
+mcp gateway	topic		
+llm gateway	topic		
+ai gateway	topic		
+gather	fragment		
+gear	generic		
+geek	generic		
+long-time geek	generic		
+generalist	topic		
+generality	generic		
+music generation	topic		
+model generation	generic		
+llm generation	generic		
+synthetic data generation	topic		
+query generation	topic		
+real-time generation	topic		
+persona generation	topic		
+generative	fragment		
+genius	generic		
+geopolitic	topic		geopolitics, misparsed singular
+giant	generic		
+gigabyte	generic		
+gitar	org		
+glimpse	generic		
+globe	generic		
+glue	generic		
+gm	generic		
+clear goal	generic		
+goal-setting	topic		
+gome	person		
+david gome	person		
+gong	org		
+social good	topic		
+goose	product		Block's Goose agent
+gotcha	generic		
+data governance	topic		
+goyal	person		
+custom gpt	product		
+gpt-3	product		
+gpt-3.5	product		
+idle gpus	generic		
+grace	generic		
+grafana	product		
+graham	person	paul graham	
+paul graham	person		
+grammarly	product		
+granola	product		
+workflow graph	topic		
+memory graph	topic		
+graphacademy	product		
+graphite	product		
+gravity	generic		
+green	generic		
+silent green	generic		Silent Green, Hatch conference venue
+greenberg	person	gabe greenberg	
+gabe greenberg	person		
+grep	product		
+greptile	product		
+gripper	topic		
+grit	generic		
+grocery	generic		
+visual grounding	topic		
+research group	generic		
+small group	generic		
+working group	generic		
+rapid growth	generic		
+grpo	topic		
+deterministic guardrail	topic		
+safety guardrail	topic		
+human guidance	generic		
+beginner's guide	generic		
+brand guideline	topic		
+clinical guideline	topic		
+gun	generic		
+guo	person		
+charlie guo	person		
+gupta	person		
+gym	generic		
+h100	product		
+habitat	generic		
+natural habitat	generic		
+hack	generic		
+hackerrank	org		
+hacking	generic		
+reward hacking	topic		
+nearly half	generic		
+ai hallucination	topic		
+hampton	person		
+han	person		
+handler	generic		
+error handling	topic		
+data handling	generic		
+handwriting	topic		
+harbor	product		Harbor, agent eval framework
+local hardware	generic		
+ai hardware	topic		
+custom hardware	generic		
+coding harness	topic		
+agentic harness	topic		
+custom harness	generic		
+coding agent harness	topic		
+eval harness	topic		
+harvey	org		
+hash	generic		
+red hat	org		
+hatch	org		Hatch design conference
+header	generic		
+heading	generic		
+headquarter	generic		
+headroom	generic		
+height	generic		
+helio	product		
+herme	product		
+hero	generic		
+heroku	product		
+herself	fragment		
+hetzel	person	phil hetzel	
+phil hetzel	person		
+high	generic		
+hill	generic		
+himself	fragment		
+junior hiring	topic		
+historian	generic		
+ai history	topic		
+short history	generic		
+hit	generic		
+rabbit hole	generic		
+holme	person	ben holme	
+ben holme	person		
+homework	generic		
+hopkin	org		Johns Hopkins, misparsed
+longer horizon	generic		
+horse	generic		
+horthy	person	dex horthy	
+dex horthy	person		
+hosting	generic		
+square hotel	fragment		
+times square hotel	fragment		
+york times square hotel	fragment		venue in event boilerplate
+hotline	generic		
+gpu hour	generic		
+hq	generic		
+jensen huang	person		
+hubspot	org		
+humanist	generic		
+hurdle	generic		
+hygiene	generic		
+ai hype	topic		
+hyperparameter	topic		
+hyperscaler	topic		
+ibm	org		
+ice	generic		
+iceberg	product		Apache Iceberg
+icml	org		conference
+icon	topic		
+no idea	generic		
+old idea	generic		
+good idea	generic		
+bad idea	generic		
+innovative idea	generic		
+abstract idea	generic		
+ideal	generic		
+agent identity	topic		
+brand identity	topic		
+ids	generic		
+semantic ids	topic		
+iframe	product		
+ai image	topic		
+imagine	fragment		
+impersonation	topic		
+technical implementation	generic		
+real-world implementation	generic		
+ai implementation	generic		
+rag implementation	generic		
+growing importance	generic		
+continuous improvement	generic		
+agent improvement	topic		
+iterative improvement	generic		
+model improvement	generic		
+performance improvement	generic		
+relative improvement	generic		
+production incident	generic		
+security incident	topic		
+income	generic		
+incubator	generic		
+intelligence index	product	artificial analysis intelligence index	short name of the Artificial Analysis benchmark
+vector index	topic		
+analysis intelligence index	fragment		
+artificial analysis intelligence index	product		
+indexing	topic		
+tech industry	generic		
+design industry	topic		
+highly regulated industry	topic		
+model inference	generic		
+faster inference	generic		
+fast inference	topic		
+local inference	topic		
+infinite	generic		
+inflation	topic		
+contact information	generic		
+missing information	generic		
+user-specific information	generic		
+production infrastructure	generic		
+ml infrastructure	topic		
+network infrastructure	topic		
+enterprise infrastructure	generic		
+browser infrastructure	topic		
+underlying infrastructure	generic		
+underlying ai infrastructure	generic		
+webrtc infrastructure	topic		
+inference infrastructure	topic		
+gpu infrastructure	topic		
+revenue infrastructure	generic		
+reliable infrastructure	generic		
+custom infrastructure	generic		
+research infrastructure	generic		
+ingenuity	generic		
+ingestion	topic		
+data ingestion	topic		
+inherit	fragment		
+context injection	topic		
+sql injection	topic		
+product innovation	generic		
+innovator	generic		
+keyboard input	topic		
+long input	generic		
+speech input	topic		
+inside	fragment		
+insider	generic		
+inspect	fragment		
+instinct	generic		
+vector institute	org		
+leading institution	generic		
+custom instruction	topic		
+explicit instruction	generic		
+hidden instruction	topic		
+spoken instruction	generic		
+patient intake	topic		
+mcp integration	topic		
+tool integration	topic		
+server integration	generic		
+data integration	topic		
+intellect	fragment		piece of Prime Intellect
+prime intellect	org		
+conversational intelligence	topic		
+physical intelligence	topic		
+visual intelligence	topic		
+emotional intelligence	topic		
+engineering intelligence	generic		
+dx engineering intelligence	fragment		
+intentionality	generic		
+responsive interaction	generic		
+web interaction	generic		
+intercom	org		
+human-computer interface	topic		
+brain-computer interface	topic		
+standardized interface	generic		
+generated interface	topic		
+tool interface	generic		
+human-agent interface	topic		
+shared interface	generic		
+application interface	generic		
+dynamic interface	topic		
+intern	generic		
+ai intern	generic		
+internal	generic		
+internship	generic		
+interoperability	topic		
+interpolation	generic		
+code interpreter	topic		
+coding interview	topic		
+ai interviewer	topic		
+introduce	fragment		
+workshop introduction	generic		workshop boilerplate
+speaker introduction	generic		description boilerplate
+intuit	org		
+human intuition	generic		
+general intuition	org		General Intuition, company
+invent	fragment		
+inventor	generic		
+inversion	generic		
+invert	fragment		
+investing	topic		
+institutional investor	generic		
+invitation	generic		
+invite	fragment		
+io	generic		
+ios	product		
+iot	topic		
+ip	topic		intellectual property
+ipad	product		
+iq	generic		
+iris	generic		
+ishan	person		
+island	generic		
+isolate	generic		
+tenant isolation	topic		
+italic	generic		
+next iteration	generic		
+jain	person		
+japan	generic		place
+japanese	generic		
+javaone	org		conference
+jeff	person		
+jellyfish	org		
+jensen	person	jensen huang	
+jeremy	person		
+jesse	person		
+jetbrain	org		JetBrains, misparsed singular
+jiang	person		
+jitter	topic		
+jnation	org		conference
+engineering job	generic		
+whole job	generic		
+cron job	generic		
+joel	person		
+john	person		
+johnson	person		
+join	fragment		boilerplate verb (join us)
+joker	generic		
+jonathan	person		
+jone	person		Jones, misparsed singular
+josh	person		
+data journalism	topic		
+customer journey	topic		
+design journey	generic		
+personal journey	generic		
+structured json	topic		
+human judgement	topic	human judgment	
+judging	generic		
+model judgment	generic		
+product judgment	topic		
+engineering judgment	topic		
+business judgment	generic		
+jule	product		Jules, Google coding agent, misparsed singular
+jump	generic		
+jurisdiction	generic		
+k3	fragment		
+kimi k3	product		
+kafka	product		
+kaggle	org		
+kanban	topic		
+kapoor	person		
+amol kapoor	person		
+karma	fragment		
+credit karma	org		
+karpathy	person	andrej karpathy	
+andrej karpathy	person		
+keep	fragment		
+kepler	org		
+gpu kernel	topic		
+cuda kernel	topic		
+kevin	person		
+keycard	org		
+khan	person		
+killer	generic		
+kim	person		
+kimi	product		
+king	generic		
+kirschner	person	harald kirschner	
+harald kirschner	person		
+klarna	org		
+knob	generic		
+koc	person	vincent koc	
+vincent koc	person		
+korean	generic		
+kpi	generic		
+krieger	person	mike krieger	
+mike krieger	person		
+krishnan	person		
+kubernetes	product		
+kumar	person		
+tejas kumar	person		
+kyle	person		
+chinese lab	generic		AIE event promo boilerplate (top Chinese labs), not a real topic signal
+top chinese lab	generic		AIE event promo boilerplate
+reality lab	org		Meta Reality Labs
+forest lab	org	black forest lab	piece of Black Forest Labs
+black forest lab	org		
+big lab	generic		
+superintelligence lab	org	meta superintelligence lab	piece of Meta Superintelligence Labs
+meta superintelligence lab	org		
+labeler	generic		
+lake	generic		
+evolving landscape	generic		
+ai landscape	generic		
+rapidly evolving landscape	generic		
+changing landscape	generic		
+tech landscape	generic		
+lane	generic		
+langchain	product		
+langgraph	product		
+langsmith	product		
+visual language	topic		
+design language	topic		
+multiple language	generic		
+native language	generic		
+low latency	topic		
+increased latency	generic		
+high latency	generic		
+network latency	generic		
+product launch	generic		
+lauritzen	person	jacob lauritzen	
+jacob lauritzen	person		
+scaling law	topic		
+orchestration layer	topic		
+code layer	generic		
+persistence layer	generic		
+application layer	topic		
+network layer	generic		
+model layer	topic		
+knowledge layer	topic		
+execution layer	generic		
+interaction layer	generic		
+translation layer	generic		
+compute layer	generic		
+evaluation layer	generic		
+automation layer	generic		
+interface layer	generic		
+retrieval layer	generic		
+inference layer	generic		
+attention layer	topic		
+agent layer	generic		
+decision layer	generic		
+layering	generic		
+tech lead	generic		
+design lead	generic		
+product lead	generic		
+engineering lead	generic		
+research lead	generic		
+technical lead	generic		
+ai lead	generic		
+design leader	generic		
+product leader	generic		
+technical leader	generic		
+thought leader	generic		
+industry leader	generic		
+engineering leader	generic		
+global leader	generic		
+tech leader	generic		
+technology leader	generic		
+public leaderboard	generic		
+llm leaderboard	topic		
+thought leadership	generic		
+data leakage	topic		
+huge leap	generic		Dive Club course promo boilerplate
+deep learning	topic		
+applied machine learning	topic		
+continuous learning	topic		
+exploratory learning	topic		
+leave	generic		
+lecturer	generic		
+ledger	generic		
+lee	person		
+leg	generic		
+legibility	topic		
+context length	topic		
+lenny	person		Lenny Rachitsky
+leo	person		
+leone	person		
+lesse	person	katelyn lesse	
+katelyn lesse	person		
+practical lesson	generic		
+design lesson	generic		
+real-world lesson	generic		
+counterintuitive lesson	generic		
+li	person		
+librarian	generic		
+open-source library	generic		
+component library	topic		
+skill library	topic		
+licensing	topic		
+lie	generic		

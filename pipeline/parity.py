@@ -36,6 +36,9 @@ INPUTS = ["corpus/items.jsonl", "corpus/map.json", "corpus/phrases.json", "corpu
           "corpus/work/names-map.json", "corpus/work/names-currents.json", "corpus/work/names-members.json",
           "corpus/work/ai-audit-history.json"]
 OUTPUTS = ["atlas-v3/data.json"]
+LABELS = ROOT / "areas" / "ai-discourse" / "labels"
+# where each golden input lives now (step 2 moved the work files the build reads into the committed labels folder)
+NOW = {rel: (f"areas/ai-discourse/labels/{rel.rsplit('/', 1)[1]}" if rel.startswith("corpus/work/") else rel) for rel in INPUTS}
 
 
 def sha(p):
@@ -129,9 +132,14 @@ def compare(golden_path, new_path, label="data.json"):
 
 def inputs_report():
     rec = json.loads((GOLDEN / "hashes.json").read_text())["files"]
-    changed = [rel for rel in INPUTS if sha(ROOT / rel) != rec[rel]["sha256"]]
+    changed = [NOW[rel] for rel in INPUTS if sha(ROOT / NOW[rel]) != rec[rel]["sha256"]]
     print("inputs: " + ("all equal to golden" if not changed else "differ from golden (expected only when a step "
                                                                       "changes them on purpose): " + ", ".join(changed)))
+    # the corpus/work copies of the labels stay for older readers; say when they drift from the committed ones
+    drift = [f.name for f in sorted(LABELS.glob("*")) if f.name != "MANIFEST.json" and (ROOT / "corpus" / "work" / f.name).exists()
+             and sha(f) != sha(ROOT / "corpus" / "work" / f.name)]
+    if drift:
+        print("labels: these differ from their old corpus/work copies (older readers see the old ones): " + ", ".join(drift))
 
 
 def main():

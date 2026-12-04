@@ -2,11 +2,12 @@
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 TYPES = {"topic", "product", "org", "person", "method", "generic", "fragment"}
 k = sys.argv[1]
 keys_in = [l.split("\t")[0] for l in open(os.path.join(W, f"review-in-{k}.tsv")).read().splitlines()[1:]]
 allk = set(open(os.path.join(W, "all-keys.txt")).read().split("\n"))
-rows = [l.split("\t") for l in open(os.path.join(W, f"review-out-{k}.tsv")).read().splitlines()[1:] if l.strip()]
+rows = [l.split("\t") for l in open(os.path.join(LABELS, f"review-out-{k}.tsv")).read().splitlines()[1:] if l.strip()]
 errs = []
 seen = {}
 for r in rows:

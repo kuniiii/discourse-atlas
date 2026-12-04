@@ -1,0 +1,9 @@
+key	type	merge_into	note
+bouchard	person		speaker surname
+ois bouchard	fragment		broken accent in a name
+louis-fran ois bouchard	person		speaker name, broken accent
+founding	generic		
+llc	generic		
+top performer	generic		
+consistent quality	generic		
+claude agent sdk	product		

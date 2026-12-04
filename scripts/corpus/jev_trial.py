@@ -105,10 +105,10 @@ if __name__ == "__main__":
 
 def label_all():
     """Label every corpus item on the questions that passed the trial (ai_role; contribution for papers).
-    Answers are cached in corpus/work/jev-labels.json by item id and model; reruns only ask for missing items."""
+    Answers are cached in areas/ai-discourse/labels/jev-labels.json by item id and model; reruns only ask for missing items."""
     from concurrent.futures import ThreadPoolExecutor
     items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
-    path = os.path.join(ROOT, "corpus", "work", "jev-labels.json")
+    path = os.path.join(ROOT, "areas", "ai-discourse", "labels", "jev-labels.json")
     cache = json.load(open(path)) if os.path.exists(path) else {"model": MODEL, "answers": {}, "input_tokens": 0}
     todo = [r for r in items if r["id"] not in cache["answers"]]
     k = key()

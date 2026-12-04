@@ -3,7 +3,7 @@
 Every page build that shows the names (atlas/build.py, corpus/page/build.py, corpus/table/build.py,
 scripts/context/context_feed.py) calls check(). It fails when:
   1. a region, cluster or current has no name, or a name has no group;
-  2. a named group's members now match the members it was named on (work/names-members.json) at Jaccard under 0.6
+  2. a named group's members now match the members it was named on (labels/names-members.json) at Jaccard under 0.6
      (map groups: item ids; currents: phrases), the same bar the names rule uses, so a name never rides on a changed
      group after a rebuild;
   3. a line that says "Mostly <sources>" is not true: the sources it names must hold half the group's items or more.
@@ -15,6 +15,7 @@ import json, os, re, sys, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 C = lambda *p: os.path.join(ROOT, "corpus", *p)
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 BAR = 0.6
 # words a line uses for a source, and the item sources they cover (longest first)
 SOURCE_WORDS = [("ai engineer talks", {"AI Engineer talks"}), ("design talks", {"design talks"}),
@@ -47,7 +48,7 @@ def groups():
 
 
 def names():
-    nm = json.load(open(C("work", "names-map.json"))); nc = json.load(open(C("work", "names-currents.json")))
+    nm = json.load(open(os.path.join(LABELS, "names-map.json"))); nc = json.load(open(os.path.join(LABELS, "names-currents.json")))
     out = {("region", int(k)): v for k, v in nm["regions"].items()}
     out.update({("cluster", int(k)): v for k, v in nm["clusters"].items()})
     out.update({("current", int(k)): v for k, v in nc["currents"].items()})
@@ -70,7 +71,7 @@ def mostly_claim(line):
 def check(strict=True):
     items = {json.loads(l)["id"]: json.loads(l) for l in open(C("items.jsonl"))}
     G, N = groups(), names()
-    fp = json.load(open(C("work", "names-members.json")))["groups"]
+    fp = json.load(open(os.path.join(LABELS, "names-members.json")))["groups"]
     bad = []
     for k in sorted(set(G) ^ set(N)):
         bad.append(f"{k[0]} {k[1]}: " + ("no name" if k in G else "a name with no group"))
@@ -98,7 +99,7 @@ def stamp():
     json.dump({"made": "scripts/corpus/names_guard.py stamp: the members each name was checked on (map groups: item ids; "
                        "currents: phrases). Stamp only right after the names were checked against this build.",
                "groups": {f"{k[0]} {k[1]}": sorted(v[0]) for k, v in sorted(G.items())}},
-              open(C("work", "names-members.json"), "w"))
+              open(os.path.join(LABELS, "names-members.json"), "w"))
     print("stamped", len(G), "groups")
 
 

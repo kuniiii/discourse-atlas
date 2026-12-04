@@ -1,0 +1,107 @@
+key	type	merge_into	note
+composer	product		mostly Cursor's Composer model
+affective computing	topic		
+social computing	topic		
+concentration	generic		
+programming concept	generic		
+growing concern	generic		
+ai condition	generic		study condition
+boundary condition	generic		
+mental health condition	topic		
+baseline condition	generic		
+increased confidence	generic		
+consciousness	topic		
+visual consistency	generic		
+constellation	generic		
+design constraint	generic		
+media consumption	topic		
+sensitive content	topic		
+learning content	generic		
+virtual content	generic		
+limited control	generic		
+real-time conversation	topic		
+convolution	method		
+significant correlation	generic		
+counterargument	generic		
+behavioral cue	topic		
+customizability	topic		
+cybersickness	topic		
+eye-tracking data	topic		
+gaze data	topic		
+eeg data	topic		
+empirical data	generic		
+high-quality data	topic		
+log data	generic		
+imu data	topic		
+sensing data	topic		mobile sensing
+environmental data	generic		
+activity data	generic		
+limited data	generic		
+contextual data	generic		
+brain data	topic		
+speech data	topic		
+high-quality training data	topic	high-quality data	
+multimodal dataset	topic		
+eeg dataset	topic		
+large dataset	generic		
+available dataset	generic		
+publicly available dataset	generic		
+critical decision	generic		
+human-ai decision-making	topic		
+informed decision-making	generic		
+high-stakes decision-making	topic		
+deepseek-r1	product		
+deficiency	generic		
+task demand	generic		
+related dementia	fragment		from Alzheimer's disease and related dementias
+natural language description	generic		
+text description	topic		accessible text descriptions of charts
+experimental design	method		
+visualization design	topic		
+chatbot design	topic		
+responsible design	topic		
+user interface design	topic	ui design	
+anthropomorphic design	topic		
+protocol design	generic		
+early detection	topic		
+responsible development	topic		
+professional development	topic		
+career development	topic		
+diabete	topic		bad singular of diabetes
+node-link diagram	topic		
+natural dialogue	generic		
+diet	topic		
+systematic difference	generic		
+cultural difference	topic		
+stable diffusion	product		
+digit	generic		
+dignity	topic		
+dimensionality	generic		
+alzheimer's disease	topic		
+dispatch	generic		
+dissociation	generic		
+data distribution	generic		
+professional domain	generic		
+critical domain	generic		
+drawback	generic		
+human driver	topic		
+automated driving	topic	autonomous driving	
+sociotechnical dynamics	generic		
+ecg	topic		
+image editing	topic		
+ai education	topic		
+online education	topic		
+operational efficiency	generic		
+mental effort	topic		
+electroencephalogram	topic	eeg	
+electroencephalography	topic	eeg	
+surface electromyography	topic		sEMG
+learner engagement	topic		
+envelope	generic		
+home environment	generic		
+urban environment	generic		
+educational environment	generic		
+high-stakes environment	generic		
+user's environment	generic		
+noisy environment	generic		
+public environment	generic		

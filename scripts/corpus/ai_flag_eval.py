@@ -15,6 +15,7 @@ import collections, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 
 
 def main():
@@ -26,8 +27,8 @@ def main():
           and yes(ga[i]["ai_role"]) == yes(gb[i]["ai_role"])}
     aud = {l.split("\t")[0]: l.split("\t")[1] for l in open(os.path.join(W, "ai-audit-2026-12-01.tsv")) if not l.startswith("id\t")}
     G2 = {i: v == "yes" for i, v in aud.items() if v in ("yes", "no")}
-    role = json.load(open(os.path.join(W, "jev-labels.json")))["answers"]
-    direct = json.load(open(os.path.join(W, "jev-about-ai.json")))["answers"]
+    role = json.load(open(os.path.join(LABELS, "jev-labels.json")))["answers"]
+    direct = json.load(open(os.path.join(LABELS, "jev-about-ai.json")))["answers"]
 
     def jev_role(i):
         a = (role.get(i) or {}).get("ai_role")
@@ -59,7 +60,7 @@ def main():
         w, j = bool(r["ai"]), direct[i]["yes"] >= 0.5
         dis["both AI" if w and j else "word rule only" if w else "Jev only" if j else "neither"] += 1
     out["agreement_all_items"] = dict(dis)
-    meta = json.load(open(os.path.join(W, "jev-about-ai.json")))
+    meta = json.load(open(os.path.join(LABELS, "jev-about-ai.json")))
     out["jev_run"] = {"items": len(direct), "input_tokens": meta["input_tokens"], "cost_usd": meta.get("cost_usd"), "model": meta.get("model")}
     json.dump(out, open(os.path.join(W, "ai-flag-eval.json"), "w"), indent=1)
     for g in ("G1", "G2"):

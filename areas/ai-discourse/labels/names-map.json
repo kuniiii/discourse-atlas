@@ -1,0 +1,396 @@
+{
+ "regions": {
+  "0": {
+   "name": "Design, creativity and generative images",
+   "line": "Mostly arXiv preprints and venue papers on designers and design tools, UI and UX, art and creativity support, image and 3D generation, heritage and cities, plus design talks and Hacker News stories on Claude Design, image models and the climate cost of AI.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "1": {
+   "name": "Robots, vehicles and fabrication",
+   "line": "Mostly arXiv preprints and venue papers on autonomous vehicles and driver trust, robots and human-robot interaction, fabrication, textiles and electronics, and CAD, plus YC robotics, hardware and industrial startups and Hacker News stories on Waymo and robot models.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "2": {
+   "name": "Voice and speech",
+   "line": "arXiv preprints and venue papers on speech, voice interfaces and voice assistants, with Hacker News voice and audio model releases, AI Engineer talks on building voice agents and YC voice AI startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "3": {
+   "name": "XR, sensing, accessibility, music and video",
+   "line": "Mostly arXiv preprints and venue papers on sensing, gestures and haptics, VR, AR and mixed reality, eye tracking, EEG and emotion recognition, blind, low-vision and deaf people, music and video, plus Hacker News video and 3D model releases.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "4": {
+   "name": "Learning, teaching and children",
+   "line": "Mostly arXiv preprints and venue papers on students, teachers and tutors using generative AI, AI literacy, programming courses and assessment, and children, teens and parents, plus Hacker News stories on AI in schools and homework.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "5": {
+   "name": "Health, care and AI companions",
+   "line": "Mostly arXiv preprints and venue papers on patients and clinicians, mental health and therapy chatbots, AI companions and relationships, older adults and caregivers, autism and ADHD, plus YC healthcare, biotech and AI-native insurance startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "6": {
+   "name": "AI at work, money and business",
+   "line": "Hacker News stories, YC companies, papers and AI Engineer talks on AI funding and finance, AI-native firms in sales, ERP, logistics and finance, startups and pricing, forward deployed engineering, AI teammates and meetings, and what AI does to jobs and hiring.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "7": {
+   "name": "Security, privacy and agent permissions",
+   "line": "Hacker News stories, arXiv preprints and AI Engineer talks on AI security and vulnerabilities, prompt injection, privacy risks and data leaks, and identity, permissions and payments for AI agents, plus YC agent security startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "8": {
+   "name": "Society, social media, law and governance",
+   "line": "Mostly arXiv preprints and venue papers on social media, misinformation and moderation, recommender systems, bias and how people judge AI, fairness, auditing and AI governance, plus Hacker News stories on AI law, lawsuits, regulation and surveillance.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "9": {
+   "name": "Inference, open models, search and data",
+   "line": "Hacker News stories on open-weight models, LLM inference, GPUs and chips, AI Engineer talks on inference and RAG, and arXiv preprints on data visualization, analytics and search.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "10": {
+   "name": "Writing, games and research work",
+   "line": "Mostly arXiv preprints and venue papers on AI writing tools and co-writing, stories and games, and LLMs in research work: literature reviews, qualitative analysis, surveys and peer review, plus Hacker News stories on games and writing.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "11": {
+   "name": "Model training, evals, reasoning and trust",
+   "line": "arXiv preprints, Hacker News stories and AI Engineer talks on how models learn, reason and behave: reinforcement learning and RL environments, benchmarks and evals, LLM judges, sycophancy, agent memory, and trust, explanations and reliance in AI-assisted decisions.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "12": {
+   "name": "AI coding and software engineering",
+   "line": "Hacker News stories and AI Engineer talks, with some papers and YC companies, on coding agents and AI coding, pull requests and code review, software factories, programming with LLMs and IDEs, and how developers' work changes.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "13": {
+   "name": "Agent products, browsers and sandboxes",
+   "line": "Hacker News stories, AI Engineer talks, YC companies and papers on Claude Code, Codex and other agent products, subagents and CLIs, browser and computer use agents, MCP, sandboxes, observability and agent frameworks.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  }
+ },
+ "clusters": {
+  "0": {
+   "name": "Energy, climate and agriculture",
+   "line": "arXiv preprints, YC companies and Hacker News stories on the power and water use of data centers, energy and power plants, climate and sustainability, buildings, farming and weather.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "1": {
+   "name": "Heritage, cities and critical design",
+   "line": "Mostly venue papers and arXiv preprints on cultural heritage, museums and crafts, cities and public space, more-than-human and speculative design, and artistic installations, with a few Hacker News stories.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "2": {
+   "name": "Designers and design tools",
+   "line": "Design talks, arXiv preprints and venue papers on designers and design teams, design systems, product design and ideation, Figma and canvases, plus Hacker News stories on Claude Design.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "3": {
+   "name": "UI and UX design with AI",
+   "line": "arXiv preprints and venue papers on UI and UX design, generative user interfaces and personas, plus design talks and AI Engineer talks on AI-native designers and rendering agent output.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "4": {
+   "name": "Image and 3D generation",
+   "line": "arXiv preprints, venue papers and Hacker News stories in similar shares on image, diffusion and 3D models, sketch-based and text-to-image tools, garments and comics, plus talks on training image models.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "5": {
+   "name": "Art, artists and creativity support",
+   "line": "Mostly arXiv preprints and venue papers on artists and creative practice with generative AI, creativity support tools and ideation, plus design talks and Hacker News essays on AI and taste.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "6": {
+   "name": "Autonomous vehicles and driver trust",
+   "line": "arXiv preprints and venue papers on trust, safety and interfaces in automated driving, pedestrians and driving simulators, plus Hacker News stories on Waymo and Tesla and a few talks."
+  },
+  "7": {
+   "name": "Robots and physical AI",
+   "line": "Mostly arXiv preprints and venue papers on robots, human-robot interaction, social and humanoid robots and teleoperation, plus YC physical AI and robot data startups and Hacker News robot model releases.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "8": {
+   "name": "Fabrication, textiles and electronics",
+   "line": "Venue papers, Hacker News stories and YC companies on digital fabrication, 3D printing, textiles, embroidery and crochet, electronics and chips.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "9": {
+   "name": "CAD, construction and hardware design",
+   "line": "YC companies and arXiv preprints, with venue papers and Hacker News stories, on text-to-CAD and mechanical design, architecture and construction, field inspection and making mechanical parts.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "10": {
+   "name": "Drones, defense and industrial operations",
+   "line": "arXiv preprints and YC companies on drones and drone defense, aviation and maritime safety, factory and field operations, inspection and maintenance, plus Hacker News stories on AI-flown jets and military drones.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "11": {
+   "name": "Voice agents, speech and audio",
+   "line": "arXiv preprints and venue papers on speech recognition and synthesis, voice interfaces and assistants, plus Hacker News voice and audio model releases, AI Engineer talks on realtime voice agents and YC voice startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "12": {
+   "name": "Accessibility and assistive technology",
+   "line": "Mostly arXiv preprints and venue papers on blind and low-vision people, deaf and hard of hearing people, screen readers, captions, sign language and assistive technology.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "13": {
+   "name": "Music, sound and dance",
+   "line": "arXiv preprints, venue papers and Hacker News stories on music generation and musicians, sound, dance and live performance, plus YC music model startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "14": {
+   "name": "Video and animation",
+   "line": "arXiv preprints, Hacker News stories and venue papers on video generation and editing, animation, film and graphics, and vision-language models that read video.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "15": {
+   "name": "EEG, brain-computer interfaces and emotion",
+   "line": "Mostly arXiv preprints on EEG and brain-computer interfaces, emotion recognition, facial expressions, eye movements and other body signals.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "16": {
+   "name": "VR, AR and 3D scenes",
+   "line": "Mostly arXiv preprints and venue papers on virtual, augmented and mixed reality, immersive 3D scenes and LLMs in XR, plus Hacker News 3D model releases.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "17": {
+   "name": "Sensing, gestures and haptics",
+   "line": "Mostly arXiv preprints and venue papers on wearable sensing, hand and gesture input, gaze and eye tracking, haptic and thermal feedback, smart glasses and interaction in VR.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "18": {
+   "name": "Children, teens and parents",
+   "line": "Mostly arXiv preprints and venue papers on children and teens using AI, parents, AI literacy for young people, child safety and storytelling with kids.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "19": {
+   "name": "Students, teachers and AI in education",
+   "line": "Mostly arXiv preprints on students, teachers, tutors and learners using generative AI, AI literacy, programming courses and assessment, plus venue papers and Hacker News stories on AI in schools and homework.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "20": {
+   "name": "Autism, ADHD and neurodivergence",
+   "line": "Almost all arXiv preprints and venue papers on autistic children and adults, ADHD, neurodivergent people and intellectual disabilities, and AI support for social interaction.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "21": {
+   "name": "Mental health and therapy chatbots",
+   "line": "Mostly arXiv preprints and venue papers on mental health support, therapy and counseling chatbots, therapists, peer support and empathy, plus news stories on chatbot harms.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "22": {
+   "name": "AI companions and relationships",
+   "line": "Mostly arXiv preprints and venue papers on AI companions and companionship, romantic and social relationships, women's health and well-being, intimacy and self-reflection.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "23": {
+   "name": "Older adults, caregivers and health at home",
+   "line": "Mostly arXiv preprints and venue papers on older adults, dementia, caregivers and family, health self-management, physical activity and wearable health data.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "24": {
+   "name": "Biology, chemistry and drug discovery",
+   "line": "arXiv preprints, YC companies and Hacker News stories on AI for biology and chemistry, drug discovery, genomes and molecules, and lab automation.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "25": {
+   "name": "AI-native insurance",
+   "line": "Mostly YC companies building AI-native insurance brokerages, carriers and actuaries, plus a talk on insurance claims data.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "26": {
+   "name": "Clinical AI, patients and clinicians",
+   "line": "Led by arXiv preprints, with YC healthcare startups, venue papers and Hacker News stories: patients and clinicians, clinical decision support, hospitals and diagnosis, medical records and billing.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "27": {
+   "name": "Finance, funding and AI money",
+   "line": "Hacker News stories on AI funding, valuations and spending, YC AI-native finance, accounting, trading and real estate startups, and AI Engineer talks on finance agents.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "28": {
+   "name": "Supply chains, ERP and logistics",
+   "line": "Hacker News stories, YC companies and AI Engineer talks on ERP, supply chains, procurement, freight and logistics, hotels and travel, and chips and inference capacity as a market.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "29": {
+   "name": "Startups, sales and pricing",
+   "line": "Hacker News stories, YC companies and AI Engineer talks on AI startups and venture capital, sales, CRM and go-to-market, pricing and commerce, plus podcasts on growth.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "30": {
+   "name": "AI product teams and deployment",
+   "line": "Hacker News stories, AI Engineer talks, papers and YC companies on how teams build and roll out AI products: forward deployed engineering, prototyping and vibe coding in product teams, AI implementation in firms and customer service.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "31": {
+   "name": "AI teammates, meetings and groups",
+   "line": "Mostly arXiv preprints and venue papers on AI teammates and human-AI teams, meetings and group work, and collaboration among knowledge workers, plus YC agent team startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "32": {
+   "name": "Jobs, hiring and AI at work",
+   "line": "Hacker News stories and arXiv preprints, with venue papers and YC companies, on AI adoption at work, productivity, jobs and layoffs, hiring and recruiting, and AI-first policies.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "33": {
+   "name": "Privacy and personal data",
+   "line": "arXiv preprints, Hacker News stories and venue papers on privacy risks and controls in LLM products, personal data, PII and surveillance, plus talks on data leaks in enterprise AI.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "34": {
+   "name": "Cybersecurity and AI attacks",
+   "line": "Mostly Hacker News stories on vulnerabilities, AI hacking and red-teaming, prompt injection, supply chain attacks and fraud, plus arXiv preprints and AI Engineer talks on securing code and agents.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "35": {
+   "name": "Agent identity, permissions and payments",
+   "line": "Hacker News stories and AI Engineer talks, plus YC companies, on authentication, authorization and permissions for AI agents, MCP servers, agent payments, x402 and agentic commerce.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "36": {
+   "name": "Misinformation, moderation and news",
+   "line": "Mostly arXiv preprints and venue papers on misinformation, content moderation, online communities, journalism and news, plus Hacker News stories on AI-written content and AI search cutting web traffic.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "37": {
+   "name": "Recommender systems and personalization",
+   "line": "Mostly arXiv preprints on recommender systems, ranking and personalization, with AI Engineer talks on LLM recommenders.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "38": {
+   "name": "Social media platforms and creators",
+   "line": "arXiv preprints, Hacker News stories and venue papers on social media platforms, TikTok, Instagram and YouTube, creators and streamers, ads and deepfakes, plus YC marketing startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "39": {
+   "name": "Law, lawyers and legal AI",
+   "line": "Hacker News stories, arXiv preprints and YC AI-native law firms on lawyers and legal research, litigation and AI in the courts.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "40": {
+   "name": "How people judge AI: morality, bias and sycophancy",
+   "line": "Mostly arXiv preprints on how people judge and relate to AI: mind, morality and consciousness, empathy and politeness, sycophancy, gender bias and stereotypes, plus venue papers and Hacker News stories.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "41": {
+   "name": "Mixed: prompting, intent and LLMs in HCI research",
+   "line": "A small mixed group: venue papers and arXiv preprints on prompting and telling generative AI what you intend, responsible prompting and LLM use in HCI and NLP research, plus email, messaging and assistant startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "42": {
+   "name": "AI governance, policy and auditing",
+   "line": "Hacker News stories and papers on AI regulation and state and federal AI laws, governance and responsible AI practice, auditing and fairness, public sector AI and resistance to AI.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "43": {
+   "name": "AI, justice and social impact",
+   "line": "Hacker News stories, venue papers and arXiv preprints on surveillance and policing, copyright and AI content, feminist and participatory critiques, AI for social good and outside the West, and digital afterlives.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "44": {
+   "name": "Open models and LLM inference",
+   "line": "Mostly Hacker News stories on open-weight model releases (Qwen, DeepSeek, GLM), running models locally, quantization, KV cache and speculative decoding, plus AI Engineer talks on inference at scale.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "45": {
+   "name": "GPUs, chips and AI hardware",
+   "line": "Mostly Hacker News stories on GPUs, chips, kernels and hardware, Gemini and Gemma releases and on-device models, plus AI Engineer talks and YC startups on making models run fast.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "46": {
+   "name": "Data visualization and analysis",
+   "line": "Mostly arXiv preprints and venue papers on visualization authoring, charts and visual analytics, natural-language data analysis and SQL, plus YC dashboard and analytics startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "47": {
+   "name": "Search, retrieval and RAG",
+   "line": "Hacker News stories, arXiv preprints and AI Engineer talks on search engines, vector search, RAG and GraphRAG, databases and context graphs, and conversational search.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "48": {
+   "name": "Games and play",
+   "line": "arXiv preprints, Hacker News stories and venue papers on games, players and game design and LLMs playing games, plus YC AI game engine startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "49": {
+   "name": "Writing and storytelling with AI",
+   "line": "Mostly arXiv preprints and venue papers on writers and AI writing tools, co-writing and authorship, creative writing and interactive narratives, plus Hacker News stories on LLM prose.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "50": {
+   "name": "LLMs in research and scholarly work",
+   "line": "Mostly arXiv preprints and venue papers on LLMs in research: literature reviews, peer review, qualitative analysis and surveys, reading and science communication, plus Hacker News stories.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "51": {
+   "name": "Reinforcement learning and model training",
+   "line": "Hacker News stories, AI Engineer talks, arXiv preprints and YC companies on reinforcement learning and RL environments, reward hacking, long-horizon tasks, training small and frontier models, and machine learning basics.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "52": {
+   "name": "Mixed: big-picture AI and thin descriptions",
+   "line": "A grab bag of items with little text to place them by: AI Engineer track and keynote videos, YC companies with one-line or empty descriptions, model cards, and essays on superintelligence and the physical world.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "53": {
+   "name": "AI futures, AGI and human-AI symbiosis",
+   "line": "Hacker News essays on AI progress, AGI and the end of scaling, arXiv preprints on human-AI symbiosis, agency and AI for science, and YC companies on AI for the physical world and autonomous labs.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "54": {
+   "name": "Benchmarks, evals and AGI",
+   "line": "AI Engineer talks, Hacker News stories and arXiv preprints on benchmarks and evals, AGI and measuring intelligence, agent evaluation, plus YC eval startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "55": {
+   "name": "LLM behavior and how people talk to LLMs",
+   "line": "Led by arXiv preprints, with Hacker News stories: how LLMs behave and how people talk to them, sycophancy, persuasion and personality, humor, prompting and human-LLM dialogue.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "56": {
+   "name": "Explainable AI, trust and reliance",
+   "line": "Mostly arXiv preprints and venue papers on explainable AI, trust, overreliance and AI-assisted decision-making, human-AI teams and mental models.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "57": {
+   "name": "LLM reasoning, judges and post-training",
+   "line": "Hacker News stories and arXiv preprints, with AI Engineer talks and venue papers, on LLM reasoning and chain of thought, LLM judges, benchmarks, synthetic data and post-training, plus YC eval and post-training startups.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "58": {
+   "name": "LLM agents, memory and human-agent interaction",
+   "line": "arXiv preprints and venue papers, Hacker News stories and AI Engineer talks on LLM agents: memory and multi-agent systems, how people understand and work with agents, agent failures, simulated users and models for agents.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "59": {
+   "name": "Coding agents and software teams",
+   "line": "Mostly Hacker News stories and AI Engineer talks on coding agents in software teams: pull requests, code review and testing, software factories, AI-generated code in open source, and whether AI makes developers faster.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "60": {
+   "name": "Programming with LLMs",
+   "line": "Hacker News stories, with AI Engineer talks, papers and YC companies, on programming with LLMs: code generation, IDEs and coding assistants, programming languages and types, formal verification and agent protocols.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "61": {
+   "name": "Claude Code, Codex and agent products",
+   "line": "Mostly Hacker News stories on Claude Code, Codex, Cursor and other agent products, Claude and GPT releases, subagents, CLIs and managed agents, plus AI Engineer talks and YC tools built on them.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "62": {
+   "name": "Browser agents and the web",
+   "line": "Hacker News stories, AI Engineer talks and YC companies on browser and web agents, browser infrastructure, Chrome DevTools and MCP, and AI in Windows and Microsoft 365.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  },
+  "63": {
+   "name": "Agent infrastructure: sandboxes, tools and observability",
+   "line": "Hacker News stories, arXiv preprints, AI Engineer talks and YC companies on building AI agents: sandboxes and VMs, tool calls and MCP, observability, agent frameworks, computer use agents and agent UIs.",
+   "named": "3 Dec 2026 (new, full-text map)"
+  }
+ },
+ "made_by": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set, then a checker who sampled 15 or more items per group and corrected 15 of the 78 map names. 2 Dec 2026, after automatic YouTube chapters left the corpus: a group keeps the name of the old group whose items it matches at Jaccard 0.6 or more; the other 4 regions and 20 clusters were named again by Claude (Opus) from work/naming-brief.json, with a checker pass over 16 sampled items each (work/naming-run-2026-12-02-chapters.json). 2 Dec 2026, review fixes: 1 region renamed and 3 cluster lines corrected by Claude (Opus) where a review or the names check found them untrue (work/naming-run-2026-12-02-review.json). scripts/corpus/names_guard.py ties every name to the members it was checked on (work/names-members.json). 3 Dec 2026, after the switch to the full-text map (embeddinggemma-300m on each item's full text, each lens centred, then CORAL 0.3): a group keeps the name of the old group whose items it matches at Jaccard 0.6 or more (1 cluster did); the other 14 regions and 63 clusters were named again by Claude (Opus 5.5) from work/naming-brief.json, the central items and 8 to 22 seeded sample items per group, with no separate checker pass (work/naming-run-2026-12-03-fulltext.json)."
+}

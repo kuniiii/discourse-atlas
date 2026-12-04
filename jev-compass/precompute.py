@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 WORK = os.path.join(HERE, "work")
 os.makedirs(WORK, exist_ok=True)
 RAW = os.path.join(WORK, "jev-raw.jsonl")
@@ -261,7 +262,7 @@ def enc_id(k):
 def assemble(PH, P):
     D = done()
     W = os.path.join(ROOT, "corpus", "work")
-    names = json.load(open(os.path.join(W, "names-map.json")))
+    names = json.load(open(os.path.join(LABELS, "names-map.json")))
     items = {}
     for l in open(os.path.join(ROOT, "corpus", "items.jsonl")):
         r = json.loads(l)
