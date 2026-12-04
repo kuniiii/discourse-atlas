@@ -4,7 +4,13 @@
   "names-map.json": {
    "what": "names and one-line descriptions of the 14 map regions and 64 clusters",
    "source": "model: Claude (Opus) in a session, from corpus/work/naming-brief.json; its made_by field tells the full history",
-   "read_by": ["atlas-v3/build.py", "scripts/corpus/names_guard.py", "scripts/context/context_feed.py", "corpus/page/build.py", "jev-compass/precompute.py"],
+   "read_by": [
+    "atlas-v3/build.py",
+    "scripts/corpus/names_guard.py",
+    "scripts/context/context_feed.py",
+    "corpus/page/build.py",
+    "jev-compass/precompute.py"
+   ],
    "written_by": "a naming session (by hand); checked by scripts/corpus/names_guard.py",
    "keyed_by": "group id",
    "publishable": true,
@@ -13,7 +19,12 @@
   "names-currents.json": {
    "what": "names and lines of the 49 currents",
    "source": "model: Claude (Opus) in a session; made_by tells the history",
-   "read_by": ["atlas-v3/build.py", "scripts/corpus/names_guard.py", "scripts/context/context_feed.py", "corpus/page/build.py"],
+   "read_by": [
+    "atlas-v3/build.py",
+    "scripts/corpus/names_guard.py",
+    "scripts/context/context_feed.py",
+    "corpus/page/build.py"
+   ],
    "written_by": "a naming session (by hand)",
    "keyed_by": "current id",
    "publishable": true,
@@ -22,7 +33,9 @@
   "names-members.json": {
    "what": "the members (item ids, or phrases for currents) each name was checked on",
    "source": "code: scripts/corpus/names_guard.py stamp",
-   "read_by": ["scripts/corpus/names_guard.py"],
+   "read_by": [
+    "scripts/corpus/names_guard.py"
+   ],
    "written_by": "scripts/corpus/names_guard.py stamp",
    "keyed_by": "group, then item id",
    "publishable": true,
@@ -31,7 +44,10 @@
   "ai-audit-history.json": {
    "what": "precision and recall of the about-AI flag on HN and arXiv, from a stratified hand-checked sample",
    "source": "model verdicts (Claude, in a session) on scripts/corpus/ai_flag_audit_history.py's sample, summarised by that script",
-   "read_by": ["atlas-v3/build.py (the foot's hn recall)", "corpus/page/build.py"],
+   "read_by": [
+    "atlas-v3/build.py (the foot's hn recall)",
+    "corpus/page/build.py"
+   ],
    "written_by": "scripts/corpus/ai_flag_audit_history.py",
    "keyed_by": "stratum",
    "publishable": true,
@@ -40,7 +56,10 @@
   "jev-about-ai.json": {
    "what": "Jev's answer to 'Is this item about AI?' (probability of yes) for 7,038 items",
    "source": "model: Jev (TypeSafe) jev-1.14.0, paid (cost_usd in the file), via scripts/corpus/jev_ai_test.py all",
-   "read_by": ["scripts/corpus/build_corpus.py", "scripts/corpus/ai_flag_eval.py"],
+   "read_by": [
+    "scripts/corpus/build_corpus.py",
+    "scripts/corpus/ai_flag_eval.py"
+   ],
    "written_by": "scripts/corpus/jev_ai_test.py all",
    "keyed_by": "item id",
    "publishable": true,
@@ -49,7 +68,10 @@
   "jev-about-ai-raw.json": {
    "what": "the same question for 39,423 fetched HN stories and arXiv papers, before selection",
    "source": "model: Jev jev-1.14.0, paid, via scripts/corpus/jev_ai_test.py raw",
-   "read_by": ["scripts/corpus/build_corpus.py", "scripts/context/context_feed.py"],
+   "read_by": [
+    "scripts/corpus/build_corpus.py",
+    "scripts/context/context_feed.py"
+   ],
    "written_by": "scripts/corpus/jev_ai_test.py raw",
    "keyed_by": "source key (hn:ID, arxiv:ID), already stable",
    "publishable": true,
@@ -58,7 +80,10 @@
   "jev-labels.json": {
    "what": "Jev's ai_role (subject, component, passing, none) for every item and contribution type for papers",
    "source": "model: Jev jev-1.14.0, paid, via scripts/corpus/jev_trial.py and jev_contribution.py",
-   "read_by": ["scripts/corpus/ai_flag_eval.py", "corpus/page/build.py"],
+   "read_by": [
+    "scripts/corpus/ai_flag_eval.py",
+    "corpus/page/build.py"
+   ],
    "written_by": "scripts/corpus/jev_trial.py, scripts/corpus/jev_contribution.py",
    "keyed_by": "item id",
    "publishable": true,
@@ -67,7 +92,10 @@
   "candidates_merged.json": {
    "what": "phrase candidates (noun phrases) with document counts per lens and the item ids that hold them",
    "source": "code: scripts/corpus/phrase_candidates.py and phrase_review_prep.py (spaCy) over the item text",
-   "read_by": ["scripts/corpus/build_phrases.py", "scripts/corpus/phrase_review_prep.py"],
+   "read_by": [
+    "scripts/corpus/build_phrases.py",
+    "scripts/corpus/phrase_review_prep.py"
+   ],
    "written_by": "scripts/corpus/phrase_review_prep.py",
    "keyed_by": "phrase key; item ids inside",
    "publishable": true,
@@ -76,11 +104,26 @@
   "review-out-*.tsv": {
    "what": "the phrase review: each candidate's type (topic, fragment, person, ...) and merges, 20 files (1-4, then new1-new16 for later sources)",
    "source": "model: Claude in a session, from corpus/work/review-in-*.tsv; checked by scripts/corpus/check_review.py",
-   "read_by": ["scripts/corpus/build_phrases.py", "scripts/corpus/phrase_review_prep.py", "scripts/corpus/check_review.py"],
+   "read_by": [
+    "scripts/corpus/build_phrases.py",
+    "scripts/corpus/phrase_review_prep.py",
+    "scripts/corpus/check_review.py"
+   ],
    "written_by": "a review session (by hand)",
    "keyed_by": "phrase key",
    "publishable": true,
    "why": "phrases and types; the person rows name public figures from public talks and papers"
+  },
+  "seed-2026-11-30.jsonl": {
+   "what": "the round-1 seed, frozen: 1,359 AI Engineer talks, 196 UIST papers with their old ids, 3,126 slim rows that keep old ids and the old theme overlay with the HN, arXiv and venue papers that replaced them, and 89 newsletter posts (titles only) that set also_in on HN stories",
+   "source": "code: scripts/corpus/freeze_seed.py from data/derived/items.json (round 1, 30 Nov 2026), 5 Dec 2026",
+   "read_by": [
+    "scripts/corpus/build_corpus.py"
+   ],
+   "written_by": "scripts/corpus/freeze_seed.py (one-off; --check compares)",
+   "keyed_by": "positional item id (the key is computed by build_corpus.py)",
+   "publishable": false,
+   "why": "titles, urls and metadata only, except one inline Semantic Scholar abstract (a UIST paper missing from uist-s2.json); drop or re-fetch that text before a public release. The 136 Bluesky posts from Peter's follow lists are left out on purpose"
   }
  }
 }

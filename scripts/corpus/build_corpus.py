@@ -1,6 +1,7 @@
-"""Build corpus/items.jsonl: every item of the atlas in one list, from data/ (read-only) and corpus/raw/.
+"""Build corpus/items.jsonl: every item of the atlas in one list, from corpus/raw/ and the frozen round-1 seed
+(areas/ai-discourse/labels/seed-2026-11-30.jsonl, made from data/derived/ by freeze_seed.py on 5 Dec 2026).
 
-What it adds to data/derived/items.json: all UIST main-track papers 2025-2026 (Semantic Scholar), full abstracts
+What it adds to the round-1 seed: all UIST main-track papers 2025-2026 (Semantic Scholar), full abstracts
 for venue and arXiv papers (the source files cut them at 700 characters), Y Combinator companies from the 2025 and
 2026 batches, a track field for venue papers (main or companion, from the DOI prefix), and an AI flag computed by
 code from a fixed word list on every item. Old theme and current ids are kept as an overlay (grouped by a model).
@@ -15,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 RAW = os.path.join(ROOT, "corpus", "raw")
 LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+SEED = os.path.join(LABELS, "seed-2026-11-30.jsonl")  # the round-1 seed, frozen (freeze_seed.py); replaces data/derived
 
 # DOI proceedings prefixes, container titles checked on Crossref on 1 Dec 2026.
 TRACK = {"3708557": "companion", "3742414": "companion", "3715668": "companion", "3802974": "companion",
@@ -215,45 +217,26 @@ def with_key(r):
     return dict(rest[:i] + [("key", k)] + rest[i:])
 
 
+def load_seed(uist_by_doi):
+    """The round-1 seed, frozen on 5 Dec 2026 (scripts/corpus/freeze_seed.py tells what each row is for): the AI
+    Engineer talks, the UIST sample with its old ids, and what the HN, arXiv and venue replacements and the also_in
+    lists need from the old rows. A UIST abstract is filled in from uist-s2.json where the freeze left it out."""
+    out = []
+    for line in open(SEED):
+        r = json.loads(line)
+        r.pop("_role")
+        if r.pop("_text_from", None) == "uist-s2":
+            r["text"] = uist_by_doi[doi_of(r["url"])]["abstract"]
+        out.append(r)
+    return out
+
+
 def main():
-    old = json.load(open(os.path.join(ROOT, "data", "derived", "items.json")))
-    abstracts = json.load(open(os.path.join(ROOT, "data", "derived", "abstracts.json")))
-    news_text = json.load(open(os.path.join(ROOT, "data", "derived", "news_text.json")))
-    s2 = json.load(open(os.path.join(RAW, "venue-abstracts-s2.json")))
-    ax = json.load(open(os.path.join(RAW, "arxiv-abstracts.json")))
     uist = json.load(open(os.path.join(RAW, "uist-s2.json")))
     yc = json.load(open(os.path.join(RAW, "yc-all.json")))
     uist_by_doi = {(p.get("externalIds") or {}).get("DOI", "").lower(): p for p in uist}
 
-    out, stats = [], collections.Counter()
-    for it in old:
-        r = {k: it.get(k) for k in ("id", "lens", "source", "source_label", "source_kind", "source_group", "date", "month",
-                                    "url", "ext_url", "views", "cites", "hn_points", "speakers", "org")}
-        r["title"] = it.get("clean_title") or it["title"]
-        if it["lens"] == "talks" and not it.get("speakers"):
-            r["title"] = strip_talk_tail(r["title"])
-        r["raw_title"] = it["title"]
-        r["theme_old"], r["currents_old"] = it.get("theme"), it.get("currents") or []
-        if it["lens"] == "talks":
-            r["text"], r["text_kind"] = "", "title only"
-        elif it["lens"] == "news":
-            r["text"] = news_text.get(it["id"], "")
-            r["text_kind"] = "title and post" if r["text"] else "title only"
-        else:
-            doi = doi_of(it["url"])
-            full = None
-            if doi:
-                full = (uist_by_doi.get(doi) or {}).get("abstract") or (s2.get(doi) or {}).get("abstract")
-                r["track"] = TRACK.get(doi.split("/")[1].split(".")[0], "main")
-                r["venue"] = it.get("source_label")
-            else:
-                aid = re.sub(r"v\d+$", "", it["url"].rsplit("/abs/", 1)[-1])
-                full = (ax.get(aid) or {}).get("abstract")
-                r["track"], r["venue"] = "preprint", "arXiv cs.HC"
-            r["text"] = full or abstracts.get(it["id"], "")
-            r["text_kind"] = "title and full abstract" if full else "title and abstract (cut at 700 characters)"
-            stats["abstract full" if full else "abstract cut"] += 1
-        out.append(r)
+    out, stats = load_seed(uist_by_doi), collections.Counter()
 
     have = {doi_of(r["url"]) for r in out if r["lens"] == "research"}
     n = 0
