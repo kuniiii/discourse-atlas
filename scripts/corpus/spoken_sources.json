@@ -1,0 +1,22 @@
+{
+  "conferences": {
+    "config": {"label": "Figma Config", "host": "Figma", "taken_whole": true, "playlists": {
+      "PLXDU_eVOJTx6rKQR1JEIktXodeHUawC_T": "Config 2025", "PLXDU_eVOJTx5c9DxIoWJZVh3dVZwIhBGB": "Config 2025",
+      "PLXDU_eVOJTx7_hOktb1YgvJJAFYFW-nTv": "Config 2025", "PLXDU_eVOJTx4xcCFrRpIjNdEgq_u3sxEs": "Config 2025",
+      "PLXDU_eVOJTx6uhCyqkNRynC6qOZb0cqPU": "Config 2025", "PLXDU_eVOJTx7f3dxn9f-uHOw-ewyIpZgK": "Config 2025",
+      "PLXDU_eVOJTx60zpdtseswz5Ir2pk360E1": "Config 2025", "PLXDU_eVOJTx7aFXR1M0JUek6JBwkcUOso": "Config 2025 (Figma deep dive)",
+      "PLXDU_eVOJTx43g1snggOoMSzqS1AFfWSq": "Config 2025 (Figma keynote)", "PLXDU_eVOJTx4dr_d1vsmf81lj9voCGJUP": "Config London 2025",
+      "PLXDU_eVOJTx4w2uvC2CAoftEUM7V2Scmw": "Schema 2025", "PLXDU_eVOJTx65_s_f3kbLB12X_LB_Qtp1": "Config 2026",
+      "PLXDU_eVOJTx6erPKfFHtCNbyCmcCn4zrp": "Config 2026", "PLfe_xoh6xHLk": "Config 2026 (Figma deep dive)",
+      "PLWlhoP-AXFI8": "Config India 2026"}},
+    "hatch": {"label": "Hatch", "host": null, "taken_whole": true, "playlists": {
+      "PL7WbSozefCEzFHwsMbiU4ozLZuxrBP153": "Hatch 2025", "PLHaM8N04zP9w": "Hatch 2026"}}
+  },
+  "podcasts": {
+    "lenny": {"label": "Lenny's Podcast", "family": "Lenny", "rss": "https://api.substack.com/feed/podcast/10845.rss"},
+    "howiai": {"label": "How I AI", "family": "Lenny", "rss": "https://anchor.fm/s/1035b1568/podcast/rss"},
+    "diveclub": {"label": "Dive Club", "family": "Dive Club", "rss": "https://media.rss.com/diveclub/feed.xml", "youtube": "https://www.youtube.com/channel/UCkCnraWwlnBw1_i7C9-3p0w/videos"},
+    "latentspace": {"label": "Latent Space", "family": "AI Engineer", "rss": "https://podcast.latent.space/feed.xml", "youtube": "https://www.youtube.com/@LatentSpacePod/videos"},
+    "pragmatic": {"label": "The Pragmatic Engineer", "family": "Pragmatic Engineer", "rss": "https://api.substack.com/feed/podcast/458709.rss"}
+  }
+}

@@ -1,0 +1,1108 @@
+<title>Reading With Receipts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+{{FONTS}}
+<style>
+/*{{ATLAS_CSS}}*/
+/* Reading With Receipts. Layout: an essay column (the model's text, with a margin of receipts beside each paragraph)
+   and a sticky evidence panel that starts beside the page head and follows the section in view. The receipts are the
+   one loud thing: verdict glyphs in ink, never a lens colour, so the lens colours stay with the items. */
+:root {
+  --rr-panel-w: 372px;
+  --rr-margin-w: 236px;
+  --rr-claim: var(--ink-2);                                          /* the underline of a checked claim */
+  --rr-hl: color-mix(in oklab, var(--ink) 7%, var(--surface));       /* a claim, note or row in focus */
+  --rr-hatch: color-mix(in oklab, var(--ink) 28%, var(--surface));   /* "not grouped here" */
+}
+
+/* ---------- the two columns: head and essay on the left, the panel beside both ---------- */
+.rr { display: grid; grid-template-columns: minmax(0, 1fr) var(--rr-panel-w); grid-template-rows: auto 1fr; column-gap: var(--gap-6); align-items: start; }
+.rr > .atlas-head { grid-column: 1; grid-row: 1; min-width: 0; }
+.rr-essay { grid-column: 1; grid-row: 2; min-width: 0; display: grid; gap: var(--gap-6); }
+.rr-sec { min-width: 0; display: grid; gap: var(--gap-3); scroll-margin-top: 16px; }
+.rr-para { display: grid; grid-template-columns: minmax(0, 1fr) var(--rr-margin-w); gap: 0 var(--gap-5); align-items: start; }
+.rr-tcol { min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.rr-text { min-width: 0; max-width: 66ch; line-height: 1.62; font-size: 1rem; color: var(--ink); overflow-wrap: break-word; }
+.rr-notes { min-width: 0; display: grid; gap: 6px; align-content: start; }
+.rr-notes.is-abs { display: block; position: relative; }
+.rr-notes.is-abs > .rr-note { position: absolute; left: 0; right: 0; }
+.rr-viewrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--t-sm); color: var(--ink-2); }
+.rr-viewrow .seg button { font-size: var(--t-xs); padding: 3px 10px; }
+
+/* "receipts only": paragraphs with no checked claim fold behind a one-line toggle; the text stays one click away */
+.rr-reveal { display: none; align-items: baseline; gap: 6px; font: inherit; font-size: var(--t-sm); color: var(--ink-2); background: none; border: 0; border-left: 2px solid var(--rule-strong);
+  padding: 2px 8px; cursor: pointer; text-align: left; }
+.rr-reveal:hover { color: var(--ink); border-left-color: var(--ink-2); }
+.rr-reveal-s { color: var(--muted); font-size: var(--t-xs); }
+.rr[data-view="receipts"] .rr-para.is-bare .rr-reveal { display: inline-flex; }
+.rr[data-view="receipts"] .rr-para.is-bare:not(.is-open) .rr-text { display: none; }
+
+/* ---------- section heads ---------- */
+.rr-sec-head { display: grid; gap: 6px; padding-top: var(--gap-4); border-top: 1px solid var(--rule); }
+.rr-reading .rr-sec-head { border-top: 0; padding-top: 0; }
+.rr-sec-head h2 { font-size: var(--t-xl); line-height: 1.15; }
+.rr-q { font-family: var(--font-display); font-weight: 500; font-size: var(--t-lg); line-height: 1.35; color: var(--ink-2); max-width: 54ch; }
+.rr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--t-sm); color: var(--ink-2); }
+.rr-count { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.rr-tag { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-xs); color: var(--ink-2); padding: 1px 7px; border: 1px solid var(--rule-strong); border-radius: 3px; white-space: nowrap; }
+.rr-allbtn { margin-left: auto; }
+.rr-reading .rr-text { font-size: 1.0625rem; line-height: 1.6; }
+
+/* ---------- the model's text: claims, receipt marks, live mentions ---------- */
+.rr-f { font-size: var(--t-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.rr-claim { text-decoration: underline; text-decoration-color: var(--rr-claim); text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: 2px; }
+.rr-claim.is-hot, .rr-claim.is-open { background: var(--rr-hl); text-decoration-thickness: 2px; text-decoration-color: var(--ink); }
+.rr-mark { display: inline-flex; align-items: center; gap: 1px; height: 16px; min-width: 12px; margin: 0 0 0 2px; padding: 0 1px; border: 0; background: none; cursor: pointer; vertical-align: -2px; border-radius: 3px; }
+.rr-mark:hover { background: var(--rr-hl); }
+.rr-mark-n, .rr-note-n { font-family: var(--font-mono); font-size: 10px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rr-mark-n { align-self: flex-start; margin-top: 1px; }
+.rr-label-word { font-weight: 600; }
+.rr-m { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-mono); font-size: .8em; line-height: 1.25; padding: 0 4px 0 3px; border-radius: 3px;
+  color: var(--ink); text-decoration: none; white-space: nowrap; vertical-align: 1px; background: var(--surface-2); }
+.rr-m[data-lens="talk"] { background: var(--talk-wash); }
+.rr-m[data-lens="research"] { background: var(--research-wash); }
+.rr-m[data-lens="news"] { background: var(--news-wash); }
+.rr-m .lens-dot { width: 6px; height: 6px; }
+.rr-m:hover, .rr-m.is-hot { box-shadow: inset 0 -2px 0 var(--ink-2); }
+.rr-x { font-family: var(--font-mono); font-size: .68em; vertical-align: super; line-height: 0; color: var(--ink-2); margin-left: 1px; text-decoration: none; white-space: nowrap; }
+.rr-x:hover { text-decoration: underline; }
+
+/* ---------- verdict glyphs: shape, not colour ---------- */
+.g { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink); flex: none; vertical-align: -1px; }
+.g-holds { background: var(--ink); }
+.g-partly { background: linear-gradient(90deg, var(--ink) 0 50%, transparent 50% 100%); }
+.g-unshown { background: linear-gradient(var(--ink), var(--ink)) center / 100% 1.5px no-repeat; }
+.g-not { background: transparent; }
+.g-cannot { border-style: dashed; border-color: var(--muted); }
+
+/* ---------- margin notes ---------- */
+.rr-note { display: grid; grid-template-columns: 11px minmax(0, 1fr); gap: 1px 7px; align-items: baseline; width: 100%; text-align: left; font: inherit;
+  font-size: var(--t-xs); line-height: 1.35; color: var(--ink-2); background: transparent; border: 0; border-left: 2px solid var(--rule-strong);
+  padding: 3px 6px 4px 8px; border-radius: 0 4px 4px 0; cursor: pointer; }
+.rr-note .g { grid-row: 1 / span 2; align-self: start; margin-top: 3px; }
+.rr-note-v { font-weight: 600; color: var(--ink); }
+.rr-note-n { margin-right: 5px; font-weight: 400; }
+.rr-note-s { grid-column: 2; font-variant-numeric: tabular-nums; }
+.rr-note:hover, .rr-note.is-hot { background: var(--rr-hl); border-left-color: var(--ink-2); }
+.rr-note[aria-expanded="true"] { background: var(--rr-hl); border-left-color: var(--ink); }
+
+/* ---------- the receipt drawer ---------- */
+.rr-drawer { border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--surface); padding: var(--gap-4); display: grid; gap: var(--gap-3); box-shadow: var(--shadow); min-width: 0; }
+.rr-drawer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rr-drawer-head h3 { font-size: var(--t-lg); display: inline-flex; align-items: center; gap: 8px; }
+.rr-drawer-head h3:focus { outline: none; }
+.rr-drawer-head h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rr-drawer-head .btn { margin-left: auto; }
+.rr-quote { font-size: var(--t-sm); color: var(--ink-2); max-width: 80ch; }
+.rr-lines { display: grid; gap: 8px; font-size: var(--t-sm); color: var(--ink); max-width: 86ch; font-variant-numeric: tabular-nums; }
+.rr-block h4, .rr-set-head h4 { font: 600 var(--t-xs)/1.35 var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 2px; }
+.rr-block p + p { margin-top: 2px; }
+.rr-tablewrap { overflow-x: auto; }
+.rr-table { border-collapse: collapse; font-size: var(--t-sm); }
+.rr-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: var(--t-xs); padding: 2px 18px 3px 0; border-bottom: 1px solid var(--rule-strong); }
+.rr-table td { padding: 3px 18px 3px 0; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: var(--t-xs); }
+.rr-table td:first-child { font-family: var(--font-body); font-size: var(--t-sm); }
+.rr-table tr.is-off td { font-weight: 600; color: var(--ink); }
+.rr-table .rr-ok { color: var(--muted); font-family: var(--font-body); }
+.rr-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap-4) var(--gap-5); align-items: start; }
+.rr-set { display: grid; gap: 2px; min-width: 0; }
+.rr-set-head { display: grid; gap: 1px; padding-bottom: 4px; border-bottom: 1px solid var(--rule-strong); }
+.rr-set-head h4 { text-transform: none; letter-spacing: 0; font-size: var(--t-sm); color: var(--ink); }
+.rr-set-order { font-size: var(--t-xs); color: var(--muted); }
+.rr-set .items .item-title, .rr-detail .items .item-title { overflow-wrap: anywhere; }
+.rr-set .btn { justify-self: start; margin-top: 4px; }
+.rr-empty { font-size: var(--t-sm); color: var(--muted); padding: 6px 0; }
+.rr-itag { font-size: var(--t-xs); color: var(--ink-2); }
+
+/* ---------- all items of a current ---------- */
+.rr-all { display: grid; gap: var(--gap-3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); padding: var(--gap-4); min-width: 0; }
+.rr-all-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: var(--gap-4) var(--gap-5); align-items: start; }
+
+/* ---------- the evidence panel ---------- */
+.rr-panel { grid-column: 2; grid-row: 1 / span 2; margin-top: var(--gap-6); position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 14px 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.rr-pan-head { display: grid; gap: 6px; }
+.rr-pan-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.rr-tally { font-size: var(--t-sm); color: var(--ink); line-height: 1.4; }
+.rr-tally .num { font-weight: 600; }
+.rr-caveat { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.4; }
+.rr-legend { display: flex; flex-wrap: wrap; gap: 4px; }
+.rr-legend button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: var(--t-xs); color: var(--ink-2); padding: 2px 8px 2px 6px;
+  border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.rr-legend button:hover { background: var(--surface-2); }
+.rr-legend button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.rr-legend button[aria-pressed="true"] .g { border-color: var(--bg); }
+.rr-legend button[aria-pressed="true"] .g-holds { background: var(--bg); }
+.rr-legend button[aria-pressed="true"] .g-partly { background: linear-gradient(90deg, var(--bg) 0 50%, transparent 50% 100%); }
+.rr-legend button[aria-pressed="true"] .g-unshown { background: linear-gradient(var(--bg), var(--bg)) center / 100% 1.5px no-repeat; }
+.rr-index { list-style: none; margin: 0; padding: 0; display: grid; }
+.rr-ihead, .rr-row { display: grid; grid-template-columns: minmax(0, 1fr) 66px 54px; align-items: start; gap: 6px; padding: 1px 4px; }
+.rr-ihead { font-size: var(--t-xs); color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 3px; }
+.rr-row { border-radius: 4px; padding-block: 1px; }
+.rr-row.is-active { background: var(--rr-hl); box-shadow: inset 2px 0 0 var(--ink); }
+.rr-row-name { min-width: 0; display: grid; grid-template-columns: 1.6em minmax(0, 1fr); text-align: left; font: inherit; font-size: var(--t-sm); line-height: 1.25; background: none; border: 0;
+  padding: 1px 0; color: var(--ink); cursor: pointer; }
+.rr-row-name:hover .rr-row-t { text-decoration: underline; text-underline-offset: 3px; }
+.rr-row-name .nn { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--muted); line-height: 1.4; }
+.rr-glyphs { display: flex; flex-wrap: wrap; padding-top: 1px; }
+.rr-gb { display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 15px; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; border-radius: 2px; }
+.rr-gb .g { width: 9px; height: 9px; }
+.rr-gb:hover { background: var(--rr-hl); }
+.rr-gb:focus-visible { outline-offset: 0; }
+.rr-row-label { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; padding-top: 1px; }
+[data-only] .rr-note.is-dim, [data-only] .rr-gb.is-dim, [data-only] .rr-row-label.is-dim, [data-only] .rr-mark.is-dim { opacity: .22; }
+.rr-filterbar { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--surface-2); font-size: var(--t-xs); color: var(--ink-2); }
+.rr-filterbar[hidden], .rr [hidden] { display: none !important; }
+.rr-fhead { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: var(--t-sm); }
+.rr-fnav { display: flex; flex-wrap: wrap; gap: 6px; }
+.rr-fnav .btn { font-size: var(--t-xs); padding: 3px 10px; }
+.rr-detail { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--rule); min-width: 0; }
+.rr-detail h3 { font-size: var(--t-md); line-height: 1.25; }
+.rr-detail .items .item { padding: 6px 0; }
+.rr-detail .item.is-hot { background: var(--rr-hl); box-shadow: inset 2px 0 0 var(--ink-2); }
+.rr-detail .btn { justify-self: start; font-size: var(--t-xs); padding: 3px 10px; }
+.rr-cited-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.rr-cited-head .eyebrow { color: var(--ink-2); }
+.rr-cited-sub { font-size: var(--t-xs); color: var(--muted); }
+.rr-dots-cap { font-size: var(--t-xs); color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.rr-dots-cap svg { vertical-align: -1px; }
+.rr-dots svg { display: block; width: 100%; overflow: visible; }
+.rr-dots .axis { stroke: var(--rule-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.rr-dots .grid { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.rr-dots .tick { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.rr-dots .rlab { font-size: 12px; fill: var(--ink); font-weight: 500; }
+.rr-dots .rsub { font-size: 10.5px; fill: var(--muted); }
+.rr-dots .val { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); }
+.rr-dots .vsub { font-size: 10.5px; fill: var(--ink-2); }
+.rr-dots .whisk { stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.rr-dots .conn { stroke: var(--rule-strong); stroke-width: 2; }
+.rr-dots [data-lens="talk"] .whisk { stroke: var(--talk); } .rr-dots [data-lens="research"] .whisk { stroke: var(--research); }
+.rr-dots .d25 { fill: var(--surface); stroke-width: 2; } .rr-dots [data-lens="talk"] .d25 { stroke: var(--talk); } .rr-dots [data-lens="research"] .d25 { stroke: var(--research); }
+.rr-dots .d26 { stroke: var(--surface); stroke-width: 1.5; } .rr-dots [data-lens="talk"] .d26 { fill: var(--talk); } .rr-dots [data-lens="research"] .d26 { fill: var(--research); }
+.rr-dots .stub { fill: url(#rr-hatch); stroke: var(--rr-hatch); stroke-width: 1; }
+.rr-dots .hatch-line { stroke: var(--rr-hatch); stroke-width: 1; }
+.rr-dots .stubtxt { font-size: 11px; fill: var(--ink-2); font-style: italic; }
+.rr-dots .row { cursor: pointer; outline: none; }
+.rr-dots .row .hit { fill: transparent; }
+.rr-dots .row:hover .hit, .rr-dots .row.is-hot .hit { fill: var(--rr-hl); }
+.rr-dots .row:focus-visible .hit { stroke: var(--focus); stroke-width: 2; }
+.rr-newsline { font-size: var(--t-xs); color: var(--ink-2); }
+.rr-traj { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; font-size: var(--t-sm); }
+.rr-traj-v { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: var(--t-sm); font-weight: 600; color: var(--ink); background: none; border: 0;
+  padding: 1px 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+.rr-traj-v:hover { text-decoration-color: currentColor; }
+.rr-sumbox { display: grid; gap: 4px; }
+.rr-02 { font-size: var(--t-xs); color: var(--ink-2); }
+.rr-sumbox p { font-size: var(--t-xs); color: var(--ink-2); }
+.rr-sum { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--t-xs); color: var(--ink-2); }
+.rr-sum li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+
+/* ---------- tooltip card ---------- */
+.rr-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--t-xs); color: var(--muted); }
+.rr-card-title { font-weight: 600; margin-top: 3px; }
+.rr-card-abs { color: var(--ink-2); font-size: var(--t-xs); margin-top: 4px; }
+.rr-card-line { font-size: var(--t-xs); color: var(--ink-2); margin-top: 4px; }
+
+/* ---------- foot ---------- */
+.atlas-foot .rr-verdicts { list-style: none; padding: 0; display: grid; gap: 4px; }
+.atlas-foot .rr-verdicts li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+
+@media (max-width: 1099px) {
+  .rr-para { grid-template-columns: minmax(0, 1fr); }
+  .rr-notes { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+}
+/* narrow screens: head, then the tally, legend and index, then the essay; the section detail is left out (its
+   receipts and item lists stay inline), and so is the filter stepper, which only works beside the text */
+@media (max-width: 860px) {
+  .rr { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .rr > .atlas-head { grid-row: 1; }
+  .rr-panel { grid-column: 1; grid-row: 2; position: static; max-height: none; margin: 0 0 var(--gap-5); }
+  .rr-essay { grid-row: 3; }
+  .rr-detail, .rr-filterbar { display: none; }
+}
+</style>
+<div class="wrap">
+  <nav class="atlas-bar"><a class="atlas-brand" href="{{ATLAS_HOME}}">AI canon atlas</a>
+    <span class="atlas-nn">Proposal 07 of 9</span><span class="spacer"></span>
+    <span class="lens-key"><span class="lens-dot" data-lens="talk"></span>Talks</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="research"></span>Research</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="news"></span>News</span></nav>
+  <main class="rr" id="rr">
+    <header class="atlas-head"><h1>Reading With Receipts</h1>
+      <p class="atlas-question">How did the field move in the model's own words, and which of its claims does the data back?</p>
+      <p class="atlas-lede" id="rr-lede"></p>
+      <div class="rr-viewrow"><div class="seg" id="rr-view" role="group" aria-label="How much of the model's text to show">
+        <button type="button" data-view="full" aria-pressed="true">Full text</button><button type="button" data-view="receipts" aria-pressed="false">Receipts only</button></div>
+        <span id="rr-view-note"></span></div></header>
+    <div class="rr-essay" id="rr-essay"></div>
+    <aside class="rr-panel panel" id="rr-panel" aria-label="Receipts and evidence for the section in view">
+      <div class="rr-pan-head">
+        <div class="rr-pan-top"><p class="eyebrow">Receipts</p><span class="model-tag">currents grouped by a model</span></div>
+        <p class="rr-tally" id="rr-tally"></p>
+        <p class="rr-caveat" id="rr-caveat"></p>
+        <div class="rr-legend" id="rr-legend" role="group" aria-label="Show one verdict"></div>
+      </div>
+      <div>
+        <div class="rr-ihead" aria-hidden="true"><span>Current</span><span>Claims</span><span>Label</span></div>
+        <ol class="rr-index" id="rr-index" aria-label="The opening reading and the currents, with one glyph per checked claim"></ol>
+      </div>
+      <div class="rr-filterbar" id="rr-filterbar" role="group" aria-label="Step through one verdict" hidden></div>
+      <section class="rr-detail" id="rr-detail" aria-label="The section in view"></section>
+    </aside>
+  </main>
+  <footer class="atlas-foot">
+    <section><h2>How this was made</h2><div id="rr-how"></div></section>
+    <section><h2>What this cannot show</h2><div id="rr-cannot"></div></section>
+    <section><h2>Inspired by</h2>
+      <p><a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> by Daniel Kokotajlo, Scott Alexander and others (AI Futures Project): a side panel that stays in view and keeps a chart in step with the paragraph being read.</p>
+      <p><a href="https://www.inkandswitch.com/embark/" target="_blank" rel="noopener">Embark</a> by Paul Sonnentag, Alexander Obenauer and Geoffrey Litt (Ink &amp; Switch): a written text whose mentions become live cards.</p>
+      <p><a href="https://www.inkandswitch.com/essay/malleable-software/" target="_blank" rel="noopener">Malleable software</a> (Ink &amp; Switch): the long-form essay shell, with each live figure captioned in place.</p>
+      <p><a href="https://openreader.semanticscholar.org/Synergi" target="_blank" rel="noopener">Synergi</a> by Hyeonsu B. Kang, Sherry Tongshuang Wu, Joseph Chee Chang and Aniket Kittur: threads of a literature where every line is backed by its evidence and its source.</p>
+      <p><a href="https://worrydream.com/ExplorableExplanations/" target="_blank" rel="noopener">Explorable Explanations</a> by Bret Victor: prose whose numbers and named items are live, so the reader can look things up without leaving the text.</p>
+    </section>
+  </footer>
+</div>
+<script>/*{{ATLAS_JS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DATA, A = window.Atlas;
+  const $ = (id) => document.getElementById(id);
+  const el = A.el;
+
+  /* ==== PURE START: no DOM below this line until PURE END; tested in node against data.json ==== */
+  const RR = (() => {
+    /* margin notes: each wants to sit beside its claim; push down so none overlap */
+    function placeNotes(wants, heights, gap) {
+      const tops = [];
+      let floor = 0;
+      for (let i = 0; i < wants.length; i++) {
+        const t = Math.max(Math.round(wants[i]), floor);
+        tops.push(t);
+        floor = t + heights[i] + gap;
+      }
+      return tops;
+    }
+    /* an axis maximum that reads well: 5%, 10%, 15%, 20%, 30% ... */
+    function niceMax(v) {
+      const steps = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1];
+      return steps.find((s) => s >= v) || 1;
+    }
+    const pct = (k, n) => (n ? (100 * k / n).toFixed(1) + '%' : 'n/a');
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = (iso) => { const [y, m, d] = iso.split('-'); return `${+d} ${MONTHS[+m - 1]} ${y}`; };
+    const CLASSES = ['holds', 'partly', 'unshown', 'not', 'cannot'];
+    const CLS_NAME = { holds: 'hold', partly: 'partly hold', unshown: 'not shown like for like', not: 'not as written', cannot: 'cannot be checked' };
+    const CLS_ONE = { holds: 'Holds', partly: 'Partly holds', unshown: 'Not shown like for like', not: 'Not as written', cannot: 'Cannot be checked' };
+    /* the order of a current's full item list: cited in its text, then its key items, then newest first */
+    function allOrder(ids, cited, key, byId) {
+      const c = new Set(cited), k = new Set(key);
+      const rank = (id) => (c.has(id) ? 0 : k.has(id) ? 1 : 2);
+      return ids.slice().sort((a, b) => rank(a) - rank(b) || (byId(b).date > byId(a).date ? 1 : byId(b).date < byId(a).date ? -1 : 0));
+    }
+    /* punctuation right after a claim stays with it, so the verdict mark follows the comma, not the word */
+    function splitPunct(s) { const m = /^[,.;:!?)\]]+/.exec(s); return m ? [m[0], s.slice(m[0].length)] : ['', s]; }
+    /* step through a list: from nothing, Next goes to the first and Previous to the last; both wrap */
+    function step(at, d, n) { if (!n) return -1; return at < 0 ? (d > 0 ? 0 : n - 1) : (at + d + n) % n; }
+    return { placeNotes, niceMax, pct, day, CLASSES, CLS_NAME, CLS_ONE, allOrder, splitPunct, step };
+  })();
+  /* ==== PURE END ==== */
+
+  /* ---------------- data ---------------- */
+  const LENS = ['talks', 'research', 'news'];
+  const ITEMS = new Map();
+  for (const r of D.items) {
+    const [id, l, title, url, date, src, sig, kind, th, cur] = r;
+    const it = { id, lens: LENS[l], clean_title: title, url, date, source_label: src, kind, theme: th, current: cur };
+    if (l === 0) it.views = sig; else if (l === 1) it.cites = sig; else it.hn_points = sig;
+    ITEMS.set(id, it);
+  }
+  const item = (id) => ITEMS.get(id);
+  const THEMES = D.themes.map(([key, name, lens, cur]) => ({ key, name, lens, current: cur }));
+  const CUR = D.currents;
+  const CL = D.claims;
+  const M = D.meta;
+  const NOTES = [];          // every note in reading order: {key, cls, label, short, el, mark, claimEl, para, sec, num}
+  const NOTE = new Map();
+  const BARE = [];           // paragraphs with no checked claim (folded in "receipts only")
+  const ITEMS_IN = CUR.map(() => []);
+  for (const it of ITEMS.values()) if (it.current >= 0) ITEMS_IN[it.current].push(it);
+  const SECS = [{ key: 'reading', name: 'The opening reading', claims: CL.map((c, i) => i).filter((i) => CL[i].where === 'reading') }]
+    .concat(CUR.map((c, ci) => ({ key: 'c' + (ci + 1), ci, name: c.name, claims: CL.map((x, i) => i).filter((i) => CL[i].where === ci) })));
+  const SEC = new Map(SECS.map((s) => [s.key, s]));
+  const madeDate = A.fmt.month(M.made);
+  const [Y1, Y2] = M.years;
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T = D.tally, TOTAL = RR.CLASSES.reduce((s, k) => s + T[k], 0);
+  /* what each verdict means, in one sentence: the legend's titles, the filter and the foot use the same words */
+  const DEF = {
+    holds: 'Holds: the counts agree with the claim, and the share moves the way the words say.',
+    partly: 'Partly holds: one part agrees and one does not, or a count is off while the move holds.',
+    unshown: `Not shown like for like: the counts are right, but the rise they suggest is not there in shares. Among venue papers ${Y1} against ${Y2}, or among all talks, it is within noise, or most of it is arXiv preprints, collected only from ${RR.day(M.arxiv_dates[0])}.`,
+    not: 'Not as written: the data contradict the words. The share moved the other way beyond noise, a stated fact is wrong, or a count is off and the move is not shown.',
+    cannot: 'Cannot be checked: a reading no count can test, a number from a talk title, an absence that only restates the grouping, news with no earlier period, or a peak two years cannot show.',
+  };
+
+  /* ---------------- small pieces ---------------- */
+  const glyph = (cls) => el('span', { class: 'g g-' + cls, 'aria-hidden': 'true' });
+  const lensWord = { talks: 'talks', research: 'papers', news: 'news items' };
+  const modelTag = (text) => el('span', { class: 'model-tag', text });
+  const plural = (n, one, many) => `${A.fmt.int(n)} ${n === 1 ? one : many}`;
+  /* a verdict's chip, with its class when the chip does not already say it */
+  const verdictWords = (label, cls) => (label.toLowerCase() === RR.CLS_ONE[cls].toLowerCase() ? label : `${label}, ${RR.CLS_ONE[cls].toLowerCase()}`);
+
+  /* ---------------- tooltip card for an item ---------------- */
+  function cardNodes(it, ctxCi) {
+    const lk = A.lensKey(it.lens);
+    const kindName = lk === 'talk' ? 'Talk' : lk === 'news' ? 'News' : (it.kind === 'a' ? 'arXiv preprint' : 'Paper');
+    const th = it.theme >= 0 ? THEMES[it.theme] : null;
+    return [
+      el('div', { class: 'rr-card-top' }, el('span', { class: 'lens-dot', dataset: { lens: lk } }), el('span', { class: 'mono', text: it.id }),
+        el('span', { text: [kindName, it.source_label, A.fmt.month(it.date), A.signal(it)].filter(Boolean).join(' · ') })),
+      el('div', { class: 'rr-card-title', text: it.clean_title }),
+      D.snips[it.id] ? el('div', { class: 'rr-card-abs', text: 'Abstract, first lines: ' + D.snips[it.id] }) : null,
+      th ? el('div', { class: 'rr-card-line', text: 'Theme: ' + th.name + ' (grouped by a model)' }) : null,
+      ctxCi != null && it.current !== ctxCi
+        ? el('div', { class: 'rr-card-line', text: it.current >= 0 ? `Grouped in another current: ${it.current + 1}. ${CUR[it.current].name}` : 'Grouped in no current.' }) : null,
+      el('div', { class: 'tip-sub', text: lk === 'talk' ? 'Known by its title only. Click to open the video.' : 'Click to open the source.' }),
+    ];
+  }
+  function showCardAt(it, node, ctxCi, ev) {
+    if (ev && ev.clientX != null && ev.type !== 'focus') A.tip.show(cardNodes(it, ctxCi), ev.clientX, ev.clientY);
+    else { const r = node.getBoundingClientRect(); A.tip.show(cardNodes(it, ctxCi), r.left, r.bottom); }
+  }
+  window.addEventListener('scroll', () => A.tip.hide(), { passive: true });
+  /* a mention in the text lights its row in the panel, when the panel lists it */
+  function hotRow(id, on) {
+    for (const li of document.querySelectorAll('#rr-detail .item.is-hot')) li.classList.remove('is-hot');
+    if (!on) return;
+    const li = document.querySelector(`#rr-detail .item[data-id="${id}"]`);
+    if (li) li.classList.add('is-hot');
+  }
+
+  /* ---------------- the model's text ---------------- */
+  function mention(id, ci) {
+    const it = item(id), lk = A.lensKey(it.lens);
+    const a = el('a', { class: 'rr-m', href: it.url, target: '_blank', rel: 'noopener', dataset: { id, lens: lk },
+      'aria-label': `${id}, ${A.lensName(it.lens)}: ${it.clean_title}. Opens the source.` },
+      el('span', { class: 'lens-dot', dataset: { lens: lk } }), id);
+    const on = (ev) => { showCardAt(it, a, ci, ev); hotRow(id, true); a.classList.add('is-hot'); };
+    const off = () => { A.tip.hide(); hotRow(id, false); a.classList.remove('is-hot'); };
+    a.addEventListener('mouseenter', on); a.addEventListener('mousemove', on); a.addEventListener('mouseleave', off);
+    a.addEventListener('focus', on); a.addEventListener('blur', off);
+    const out = [a];
+    if (ci != null && it.current !== ci) {
+      out.push(it.current >= 0
+        ? el('a', { class: 'rr-x', href: '#c' + (it.current + 1), title: `${id} is grouped in current ${it.current + 1}, ${CUR[it.current].name}`,
+          'aria-label': `${id} is grouped in current ${it.current + 1}. Go there.`, onclick: (e) => { e.preventDefault(); goSection('c' + (it.current + 1), true); }, text: '→' + (it.current + 1) })
+        : el('span', { class: 'rr-x', text: 'no current' }));
+    }
+    return out;
+  }
+  function claimMark(key, cls, label) {
+    return el('button', { class: 'rr-mark', type: 'button', dataset: { key, cls }, 'aria-label': `Receipt for this claim: ${label}`, title: label, 'aria-expanded': 'false' }, glyph(cls));
+  }
+  function renderSegs(segs, ci, sec) {
+    const out = [];
+    const S = segs.map((s) => s.slice());
+    for (let j = 0; j < S.length; j++) {
+      const s = S[j];
+      if (s[0] === 't') { if (s[1]) out.push(document.createTextNode(s[1])); }
+      else if (s[0] === 'm') out.push(...mention(s[1], ci));
+      else if (s[0] === 'c') {
+        const key = 'k' + s[1], c = CL[s[1]];
+        const span = el('span', { class: 'rr-claim', dataset: { key } }, ...renderSegs(s[2], ci, sec));
+        const mark = claimMark(key, c.cls, c.label);
+        NOTE.set(key, { key, cls: c.cls, label: c.label, short: c.short, claimEl: span, mark, sec, excerpt: c.span });
+        out.push(span);
+        const nx = S[j + 1];
+        if (nx && nx[0] === 't') { const [p, rest] = RR.splitPunct(nx[1]); if (p) { out.push(document.createTextNode(p)); nx[1] = rest; } }
+        out.push(mark);
+      }
+    }
+    return out;
+  }
+  function noteButton(n) {
+    const b = el('button', { class: 'rr-note', type: 'button', dataset: { key: n.key, cls: n.cls }, 'aria-expanded': 'false',
+      'aria-label': `${n.num ? 'Receipt ' + n.num + '. ' : ''}${n.label}. ${n.short}. Open the receipt.` },
+      glyph(n.cls), el('span', { class: 'rr-note-v' }, n.num ? el('span', { class: 'rr-note-n', text: String(n.num) }) : null, n.label),
+      el('span', { class: 'rr-note-s', text: n.short }));
+    n.el = b;
+    return b;
+  }
+  const FOLD_NAME = { Industry: 'industry paragraph', Research: 'research paragraph', 'The gap': 'paragraph on the gap' };
+  /* one paragraph with its margin of notes */
+  function para(fieldName, nodes) {
+    const text = el('p', { class: 'rr-text' }, fieldName ? el('span', { class: 'rr-f', text: fieldName }) : null, ...nodes);
+    const keys = [...text.querySelectorAll('.rr-claim')].map((s) => s.dataset.key);
+    const notesBox = el('div', { class: 'rr-notes' });
+    const tcol = el('div', { class: 'rr-tcol' }, text);
+    const wrap = el('div', { class: 'rr-para' }, tcol, notesBox);
+    // several claims in one paragraph: number each mark and its note, so the pair reads even when notes are pushed down
+    if (keys.length > 1) keys.forEach((k, i) => {
+      const n = NOTE.get(k);
+      n.num = i + 1;
+      n.mark.append(el('span', { class: 'rr-mark-n', text: String(i + 1) }));
+      n.mark.setAttribute('aria-label', `Receipt ${i + 1} for ${n.isLabel ? 'the label' : 'this claim'}: ${n.label}`);
+    });
+    for (const k of keys) { const n = NOTE.get(k); n.para = wrap; notesBox.append(noteButton(n)); NOTES.push(n); }
+    if (!keys.length) {
+      wrap.classList.add('is-bare');
+      const ids = text.querySelectorAll('.rr-m').length, what = FOLD_NAME[fieldName] || 'paragraph';
+      const rv = el('button', { class: 'rr-reveal', type: 'button', 'aria-expanded': 'false' });
+      const label = () => {
+        const open = wrap.classList.contains('is-open');
+        rv.setAttribute('aria-expanded', String(open));
+        rv.replaceChildren(open ? `Fold the ${what}` : `Show the model's ${what}`,
+          el('span', { class: 'rr-reveal-s', text: 'no claim to check' + (ids ? `, cites ${plural(ids, 'item', 'items')}` : '') }));
+      };
+      rv.addEventListener('click', () => { wrap.classList.toggle('is-open'); label(); requestAnimationFrame(layoutNotes); });
+      label();
+      tcol.prepend(rv);
+      BARE.push(wrap);
+    }
+    wrap._notes = keys.map((k) => NOTE.get(k));
+    wrap._box = notesBox;
+    return wrap;
+  }
+
+  function counts(ci) {
+    const [t, r, n] = CUR[ci].counts;
+    const one = (lk, k, w) => el('span', { class: 'rr-count' }, el('span', { class: 'lens-dot', dataset: { lens: lk } }), w);
+    return [one('talk', t, plural(t, 'talk', 'talks')), one('research', r, plural(r, 'paper', 'papers')), one('news', n, plural(n, 'news item', 'news items'))];
+  }
+
+  function renderEssay() {
+    const box = $('rr-essay');
+    const rs = el('section', { class: 'rr-sec rr-reading', id: 'reading', dataset: { key: 'reading' }, 'aria-labelledby': 'rr-h-reading' },
+      el('header', { class: 'rr-sec-head' },
+        el('p', { class: 'eyebrow', text: 'The opening reading' }),
+        el('h2', { id: 'rr-h-reading', text: 'How the field moved' }),
+        el('div', { class: 'rr-meta' }, modelTag(`written by a model (Claude Opus, ${madeDate})`),
+          el('span', { class: 'rr-tag', text: 'cites no items: the receipts come from code' }))),
+      para(null, renderSegs(D.reading, null, 'reading')));
+    box.append(rs);
+    CUR.forEach((c, ci) => {
+      const key = 'c' + (ci + 1);
+      const total = c.counts[0] + c.counts[1] + c.counts[2];
+      const allBtn = el('button', { class: 'btn rr-allbtn', type: 'button', 'aria-expanded': 'false', dataset: { all: ci }, text: `All ${A.fmt.int(total)} items`,
+        onclick: () => toggleAll(ci) });
+      const lk = 'L' + ci, L = c.label;
+      const lspan = el('span', { class: 'rr-claim rr-label-word', dataset: { key: lk }, text: c.trajectory });
+      const lmark = el('button', { class: 'rr-mark', type: 'button', dataset: { key: lk, cls: L.cls }, 'aria-label': `Receipt for the label: ${L.chip}`, title: L.chip, 'aria-expanded': 'false' }, glyph(L.cls));
+      NOTE.set(lk, { key: lk, cls: L.cls, label: L.chip, short: `${Y1} to ${Y2}: ` + L.short, claimEl: lspan, mark: lmark, sec: key, isLabel: true, ci,
+        excerpt: `The model labels this current ${c.trajectory}` });
+      const labelNodes = ['The model labels this current ', lspan, '.', lmark, ' '];
+      const sec = el('section', { class: 'rr-sec', id: key, dataset: { key, ci }, 'aria-labelledby': 'rr-h-' + key },
+        el('header', { class: 'rr-sec-head' },
+          el('p', { class: 'eyebrow', text: `Current ${ci + 1} of ${CUR.length}` }),
+          el('h2', { id: 'rr-h-' + key, text: c.name }),
+          el('p', { class: 'rr-q', text: c.line }),
+          el('div', { class: 'rr-meta' }, ...counts(ci), modelTag('grouped by a model, text written by a model'), allBtn)),
+        para('Industry', renderSegs(c.segs.industry, ci, key)),
+        para('Research', renderSegs(c.segs.research, ci, key)),
+        para('The gap', renderSegs(c.segs.gap, ci, key)),
+        para('Trajectory', [...labelNodes, ...renderSegs(c.segs.trajectory_why, ci, key)]),
+        el('div', { class: 'rr-all', hidden: true, id: 'rr-all-' + ci }));
+      box.append(sec);
+    });
+    // wiring: notes and marks open the receipt; hover pairs claim and note
+    for (const n of NOTES) {
+      const pair = (on) => { n.claimEl.classList.toggle('is-hot', on); n.el.classList.toggle('is-hot', on); };
+      for (const node of [n.el, n.mark, n.claimEl]) {
+        node.addEventListener('mouseenter', () => pair(true));
+        node.addEventListener('mouseleave', () => pair(false));
+      }
+      n.el.addEventListener('focus', () => pair(true)); n.el.addEventListener('blur', () => pair(false));
+      n.el.addEventListener('click', () => toggleReceipt(n.key));
+      n.mark.addEventListener('click', () => toggleReceipt(n.key));
+    }
+  }
+
+  /* ---------------- margin notes: placed beside their claims ---------------- */
+  const wideMQ = window.matchMedia ? window.matchMedia('(min-width: 1100px)') : { matches: true };
+  function layoutNotes() {
+    for (const p of document.querySelectorAll('.rr-para')) {
+      const box = p._box, ns = p._notes || [];
+      if (!wideMQ.matches || !ns.length) {
+        box.classList.remove('is-abs'); box.style.height = '';
+        for (const n of ns) n.el.style.top = '';
+        continue;
+      }
+      box.classList.add('is-abs');
+      const top0 = box.getBoundingClientRect().top;
+      const wants = ns.map((n) => { const r = n.claimEl.getClientRects()[0] || n.claimEl.getBoundingClientRect(); return r.top - top0 - 2; });
+      const hs = ns.map((n) => n.el.offsetHeight);
+      const tops = RR.placeNotes(wants, hs, 6);
+      ns.forEach((n, i) => { n.el.style.top = tops[i] + 'px'; });
+      box.style.height = (tops[tops.length - 1] + hs[hs.length - 1]) + 'px';
+    }
+  }
+
+  /* ---------------- the receipt drawer ---------------- */
+  let openKey = null;
+  function closeReceipt() {
+    if (!openKey) return;
+    const n = NOTE.get(openKey);
+    n.el.setAttribute('aria-expanded', 'false'); n.mark.setAttribute('aria-expanded', 'false'); n.claimEl.classList.remove('is-open');
+    const d = document.querySelector('.rr-drawer');
+    if (d) d.remove();
+    openKey = null;
+    requestAnimationFrame(layoutNotes);
+  }
+  function linesNodes(lines) {
+    return lines.map((ln) => {
+      if (typeof ln === 'string') return el('p', { text: ln });
+      if (ln.cols) {
+        const t = el('table', { class: 'rr-table' },
+          el('thead', null, el('tr', null, ...ln.cols.map((h) => el('th', { scope: 'col', text: h })), el('th', { scope: 'col', text: '' }))),
+          el('tbody', null, ...ln.rows.map((r, i) => el('tr', { class: ln.ok[i] ? null : 'is-off' }, ...r.map((v) => el('td', { text: v })),
+            el('td', { class: 'rr-ok', text: ln.ok[i] ? 'matches' : 'differs' })))));
+        return el('div', { class: 'rr-tablewrap' }, t);
+      }
+      return el('div', { class: 'rr-block' }, el('h4', { text: ln.h }), ...ln.l.map((x) => el('p', { text: x })));
+    });
+  }
+  function itemList(ids, opts) {
+    const first = opts.first || 5, step = opts.step || 25;
+    const ol = el('ol', { class: 'items' });
+    const more = el('button', { class: 'btn', type: 'button' });
+    let shown = 0;
+    const add = (k) => {
+      const end = Math.min(ids.length, shown + k);
+      for (; shown < end; shown++) {
+        const it = item(ids[shown]);
+        ol.append(A.itemRow(it, { extra: opts.tag ? opts.tag(it, shown) : null }));
+      }
+      const left = ids.length - shown;
+      more.hidden = left <= 0;
+      more.textContent = `Show ${Math.min(step, left)} more of ${A.fmt.int(left)}`;
+    };
+    more.addEventListener('click', () => add(step));
+    add(first);
+    return ids.length ? [ol, more] : [el('p', { class: 'rr-empty', text: opts.empty || 'No items.' })];
+  }
+  function setBox(s) {
+    return el('section', { class: 'rr-set' },
+      el('div', { class: 'rr-set-head' }, el('h4', { text: s.label }),
+        el('span', { class: 'rr-set-order' }, `${plural(s.ids.length, 'item', 'items')}` + (s.order ? `, ${s.order}` : ''),
+          s.model ? ' ' : null, s.model ? modelTag('grouped by a model') : null)),
+      ...itemList(s.ids, { first: 5 }));
+  }
+  function toggleReceipt(key, opts) {
+    if (openKey === key) { closeReceipt(); return; }
+    closeReceipt();
+    const n = NOTE.get(key);
+    openKey = key;
+    n.el.setAttribute('aria-expanded', 'true'); n.mark.setAttribute('aria-expanded', 'true'); n.claimEl.classList.add('is-open');
+    // a folded paragraph opens when one of its receipts is asked for (labels and claims never sit in folded ones, but be safe)
+    if (n.para && n.para.classList.contains('is-bare')) n.para.classList.add('is-open');
+    let head, body;
+    if (n.isLabel) {
+      const c = CUR[n.ci], L = c.label;
+      head = [glyph(L.cls), L.chip];
+      body = [el('p', { class: 'rr-quote' }, 'The model labels this current ', el('strong', { text: c.trajectory }), '. ', modelTag('a model’s label')),
+        el('div', { class: 'rr-lines' }, ...linesNodes(L.lines),
+          el('p', null, 'Slopes for every theme, measured the same way: ', el('a', { href: '{{LINK_02}}', text: '02 Rising, Honestly' }), '.'))];
+    } else {
+      const c = CL[+key.slice(1)];
+      head = [glyph(c.cls), c.label];
+      body = [el('p', { class: 'rr-quote' }, 'The text says: “', el('em', { text: c.span }), '”'),
+        el('div', { class: 'rr-lines' }, ...linesNodes(c.lines)),
+        c.sets.length ? el('div', { class: 'rr-sets' }, ...c.sets.map(setBox)) : null];
+    }
+    const h3 = el('h3', { tabindex: '-1', id: 'rr-drawer-h' }, ...head);
+    const drawer = el('div', { class: 'rr-drawer', id: 'rr-drawer', role: 'region', 'aria-labelledby': 'rr-drawer-h' },
+      el('div', { class: 'rr-drawer-head' }, h3, el('span', { class: 'rr-note-s', text: RR.CLS_ONE[n.cls] + (n.num ? `, receipt ${n.num}` : '') }),
+        el('button', { class: 'btn', type: 'button', text: 'Close', onclick: () => { const b = n.el; closeReceipt(); b.focus(); } })),
+      ...body.filter(Boolean));
+    n.para.after(drawer);
+    if (!opts || opts.focus !== false) { try { h3.focus({ preventScroll: true }); } catch (e) { h3.focus(); } }
+    requestAnimationFrame(layoutNotes);
+  }
+
+  /* ---------------- all items of a current ---------------- */
+  function toggleAll(ci, force) {
+    const box = $('rr-all-' + ci), btn = document.querySelector(`[data-all="${ci}"]`);
+    const open = force != null ? force : box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open && !box.childElementCount) {
+      const c = CUR[ci];
+      const byLens = { talks: [], research: [], news: [] };
+      for (const it of ITEMS_IN[ci]) byLens[it.lens].push(it.id);
+      const cited = new Set(c.cited), key = new Set(c.key);
+      const tag = (it) => cited.has(it.id) ? el('span', { class: 'rr-itag', text: 'cited in the text' }) : key.has(it.id) ? el('span', { class: 'rr-itag', text: 'key item, picked by a model' }) : null;
+      const cols = LENS.filter((L) => byLens[L].length).map((L) => {
+        const ids = RR.allOrder(byLens[L], c.cited, c.key, item);
+        return el('section', { class: 'rr-set' },
+          el('div', { class: 'rr-set-head' }, el('h4', null, el('span', { class: 'lens-dot', dataset: { lens: A.lensKey(L) } }), ' ', A.lensName(L)),
+            el('span', { class: 'rr-set-order', text: `${A.fmt.int(ids.length)} ${lensWord[L]}; cited first, then key items, then newest first` })),
+          ...itemList(ids, { first: 6, tag }));
+      });
+      box.append(el('div', { class: 'rr-drawer-head' }, el('h3', { text: `All items of current ${ci + 1}` }), modelTag('grouped by a model'),
+        el('button', { class: 'btn', type: 'button', text: 'Close', onclick: () => { toggleAll(ci, false); btn.focus(); } })),
+        el('div', { class: 'rr-all-cols' }, ...cols));
+    }
+  }
+
+  /* ---------------- the panel: tally, caveat, filter, index ---------------- */
+  let only = null, onlyAt = -1;
+  function renderPanelHead() {
+    const labelsBy = (k) => CUR.filter((c) => c.label.cls === k).length;
+    const per = Object.fromEntries(RR.CLASSES.map((k) => [k, 0]));
+    for (const n of NOTE.values()) per[n.cls]++;
+    const num = (v) => el('span', { class: 'num', text: String(v) });
+    const lh = labelsBy('holds'), ln = labelsBy('not');
+    $('rr-tally').replaceChildren('Code checked ', num(TOTAL), ' claims in the text and the model’s ', num(CUR.length), ' trajectory labels. ',
+      num(T.holds), ' claims and ', num(lh), ` label${lh === 1 ? '' : 's'} hold; the data contradict `, num(T.not), ' claims and ', num(ln), ` label${ln === 1 ? '' : 's'}.`);
+    $('rr-caveat').textContent = 'Holds means the counts agree, not that the reading is right. Which theme each phrase means was picked by the model that built this page. '
+      + `Research trends are judged on venue papers, ${Y1} against ${Y2}.`;
+    $('rr-legend').replaceChildren(...RR.CLASSES.map((k) => el('button', { type: 'button', 'aria-pressed': 'false', dataset: { cls: k },
+      title: DEF[k] + ' Click to show only these and step through them.', onclick: () => setOnly(only === k ? null : k) },
+      glyph(k), el('span', { class: 'num', text: String(per[k]) }), RR.CLS_NAME[k])));
+  }
+  const matching = () => (only ? NOTES.filter((n) => n.cls === only) : []);
+  function setOnly(k) {
+    only = k; onlyAt = -1;
+    const root = $('rr');
+    if (k) root.dataset.only = k; else delete root.dataset.only;
+    for (const b of $('rr-legend').children) b.setAttribute('aria-pressed', String(b.dataset.cls === k));
+    for (const n of NOTES) { const dim = !!k && n.cls !== k; n.el.classList.toggle('is-dim', dim); n.mark.classList.toggle('is-dim', dim); }
+    for (const g of document.querySelectorAll('.rr-glyphs .rr-gb, .rr-row-label')) g.classList.toggle('is-dim', !!k && g.dataset.cls !== k);
+    renderFilterBar();
+  }
+  function stepOnly(d) {
+    const list = matching();
+    onlyAt = RR.step(onlyAt, d, list.length);
+    if (onlyAt < 0) return;
+    const n = list[onlyAt];
+    goSection(n.sec, false);
+    if (openKey !== n.key) toggleReceipt(n.key, { focus: false });
+    scrollToEl(n.el, 'center');
+    renderFilterBar();
+  }
+  function renderFilterBar() {
+    const bar = $('rr-filterbar');
+    if (!only) { bar.hidden = true; bar.replaceChildren(); return; }
+    const list = matching(), cur = onlyAt >= 0 ? list[onlyAt] : null;
+    const where = (n) => (n.sec === 'reading' ? 'the opening reading' : `current ${SEC.get(n.sec).ci + 1}`);
+    const short = (s) => (s.length > 70 ? s.slice(0, 68).replace(/\s+\S*$/, '') + '…' : s);
+    bar.hidden = false;
+    bar.replaceChildren(
+      el('p', { class: 'rr-fhead' }, glyph(only), el('span', null, el('span', { class: 'num', text: String(list.length) }), ` ${RR.CLS_NAME[only]}, claims and labels`)),
+      el('div', { class: 'rr-fnav' },
+        el('button', { class: 'btn', type: 'button', dataset: { step: '-1' }, text: 'Previous', onclick: () => stepOnly(-1) }),
+        el('button', { class: 'btn', type: 'button', dataset: { step: '1' }, text: 'Next', onclick: () => stepOnly(1) }),
+        el('button', { class: 'btn', type: 'button', text: 'Show all verdicts', onclick: () => setOnly(null) })),
+      el('p', { class: 'rr-fpos', 'aria-live': 'polite', text: cur ? `${onlyAt + 1} of ${list.length}, in ${where(cur)}: “${short(cur.excerpt)}”` : 'Next opens the first receipt, in reading order.' }));
+    revealDetail();
+  }
+  function renderIndex() {
+    const ol = $('rr-index');
+    ol.replaceChildren(...SECS.map((s) => {
+      const btns = s.claims.map((i) => {
+        const c = CL[i];
+        return el('button', { class: 'rr-gb', type: 'button', title: `${c.label}: ${c.span}`, dataset: { key: 'k' + i, cls: c.cls },
+          'aria-label': `Claim: “${c.span}”. Verdict: ${verdictWords(c.label, c.cls)}. Open the receipt.`,
+          onclick: () => { goSection(s.key, false); if (openKey !== 'k' + i) toggleReceipt('k' + i); scrollToEl(NOTE.get('k' + i).el, 'center'); } }, glyph(c.cls));
+      });
+      const L = s.ci != null ? CUR[s.ci].label : null;
+      return el('li', { class: 'rr-row', dataset: { key: s.key } },
+        el('button', { class: 'rr-row-name', type: 'button', onclick: () => goSection(s.key, true) },
+          el('span', { class: 'nn', text: s.ci != null ? String(s.ci + 1) : '' }), el('span', { class: 'rr-row-t', text: s.name })),
+        el('span', { class: 'rr-glyphs', role: 'group', 'aria-label': `${plural(s.claims.length, 'claim', 'claims')} checked in ${s.name}` }, ...btns),
+        L ? el('span', { class: 'rr-row-label', dataset: { cls: L.cls, key: 'L' + s.ci } },
+          el('span', { text: L.label, 'aria-hidden': 'true' }),
+          el('button', { class: 'rr-gb', type: 'button', title: `The model says ${L.label}; code: ${L.chip}`, dataset: { key: 'L' + s.ci, cls: L.cls },
+            'aria-label': `Label: the model says ${L.label}. Code: ${verdictWords(L.chip, L.cls)}. Open the receipt.`,
+            onclick: () => { goSection(s.key, false); if (openKey !== 'L' + s.ci) toggleReceipt('L' + s.ci); scrollToEl(NOTE.get('L' + s.ci).el, 'center'); } }, glyph(L.cls)))
+          : el('span', { class: 'rr-row-label' }));
+    }));
+  }
+
+  /* ---------------- the panel: the section in view ---------------- */
+  let active = null;
+  function setActive(key) {
+    if (key === active) return;
+    active = key;
+    for (const r of $('rr-index').children) r.classList.toggle('is-active', r.dataset.key === key);
+    renderDetail();
+  }
+  function renderDetail() {
+    const s = SEC.get(active), box = $('rr-detail');
+    const parts = [el('p', { class: 'eyebrow', text: 'Now reading' }), el('h3', { text: s.ci != null ? `${s.ci + 1}. ${s.name}` : s.name })];
+    if (s.ci != null) {
+      const c = CUR[s.ci];
+      parts.push(el('div', { class: 'rr-traj', id: 'rr-traj' }), el('div', { class: 'rr-dots', id: 'rr-dots' }),
+        el('div', { class: 'rr-cited-head' }, el('p', { class: 'eyebrow', text: 'Cited in this section' }),
+          el('span', { class: 'rr-cited-sub', text: `${plural(c.cited.length, 'item', 'items')}, in the order the text cites them` })),
+        ...itemList(c.cited, { first: 4, step: 10, tag: (it) => (it.current !== s.ci ? el('span', { class: 'rr-itag', text: it.current >= 0 ? `grouped in current ${it.current + 1}` : 'in no current' }) : null) }),
+        el('button', { class: 'btn', type: 'button', text: `All ${A.fmt.int(c.counts[0] + c.counts[1] + c.counts[2])} items of this current`,
+          onclick: () => { toggleAll(s.ci, true); scrollToEl($('rr-all-' + s.ci), 'start'); } }));
+    } else {
+      // the opening reading cites no items: show the items behind its receipts, the first of each receipt's first list
+      const seen = new Set(), ids = [], tagOf = new Map();
+      s.claims.forEach((i, j) => {
+        const set = CL[i].sets[0];
+        const id = set ? set.ids.find((x) => !seen.has(x)) : null;
+        if (id) { seen.add(id); ids.push(id); tagOf.set(id, `first item behind receipt ${NOTE.get('k' + i).num || j + 1}`); }
+      });
+      parts.push(el('p', { class: 'rr-newsline', text: `Cites no items (the ${CUR.length} currents cite ${M.refs_distinct}). ${s.claims.length} claims checked here.` }),
+        el('div', { class: 'rr-sumbox', id: 'rr-sumbox' }),
+        el('div', { class: 'rr-cited-head' }, el('p', { class: 'eyebrow', text: 'Behind its receipts' }),
+          el('span', { class: 'rr-cited-sub', text: 'the first item of each receipt’s first list' })),
+        ...itemList(ids, { first: 4, step: 4, tag: (it) => el('span', { class: 'rr-itag', text: tagOf.get(it.id) }) }));
+    }
+    box.replaceChildren(...parts);
+    if (s.ci != null) { renderTraj(s.ci); drawDots(s.ci); } else renderLabelSummary();
+    revealDetail();
+  }
+  /* the panel scrolls inside itself when it is taller than the window: keep the section in view on screen */
+  function revealDetail() {
+    const p = $('rr-panel'), d = $('rr-detail');
+    if (!p || !d || p.scrollHeight <= p.clientHeight + 1 || getComputedStyle(p).position !== 'sticky') return;
+    if (active === 'reading' && !only) { p.scrollTop = 0; return; }
+    const pr = p.getBoundingClientRect(), fb = $('rr-filterbar');
+    const topEl = fb && !fb.hidden ? fb : d;
+    const top = topEl.getBoundingClientRect().top - pr.top + p.scrollTop - 8;
+    const bottom = d.getBoundingClientRect().bottom - pr.top + p.scrollTop + 8;
+    const want = Math.max(0, Math.min(top, bottom - p.clientHeight));
+    if (p.scrollTop < want) p.scrollTop = want;
+  }
+
+  /* the current's share of talks and of venue papers, 2025 and 2026, with Wilson intervals (as in 02) */
+  function drawDots(ci) {
+    const box = $('rr-dots');
+    if (!box) return;
+    const c = CUR[ci], dots = c.dots, ciw = `${M.ci_level}%`;
+    const W = Math.max(260, box.clientWidth || 340);
+    const rows = [{ k: 'talks', name: 'Talks', lens: 'talk' }, { k: 'venue', name: 'Venue papers', lens: 'research' }];
+    const rowH = 32, top = 2, axisH = 16, Lw = 104, Rw = 92;
+    const H = top + rows.length * rowH + axisH;
+    const x0 = Lw, x1 = W - Rw;
+    const mx = RR.niceMax(Math.max(0.05, ...rows.filter((r) => dots[r.k]).map((r) => Math.max(dots[r.k].ci1[1], dots[r.k].ci2[1]))));
+    const X = (v) => x0 + (v / mx) * (x1 - x0);
+    const sv = A.svg('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `Share of talks and of venue papers in this current, ${Y1} and ${Y2}` });
+    const defs = A.svg('defs');
+    const pat = A.svg('pattern', { id: 'rr-hatch', width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+    pat.append(A.svg('line', { x1: 0, y1: 0, x2: 0, y2: 5, class: 'hatch-line' }));
+    defs.append(pat); sv.append(defs);
+    const yAxis = top + rows.length * rowH;
+    for (const v of [0, mx / 2, mx]) {
+      sv.append(A.svg('line', { x1: X(v), x2: X(v), y1: top, y2: yAxis, class: v === 0 ? 'axis' : 'grid' }));
+      sv.append(A.svg('text', { x: X(v), y: yAxis + 13, 'text-anchor': v === 0 ? 'start' : v === mx ? 'end' : 'middle', class: 'tick', text: Math.round(v * 100) + '%' }));
+    }
+    const moveSay = (d) => (d.move === 'flat' ? 'Within noise' : d.move === 'up' ? 'A rise beyond noise' : 'A fall beyond noise') + ` (z ${d.z > 0 ? '+' : ''}${d.z.toFixed(1)})`;
+    rows.forEach((r, i) => {
+      const y = top + i * rowH + rowH / 2, d = dots[r.k];
+      const g = A.svg('g', { class: 'row', 'data-lens': r.lens, tabindex: d ? 0 : -1, role: 'img' });
+      g.append(A.svg('rect', { class: 'hit', x: 0, y: y - rowH / 2 + 1, width: W, height: rowH - 2, rx: 4 }));
+      g.append(A.svg('text', { x: 6, y: y - 2, class: 'rlab', text: r.name }));
+      if (!d) {
+        g.append(A.svg('text', { x: 6, y: y + 12, class: 'rsub', text: 'none in this current' }));
+        g.append(A.svg('rect', { class: 'stub', x: x0, y: y - 6, width: 40, height: 12, rx: 2 }));
+        g.append(A.svg('text', { x: x0 + 48, y: y + 4, class: 'stubtxt', text: 'not grouped here' }));
+        g.setAttribute('aria-label', `${r.name}: none grouped in this current`);
+        sv.append(g); return;
+      }
+      g.append(A.svg('text', { x: 6, y: y + 12, class: 'rsub', text: `of ${A.fmt.int(d.n1)} and ${A.fmt.int(d.n2)}` }));
+      g.append(A.svg('line', { class: 'whisk', x1: X(d.ci1[0]), x2: X(d.ci1[1]), y1: y - 5, y2: y - 5 }));
+      g.append(A.svg('line', { class: 'whisk', x1: X(d.ci2[0]), x2: X(d.ci2[1]), y1: y + 5, y2: y + 5 }));
+      g.append(A.svg('line', { class: 'conn', x1: X(d.k1 / d.n1), x2: X(d.k2 / d.n2), y1: y, y2: y }));
+      g.append(A.svg('circle', { class: 'd25', cx: X(d.k1 / d.n1), cy: y - 5, r: 4 }));
+      g.append(A.svg('circle', { class: 'd26', cx: X(d.k2 / d.n2), cy: y + 5, r: 4.5 }));
+      g.append(A.svg('text', { x: x1 + 10, y: y - 1, class: 'val', text: `${RR.pct(d.k1, d.n1)} → ${RR.pct(d.k2, d.n2)}` }));
+      g.append(A.svg('text', { x: x1 + 10, y: y + 13, class: 'vsub', text: d.move === 'flat' ? 'within noise' : d.move === 'up' ? 'a rise' : 'a fall' }));
+      g.setAttribute('aria-label', `${r.name}: ${A.fmt.int(d.k1)} of ${A.fmt.int(d.n1)} in ${Y1} (${RR.pct(d.k1, d.n1)}), ${A.fmt.int(d.k2)} of ${A.fmt.int(d.n2)} in ${Y2} (${RR.pct(d.k2, d.n2)}). ${moveSay(d)}. Click for all items of this current.`);
+      const tipOn = (ev) => {
+        const nodes = [el('div', { class: 'tip-value', text: `${RR.pct(d.k1, d.n1)} → ${RR.pct(d.k2, d.n2)}` }),
+          el('div', { text: `${r.name} in this current: ${A.fmt.int(d.k1)} of ${A.fmt.int(d.n1)} in ${Y1}, ${A.fmt.int(d.k2)} of ${A.fmt.int(d.n2)} in ${Y2}.` }),
+          el('div', { class: 'tip-sub', text: `${ciw} intervals ${RR.pct(d.ci1[0] * 1000, 1000)} to ${RR.pct(d.ci1[1] * 1000, 1000)} and ${RR.pct(d.ci2[0] * 1000, 1000)} to ${RR.pct(d.ci2[1] * 1000, 1000)}. ${moveSay(d)}. Click for the items.` })];
+        if (ev && ev.clientX != null && ev.type !== 'focus') A.tip.show(nodes, ev.clientX, ev.clientY);
+        else { const rr = g.getBoundingClientRect(); A.tip.show(nodes, rr.left, rr.bottom); }
+        g.classList.add('is-hot');
+      };
+      const tipOff = () => { A.tip.hide(); g.classList.remove('is-hot'); };
+      g.addEventListener('mouseenter', tipOn); g.addEventListener('mousemove', tipOn); g.addEventListener('mouseleave', tipOff);
+      g.addEventListener('focus', tipOn); g.addEventListener('blur', tipOff);
+      const open = () => { toggleAll(ci, true); scrollToEl($('rr-all-' + ci), 'start'); };
+      g.addEventListener('click', open);
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      sv.append(g);
+    });
+    const cap = el('div', { class: 'rr-dots-cap' }, el('span', { class: 'eyebrow', text: 'Share in this current' }),
+      el('span', null, legendDot(false), ' ' + Y1), el('span', null, legendDot(true), ' ' + Y2), el('span', { text: `lines: ${ciw} intervals` }));
+    const nw = c.counts[2];
+    const newsLine = el('p', { class: 'rr-newsline', text: nw ? `News: ${A.fmt.int(nw)} of ${A.fmt.int(M.n[2])} items (${RR.pct(nw, M.n[2])}) in ${M.news_days} days, nothing earlier to compare.`
+      : `News: none of the ${A.fmt.int(M.n[2])} items is grouped here.` });
+    box.replaceChildren(cap, sv, newsLine);
+  }
+  function legendDot(filled) {
+    const v = A.svg('svg', { width: 11, height: 11, viewBox: '0 0 11 11' });
+    v.append(A.svg('circle', { cx: 5.5, cy: 5.5, r: 4, fill: filled ? A.cssVar('--ink-2') : 'none', stroke: A.cssVar('--ink-2'), 'stroke-width': 1.6 }));
+    return v;
+  }
+  function renderTraj(ci) {
+    const L = CUR[ci].label;
+    $('rr-traj').replaceChildren(
+      modelTag('The model says: ' + L.label),
+      el('button', { class: 'rr-traj-v', type: 'button', title: 'Open the receipt for the label', onclick: () => { toggleReceipt('L' + ci); scrollToEl(NOTE.get('L' + ci).el, 'center'); } },
+        glyph(L.cls), 'Code: ' + L.chip),
+      el('a', { class: 'rr-02', href: '{{LINK_02}}', text: 'Every slope: 02 Rising, Honestly' }));
+  }
+  function renderLabelSummary() {
+    const groups = new Map();
+    for (const c of CUR) { const k = c.trajectory; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c.label); }
+    const items = [...groups].map(([lab, ls]) => {
+      const by = new Map();
+      for (const l of ls) { const k = l.chip + '|' + l.cls; by.set(k, (by.get(k) || 0) + 1); }
+      return el('li', null, modelTag(`${lab}: ${ls.length}`), ...[...by].map(([k, n]) => { const [chip, cls] = k.split('|'); return el('span', null, glyph(cls), ` ${chip} ${n}`); }));
+    });
+    $('rr-sumbox').replaceChildren(el('p', { class: 'eyebrow', text: 'The model’s trajectory labels against code' }),
+      el('ul', { class: 'rr-sum' }, ...items),
+      el('p', null, `Each label is tested on shares, ${Y1} to ${Y2}: all talks (${A.fmt.int(M.lfl_den.talks[0])} and ${A.fmt.int(M.lfl_den.talks[1])}) and venue papers (${A.fmt.int(M.lfl_den.venue[0])} and ${A.fmt.int(M.lfl_den.venue[1])}), the same test as `,
+        el('a', { href: '{{LINK_02}}', text: '02 Rising, Honestly' }), '.'));
+  }
+
+  /* ---------------- scrolling: the panel follows the section in view ---------------- */
+  function scrollToEl(node, block) {
+    if (!node) return;
+    node.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: block || 'start' });
+  }
+  /* while the page scrolls to a section the reader picked, sections passing by do not take over the panel */
+  let lock = null, lockT = 0;
+  function holdPanel(key) {
+    lock = key; clearTimeout(lockT);
+    lockT = setTimeout(() => { lock = null; }, reduceMotion() ? 150 : 1400);
+  }
+  window.addEventListener('scrollend', () => { if (lock) { clearTimeout(lockT); lockT = setTimeout(() => { lock = null; }, 60); } });
+  function goSection(key, scroll) {
+    setActive(key);
+    try { history.replaceState(null, '', '#' + key); } catch (e) { /* the hash is a convenience */ }
+    holdPanel(key);
+    if (scroll) scrollToEl($(key), 'start');
+  }
+  function watchSections() {
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      if (lock) return;
+      for (const e of entries) if (e.isIntersecting) setActive(e.target.dataset.key);
+    }, { rootMargin: '-30% 0px -69% 0px' });
+    for (const s of document.querySelectorAll('.rr-sec')) io.observe(s);
+  }
+
+  /* ---------------- the view: full text, or receipts only ---------------- */
+  function setView(v) {
+    const root = $('rr');
+    if (v === 'receipts') root.dataset.view = 'receipts'; else delete root.dataset.view;
+    for (const b of $('rr-view').children) b.setAttribute('aria-pressed', String(b.dataset.view === (v || 'full')));
+    for (const p of BARE) p.classList.remove('is-open');
+    for (const p of BARE) { const b = p.querySelector('.rr-reveal'); if (b) b.setAttribute('aria-expanded', 'false'); }
+    requestAnimationFrame(layoutNotes);
+  }
+
+  /* ---------------- head and foot: every number from data.json ---------------- */
+  function renderLede() {
+    $('rr-lede').textContent = `A model sorted ${A.fmt.int(M.n[0])} talks, ${A.fmt.int(M.n[1])} papers and ${A.fmt.int(M.n[2])} news items into themes and wrote how the field moved. `
+      + `Here is its text, unchanged, with ${TOTAL} claims and its ${CUR.length} trajectory labels checked by code. Click a verdict in the margin for its receipt: the counts, the test, and the items.`;
+    $('rr-view-note').textContent = `Receipts only folds the ${BARE.length} of ${document.querySelectorAll('.rr-para').length} paragraphs that make no checkable claim.`;
+    for (const b of $('rr-view').children) b.addEventListener('click', () => setView(b.dataset.view));
+  }
+  function renderFoot() {
+    const p = (...k) => el('p', null, ...k), code = (t) => el('code', { text: t });
+    const byKind = M.claims_by_kind;
+    $('rr-how').replaceChildren(
+      p(`The text is the model's, unchanged: `, code('data/currents.json'), `, written by Claude Opus (${M.model}) on ${madeDate}. It cites ${M.refs} item ids (${M.refs_by_field.industry} in the industry paragraphs, ${M.refs_by_field.research} in the research ones), ${M.refs_distinct} distinct. All exist; ${M.refs_cross} sit in another current and carry an arrow to it. The opening reading cites none.`),
+      p(`Which words make a checkable claim, and which theme or word each is about, was picked by the model that built this page (Claude), typed into a table in `, code('build.py'), ' and not checked by a person. ', modelTag('picked by a model'),
+        ` Everything after that is computed by `, code('proposals/07-reading-receipts/build.py'), ` from `, code('data/derived/items.json'), ` and `, code('abstracts.json'),
+        `: it asserts that every claim is in the text and that every number it states is checked, then counts, tests and sets each verdict by rule.`),
+      p(`The rules. A share is items in a theme over all items of that lens in that period. Two shares differ beyond noise when |z| is ${M.z} or more (two-proportion test; ${M.ci_level}% Wilson intervals). Talks: the half-years the claim names. Research: each half-year holds different venues, and arXiv preprints were collected only from ${RR.day(M.arxiv_dates[0])}, so the verdict compares venue papers in ${Y1} and ${Y2} at the same ${M.venues.length} venues (${M.venues.join(', ')}). News: counts only, ${M.news_days} days; the text's “90 days” is read as approximate. An absence holds when at most 1 in ${Math.round(1 / M.absent_share)} items match a word search, a presence when at least 1 in ${Math.round(1 / M.present_share)} do; “almost none” means ${M.nearly_none} or fewer. A count that is off moves a verdict one step down: holds becomes partly holds, not shown like for like becomes not as written.`),
+      p(`Claims by kind: ${byKind.count || 0} counts over half-years, ${byKind.news || 0} news counts, ${(byKind.title_number || 0) + (byKind.title_search || 0)} numbers taken from talk titles, ${byKind.grouping || 0} absences that only restate the grouping, ${byKind.absent_search || 0} absences checked by a word search, ${byKind.rank || 0} rankings, and ${(byKind.words || 0) + (byKind.themes_years || 0) + (byKind.current_years || 0) + (byKind.news_voices || 0) + (byKind.voices_grouping || 0) + (byKind.sampling || 0) + (byKind.most_none || 0)} broader checks on the opening reading.`),
+      el('ul', { class: 'rr-verdicts' }, ...RR.CLASSES.map((k) => el('li', null, glyph(k), el('span', { text: DEF[k] })))));
+    $('rr-cannot').replaceChildren(
+      p('Anything the model did not write about. Items beyond the cited and key ones show only in the full lists (“All items” per current).'),
+      p('Whether a claim is true beyond what counts can check. Holds means the counts agree, not that the reading is right.'),
+      p('What a talk said. The model read titles only, so where its text says what a talk argues, that is a reading of a title. Numbers it quotes from titles are the speakers’ own.'),
+      p(`Trends in news. News covers ${M.news_days} days, ${RR.day(M.news_dates[0])} to ${RR.day(M.news_dates[1])}, with no earlier period.`),
+      p(`Half-year trends in research. Many claims compare 2026-H1 with 2026-H2; the verdict compares ${Y1} with ${Y2}, and the receipt prints the half-years beside it.`),
+      p('Whether the grouping is right. Themes and currents are the model’s own; a check that counts them restates them. Which theme a phrase means was picked by the model that built this page, not checked by a person.'),
+      p(`Topics that use other words. A word search finds “friction” or “permission”, not every paper on the idea; abstracts stop at ${A.fmt.int(M.abstract_cap)} characters (${A.fmt.int(M.abstract_cap_n)} of ${A.fmt.int(M.abstracts_n)} reach that length).`));
+  }
+
+  /* ---------------- keyboard ---------------- */
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (openKey) { const n = NOTE.get(openKey); closeReceipt(); if (n && n.el) n.el.focus(); }
+      A.tip.hide();
+    }
+  });
+
+  /* ---------------- start ---------------- */
+  renderEssay();
+  renderLede();
+  renderPanelHead();
+  renderIndex();
+  renderFoot();
+  setActive('reading');
+  layoutNotes();
+  watchSections();
+  const start = (location.hash || '').slice(1);
+  if (SEC.has(start) && start !== 'reading') requestAnimationFrame(() => { setActive(start); $(start).scrollIntoView({ block: 'start' }); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutNotes(); revealDetail(); });
+  let rt = 0;
+  const redraw = () => { const s = SEC.get(active); if (s && s.ci != null) drawDots(s.ci); };
+  const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { layoutNotes(); redraw(); }, 120); };
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe($('rr-essay')); else window.addEventListener('resize', onResize);
+  if (wideMQ.addEventListener) wideMQ.addEventListener('change', layoutNotes);
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw); } catch (e) { /* older engines */ }
+  try { new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* no observer */ }
+
+  /* ---------------- self test: drives the page the way a reader does ---------------- */
+  const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  /* wait until the page stops scrolling (scrollY the same for 3 frames, at most 2 s): a smooth scroll still running
+     fires scroll events, and the scroll listener hides the item card */
+  const settle = async () => {
+    const t0 = performance.now();
+    let last = NaN, same = 0;
+    while (same < 3 && performance.now() - t0 < 2000) {
+      await new Promise((res) => requestAnimationFrame(res));
+      const y = window.scrollY;
+      if (y === last) same++; else { same = 0; last = y; }
+    }
+  };
+  window.atlasSelfTest = async () => {
+    const steps = [], errors = [];
+    const check = (cond, msg) => { if (!cond) errors.push(msg); };
+    const startY = window.scrollY, startActive = active;
+    const linkedRows = (root) => [...root.querySelectorAll('.item')].filter((li) => { const a = li.querySelector('a.item-title'); return a && /^https?:\/\//.test(a.href) && a.target === '_blank'; }).length;
+    try {
+      // 1. at rest: every claim and label has a note and a mark, every id is a live link, the index has a button per verdict
+      const notes = document.querySelectorAll('.rr-note'), marks = document.querySelectorAll('.rr-mark');
+      const ments = [...document.querySelectorAll('.rr-m')];
+      const live = ments.filter((a) => /^https?:\/\//.test(a.href) && a.target === '_blank').length;
+      check(notes.length === CL.length + CUR.length && marks.length === notes.length, `notes ${notes.length}, marks ${marks.length}, expected ${CL.length + CUR.length}`);
+      check(ments.length === M.refs && live === ments.length, `mentions ${ments.length} (live ${live}), expected ${M.refs}`);
+      const gbs = [...document.querySelectorAll('.rr-index .rr-gb')];
+      check(gbs.length === TOTAL + CUR.length && gbs.every((b) => b.tagName === 'BUTTON' && b.getAttribute('aria-label')), `index buttons ${gbs.length}, expected ${TOTAL + CUR.length}, each with a name`);
+      check(document.querySelectorAll('.rr-sec').length === CUR.length + 1, 'sections');
+      const chips = [...$('rr-legend').children].map((b) => parseInt(b.querySelector('.num').textContent, 10));
+      check(chips.length === 5 && chips.reduce((a, b) => a + b, 0) === TOTAL + CUR.length, `legend chips ${chips}`);
+      let overlaps = 0;
+      for (const p of document.querySelectorAll('.rr-para')) {
+        const rs = [...p.querySelectorAll('.rr-note')].map((n) => n.getBoundingClientRect());
+        for (let i = 1; i < rs.length; i++) if (rs[i].top < rs[i - 1].bottom - 0.5) overlaps++;
+      }
+      check(overlaps === 0, `${overlaps} margin notes overlap`);
+      const restRows = $('rr-detail').querySelectorAll('.item').length, restLinked = linkedRows($('rr-detail'));
+      check(restRows >= 3 && restLinked === restRows, `panel at rest: ${restRows} item rows, ${restLinked} linked`);
+      steps.push({ did: 'read the page at rest', saw: `${CUR.length + 1} sections, ${notes.length} margin notes, ${ments.length} live ids, ${gbs.length} index buttons, legend ${chips.join(' / ')}, ${overlaps} overlapping notes, ${restRows} linked items in the panel` });
+      // 2. open a receipt from its margin note: lines, a count table and item lists with source links; focus moves to its heading
+      const k = CL.findIndex((c) => c.kind === 'count' && c.sets.length > 1 && c.lines.some((l) => l.cols) && c.cls === 'not');
+      const nb = NOTE.get('k' + k).el;
+      nb.click(); await frame();
+      const dr = document.querySelector('.rr-drawer');
+      check(dr && nb.getAttribute('aria-expanded') === 'true', 'receipt did not open');
+      check(document.activeElement === $('rr-drawer-h'), 'focus did not move to the receipt heading');
+      const heads = [...dr.querySelectorAll('.rr-set-order')].map((s) => parseInt(s.textContent.replace(/,/g, ''), 10));
+      const want = CL[k].sets.map((s) => s.ids.length);
+      check(JSON.stringify(heads) === JSON.stringify(want), `set counts ${heads} vs ${want}`);
+      const rows = dr.querySelectorAll('.item').length, linked = linkedRows(dr);
+      check(rows > 0 && linked === rows, `receipt rows ${rows}, linked ${linked}`);
+      check(!!dr.querySelector('.rr-table'), 'no count table');
+      steps.push({ did: `clicked the margin note "${CL[k].label}" beside "${CL[k].span.slice(0, 48)}..."`, saw: `a receipt with ${dr.querySelectorAll('.rr-lines > *').length} lines, a count table, lists of ${want.join(' and ')} items; ${rows} rows shown, ${linked} linked; focus on its heading` });
+      // 3. show more
+      const more = dr.querySelector('.rr-set .btn:not([hidden])');
+      if (more) { const b = dr.querySelectorAll('.item').length; more.click(); await frame(); const a2 = dr.querySelectorAll('.item').length;
+        check(a2 > b, 'show more added nothing'); steps.push({ did: 'clicked show more', saw: `${b} rows became ${a2}` }); }
+      // 4. Escape closes it and gives focus back to the note
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame();
+      check(!document.querySelector('.rr-drawer') && nb.getAttribute('aria-expanded') === 'false' && document.activeElement === nb, 'Escape did not close the receipt and return focus');
+      steps.push({ did: 'pressed Escape', saw: 'the receipt closed, focus back on its note' });
+      // 5. the inline mark opens the same receipt
+      const mk = NOTE.get('k' + k).mark;
+      mk.click(); await frame();
+      check(!!document.querySelector('.rr-drawer') && mk.getAttribute('aria-expanded') === 'true', 'mark did not open');
+      mk.click(); await frame();
+      check(!document.querySelector('.rr-drawer'), 'second click did not close');
+      steps.push({ did: 'clicked the verdict mark after the claim twice', saw: 'the receipt opened, then closed' });
+      // 6. hover a mention: the item card
+      await settle();
+      const m0 = ments[0], r0 = m0.getBoundingClientRect();
+      m0.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false, clientX: r0.left + 2, clientY: r0.top + 2 })); await frame();
+      const tipEl = document.querySelector('.atlas-tip');
+      check(tipEl && !tipEl.hidden && tipEl.textContent.includes(item(m0.dataset.id).clean_title), 'mention card missing');
+      m0.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false })); await frame();
+      steps.push({ did: `hovered the id ${m0.dataset.id}`, saw: `a card with "${item(m0.dataset.id).clean_title.slice(0, 50)}"` });
+      // 7. the index: jump to a current, the panel follows and lists the items the section cites
+      const target = SECS[6];
+      document.querySelector(`.rr-row[data-key="${target.key}"] .rr-row-name`).click(); await frame();
+      check(active === target.key && $('rr-detail').querySelector('h3').textContent.includes(target.name), `panel shows ${active}`);
+      check(!!$('rr-dots') && $('rr-dots').querySelectorAll('.row').length === 2, 'dots missing');
+      const cr = $('rr-detail').querySelectorAll('.item').length, crl = linkedRows($('rr-detail'));
+      check(cr === Math.min(4, CUR[target.ci].cited.length) && crl === cr, `panel cited rows ${cr} (${crl} linked)`);
+      steps.push({ did: `clicked "${target.name}" in the index`, saw: `the panel shows current ${target.ci + 1}: share dots for talks and venue papers, ${cr} of its ${CUR[target.ci].cited.length} cited items, all linked` });
+      // 8. a dot row opens the current's full item list
+      $('rr-dots').querySelector('.row[tabindex="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame();
+      const all = $('rr-all-' + target.ci);
+      const colCounts = [...all.querySelectorAll('.rr-set-order')].map((s) => parseInt(s.textContent.replace(/,/g, ''), 10));
+      const wantCols = CUR[target.ci].counts.filter((n) => n > 0);
+      check(!all.hidden && JSON.stringify(colCounts) === JSON.stringify(wantCols), `all items ${colCounts} vs ${wantCols}`);
+      steps.push({ did: 'clicked a share row in the panel', saw: `all items of current ${target.ci + 1} opened: ${colCounts.join(', ')} for talks, papers and news, as the section head says` });
+      toggleAll(target.ci, false);
+      // 9. the verdict filter: dims the rest, then steps through the matching receipts
+      await settle();
+      const fb = $('rr-legend').querySelector('[data-cls="not"]');
+      fb.click(); await frame();
+      const expectDim = NOTES.filter((n) => n.cls !== 'not').length, nNot = NOTES.length - expectDim;
+      const dimmed = document.querySelectorAll('.rr-note.is-dim').length;
+      check($('rr').dataset.only === 'not' && dimmed === expectDim && !$('rr-filterbar').hidden, `filter dimmed ${dimmed}, expected ${expectDim}`);
+      const next = $('rr-filterbar').querySelector('[data-step="1"]');
+      next.click(); await frame();
+      const first = openKey;
+      check(first && NOTE.get(first).cls === 'not', 'Next did not open a matching receipt');
+      $('rr-filterbar').querySelector('[data-step="1"]').click(); await frame();
+      check(openKey && openKey !== first && NOTE.get(openKey).cls === 'not', 'Next did not move on');
+      const pos = $('rr-filterbar').querySelector('.rr-fpos').textContent;
+      check(pos.startsWith(`2 of ${nNot}`), `position reads "${pos}"`);
+      fb.click(); await frame();
+      check(!$('rr').dataset.only && !document.querySelector('.rr-note.is-dim') && $('rr-filterbar').hidden, 'filter did not clear');
+      closeReceipt();
+      steps.push({ did: 'pressed "not as written" in the legend, then Next twice, then the chip again', saw: `${nNot} notes stayed bright, ${dimmed} dimmed; Next opened two of its receipts ("${pos.slice(0, 60)}"); then all back` });
+      // 10. receipts only: paragraphs with no claim fold behind a one-line toggle, and open one by one
+      await settle();
+      $('rr-view').querySelector('[data-view="receipts"]').click(); await frame();
+      const hiddenTexts = BARE.filter((p) => getComputedStyle(p.querySelector('.rr-text')).display === 'none').length;
+      check(hiddenTexts === BARE.length && BARE.length > 0, `receipts only folded ${hiddenTexts} of ${BARE.length}`);
+      const rv = BARE[0].querySelector('.rr-reveal');
+      rv.click(); await frame();
+      check(getComputedStyle(BARE[0].querySelector('.rr-text')).display !== 'none' && rv.getAttribute('aria-expanded') === 'true', 'the fold did not open');
+      $('rr-view').querySelector('[data-view="full"]').click(); await frame();
+      check(!$('rr').dataset.view && BARE.every((p) => getComputedStyle(p.querySelector('.rr-text')).display !== 'none'), 'full text did not come back');
+      steps.push({ did: 'pressed "Receipts only", opened one fold, then "Full text"', saw: `${hiddenTexts} paragraphs without a claim folded, one opened, then all back` });
+      // 11. a cross-current arrow goes to the other current
+      await settle();
+      const x = document.querySelector('a.rr-x');
+      x.click(); await frame();
+      check(active === x.getAttribute('href').slice(1), 'cross-link did not switch the panel');
+      steps.push({ did: `clicked the arrow after ${x.previousElementSibling.dataset.id}`, saw: `the panel moved to ${active}` });
+      // 12. an index glyph button opens its receipt and moves focus there
+      await settle();
+      const ig = document.querySelector('.rr-glyphs .rr-gb');
+      ig.focus(); ig.click(); await frame();
+      check(openKey === ig.dataset.key && !!document.querySelector('.rr-drawer') && document.activeElement === $('rr-drawer-h'), 'index glyph did not open its receipt');
+      steps.push({ did: 'focused and pressed the first glyph button in the index', saw: `the receipt for "${CL[+ig.dataset.key.slice(1)].span.slice(0, 40)}..." opened, focus on its heading` });
+      closeReceipt();
+    } catch (e) { errors.push(String(e && e.stack || e)); }
+    // restore
+    closeReceipt(); setOnly(null); setView('full'); A.tip.hide();
+    for (let ci = 0; ci < CUR.length; ci++) if (!$('rr-all-' + ci).hidden) toggleAll(ci, false);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* hash is a convenience */ }
+    window.scrollTo({ top: startY, behavior: 'auto' });
+    await settle();
+    active = null; setActive(startActive || 'reading');
+    await frame();
+    return { steps, ok: errors.length === 0, errors };
+  };
+})();
+</script>

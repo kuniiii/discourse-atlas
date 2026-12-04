@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "canon-jev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // workers.dev only: no route, no custom domain, no DNS (Peter's rule)
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://private-shelf.invalid",
+    "DAILY_CAP_USD": "0.50"
+  },
+  // JEV_API_KEY is a secret: wrangler secret put JEV_API_KEY (piped from ~/.config/jev/env, never in a file here)
+  "durable_objects": {
+    "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}
