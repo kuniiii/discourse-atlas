@@ -1,0 +1,194 @@
+/* input.js: pointer, touch, wheel and keys. Drag pans (a flick glides), the wheel and a pinch zoom around the
+   pointer, a double click zooms in (Shift: out), Shift-drag draws a box, a click or tap opens what it hits: a dot (a
+   dot right under the pointer wins), then a label, then the nearest dot within 8 px (14 on touch); open ground at zoom
+   2.6 or more opens its cluster. A long press on touch opens a held lens there. A hover changes the DOM card and ring;
+   a word or name hovered asks for one frame.
+   Exports: hitAt, setHover, activate, hint, zoomBy, fitHome, pointerOn. */
+const local = (e) => { const r = glc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const pointers = new Map();
+let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse';
+function hitAt(px, py, touch) {
+  const v = st.view, x = WX(v, px), y = WY(v, py), s = v.s0 * v.k, r = dotRad(v.k);
+  // a dot you cannot see is not under the pointer: at the whole map only the focus's works and the pinned dot are
+  const fm = dotFade(v.k) < 0.3 ? focusMask() : null;
+  const okFn = dotFade(v.k) < 0.3 ? (i) => i === st.picked || (!!fm && fm[i] === 1) : null;
+  const close = nearestItem(x, y, Math.max(touch ? 6 : 3, r + 1) / s, okFn);
+  if (close >= 0) return { kind: 'i', id: close };
+  for (let i = st.drawn.length - 1; i >= 0; i--) {
+    const L = st.drawn[i], b = L.box;
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return { kind: L.kind, id: L.id, label: L };
+  }
+  const it = nearestItem(x, y, Math.max(touch ? 14 : 8, r + 4) / s, okFn);
+  return it >= 0 ? { kind: 'i', id: it } : null;
+}
+const HOV_KIND = { i: 'a dot', t: 'a word', r: 'a region name', m: 'a mark', cp: 'a compass mark', sp: 'another spot of the word', wt: 'a title in place' };
+function setHover(h, cx0, cy0) {
+  const was = st.hover;
+  st.hover = h;
+  const same = (was ? was.kind + ':' + was.id : '') === (h ? h.kind + ':' + h.id : '');
+  mapEl.classList.toggle('is-hot', !!h);
+  if (h && !((h.kind === 'i' || h.kind === 'wt') && h.id === st.picked)) { tip.show(tipFor(h), cx0, cy0); tipOffTag(cx0, cy0); } else tip.hide();
+  if (!same) {
+    trace('input', 'hover ' + (h ? h.kind + ':' + h.id : 'none'), h ? 'hit test: ' + (HOV_KIND[h.kind] || h.kind) + ' under the pointer' : 'nothing under the pointer');
+    const word = (q) => q && (q.kind === 't' || q.kind === 'r' || q.kind === 'cp');
+    if (word(h) || word(was)) redraw();   // a word or name is redrawn in ink: one frame
+    placeHoverRing();                    // a dot: only the ring moves
+  }
+}
+function queueHover(px, py, cx0, cy0) {
+  hoverQ = [px, py, cx0, cy0];
+  if (!hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const q = hoverQ; if (q && !st.drag) setHover(hitAt(q[0], q[1]), q[2], q[3]); });
+}
+function activate(h, px, py) {
+  if (!h) { const v = st.view, o = px == null ? -1 : ownerAtWorld(WX(v, px), WY(v, py)); return o >= 0 && st.view.k >= 2.6 ? openPlace('c', o, 'map') : undefined; }
+  if (h.kind === 'i' || h.kind === 'wt') clickWork(h.id);
+  else if (h.kind === 't') wordClick(h.id);
+  else if (h.kind === 'sp') openSpot(h.id, 'spot');
+  else if (h.kind === 'r') openPlace('r', h.id, 'map');
+  else if (h.kind === 'cp') hopTo(h.id);
+  else if (h.kind === 'm') { const m = MARKS[h.id]; if (m.key === 'knot') openPlace('c', MK.knot_cluster, 'mark'); else if (m.key === 'edge') openPlace('c', MK.edge_cluster, 'mark'); else if (m.key === 'bridge') setWhat({ k: 'p', t: MK.bridge_phrase, how: 'mark' }); }
+}
+/* the intro folds away by itself on the first pan or zoom */
+function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); } }
+glc.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  lastPointerType = e.pointerType || 'mouse';
+  stopFly(); stopInertia();
+  const [px, py] = local(e);
+  pointers.set(e.pointerId, [px, py]);
+  if (pointers.size === 2) {   // two fingers: pinch to zoom around their middle (and pan with it)
+    const [a, b] = [...pointers.values()];
+    if (st.drag && st.drag.longT) clearTimeout(st.drag.longT);
+    st.drag = { kind: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, view: st.view, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], moved: 99 };
+    return;
+  }
+  const box = e.shiftKey && e.pointerType === 'mouse';
+  st.drag = { kind: box ? 'box' : 'pan', x0: px, y0: py, view: st.view, moved: 0, trail: [[performance.now(), px, py]], touch: e.pointerType !== 'mouse' };
+  if (st.drag.touch) st.drag.longT = setTimeout(() => { const d = st.drag; if (d && d.kind === 'pan' && d.moved < 6) { d.long = true; setTool('lens', [px, py]); trace('input', 'long press', 'a held lens'); } }, 520);
+  try { glc.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
+  if (box) mapEl.classList.add('is-boxing');
+  tip.hide();
+});
+glc.addEventListener('pointermove', (e) => {
+  const [px, py] = local(e), d = st.drag, v = st.view;
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [px, py]);
+  if (!d && LP.on && e.pointerType === 'mouse') { if (loupeMove(px, py, e.clientX, e.clientY)) queueHover(px, py, e.clientX, e.clientY); return; }
+  if (!d) { if (e.pointerType === 'mouse') queueHover(px, py, e.clientX, e.clientY); return; }
+  if (d.kind === 'pinch') {
+    if (pointers.size < 2) return;
+    const [a, b] = [...pointers.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    st.view = panPx(zoomAround(d.view, dd / d.d0, d.mid[0], d.mid[1]), mid[0] - d.mid[0], mid[1] - d.mid[1]); firstGesture(); redraw(); return;
+  }
+  d.moved = Math.max(d.moved, Math.hypot(px - d.x0, py - d.y0));
+  if (d.long) return;
+  if (d.kind === 'pan') {
+    if (d.moved > 3) { if (d.longT && d.moved > 6) { clearTimeout(d.longT); d.longT = 0; } mapEl.classList.add('is-panning'); if (st.hover) setHover(null); firstGesture(); }
+    st.view = panPx(d.view, px - d.x0, py - d.y0);
+    d.trail.push([performance.now(), px, py]); if (d.trail.length > 6) d.trail.shift();
+    redraw(); return;
+  }
+  if (d.kind === 'box' && d.moved > 4) {
+    if (!d.box) dirty.dots = true;   // the focus's dots are drawn as the rest while a box is drawn
+    d.box = CA.normBox([WX(v, d.x0), WY(v, d.y0)], [WX(v, px), WY(v, py)]).map((x) => Math.round(x * 10000) / 10000);
+    d.n = dragCount(d.box);
+    redraw();
+  }
+});
+function endDrag(e, cancel) {
+  pointers.delete(e.pointerId);
+  const d = st.drag;
+  if (!d) return;
+  if (d.longT) clearTimeout(d.longT);
+  if (d.kind === 'pinch') { if (pointers.size === 0) { st.drag = null; scheduleHash(); redraw(); } return; }
+  st.drag = null;
+  mapEl.classList.remove('is-panning', 'is-boxing');
+  if (d.long) { redraw(); return; }
+  const [px, py] = local(e);
+  if (!cancel && d.moved <= (d.touch ? 8 : 4) && LP.on) {
+    const k = loupeHit(px, py);
+    if (k >= 0) { trace('input', 'lens title click', M.ID[LP.hits[k].i]); clickWork(LP.hits[k].i); }
+    else if (d.touch) { LP.x = px; LP.y = py; LP.held = true; trace('input', 'lens moved', 'a tap'); drawOverlayNow(); }
+    else { LP.held = !LP.held; if (!LP.held) { LP.x = px; LP.y = py; } trace('input', 'lens ' + (LP.held ? 'held' : 'free'), 'a click'); drawOverlayNow(); }
+    return;
+  }
+  if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch); trace('input', 'click at ' + Math.round(px) + ',' + Math.round(py), h ? 'hit ' + h.kind + ':' + h.id : 'open ground'); activate(h, px, py); return; }
+  trace('input', d.kind === 'box' ? 'box drag end' : 'pan end', 'moved ' + Math.round(d.moved) + ' px');
+  if (d.kind === 'box') { dirty.dots = true; if (!cancel && d.box && Math.abs(px - d.x0) >= 6 && Math.abs(py - d.y0) >= 6) setBox(d.box, 'drawn'); }
+  else if (!cancel && d.trail.length >= 2) {
+    const a = d.trail[0], b = d.trail[d.trail.length - 1], dt = b[0] - a[0];
+    if (dt > 0 && dt < 120 && performance.now() - b[0] < 60) { const vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt; if (Math.hypot(vx, vy) > 0.35) glide(vx, vy); }
+  }
+  scheduleHash(); redraw();
+}
+glc.addEventListener('pointerup', (e) => endDrag(e, false));
+glc.addEventListener('pointercancel', (e) => endDrag(e, true));
+glc.addEventListener('pointerleave', (e) => { if (!st.drag && e.pointerType === 'mouse') setHover(null); });
+glc.addEventListener('contextmenu', (e) => { if (lastPointerType !== 'mouse') e.preventDefault(); });
+glc.addEventListener('dblclick', (e) => { e.preventDefault(); const [px, py] = local(e); zoomBy(e.shiftKey ? 0.5 : 2, px, py, true); });
+let wheelT = 0;
+glc.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (LP.on && e.shiftKey && !e.ctrlKey) {
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (st.view.H || 800) : 1, dd = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    LP.R = Math.max(LOUPE_R[0], Math.min(LOUPE_R[1], LP.R * Math.exp(-dd * unit * 0.004)));
+    drawOverlayNow(); return;
+  }
+  stopFly(); stopInertia(); firstGesture();
+  const [px, py] = local(e), unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (st.view.H || 800) : 1;
+  const f = Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0022));
+  st.view = zoomAround(st.view, Math.max(0.5, Math.min(2, f)), px, py);
+  redraw();
+  clearTimeout(wheelT); wheelT = setTimeout(() => { trace('input', 'wheel end', 'zoom ' + st.view.k.toFixed(2)); scheduleHash(); queueHover(px, py, e.clientX, e.clientY); }, 140);
+  if (st.hover) setHover(null);
+}, { passive: false });
+function zoomBy(f, px, py, smooth) {
+  const v = st.view, to = zoomAround(v, f, px == null ? v.ox : px, py == null ? v.oy : py);
+  setHover(null);
+  if (smooth) flyTo(to, 220); else { st.view = to; redraw(); scheduleHash(); }
+}
+const fitHome = () => { flyTo(homeView(st.view.W, st.view.H), 280); };
+let hintT = 0;
+function hint(text) { const h = $('hint'); h.textContent = text; h.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { h.hidden = true; }, 1800); }
+$('zoomctl').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-z]');
+  if (!b) return;
+  if (b.dataset.z === 'in') zoomBy(1.6, null, null, true); else if (b.dataset.z === 'out') zoomBy(1 / 1.6, null, null, true); else fitHome();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Shift') mapEl.classList.add('is-shift'); });
+document.addEventListener('keyup', (e) => { if (e.key === 'Shift') mapEl.classList.remove('is-shift'); });
+window.addEventListener('blur', () => mapEl.classList.remove('is-shift'));
+/* keys on the map, or anywhere outside a field */
+function mapKey(e) {
+  const v = st.view, step = 90, pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (pan) { e.preventDefault(); flyTo(panPx(v, pan[0] * step, pan[1] * step), 120); }
+  else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1.5, null, null, true); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / 1.5, null, null, true); }
+  else if (e.key === '0') { e.preventDefault(); fitHome(); }
+  else if (e.key === ',' || e.key === '.') { e.preventDefault(); shiftWindow(e.key === '.' ? 1 : -1); }
+  else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); setTool(st.tool === 'lens' ? 'pan' : 'lens'); }
+  else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); const r = visRect(v), dx = (r[2] - r[0]) / 4, dy = (r[3] - r[1]) / 4; setBox([r[0] + dx, r[1] + dy, r[2] - dx, r[3] - dy], 'key'); }
+  else if (e.key === 'Enter' && e.target === mapEl) { e.preventDefault(); const it = nearestItem(v.cx, v.cy, 30 / (v.s0 * v.k)); if (it >= 0) clickWork(it); }
+  else if (e.key === '[') { e.preventDefault(); goHist(-1); }
+  else if (e.key === ']') { e.preventDefault(); goHist(1); }
+  else if (e.key === 'Escape') { escape(); tip.hide(); }
+}
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, tag = (t && t.tagName) || '';
+  if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(tag) && t !== mapEl) { if (e.key === 'Escape' && tag === 'BUTTON') { escape(); tip.hide(); } return; }
+  if (t !== mapEl && t !== document.body && !(t && t.closest && t.closest('#map'))) return;
+  trace('input', 'key ' + e.key, 'on the map');
+  mapKey(e);
+});
+$('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show'; $('intro-x').setAttribute('aria-expanded', String(st.intro)); relayout(); });
+for (const b of document.querySelectorAll('.topbar nav.about button[data-about]')) b.addEventListener('click', () => {
+  setPanelOpen(true); setTab('about');
+  const t = $(b.dataset.about); if (t) scrollEl.scrollTop = t.closest('.sec').offsetTop;
+});
+/* a synthetic pointer event at a point of the map (the self test's and the verify loop's hands) */
+function pointerOn(el, type, x, y, extra) {
+  const r = el.getBoundingClientRect();
+  const o = { bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 7, pointerType: 'mouse', isPrimary: true, ...(extra || {}) };
+  el.dispatchEvent(new PointerEvent(type, o));
+}

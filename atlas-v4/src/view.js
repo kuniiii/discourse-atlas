@@ -1,0 +1,106 @@
+/* view.js: the view (Google Maps style), the canvas size, flights and the glide after a flick.
+   A view: W x H the stage under the bar; ins the insets of the open area (jig, panel, strip); (ox, oy) the open area's
+   centre and (cx, cy) the map point drawn there; s0 pixels per map unit at zoom 1; k the zoom.
+   Exports: VX, VY, WX, WY, K_MIN, K_MAX, DEEP_K, phone, insets, homeView, clampV, zoomAround, panPx, visRect, fitTo,
+   flyTo, stopFly, fly, glide, stopInertia, sizeCanvas, layoutOverlays, dpr, zoomT, dotRad, dotAlpha, dotFade. */
+const K_MIN = 1, K_MAX = 40, DEEP_K = 14, MARGIN = 0.2, PIXEL_BUDGET = 8.3e6;
+let dpr = 1;
+const VX = (v, x) => v.ox + (x - v.cx) * v.s0 * v.k;
+const VY = (v, y) => v.oy + (y - v.cy) * v.s0 * v.k;
+const WX = (v, px) => v.cx + (px - v.ox) / (v.s0 * v.k);
+const WY = (v, py) => v.cy + (py - v.oy) / (v.s0 * v.k);
+const phone = () => innerWidth <= 700;
+const mapEl = $('map');
+function insets() {
+  const W = mapEl.clientWidth || 1280, P = phone();
+  const l = P ? 0 : st.jig ? Math.min(W * 0.4, $('jig').offsetWidth || 256) : 0;
+  const r = P ? 0 : st.panel ? Math.min(W * 0.5, ($('panel').offsetWidth || 372) + 12) : 0;
+  const sheet = P && st.panel ? ($('panel').offsetHeight || 44) : 0;
+  return { l, r, t: P ? 10 : 44, b: ($('time').offsetHeight || 64) + 22 + sheet };
+}
+function homeView(W, H) {
+  const ins = insets(), aw = Math.max(200, W - ins.l - ins.r), ah = Math.max(120, H - ins.t - ins.b);
+  return { W, H, s0: Math.min(aw - (phone() ? 16 : 110), ah - 16), k: 1, cx: 0.5, cy: 0.5, ox: ins.l + aw / 2, oy: ins.t + ah / 2, ins };
+}
+function clampV(v) {
+  const k = Math.max(K_MIN, Math.min(K_MAX, v.k));
+  return { ...v, k, cx: Math.max(-MARGIN, Math.min(1 + MARGIN, v.cx)), cy: Math.max(-MARGIN, Math.min(1 + MARGIN, v.cy)) };
+}
+function zoomAround(v, f, px, py) {
+  const k = Math.max(K_MIN, Math.min(K_MAX, v.k * f)), x = WX(v, px), y = WY(v, py);
+  return clampV({ ...v, k, cx: x - (px - v.ox) / (v.s0 * k), cy: y - (py - v.oy) / (v.s0 * k) });
+}
+const panPx = (v, dx, dy) => clampV({ ...v, cx: v.cx - dx / (v.s0 * v.k), cy: v.cy - dy / (v.s0 * v.k) });
+function visRect(v) { const i = v.ins; return [WX(v, i.l), WY(v, i.t), WX(v, v.W - i.r), WY(v, v.H - i.b)]; }
+function fitTo(B, frac) {
+  const v = st.view, i = v.ins, aw = v.W - i.l - i.r, ah = v.H - i.t - i.b, f = frac || 0.8;
+  const k = Math.min(f * aw / Math.max(1e-6, (B[2] - B[0]) * v.s0), f * ah / Math.max(1e-6, (B[3] - B[1]) * v.s0));
+  return clampV({ ...v, k, cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2 });
+}
+/* a short eased flight (log zoom, so it feels even); any gesture cancels it */
+let fly = null;
+function flyTo(to, ms) {
+  const from = st.view, t0 = performance.now(), dur = ms == null ? 260 : ms;
+  if (!dur) { st.view = to; redraw(); scheduleHash(); return; }
+  fly = { to };
+  const step = (now) => {
+    if (!fly || fly.to !== to) return;
+    const t = Math.min(1, (now - t0) / dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const lk = Math.log(from.k) + (Math.log(to.k) - Math.log(from.k)) * e;
+    st.view = { ...to, k: Math.exp(lk), cx: from.cx + (to.cx - from.cx) * e, cy: from.cy + (to.cy - from.cy) * e };
+    redraw();
+    if (t < 1) requestAnimationFrame(step); else { fly = null; st.view = to; redraw(); scheduleHash(); }
+  };
+  requestAnimationFrame(step);
+}
+const stopFly = () => { fly = null; };
+/* a flick keeps the map gliding for a moment */
+let inertia = 0;
+const stopInertia = () => { cancelAnimationFrame(inertia); inertia = 0; st.glide = false; };
+function glide(vx, vy) {
+  let last = performance.now();
+  st.glide = true;
+  const step = (now) => {
+    const dt = Math.min(40, now - last); last = now;
+    vx *= Math.pow(0.992, dt); vy *= Math.pow(0.992, dt);
+    if (Math.hypot(vx, vy) < 0.02) { inertia = 0; st.glide = false; scheduleHash(); redraw(); return; }
+    st.view = panPx(st.view, vx * dt, vy * dt); redraw();
+    inertia = requestAnimationFrame(step);
+  };
+  inertia = requestAnimationFrame(step);
+}
+/* the canvas: the whole stage, at the device's pixel ratio up to 2 and within a pixel budget (a 4K screen's worth) */
+function sizeCanvas() {
+  const W = Math.max(280, Math.floor(mapEl.clientWidth || 1280)), H = Math.max(240, Math.floor(mapEl.clientHeight || 760));
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (W * H * dpr * dpr > PIXEL_BUDGET) dpr = Math.sqrt(PIXEL_BUDGET / (W * H));
+  for (const id of ['gl', 'ov']) { const c = $(id); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  layoutOverlays(W);
+  const home = homeView(W, H);
+  if (!st.view) st.view = home;
+  else { const scale = st.view.s0 * st.view.k; st.view = clampV({ ...home, k: scale / home.s0, cx: st.view.cx, cy: st.view.cy }); }
+  dirty.place = true; resizeGL();
+}
+/* the overlays sit in the open area: the intro top left, the legend top right, zoom bottom right, time bottom centre */
+function layoutOverlays(W) {
+  const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = P && st.panel ? ($('panel').offsetHeight || 44) : 0;
+  $('intro').style.left = (i.l + 18) + 'px';
+  $('legend').style.right = (i.r + 18) + 'px';
+  const ts = $('time'), z = $('zoomctl');
+  if (P) {
+    ts.style.left = '8px'; ts.style.width = (W - 16) + 'px'; ts.style.bottom = (sheet + 8) + 'px';
+    z.style.right = '10px'; z.style.bottom = (sheet + (ts.offsetHeight || 60) + 18) + 'px';
+  } else {
+    const tw = Math.max(260, Math.min(640, aw - 110));
+    ts.style.left = (i.l + 16 + Math.max(0, (aw - 92 - tw) / 2)) + 'px'; ts.style.width = tw + 'px'; ts.style.bottom = '14px';
+    z.style.right = (i.r + 14) + 'px'; z.style.bottom = '14px';
+  }
+  $('crumb').style.left = (i.l + aw / 2) + 'px';
+  $('crumb').style.bottom = ((ts.offsetHeight || 64) + 24) + 'px';
+}
+/* dots: none at the whole map; they fade in over the first zoom step, then grow and darken (the jig's grow on zoom) */
+const zoomT = (k) => Math.min(1, Math.log(k) / Math.log(12));
+const dotRad = (k) => J.r * (1 + 1.7 * zoomT(k) * J.emph);
+const dotAlpha = (k) => 0.34 + 0.58 * zoomT(k) * J.emph;
+const DOT_IN = [1.02, 1.6];
+const dotFade = (k) => { const t = Math.log(k / DOT_IN[0]) / Math.log(DOT_IN[1] / DOT_IN[0]); return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };

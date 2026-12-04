@@ -1,0 +1,95 @@
+/* lens.js: the lens (Peter, 4 Dec 2026, after GUESS's lens): a circle at the pointer for a close look. The works
+   inside it (in the window and under the lenses) are listed around it, the first by their own signal, in two columns
+   left and right of the rim, each on a leader from its dot, in its dots' top-to-bottom order (excentric labels,
+   Fekete and Plaisant 1999). Under the rim: how many works, the research and industry split, the clusters most of them
+   sit in. Shift + scroll resizes it; plain scroll zooms the map; a click holds it (another frees it); hover its titles
+   shows their card; a click on a title pins that work. Drawn on the 2D overlay only: moving it never draws the map.
+   On a phone: the Lens button or a long press puts a held lens where the finger is.
+   Exports: LP, LOUPE_R, setTool, loupeHit, loupeMove, drawLens. */
+const LOUPE_R = [24, 320], LOUPE_H = 17;
+const LP = { on: false, x: 0, y: 0, R: 90, held: false, over: -1, hits: [], stats: null, at: 0 };
+function loupeHit(px, py) { for (let k = 0; k < LP.hits.length; k++) { const b = LP.hits[k].box; if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return k; } return -1; }
+/* returns true when the map's own hover should run (a held lens, the pointer off its titles) */
+function loupeMove(px, py, cx0, cy0) {
+  const k = loupeHit(px, py);
+  glc.style.cursor = k >= 0 ? 'pointer' : '';
+  if (k >= 0) {
+    if (k !== LP.over) { LP.over = k; drawOverlayNow(); }
+    const i = LP.hits[k].i; if (i !== st.picked) tip.show(tipItem(i), cx0, cy0); else tip.hide();
+    return false;
+  }
+  if (LP.over >= 0) { LP.over = -1; tip.hide(); drawOverlayNow(); }
+  if (LP.held) return true;
+  LP.x = px; LP.y = py; drawOverlayNow(); return false;
+}
+const drawOverlayNow = () => { if (st.view) drawOverlay(st.view); };
+function setTool(t, at) {
+  st.tool = t; mapEl.dataset.tool = t; $('tool-lens').setAttribute('aria-pressed', String(t === 'lens'));
+  if (t === 'lens' && !LP.on) { LP.at = performance.now(); const v = st.view; LP.x = at ? at[0] : v.ox; LP.y = at ? at[1] : v.oy; LP.R = phone() ? 70 : LP.R; }
+  LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1;
+  if (t === 'lens') { hint(phone() ? 'Lens: tap to move it · tap a title to pin it · the Lens button closes it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes'); setHover(null); }
+  trace('state', 'tool ' + t, 'the Lens button, key L or a long press'); drawOverlayNow();
+}
+$('tool-lens').addEventListener('click', () => setTool(st.tool === 'lens' ? 'pan' : 'lens'));
+function drawLens(c, v) {
+  LP.hits = [];
+  if (st.drag && st.drag.kind === 'pan' && st.drag.moved > 3 && !LP.held) return;
+  const cx0 = LP.x, cy0 = LP.y, R = LP.R, R2 = R * R, w = st.win, lm = lensMask(), mw = MW(), inside = [], byC = new Map();
+  let n = 0, nr = 0;
+  const x0 = WX(v, cx0 - R), x1 = WX(v, cx0 + R), y0 = WY(v, cy0 - R), y1 = WY(v, cy0 + R);
+  for (const i of ORDER) {
+    const X = M.X[i], Y = M.Y[i];
+    if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
+    const dx = VX(v, X) - cx0, dy = VY(v, Y) - cy0;
+    if (dx * dx + dy * dy > R2 || (lm && !lm[i]) || (!mw && !CA.dotInW(M, i, w))) continue;
+    inside.push(i); n++; if (sideOf(i) === 0) nr++; byC.set(M.C[i], (byC.get(M.C[i]) || 0) + 1);
+  }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.letterSpacing = '0px';
+  c.beginPath(); c.arc(cx0, cy0, R, 0, 6.2832); c.lineWidth = LP.held ? 1.6 : 1; c.strokeStyle = COL.ink; c.setLineDash(LP.held ? [] : [5, 4]); c.globalAlpha = 0.8; c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+  const i0 = v.ins, top = i0.t + 4, bot = v.H - i0.b - 4, rd = dotRad(v.k) + 3, rows = Math.floor((bot - top) / LOUPE_H);
+  const cap = Math.max(4, Math.min(28, rows * 2)), clipN = phone() ? 24 : 38;
+  const shown = inside.slice().sort(byRank).slice(0, Math.min(cap, Math.max(6, Math.round(R / 6))));
+  const labs = [], wOf = (i) => measure(titleHead(i) + ' ', 'markB') + measure(CA.clip(titleOf(i), clipN), 'mark') + 8;
+  const room = { '-1': cx0 - R - 14 - (i0.l + 4), '1': v.W - i0.r - 4 - (cx0 + R + 14) };
+  let sideOfL = (i) => (VX(v, M.X[i]) < cx0 ? -1 : 1);
+  const need = (sd) => Math.max(0, ...shown.filter((i) => sideOfL(i) === sd).map(wOf));
+  if (need(-1) > room['-1'] && room['1'] >= Math.max(need(1), need(-1))) sideOfL = () => 1;
+  else if (need(1) > room['1'] && room['-1'] >= Math.max(need(1), need(-1))) sideOfL = () => -1;
+  for (const side of [-1, 1]) {
+    const col = shown.filter((i) => sideOfL(i) === side).map((i) => ({ i, x: VX(v, M.X[i]), y: VY(v, M.Y[i]) })).sort((a, b) => a.y - b.y).slice(0, rows);
+    if (!col.length) continue;
+    const mid = col.reduce((a, p) => a + p.y, 0) / col.length, h = col.length * LOUPE_H;
+    let y = Math.max(top + LOUPE_H / 2, Math.min(bot - h + LOUPE_H / 2, mid - h / 2 + LOUPE_H / 2));
+    for (const p of col) { p.ly = y; y += LOUPE_H; }
+    const ax = cx0 + side * (R + 14);
+    for (const p of col) {
+      const head = titleHead(p.i), text = CA.clip(titleOf(p.i), clipN), hw = measure(head + ' ', 'markB'), tw = hw + measure(text, 'mark') + 2;
+      const bx = side < 0 ? Math.max(i0.l + 4, ax - tw) : Math.min(v.W - i0.r - 4 - tw, ax);
+      labs.push({ ...p, side, head, text, hw, tw, bx, ax: side < 0 ? bx + tw : bx });
+    }
+  }
+  c.lineWidth = 1;
+  for (const L of labs) {
+    const ex = L.side < 0 ? L.ax + 3 : L.ax - 3;
+    c.globalAlpha = 0.55; c.strokeStyle = COL.ink; c.beginPath(); c.moveTo(L.x, L.y); c.lineTo(cx0 + L.side * (R + 4), L.ly); c.lineTo(ex, L.ly); c.stroke();
+    c.globalAlpha = 1; c.beginPath(); c.arc(L.x, L.y, rd, 0, 6.2832); c.lineWidth = 1.3; c.stroke(); c.lineWidth = 1;
+  }
+  c.textBaseline = 'middle'; c.textAlign = 'left';
+  labs.forEach((L, k) => {
+    const B = { x: L.bx - 3, y: L.ly - LOUPE_H / 2, w: L.tw + 6, h: LOUPE_H }, hot = k === LP.over;
+    c.globalAlpha = 0.94; c.fillStyle = hot ? COL.white : COL.mapbg; c.fillRect(B.x, B.y, B.w, B.h); c.globalAlpha = 1;
+    if (hot) { c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1); }
+    c.fillStyle = COL.side[sideOf(L.i)]; c.fillRect(L.bx - 1, L.ly - 4, 3, 8);
+    c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(L.head + ' ', L.bx + 5, L.ly); c.font = FONTS.mark; c.fillText(L.text, L.bx + 5 + L.hw, L.ly);
+    LP.hits.push({ i: L.i, box: B });
+  });
+  const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CL[g].code + ' ' + CA.clip(CL[g].name, 26) + ' ' + int(k));
+  const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · industry ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
+  const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [phone() ? 'tap to move it · tap a title to pin it' : LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
+  c.font = FONTS.mark; const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t) => c.measureText(t).width)) + 16), lh = 16 * lines.length + 14;
+  const sx = Math.max(i0.l + 4, Math.min(v.W - i0.r - 4 - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
+  c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
+  if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
+  lines.forEach((t, k) => { c.fillStyle = k === lines.length - 1 ? COL.ink2 : COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
+  LP.stats = { n, research: nr, shown: shown.length, clusters: clus, R, held: LP.held };
+}

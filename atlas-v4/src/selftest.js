@@ -1,0 +1,478 @@
+/* selftest.js: the checks' hands and the self test, as v3's (same steps where the behaviour is the same, adapted where
+   the renderer differs: pixels are read from the GPU; titles stay in place through a zoom; the lens is drawn on the 2D
+   overlay). window.atlasSelfTest() drives the page the way a reader does and returns every step.
+   Exports (window): atlasDo, atlasSelfTest, atlasStory, atlasState, atlasLabelCounts, atlasViewAt, atlasDrawn, atlasDot,
+   atlasTraceBench. */
+const frame2 = () => new Promise((res) => { let done = false; const f = () => { if (!done) { done = true; res(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 80); });
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+const draw = () => drawNow(1e9);
+const labelAt = (kind, text) => { const L = st.drawn.find((q) => q.kind === kind && (kind === 'r' ? REG[q.id].name : kind === 't' ? termText(q.id) : String(q.id)) === text); return L ? [L.box.x + L.box.w / 2, L.box.y + L.box.h / 2] : null; };
+/* a dot in the open area, away from words, for the hover and click tests: the page's own data picks it */
+function dotOnScreen() {
+  const v = st.view, i0 = v.ins, cands = [];
+  for (const i of ORDER) {
+    const x = VX(v, M.X[i]), y = VY(v, M.Y[i]);
+    if (x < i0.l + 60 || x > v.W - i0.r - 60 || y < i0.t + 40 || y > v.H - i0.b - 40) continue;
+    if (st.drawn.some((L) => x >= L.box.x - 6 && x <= L.box.x + L.box.w + 6 && y >= L.box.y - 6 && y <= L.box.y + L.box.h + 6)) continue;
+    cands.push([i, x, y]);
+    if (cands.length > 400) break;
+  }
+  return cands.find(([i, x, y]) => { const h = hitAt(x + 1, y + 1); return h && h.kind === 'i' && h.id === i; }) || cands[0];
+}
+window.atlasDo = {
+  debug(on) { setDebug(on); draw(); return st.debug; },
+  boxes() { const r = glc.getBoundingClientRect(); return st.drawn.map((q) => ({ kind: q.kind, id: q.id, x: r.left + q.box.x + q.box.w / 2, y: r.top + q.box.y + q.box.h / 2 })); },
+  clickAt(x, y) { pointerOn(glc, 'pointerdown', x, y); pointerOn(glc, 'pointerup', x, y); return focusKey(st.focus); },
+  clickLabel(kind, text) { const p = labelAt(kind, text); if (!p) return false; return this.clickAt(p[0], p[1]); },
+  hoverAt(x, y) { pointerOn(glc, 'pointermove', x, y, { buttons: 0 }); if (hoverRaf) { cancelAnimationFrame(hoverRaf); hoverRaf = 0; setHover(hitAt(x, y), glc.getBoundingClientRect().left + x, glc.getBoundingClientRect().top + y); } return true; },
+  hoverLabel(kind, text) { const p = labelAt(kind, text); if (!p) return false; return this.hoverAt(p[0], p[1]); },
+  unhover() { setHover(null); },
+  hoverNearTag() {
+    const t = st.tagRect; if (!t) return false;
+    for (let dy = -36; dy <= -6; dy += 3) for (let dx = -50; dx <= t.w - 20; dx += 5) { const x = t.x + dx, y = t.y + dy, h = hitAt(x, y); if (h) { this.hoverAt(x, y); return h.kind + ':' + h.id; } }
+    return false;
+  },
+  async find(text, lit) { try { await compassCore(); } catch (e) { /* a plain phrase then */ } if (lit && /^p:\D/.test(lit)) lit = 'p:' + VKEY.get(lit.slice(2)); findEl.value = text; openList(); const i = lit ? shownRows.findIndex((e) => e.lit === lit) : 0; if (i < 0) return false; choose(i); findEl.blur(); await frame2(); return focusKey(st.focus); },
+  back() { goHist(-1); }, fwd() { goHist(1); },
+  window(a, b) { setWindow([a == null ? 0 : a < 0 ? NM + a : a, b == null ? LASTM : b]); },
+  cluster(code) { openPlace('c', codeToId.get(code), 'find'); return focusKey(st.focus); },
+  hop(n) { const r = cx.res, e = r && (r.inner[n || 0] || r.middle[n || 0]); if (!e) return false; hopTo(e.id); return focusKey(st.focus); },
+  sw(k, v) { setF(k, v); return { ...FJ }; },
+  spots(text) { const out = []; for (let j = 0; j < TN; j++) if (termText(j) === text || VOC[TERMS[j][0]][0] === text) out.push({ j, code: CL[spotCluster(j)].code, n: spotWhere(j).ids.length, place: spotPlace(j) }); return out; },
+  lens() { return { on: LP.on, held: LP.held, x: LP.x, y: LP.y, R: LP.R, stats: LP.stats, hits: LP.hits.map((h) => ({ id: M.ID[h.i], box: h.box })) }; },
+  home() { stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); scheduleHash(); },
+  clickDot() { const d = dotOnScreen(); if (!d) return false; this.clickAt(d[1] + 0.5, d[2] + 0.5); return M.ID[d[0]]; },
+  dot() { const d = dotOnScreen(); return d ? { id: M.ID[d[0]], x: d[1], y: d[2] } : null; },
+  view(k, x, y) { stopFly(); st.view = clampV({ ...st.view, k, cx: x == null ? st.view.cx : x, cy: y == null ? st.view.cy : y }); draw(); scheduleHash(); },
+  zoomFocus() { if (st.focus.where) flyToWhere(st.focus.where); },
+  /* a word on the map, clicked with a real pointer where the hit test gives the word. When it is not drawn in the open
+     area, the view moves to it first (the zoom where its level shows) */
+  async clickWord(text, code) {
+    const js = []; for (let j = 0; j < TN; j++) if (termText(j) === text || VOC[TERMS[j][0]][0] === text) js.push(j);
+    const j = code ? js.find((x) => CL[spotCluster(x)].code === code) : js[0];
+    if (j == null) return false;
+    const findL = () => { const v = st.view, L = st.drawn.find((q) => q.kind === 't' && q.id === j); return L && L.box.x > v.ins.l + 4 && L.box.x + L.box.w < v.W - v.ins.r - 4 && L.box.y > v.ins.t + 4 && L.box.y + L.box.h < v.H - v.ins.b - 4 ? L : null; };
+    let L = findL();
+    for (let k = Math.max(st.view.k, BANDS[LV_BAND[TLV[j]]] * 1.05); !L && k <= K_MAX; k *= 1.4) { stopFly(); st.view = clampV({ ...st.view, k, cx: TERMS[j][1], cy: TERMS[j][2] }); draw(); await frame2(); draw(); L = findL(); }
+    if (!L) return false;
+    for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const fy of [0.5, 0.25, 0.75]) {
+      const x = L.box.x + L.box.w * fx, y = L.box.y + L.box.h * fy, h = hitAt(x, y);
+      if (h && h.kind === 't' && h.id === j) { this.clickAt(x, y); return { j, key: focusKey(st.focus) }; }
+    }
+    return false;
+  },
+  settle: async () => { await wait(420); await frame2(); draw(); await wait(90); clearTimeout(invT); checkInvariants(true); return st.inv; },
+  jpg(q) { return glDataURL(q); },
+  read: () => glRead(),
+  pixel: (x, y) => { draw(); return Array.from(glPixel(x, y)); },
+  loseContext: () => { const x = gl.getExtension('WEBGL_lose_context'); if (!x) return false; x.loseContext(); setTimeout(() => x.restoreContext(), 200); return true; },
+};
+window.atlasTraceBench = function (n) {
+  n = n || 2000; const v = st.view, keep = st.invDue, keepSig = st.sceneSig, bak = traceBuf.slice(), ba = traceAt, bn = traceN;
+  const Lf = { band: bandOf(v.k), P: placement(bandOf(v.k)) };
+  let t0 = performance.now();
+  for (let k = 0; k < n; k++) sceneEnd(v, Lf, null);
+  const same = (performance.now() - t0) / n;
+  t0 = performance.now();
+  for (let k = 0; k < 200; k++) { st.sceneSig = ''; sceneEnd(v, Lf, null); }
+  const changed = (performance.now() - t0) / 200;
+  for (let k = 0; k < TRACE_N; k++) traceBuf[k] = bak[k]; traceAt = ba; traceN = bn;
+  st.sceneSig = keepSig; st.invDue = keep; clearTimeout(invT);
+  return { steadyMs: same, changedMs: changed, frameMs: st.lastDrawMs };
+};
+const countIn = (B, w) => { let n = 0; for (let v = 0; v < N; v++) if (!M.TW[v] && CA.dotInW(M, v, w) && CA.inBox(M.X[v], M.Y[v], B)) n++; return n; };
+function pixSig() { const { px } = glRead(); let a = 0, b = 0; for (let i = 0; i < px.length; i += 4 * 97) { a = (a + px[i] * 3 + px[i + 1] * 5 + px[i + 2] * 7) % 1000000007; b += px[i] + px[i + 1] + px[i + 2]; } return a + ':' + b; }
+function ovSig() { const d = ovx.getImageData(0, 0, ovc.width, ovc.height).data; let a = 0; for (let i = 3; i < d.length; i += 4 * 31) a += d[i]; return a; }
+function pixCount(rgb, tol) {   // GPU pixels within tol of a colour, in the open area
+  const v = st.view, { w, h, px } = glRead();
+  const x0 = Math.round(v.ins.l * dpr), x1 = Math.round((v.W - v.ins.r) * dpr), y0 = Math.round(v.ins.t * dpr), y1 = Math.round((v.H - v.ins.b) * dpr);
+  let n = 0;
+  for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const o = 4 * ((h - 1 - y) * w + x); if (Math.abs(px[o] - rgb[0]) <= tol && Math.abs(px[o + 1] - rgb[1]) <= tol && Math.abs(px[o + 2] - rgb[2]) <= tol) n++; }
+  return n;
+}
+/* the story of boards 37 to 41: the region "Design, creativity and generative images", "designers", the box that holds
+   most of its designers, Back, Forward, a time lens */
+const STORY = { region: 0, phrase: 'designer', box: [0.545, 0.68, 0.645, 0.78] };
+const histWait = async () => { await wait(90); await frame2(); };
+function rowOf(lit) { findEl.value = lit[0] === 'p' ? phDisp(+lit.slice(2)) : ''; openList(); return shownRows.findIndex((e) => e.lit === lit); }
+window.atlasStory = async function () {
+  const T = VKEY.get(STORY.phrase), steps = [], put = (name) => { draw(); steps.push({ step: name, title: focusTitle(st.focus), n: fStats().n, key: focusKey(st.focus), ask: !!st.ask, offer: !!st.offer, treat: st.treat.map((t) => t.of + ':' + t.kind) }); };
+  stopPlay(); setTimeMode('win'); setWindow([0, LASTM]); setLens('side', 'all'); setLens('src', ''); pick(-1);
+  commit({ where: null, what: null }, {}); stopFly(); st.view = homeView(st.view.W, st.view.H); await frame2(); put('01 the whole map');
+  activate({ kind: 'r', id: STORY.region }); await frame2(); put('02 click the region');
+  const i = rowOf('p:' + T); choose(i); findEl.blur(); await frame2(); put('03 find “designers”');
+  if (st.ask) { $('fx-ask-replace').click(); await frame2(); put('03b answer: whole map'); }
+  if (st.offer) { $('fx-onlyin').click(); await frame2(); put('03c Only in the region'); }
+  setBox(STORY.box, 'drawn'); await frame2(); put('04 the box');
+  steps[steps.length - 1].boxAlone = fCount({ where: st.focus.where, what: null }).n;
+  goHist(-1); await histWait(); put('05 Back');
+  goHist(1); await histWait(); put('05b Forward');
+  goHist(-1); await histWait();
+  setWindow([NM - 6, LASTM]); await frame2(); put('06 lens Jun to Nov 2026');
+  const s6 = steps[steps.length - 1];
+  s6.region = fCount({ where: st.focus.where, what: null }).n; s6.phrase = fCount({ where: null, what: st.focus.what }).n;
+  setWindow([0, LASTM]);
+  return steps;
+};
+window.atlasSelfTest = async function () {
+  const out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); };
+  window.atlasSelfTestSteps = out;
+  const de = document.documentElement, loadKey = st.loadKey;
+  setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setLens('side', 'all'); setLens('src', '');
+  commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
+  st.noFade = true;
+  st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
+  ok('opens on the whole map: no starting box, an empty bar', loadKey === '|' && !$('f-chips').children.length && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, $('fx-title') && $('fx-title').textContent]);
+  ok('the panel has no Box, Place or Found tab: Focus, Compass, About', [...document.querySelectorAll('.tab')].map((b) => b.dataset.tab).join() === 'focus,compass,about');
+  ok('the map is WebGL2, words are GPU sprites rastered once', !!gl && gl instanceof WebGL2RenderingContext && sprites.size > 0 && spritePages.length >= 1 && spritePages.every((P) => P.cv.width <= 4096), [sprites.size, spritePages.length]);
+  // 1. layout
+  const jr = $('jig').getBoundingClientRect(), pr = $('panel').getBoundingClientRect(), cr = glc.getBoundingClientRect();
+  ok('no page scroll', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight && document.body.scrollHeight <= innerHeight, [de.scrollWidth, de.scrollHeight, innerWidth, innerHeight]);
+  ok('jig docked left, the panel an island on the right', jr.left === 0 && jr.width > 200 && Math.abs(pr.right - (innerWidth - 12)) < 1.5 && pr.width > 300, [jr.left, jr.width, pr.right, pr.width]);
+  ok('map fills the stage under the bar', cr.left === 0 && Math.abs(cr.right - innerWidth) < 1 && cr.top <= 50 && Math.abs(cr.bottom - innerHeight) < 1, [cr.left, cr.top, cr.right, cr.bottom]);
+  const fb = $('fbar').getBoundingClientRect(), jb = $('jig-open').getBoundingClientRect();
+  ok('top bar at most 48 px; the bar fits with its lens chips', document.querySelector('.topbar').getBoundingClientRect().height <= 48.5 && fb.right <= jb.left && $('f-lenses').getBoundingClientRect().right <= fb.right + 1, [Math.round(fb.left), Math.round(fb.right), Math.round(jb.left)]);
+  ok('the canvas backing store: dpr at most 2, within the pixel budget', dpr <= 2 && glc.width * glc.height <= PIXEL_BUDGET + 1, [dpr, glc.width, glc.height]);
+  // 2. drag pans
+  const v0 = st.view, x0 = v0.ox, y0 = v0.oy;
+  pointerOn(glc, 'pointerdown', x0, y0); pointerOn(glc, 'pointermove', x0 + 60, y0 + 30); await wait(30); pointerOn(glc, 'pointermove', x0 + 120, y0 + 40); pointerOn(glc, 'pointerup', x0 + 120, y0 + 40);
+  stopInertia(); await frame2();
+  const dcx = (v0.cx - st.view.cx) * v0.s0 * v0.k;
+  ok('drag pans the map', Math.abs(dcx - 120) < 2 && !st.drag, dcx);
+  // 3. the wheel zooms around the pointer
+  st.view = homeView(st.view.W, st.view.H); draw();
+  const px = st.view.ox + 80, py = st.view.oy - 50, wx0 = WX(st.view, px), wy0 = WY(st.view, py), k0 = st.view.k;
+  glc.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -240, clientX: cr.left + px, clientY: cr.top + py }));
+  await frame2();
+  ok('wheel zooms toward the cursor', st.view.k > k0 * 1.3 && Math.abs(WX(st.view, px) - wx0) < 1e-9 && Math.abs(WY(st.view, py) - wy0) < 1e-9, [st.view.k, WX(st.view, px) - wx0]);
+  // 3b. label size B: a word grows as k^0.162 (1.4 times from zoom 1 to 8, then no more), the same during and after a gesture
+  { const j0 = st.view; st.view = homeView(j0.W, j0.H); draw(); const wj = st.drawn.filter((q) => q.kind === 't').sort((p, q) => q.box.w - p.box.w)[0].id;
+    const size = (k) => { st.view = clampV({ ...homeView(j0.W, j0.H), k, cx: TERMS[wj][1], cy: TERMS[wj][2] }); draw(); const L = st.drawn.find((q) => q.kind === 't' && q.id === wj); return L ? L.box.w - 4 : 0; };
+    const s1 = size(1), s3 = size(3), s8 = size(8), s20 = size(20), r8 = s8 / s1, r3 = s3 / s1;
+    ok('label size B: a word is 1.4 times as wide at zoom 8 as at zoom 1, 3^0.162 at zoom 3, and no wider after', Math.abs(r8 - 1.4) < 0.02 && Math.abs(r3 - Math.pow(3, 0.162)) < 0.02 && Math.abs(s20 - s8) < 0.5, [s1.toFixed(1), s3.toFixed(1), s8.toFixed(1), s20.toFixed(1)]);
+    const sp = [...sprites.values()].filter((S) => S.tier).map((S) => S.tier), steps = new Set(sp);
+    ok('a word is drawn from a raster at most 1/0.9 its size on screen (five size steps)', TIERS.every((t, k) => !k || t / TIERS[k - 1] <= 1.1001) && [...steps].every((t) => TIERS.includes(t)), [...steps].join(' '));
+    st.view = j0; draw(); }
+  // 4. hover on a dot shows the item; a click pins its card beside the dot; the focus stays
+  st.view = clampV({ ...st.view, k: 4 }); draw(); await frame2();
+  const d = dotOnScreen();
+  window.atlasDo.hoverAt(d[1] + 1, d[2] + 1); await frame2();
+  const tipEl = tip.el();
+  ok('hover on a dot shows its tooltip and its ring (no map frame)', st.hover && st.hover.kind === 'i' && tipEl && !tipEl.hidden && tipEl.textContent.includes(titleOf(st.hover.id)) && /Click to pin/.test(tipEl.textContent) && !hoverRing.hidden, st.hover && M.ID[st.hover.id]);
+  commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); const fkCard = focusKey(st.focus); draw(); const hA = hitAt(d[1] + 1, d[2] + 1), hidA = hA && (hA.kind === 'i' || hA.kind === 'wt') ? hA.id : -2;
+  pointerOn(glc, 'pointerdown', d[1] + 1, d[2] + 1); pointerOn(glc, 'pointerup', d[1] + 1, d[2] + 1); await frame2();
+  const card = $('card');
+  ok('click a work: its card pinned on the map with its link, beside the dot; the focus stays', st.picked === hidA && card && !card.closest('#panel') && card.querySelector('a.item-title') && /^https?:/.test(card.querySelector('a.item-title').href) && Math.abs(card.getBoundingClientRect().top - (cr.top + d[2])) < 260 && focusKey(st.focus) === fkCard && $('fx-title'), [M.ID[st.picked], M.ID[hidA]]);
+  mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2();
+  ok('Esc closes the card and returns to the same focus', st.picked === -1 && !$('card') && focusKey(st.focus) === fkCard);
+  setF('work', 'focus'); commit({ where: null, what: null }, {}); draw();
+  const hB = hitAt(d[1] + 1, d[2] + 1), hidB = hB && hB.kind === 'i' ? hB.id : -2;
+  pointerOn(glc, 'pointerdown', d[1] + 1, d[2] + 1); pointerOn(glc, 'pointerup', d[1] + 1, d[2] + 1); await frame2();
+  const wn = st.focus.where;
+  ok('click a work (becomes the focus): the work and its ' + NEIGH_K + ' nearest are the where', wn && wn.k === 'n' && wn.i === CA.workOf(M, hidB) && wn.ids.length === NEIGH_K + 1 && fStats().n === NEIGH_K + 1 && st.picked === -1 && /A WORK AND ITS/.test($('fx-kick').textContent) && st.treat.length === 1, wn && [M.ID[wn.i], fStats().n]);
+  setF('work', 'card'); commit({ where: null, what: null }, {});
+  // 5. Shift-drag draws a box
+  pointerOn(glc, 'pointerdown', st.view.ox - 60, st.view.oy - 50, { shiftKey: true }); pointerOn(glc, 'pointermove', st.view.ox + 40, st.view.oy + 30, { shiftKey: true });
+  draw(); const dragTreat = st.treat.map((t) => t.of).join();
+  pointerOn(glc, 'pointerup', st.view.ox + 40, st.view.oy + 30, { shiftKey: true });
+  await frame2();
+  const bw = st.focus.where;
+  ok('Shift-drag draws a box: the where, counted the long way, the camera unmoved', bw && bw.k === 'b' && fStats().n === countIn(bw.B, st.win) && Math.abs(st.view.k - 4) < 1e-9 && dragTreat === 'drag', bw && [fStats().n, countIn(bw.B, st.win), dragTreat]);
+  // 6. the story of board 41 (narrow); 5 Dec 2026 counts, after 388 stranded works moved
+  st.selfTesting = true;
+  try { await compassCore(); } catch (e) { /* reported below */ }
+  ok('the compass loads (compass.js, compass.json)', !!core && core.data.phrases.length > 3000, core && core.data.phrases.length);
+  setF('phr', 'narrow');
+  const S1 = await window.atlasStory(), sn = (k) => S1.find((s) => s.step.startsWith(k));
+  ok('story: whole map 16,057; the region 1,327', sn('01').n === 16057 && sn('02').n === 1327 && /^r0\|$/.test(sn('02').key), S1.map((s) => s.n).join(' '));
+  ok('story (narrow): “designers” in the region 280, the title one sentence', sn('03').n === 280 && sn('03').title === '“designers” in Design, creativity…' && !sn('03').ask, [sn('03').n, sn('03').title]);
+  ok('story: a box replaces the region, the phrase stays: 173 of the box’s 329', sn('04').n === 173 && sn('04').boxAlone === 329 && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
+  ok('story: Back undoes the box (280), Forward brings it back (173)', sn('05 ').n === 280 && sn('05b').n === 173, [sn('05 ').n, sn('05b').n]);
+  ok('story: a time lens filters every count, never the focus: 464, 155, 95 in Jun to Nov 2026', sn('06').region === 464 && sn('06').phrase === 155 && sn('06').n === 95 && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
+  ok('story: at most one focus treatment at every step, and one tag', S1.every((s) => s.treat.length <= 1) && S1.slice(1).every((s) => s.treat.length === 1), S1.map((s) => s.treat.join('+')).join(' '));
+  setF('phr', 'replace'); const S2 = await window.atlasStory(), sr = (k) => S2.find((s) => s.step.startsWith(k));
+  ok('phrase switch, replace: the phrase on the whole map (535), “Only in” offered, then 280', sr('03 ').n === 535 && sr('03 ').offer && sr('03 ').key.startsWith('|') && sr('03c').n === 280 && sr('04').n === 173, S2.map((s) => s.step.slice(0, 3) + ' ' + s.n).join(', '));
+  setF('phr', 'ask'); forgetAsk(); const S3 = await window.atlasStory(), sa = (k) => S3.find((s) => s.step.startsWith(k));
+  const askedOnce = sa('03 ').ask && sa('03b') && sa('03b').n === 535 && askRule === 'replace';
+  commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); setWhat({ k: 'p', t: VKEY.get(STORY.phrase), how: 'find' }); await frame2();
+  ok('phrase switch, ask once: a question the first time, the answer kept for the session', askedOnce && !st.ask && !st.focus.where && fStats().n === 535 && !!st.offer, [sa('03 ').ask, askRule, fStats().n]);
+  forgetAsk(); setF('phr', FDEF.phr);
+  // 8. three treatments, each one only; no pink, no yellow box
+  const T = VKEY.get(STORY.phrase);
+  commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: { k: 'p', t: T, how: 'find' } }, {}); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 2.2, cx: 0.61, cy: 0.66 }); draw(); await frame2();
+  const sigs = {};
+  for (const m of ['dim', 'outline', 'halo']) {
+    setF('draw', m); draw(); sigs[m] = pixSig();
+    ok('draw the focus, ' + m + ': one treatment, one tag, its dots in the side colours', st.treat.length === 1 && st.treat[0].kind === m && st.tagRect && st.focusDrawn > 0 && pixCount([234, 118, 203], 18) === 0 && pixCount([249, 226, 175], 6) === 0, [st.treat.map((t) => t.kind).join(), st.focusDrawn]);
+  }
+  ok('the three treatments draw differently', new Set(Object.values(sigs)).size === 3);
+  commit({ where: null, what: { k: 'p', t: T, how: 'find' } }, {});
+  for (const m of ['dim', 'outline', 'halo']) { setF('draw', m); draw(); }
+  ok('a what alone: the dots themselves are the focus (no outline shape)', st.treat.length === 1 && st.treat[0].shape === 'dots' && st.focusDrawn > 0, st.treat);
+  setF('draw', 'dim');
+  ok('one focus only: at most one focus treatment was ever drawn', st.treatMax <= 1, st.treatMax);
+  // 10. lenses filter, never focus
+  commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {});
+  const fk0 = focusKey(st.focus), atH = hist.at;
+  setLens('side', 'r'); const nR = fStats().n; setLens('side', 'all');
+  setLens('src', 'chi'); const nC = fStats().n, chiChip = $('f-lenses').textContent; setLens('src', '');
+  setWindow([NM - 6, LASTM]); const chip = document.querySelector('.lchip[data-lens="time"] .lv').textContent, strip = $('win-text').textContent; setWindow([0, LASTM]);
+  ok('lenses: research only 853 of 1,327; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === 853 && nC > 0 && nC < 1327 && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
+  // 11. Back and Forward
+  commit({ where: null, what: null }, {}); activate({ kind: 'r', id: 3 }); setWhat({ k: 'p', t: T, how: 'find' }); await frame2();
+  const kA = focusKey(st.focus);
+  $('f-back').click(); await histWait(); const kB = focusKey(st.focus);
+  mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true })); await histWait(); const kC = focusKey(st.focus);
+  history.back(); await histWait(); const kD = focusKey(st.focus);
+  ok('Back and Forward: the button, the ] key and the browser’s Back walk every focus change', kB === 'r3|' && kC === kA && kD === 'r3|' && /pl=r/.test(location.hash), [kA, kB, kC, kD]);
+  // 12. the deepest zoom
+  commit({ where: null, what: null }, {}); stopFly();
+  const calls = st.deepCalls, dens = TERMS[0];
+  st.view = clampV({ ...st.view, k: K_MAX, cx: dens[1], cy: dens[2] }); draw(); await frame2();
+  const titles = new Set(); for (const i of ORDER) titles.add(titleOf(i));
+  const drawnTexts = st.drawn.map((L) => (L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : ''));
+  ok('no titles on the map at the deepest zoom without a place', st.drawn.every((L) => ['t', 'r', 'm'].includes(L.kind)) && !drawnTexts.some((t) => t.length > 30 && titles.has(t)), st.drawn.length);
+  ok('closest-zoom hook called', st.deep && st.deepCalls > calls);
+  st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
+  ok('closest-zoom hook called on the way out', !st.deep);
+  // 13. every jig control changes the picture
+  const ALT = { pal: 'blue', r: 2.4, emph: 0.1, smooth: 'strong', lean: true, leanS: 0.2, fog: false, lev: 8, ld: 0.3, rbox: true, marks: true };
+  for (const k of Object.keys(JDEF)) {
+    st.view = ['emph', 'r', 'pal'].includes(k) ? clampV({ ...homeView(st.view.W, st.view.H), k: 4 }) : homeView(st.view.W, st.view.H);
+    applyJ(k === 'leanS' ? { ...JDEF, lean: true } : JDEF); draw(); const a = pixSig();
+    setJ(k, ALT[k] === JDEF[k] ? (typeof ALT[k] === 'boolean' ? !ALT[k] : ALT[k]) : ALT[k]); draw(); draw(); const b = pixSig();
+    ok('jig: ' + k + ' changes the map', a !== b);
+  }
+  applyJ(JDEF);
+  ok('six palettes', Object.keys(PALETTES).length === 6);
+  ok('the jig: a Focus (to feel) section with four switches (no compare), sections fold', $('jig-focus') && !$('f-cmp') && ['wc', 'phr', 'work', 'draw'].every((k) => $('f-' + k) && $('f-' + k).children.length === FOK[k].length) && document.querySelectorAll('.jig-sec > h3 button[aria-expanded]').length >= 6);
+  // 14. time modes
+  setTM('tm', 'decay'); await frame2(); ok('decay mode', /half-life/.test($('win-text').textContent) && !$('hl').hidden && /Recency/.test($('f-lenses').textContent));
+  setTM('tm', 'q'); await frame2(); ok('quarters mode', !qsEl.hidden && qsEl.children.length === 8);
+  setTM('tm', 'win'); setWindow([12, LASTM]); await frame2(); ok('window mode', $('win-text').textContent.startsWith('Jan 2026'));
+  setWindow([0, LASTM]);
+  // 15. a word click: place opens the cluster under the word, spot opens the works under it
+  draw();
+  const tj = st.drawn.find((L) => L.kind === 't');
+  if (tj) {
+    commit({ where: null, what: null }, {}); setF('wc', 'place');
+    activate({ kind: 't', id: tj.id }); stopFly();
+    const wc0 = wordCluster(tj.id);
+    ok('wc=place: a word opens the cluster under it and sets no phrase', st.focus.where && st.focus.where.k === 'c' && st.focus.where.id === wc0.c && !st.focus.what && $('f-chips').children.length === 1, [focusKey(st.focus), clusterName(wc0.c, 30)]);
+    setF('wc', 'spot'); commit({ where: null, what: null }, {});
+    activate({ kind: 't', id: tj.id }); stopFly();
+    const on = st.focus.where && st.focus.where.k === 's' && st.focus.where.j === tj.id && !st.focus.what && fStats().nAll === spotWhere(tj.id).ids.length && $('f-chips').children.length === 1;
+    activate({ kind: 't', id: tj.id }); stopFly();
+    ok('wc=spot (default): a word opens its spot (a chip in the bar); a second click closes it', on && isEmpty(st.focus), [termText(tj.id), spotWhere(tj.id).ids.length]);
+  }
+  let spotOff = 0; for (let j = 0; j < TN; j++) if (spotWhere(j).ids.length !== TERMS[j][3]) spotOff++;
+  ok('a spot holds the works the tooltip counts (all ' + int(TN) + ' words, 1% may differ by rounding)', spotOff <= TN * 0.01, spotOff + ' differ');
+  const jCT = TERMS.findIndex((q) => VOC[q[0]][0] === 'chain of thought'), c12b = codeToId.get('12b');
+  st.view = homeView(st.view.W, st.view.H);
+  setF('wc', 'spot'); commit({ where: { k: 'c', id: c12b, how: 'map' }, what: null }, {});
+  activate({ kind: 't', id: jCT }); stopFly(); draw(); await frame2();
+  const ctW = spotWhere(jCT).ids, ctT = $('fx-title') ? $('fx-title').textContent : '';
+  ok('wc=spot: “chain of thought” with 12b open opens the works under the word, named PHRASE near PLACE', st.focus.where.k === 's' && !st.focus.what && fStats().nAll === ctW.length && ctW.length === TERMS[jCT][3] && ctT === phDisp(TERMS[jCT][0]) + ' near ' + spotPlace(jCT) + ': ' + fmtW(fStats().n) + (fStats().n === 1 ? ' work' : ' works'), [ctT]);
+  goHist(-1); await histWait();
+  ok('wc=spot: Back returns to 12b', focusKey(st.focus) === 'c' + c12b + '|', focusKey(st.focus));
+  setF('wc', 'place'); commit({ where: { k: 'c', id: c12b, how: 'map' }, what: null }, {});
+  activate({ kind: 't', id: jCT }); stopFly();
+  const ctC = wordCluster(jCT).c;
+  ok('wc=place: “chain of thought” with 12b open opens the cluster under the word, no phrase', st.focus.where.k === 'c' && st.focus.where.id === ctC && ctC !== c12b && !st.focus.what, clusterName(ctC, 40));
+  const jTR = TERMS.findIndex((q, j) => VOC[q[0]][0] === 'transparency' && CL[spotCluster(j)].code === '11c');
+  setF('wc', 'spot'); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H);
+  activate({ kind: 't', id: jTR }); stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
+  const trO = otherSpots(st.focus.where), trChips = document.querySelectorAll('#fx-spots .chip').length;
+  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('Also in ' + trO.length + ' other spot').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
+  const trTitles = st.titles.filter((t) => t.grp === 'focus').length, trN = Math.min(TITLE_N, panelWorks(st.focus).length);
+  activate({ kind: 'sp', id: trO[0] }); stopFly();
+  ok('a dashed ring hops to that spot (it replaces the focus)', st.focus.where.k === 's' && st.focus.where.j === trO[0] && !st.focus.what, focusKey(st.focus));
+  ok('titles in place for a spot of a few works: at most 5, the panel’s first', trTitles >= 1 && trTitles <= trN, [trTitles, trN]);
+  const jBig = TERMS.findIndex((q) => q[3] >= 100);
+  commit({ where: spotWhere(jBig, 'map'), what: null }, {}); st.view = fitTo(whereFrame(st.focus.where), 0.9); draw(); await frame2(); draw();
+  const bigIv = window.atlasInv().find((r) => r.rule === 'titles in place');
+  ok('a spot of ' + int(spotWhere(jBig).ids.length) + ' works: 1 to 5 titles of its own, clear of each other and the tag', st.titles.filter((t) => t.grp === 'focus').length >= 1 && st.titles.filter((t) => t.grp === 'focus').length <= TITLE_N && bigIv && bigIv.pass === true, [st.titles.length, bigIv && bigIv.detail]);
+  // titles stay in place through a zoom (v3 hid them while the zoom moved; here they cost nothing): each keeps its side
+  { const before = new Map(st.titles.map((t) => [t.i, t.side])); const v1 = st.view; let kept = true, n1 = 0;
+    for (const f of [1.08, 1.08, 1 / 1.08]) { st.view = zoomAround(st.view, f, st.view.ox, st.view.oy); draw(); n1 += st.titles.length; for (const t of st.titles) if (before.has(t.i) && before.get(t.i) !== t.side) kept = false; }
+    ok('titles stay through a zoom, each on its side (no frame drops them)', n1 >= 3 && kept, n1); st.view = v1; draw(); }
+  setF('wc', FDEF.wc); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H); draw();
+  // 15f. the lens: the overlay only; Shift + scroll resizes it; a title pins its work; Esc closes the latest
+  {
+    commit({ where: null, what: null }, {}); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 4 }); draw(); await frame2();
+    setTool('lens'); LP.held = false; await wait(400); const d2 = dotOnScreen(), f0 = frames.length;
+    pointerOn(glc, 'pointermove', d2[1], d2[2], { buttons: 0 }); await frame2();
+    const s1 = LP.stats, hits1 = LP.hits.length, r0 = LP.R, f1 = frames.length;
+    glc.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, shiftKey: true, bubbles: true, cancelable: true, clientX: cr.left + d2[1], clientY: cr.top + d2[2] }));
+    const grew = LP.R > r0, kSame = Math.abs(st.view.k - 4) < 1e-9;
+    const b = LP.hits[0] && LP.hits[0].box, want = LP.hits[0] && LP.hits[0].i;
+    if (b) { pointerOn(glc, 'pointermove', b.x + 8, b.y + b.h / 2, { buttons: 0 }); pointerOn(glc, 'pointerdown', b.x + 8, b.y + b.h / 2); pointerOn(glc, 'pointerup', b.x + 8, b.y + b.h / 2); await frame2(); }
+    ok('the lens: lists the works under it, a count and split under the rim; Shift + scroll resizes it, not the map; moving it never draws the map; a title pins its work',
+      s1 && s1.n >= 1 && hits1 >= 1 && grew && kSame && st.picked === want && f1 === f0 && ovSig() > 0, [s1 && s1.n, hits1, r0, LP.R, M.ID[want], M.ID[st.picked], f1 - f0]);
+    const esc = () => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    esc(); const afterOne = [st.picked, LP.on]; esc(); const afterTwo = [st.picked, LP.on];
+    ok('Esc closes the latest opened thing: the pinned card first, then the lens', afterOne[0] === -1 && afterOne[1] === true && afterTwo[1] === false, [afterOne, afterTwo]);
+    setTool('lens'); const k1 = st.view.k;
+    glc.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true, clientX: cr.left + d2[1], clientY: cr.top + d2[2] }));
+    ok('with the lens open, a plain scroll zooms the map', st.view.k > k1, [k1, st.view.k]);
+    pick(-1); setTool('pan'); stopFly(); draw();
+  }
+  // 16. the compass
+  await jevCompassHook('agents that write code'); await frame2();
+  ok('compass hook: the compass fills the what, its rings in the Focus panel', st.tab === 'focus' && cx.on && st.focus.what && st.focus.what.cmp && !!$('fx-rings') && compassSlot.dataset.hook === 'jev-compass', [st.tab, cx.on, cx.status, focusKey(st.focus)]);
+  if (core) {
+    commit({ where: null, what: null }, {});
+    await askCompass('multiplayer agents'); st.view = homeView(st.view.W, st.view.H); stopFly(); flyToCompass(); await wait(420); draw();
+    ok('compass: multiplayer agents is the what; rings, a pin, rings in the Focus panel', cx.on && cx.res && cx.res.inner.length > 0 && !!cx.pin && st.tab === 'focus' && st.focus.what && st.focus.what.cmp && !!$('fx-rings'), cx.res && [cx.res.from, cx.res.inner.length, cx.res.middle.length]);
+    ok('compass: ring phrases marked on the map', st.drawn.some((L) => L.kind === 'cp'), st.drawn.filter((L) => L.kind === 'cp').length);
+    const mid = cx.res.middle, near20 = new Set(mid.slice(0, CMP_CAP[1]).map((e) => e.id)), hol = st.drawn.filter((L) => L.kind === 'cp' && L.ring);
+    ok('compass: the middle ring is ordered by distance on the map, nearest first', mid.length > 20 && mid.every((e, n) => !n || e.d >= mid[n - 1].d), mid.slice(0, 3).map((e) => e.label + ' ' + (e.d || 0).toFixed(3)));
+    setTab('compass', true); renderPanel();
+    ok('compass: the hollow dots on the map are the 20 nearest, as the panel', hol.length > 0 && hol.every((L) => near20.has(L.id)) && document.querySelectorAll('#cmp-middle .cmp-chip').length === 20, [hol.length, document.querySelectorAll('#cmp-middle .cmp-chip').length]);
+    setTab('focus', true); renderPanel();
+    const W0 = compassWorks();
+    ok('compass: the focus is the works carrying the term (by side)', W0.total > 0 && W0.total === fStats().nAll && document.querySelectorAll('#fx-rings .cmp-chip.mid').length === 20, [W0.sides[0].length, W0.sides[1].length, fStats().nAll]);
+    const kc0 = cx.k, hopK = cx.res.inner[0].id, at0 = hist.at;
+    hopTo(hopK); await frame2();
+    ok('compass: a hop replaces the phrase (pin moves, trail grows, one more step)', cx.k === hopK && hopK !== kc0 && core.trail.length === 2 && st.focus.what.t === tOfK(hopK) && hist.at === at0 + 1, core.trail.map((c) => c.label));
+    goHist(-1); await histWait();
+    ok('compass: Back brings the term and its rings back', cx.on && cx.k === kc0 && st.focus.what && st.focus.what.t === tOfK(kc0) && !!$('fx-rings'));
+    backTo(0); await frame2();
+    ok('compass: the compass trail steps back', cx.k === kc0 && core.trail.length === 1);
+    await askCompass('hacker news vibe coding'); await frame2();
+    const fmh = fMask(st.focus); let hnAll = true, hnN = 0; for (let v = 0; v < N; v++) if (fmh[v]) { hnN++; if (M.L[v] !== 2) hnAll = false; }
+    ok('compass: a named source wins (fixed chip, only its works in the focus)', cx.chips.some((c) => c.label === 'Hacker News') && st.focus.what.k === 'x' && hnN > 0 && hnAll, [hnN, cx.label]);
+    closeCompass(); await frame2(); draw();
+    ok('compass: close takes the what off, the pin and the rings go', !cx.on && !cx.pin && !st.focus.what && !st.drawn.some((L) => L.kind === 'cp'));
+    stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
+    const vk = { ...st.view }, h0 = hist.at;
+    findEl.focus(); findEl.value = 'agent collab'; findEl.dispatchEvent(new Event('input', { bubbles: true })); await wait(700);
+    findEl.value = 'agent collaboration'; findEl.dispatchEvent(new Event('input', { bubbles: true })); await wait(800);
+    ok('typing in find: the pause preview fills the panel but the map stays, one step', cx.on && cx.label === 'agent collaboration' && !fly && st.view.k === vk.k && st.view.cx === vk.cx && hist.at === h0 + 1, [cx.label, st.view.k, hist.at - h0]);
+    findEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await wait(700);
+    ok('typing in find: Enter flies the map to the term', cx.on && vk.k === 1 && st.view.k >= 1.8 && (st.view.cx !== vk.cx || st.view.cy !== vk.cy), [vk.k, st.view.k.toFixed(2), cx.label]);
+    findEl.blur(); closeCompass(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
+  }
+  st.selfTesting = false;
+  // 17. dots
+  st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); pick(-1); draw(); await frame2();
+  ok('no dots at the whole map (only fog, contours and words)', st.dotsDrawn === 0, st.dotsDrawn);
+  const anyDot = ORDER.find((i) => { const x = VX(st.view, M.X[i]), y = VY(st.view, M.Y[i]); return x > st.view.ins.l + 60 && x < st.view.W - st.view.ins.r - 60 && y > 80 && y < st.view.H - st.view.ins.b - 40 && !st.drawn.some((L) => x >= L.box.x - 4 && x <= L.box.x + L.box.w + 4 && y >= L.box.y - 4 && y <= L.box.y + L.box.h + 4); });
+  const hh = hitAt(VX(st.view, M.X[anyDot]), VY(st.view, M.Y[anyDot]));
+  ok('a hidden dot is not hoverable at the whole map', !hh || hh.kind !== 'i', hh && hh.kind);
+  st.view = clampV({ ...st.view, k: 1.25 }); draw(); const midN = st.dotsDrawn, midA = dotAlpha(1.25) * dotFade(1.25);
+  st.view = clampV({ ...st.view, k: 1.6 }); draw(); const oneN = st.dotsDrawn;
+  ok('dots fade in over the first zoom step', midN > 0 && oneN > 0 && midA > 0 && midA < dotAlpha(1.6) * dotFade(1.6) && dotFade(1.6) === 1, [midN, oneN, midA.toFixed(2)]);
+  ok('dots grow on zoom (the jig’s grow on zoom)', dotRad(4) > dotRad(1.6) && (() => { const e = J.emph; J.emph = 0; const same = dotRad(4) === dotRad(1.6); J.emph = e; return same; })(), [dotRad(1.6).toFixed(2), dotRad(4).toFixed(2)]);
+  st.view = homeView(st.view.W, st.view.H);
+  commit({ where: null, what: { k: 'p', t: TERMS[0][0], how: 'map' } }, {}); draw(); await frame2();
+  let litIn = 0; { const fm = fMask(st.focus), vr = [WX(st.view, -8), WY(st.view, -8), WX(st.view, st.view.W + 8), WY(st.view, st.view.H + 8)]; for (const i of ORDER) if (fm[i] && M.X[i] >= vr[0] && M.X[i] <= vr[2] && M.Y[i] >= vr[1] && M.Y[i] <= vr[3]) litIn++; }
+  ok('the focus’s works show as dots at the whole map', st.focusDrawn === litIn && litIn > 0 && st.dotsDrawn === 0, [st.focusDrawn, litIn]);
+  commit({ where: null, what: null }, {}); draw();
+  const near = () => { draw(); const x = VX(st.view, M.X[anyDot]), y = VY(st.view, M.Y[anyDot]); return Array.from(glPixel(x, y)).join(); };
+  const sig0 = near(); pick(anyDot); st.view = homeView(st.view.W, st.view.H); await frame2();
+  const hp = hitAt(VX(st.view, M.X[anyDot]), VY(st.view, M.Y[anyDot]));
+  ok('the pinned dot shows and answers hover at the whole map', near() !== sig0 && hp && hp.kind === 'i' && hp.id === anyDot, [M.ID[anyDot], hp && hp.kind]);
+  pick(-1); draw();
+  // 18. words
+  st.view = homeView(st.view.W, st.view.H); draw();
+  const perBand = BANDS.map((k, b) => placement(b).terms.length);
+  ok('more words are placed at every zoom band', perBand.every((n, b) => !b || n > perBand[b - 1]), perBand.join(' '));
+  const dw = [TERMS[0][1], TERMS[0][2]], inView = (k) => { st.view = clampV({ ...homeView(st.view.W, st.view.H), k, cx: dw[0], cy: dw[1] }); draw(); draw(); const v = st.view; return st.drawn.filter((L) => L.kind === 't' && L.box.x > v.ins.l && L.box.x < v.W - v.ins.r && L.box.y > v.ins.t && L.box.y < v.H - v.ins.b).length; };
+  const deepN = [5, 11.4, 26].map(inView), bandN = [5, 11.4, 26].map((k) => placement(bandOf(k)).terms.length - placement(bandOf(k) - 1).terms.length);
+  ok('a zoomed-in view stays labelled (words in view at zoom 5, 11.4 and 26 around the densest word; words new at each band)', deepN.every((n) => n >= 15) && bandN.every((n) => n > 0), [deepN.join(' '), bandN.join(' ')]);
+  st.noFade = false; st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 3.0, cx: dw[0], cy: dw[1] }); draw(); await wait(LFADE + 80); draw();
+  st.view = clampV({ ...st.view, k: 3.6 }); draw();
+  const fresh = st.drawn.filter((L) => L.kind === 't' && L.a < 1).length;
+  await wait(LFADE + 120); draw();
+  const after = st.drawn.filter((L) => L.kind === 't' && L.a < 1).length;
+  ok('words that join at a band fade in, never pop', fresh > 0 && after === 0, [fresh, after]);
+  // a pan rasters nothing: every word sprite is made once and only moves
+  { st.view = clampV({ ...st.view, k: 3.6 }); draw(); await wait(300); draw(); const made0 = spriteStats.made, f0 = frames.length;
+    for (let k = 0; k < 12; k++) { st.view = panPx(st.view, 6, 2); drawNow(2.5); }
+    ok('a pan draws no new raster: words are sprites made once that only move', spriteStats.made - made0 <= 2 && frames.slice(f0).every((f) => !/ground|dots/.test(f[2])), [spriteStats.made - made0, frames.slice(f0).map((f) => f[2]).join(' ')]); }
+  st.noFade = true;
+  const lum = (c) => { const f = (u) => { u /= 255; return u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const T0 = terrain(); let fmax = 0; for (const a of T0.fogA) if (a > fmax) fmax = a;
+  const bg = hex3(COL.mapbg), darkest = bg.map((u, n) => u + (COL.fog[n] - u) * fmax / 255);
+  const light = TCOL[TONE.indexOf(Math.min(...TONE))], heavy = TCOL[TONE.indexOf(Math.max(...TONE))];
+  const crF = ratio(rgbOf(light), darkest);
+  st.contrast = { smallest: light, largest: heavy, onDarkestFog: +crF.toFixed(2) };
+  ok('the smallest word’s ink is 4.5:1 or more on the darkest ground', crF >= 4.5 && rgbOf(light).join() === '90,84,70' && rgbOf(heavy).join() === '30,30,46', st.contrast);
+  st.view = homeView(st.view.W, st.view.H); applyJ({ ...JDEF, lev: 0 }); draw();
+  { const { w, h, px: img } = glRead(), diffs = [];
+    for (let n = 0; n < 400 && diffs.length < 40; n++) {
+      const x = st.view.ins.l + 20 + ((n * 97) % (st.view.W - st.view.ins.l - st.view.ins.r - 40)), y = st.view.ins.t + 20 + ((n * 61) % (st.view.H - st.view.ins.t - st.view.ins.b - 40));
+      if (st.drawn.some((L) => x >= L.box.x - 8 && x <= L.box.x + L.box.w + 8 && y >= L.box.y - 8 && y <= L.box.y + L.box.h + 8)) continue;
+      const o = 4 * ((h - 1 - Math.round(y * dpr)) * w + Math.round(x * dpr)), g = groundRGB(WX(st.view, x), WY(st.view, y));
+      diffs.push(Math.max(Math.abs(img[o] - g[0]), Math.abs(img[o + 1] - g[1]), Math.abs(img[o + 2] - g[2])));
+    }
+    diffs.sort((p, q) => p - q);
+    ok('the ground the GPU paints is the ground the code computes (the halos take it per pixel)', diffs.length >= 20 && diffs[Math.floor(diffs.length * 0.9)] <= 3, [diffs.length, diffs[diffs.length >> 1], diffs[Math.floor(diffs.length * 0.9)]]); }
+  applyJ(JDEF);
+  window.atlasApi.lightWorks([M.ID[ORDER[0]], M.ID[ORDER[1]]], 'test set'); await frame2();
+  ok('atlasApi.lightWorks: the set is the what', st.focus.what && st.focus.what.k === 'x' && fStats().nAll === 2 && /test set/.test($('f-chips').textContent));
+  commit({ where: null, what: null }, {});
+  // 19. the address
+  setJ('pal', 'red'); setJ('lean', true); setTM('tm', 'decay'); setF('draw', 'halo'); setF('phr', 'replace'); setLens('side', 'b');
+  commit({ where: { k: 'c', id: 3, how: 'map' }, what: { k: 'p', t: T, how: 'find' } }, {}); setJigOpen(false);
+  writeHash(); const h = location.hash, kH = focusKey(st.focus);
+  applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setLens('side', 'all'); commit({ where: null, what: null }, { fromHist: true }); setJigOpen(true);
+  applyHash(h); await frame2();
+  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && st.lens.side === 'b' && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
+  ok('no page scroll with the jig closed', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight);
+  applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setLens('side', 'all'); setJigOpen(true); commit({ where: null, what: null }, {});
+  st.view = homeView(st.view.W, st.view.H); draw(); writeHash();
+  ok('at most one focus treatment was drawn at any time', st.treatMax <= 1, st.treatMax);
+  // 20. speed: frames are uniforms and positions
+  commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: { k: 'p', t: T, how: 'find' } }, {}); draw();
+  const t0 = performance.now(); for (let k = 0; k < 20; k++) { st.view = panPx(st.view, 3, 0); drawNow(2.5); } const ms = (performance.now() - t0) / 20;
+  commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H); draw();
+  ok('a frame draws in under 30 ms here (with a region and phrase focus; the box draws on its CPU)', ms < 30, ms.toFixed(1) + ' ms');
+  // the trace, the invariants and the overlay: Peter's "visualizations in Society" state
+  const hVZ = VKEY.get('visualization'), hSOC = REG.findIndex((g) => g.code === '9');
+  commit({ where: { k: 'r', id: hSOC, how: 'address' }, what: { k: 'p', t: hVZ, how: 'address' } }, {}); st.view = homeView(st.view.W, st.view.H); draw(); await wait(90); draw();
+  const hKinds = new Set(window.atlasTrace.entries().map((e) => e.kind));
+  ok('the trace holds inputs, state changes, frames and panel renders', ['input', 'state', 'draw', 'panel'].every((k) => hKinds.has(k)) && window.atlasTrace.count > 0, [...hKinds]);
+  const hIv = window.atlasInv(), hG = focusGeom(st.focus);
+  ok('Peter’s state: every invariant holds', hIv.every((r) => r.pass !== false) && hIv.length >= 7, hIv.filter((r) => r.pass === false).map((r) => r.rule + ': ' + r.detail));
+  ok('the outline is where the works are: 80% or more of the counted works inside, the tag on the piece that holds most', hG.share >= 0.8 && tagPiece(hG, st.scene.focus) === 0, [hG.n, hG.inside, hG.pieces.map((p) => p.n)]);
+  ok('“visualizations” is not drawn as the focus’s word outside the outline', ulAll(st.scene).every((u) => insideRings(hG.rings, u.x, u.y)), ulAll(st.scene).length);
+  const hWhy = window.atlasWhy();
+  ok('atlasWhy names every layer and the rule behind it', ['Fog', 'Contours', 'Dots', 'Words', 'Region names', 'Focus', 'Outline', 'Tag', 'Focus dots'].every((x) => hWhy.some((l) => l.startsWith(x + ':'))), hWhy.length);
+  const hNear = window.atlasDo.hoverNearTag(); await frame2();
+  ok('a hover card never covers the focus tag', !hNear || hoverOverTag() === false, [hNear, hoverOverTag()]);
+  setHover(null);
+  draw(); const o0 = ovSig(); setDebug(true); draw(); const o1 = ovSig(), hLogText = ($('dbg-log') || {}).textContent || ''; setDebug(false); draw();
+  ok('the debug overlay draws labels when on and nothing when off', o1 > 0 && o0 === 0 && ovSig() === 0 && /invariants/.test(hLogText), hLogText.slice(0, 60));
+  const hBench = window.atlasTraceBench(1000);
+  ok('the trace costs under 0.2 ms a frame', hBench.steadyMs < 0.2 && hBench.changedMs < 0.2, (hBench.steadyMs * 1000).toFixed(1) + ' us steady, ' + (hBench.changedMs * 1000).toFixed(1) + ' us on a change');
+  // the GPU context: lost and restored, the map comes back
+  commit({ where: null, what: null }, {}); draw(); const g0 = pixSig();
+  if (window.atlasDo.loseContext()) { await wait(150); const lost = !glOK; await wait(500); await frame2(); draw(); await frame2(); ok('a lost GPU context is restored and the map draws the same again', lost && glOK && pixSig() === g0, [lost, glOK]); }
+  st.noFade = false;
+  return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
+};
+window.atlasState = () => ({ view: { ...st.view, ins: undefined }, focus: focusKey(st.focus), title: focusTitle(st.focus), n: fStats().n, F: { ...FJ }, lens: { ...st.lens }, ask: !!st.ask, offer: !!st.offer,
+  treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheetMin: st.sheetMin,
+  drawn: st.drawn.length, drawnKinds: [...new Set(st.drawn.map((L) => L.kind))], deep: st.deep, lastDrawMs: st.lastDrawMs, J: { ...J }, dpr, cw: glc.width, ch: glc.height,
+  sprites: sprites.size, pages: spritePages.length, lstats: { ...lstats }, titles: st.titles.length, tool: st.tool, lens: { on: LP.on, held: LP.held, stats: LP.stats },
+  compass: { on: cx.on, status: cx.status, label: cx.label, from: cx.res && cx.res.from, marked: st.drawn.filter((L) => L.kind === 'cp').length } });
+window.atlasLabelCounts = (centres) => {
+  const keep = st.view, out = [];
+  st.noFade = true;
+  const C = centres || [['middle', 0.5, 0.5], ['densest word', TERMS[0][1], TERMS[0][2]]];
+  for (const [name, cxx, cyy] of C) for (let n = 0; n <= 7; n++) {
+    const k = Math.pow(1.6, n);
+    st.view = clampV({ ...homeView(keep.W, keep.H), k, cx: n ? cxx : 0.5, cy: n ? cyy : 0.5 }); draw(); draw();
+    const v = st.view, i0 = v.ins, inside = (L) => { const x = L.box.x + L.box.w / 2, y = L.box.y + L.box.h / 2; return x > i0.l && x < v.W - i0.r && y > i0.t && y < v.H - i0.b; };
+    out.push({ at: name, k: +k.toFixed(2), words: st.drawn.filter((L) => L.kind === 't' && inside(L)).length, regions: st.drawn.filter((L) => L.kind === 'r' && inside(L)).length });
+  }
+  st.noFade = false; st.view = keep; draw();
+  return out;
+};
+window.atlasViewAt = (k, x, y) => { stopFly(); st.view = clampV({ ...st.view, k: k || 1, cx: x == null ? 0.5 : x, cy: y == null ? 0.5 : y }); draw(); return { k: st.view.k, cx: st.view.cx, cy: st.view.cy }; };
+window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2 })); };
+window.atlasDot = (n) => { const v = st.view, out = [], c = glc.getBoundingClientRect(); for (const i of ORDER) { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x > v.ins.l + 40 && x < v.W - v.ins.r - 40 && y > 60 && y < v.H - v.ins.b - 20) { out.push({ i, id: M.ID[i], title: titleOf(i), x, y, pageX: x + c.left, pageY: y + c.top }); if (out.length >= (n || 1)) break; } } return out; };
