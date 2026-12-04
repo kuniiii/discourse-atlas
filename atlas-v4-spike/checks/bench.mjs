@@ -39,7 +39,7 @@ const PROBE_V4 = `(() => {
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  return () => { const t = performance.now(); own.readPixels(0, 0, 1, 1, own.RGBA, own.UNSIGNED_BYTE, px); if (!window.__probeGlOnly) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lab); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return performance.now() - t; };
+  return () => { const t = performance.now(); own.readPixels(0, 0, 1, 1, own.RGBA, own.UNSIGNED_BYTE, px); if (lab && !window.__probeGlOnly) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lab); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return performance.now() - t; };
 })()`;
 const HOOK = (probe) => `(() => {
   const probe = ${probe};
@@ -55,12 +55,12 @@ async function open(target, state) {
   const hash = state === 'none' ? PETER.replace('&pl=r6', '') : PETER;
   let url;
   if (target === 'v3') url = SHELF + 'canon-atlas-v3/' + BUST + hash;
-  else url = SHELF + 'canon-atlas-v4-spike/' + BUST + hash + '&sv=' + [v3view.s0, v3view.ox, v3view.oy].join(',') + (EXP ? '&ex=' + EXP : '') + (LMARG ? '&lm=' + LMARG : '');
+  else url = SHELF + 'canon-atlas-v4-spike/' + BUST + hash + '&sv=' + [v3view.s0, v3view.ox, v3view.oy].join(',') + ((target === 'v4c' ? 'c2d' + (EXP ? '.' : '') : '') + EXP ? '&ex=' + (target === 'v4c' ? 'c2d' + (EXP ? '.' : '') : '') + EXP : '') + (LMARG ? '&lm=' + LMARG : '');
   const P = await openTab(B, url, { W, H, DPR, ready: target === 'v3' ? 'window.atlasState && window.atlasDo && window.atlasFrames' : 'window.spikeReady' });
   await sleep(target === 'v3' ? 2500 : 1500);
   const info = target === 'v3'
     ? await P.ev(`(() => { const s = atlasState(), c = document.querySelector('canvas'); return { view: s.view, focus: s.focus, cw: c.width, ch: c.height }; })()`)
-    : await P.ev(`(() => { const s = spike.state(); return { view: s.view, focus: s.focus, cw: s.cw, ch: s.ch, labels: s.labels, hash: location.hash.slice(-60), ex: s.ex }; })()`);
+    : await P.ev(`(() => { const s = spike.state(); return { view: s.view, focus: s.focus, cw: s.cw, ch: s.ch, labels: s.labels, ex: s.ex, lmode: s.lmode }; })()`);
   if (PROBE_GL_ONLY) await P.ev('window.__probeGlOnly = true');
   info.probeIdle = r1(await P.ev(HOOK(target === 'v3' ? PROBE_V3 : PROBE_V4)));
   await sleep(600);
@@ -114,7 +114,7 @@ async function runOp(P, op) {
   const t1 = await ev('(console.timeStamp("FB:end"), performance.now())');
   await sleep(600);   // the settle frames (v3's full frame after a zoom, the spike's label redraw)
   const tb = traceBusy(await stopTrace());
-  const R = await ev(`(() => { const R = window.__rf; R.on = false; return { t: R.t, f: window.atlasFrames.slice(R.f0) }; })()`);
+  const R = await ev(`(() => { const R = window.__rf; R.on = false; return { t: R.t, f: window.atlasFrames.slice(), ls: window.spike ? spike.state().lstats : null }; })()`);
   const ts = R.t.filter((t) => t >= t0 && t <= t1 + 20), iv = [];
   for (let k = 1; k < ts.length; k++) iv.push(ts[k] - ts[k - 1]);
   const idle = P.info.probeIdle || 0, gi = (f) => f[1] + Math.max(0, (f[4] || 0) - idle);
@@ -128,6 +128,7 @@ async function runOp(P, op) {
     mainPerFrame: tb && tb.main != null ? r1(tb.main / Math.max(1, iv.length)) : null,
     gpuProcPerFrame: tb && tb.CrGpuMain != null ? r1(tb.CrGpuMain / Math.max(1, iv.length)) : null,
     byKind: Object.fromEntries(Object.keys(kinds).map((k) => { const a = fr.filter((f) => f[2] === k).map(gi); return [k, [a.length, r1(q(a, 0.5)), r1(q(a, 0.95))]]; })),
+    lstats: R.ls,
     settle: after.map((f, k) => [f[2], r1(ga[k])]).slice(0, 4), settleMax: r1(Math.max(...ga, 0)),
   };
 }

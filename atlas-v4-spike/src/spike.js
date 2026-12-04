@@ -24,8 +24,7 @@
   /* ---- end of the pulled code ---- */
 
   const $ = (id) => document.getElementById(id);
-  const stage = $('stage'), glc = $('gl'), lc = $('labels'), statEl = $('stat');
-  ctx = lc.getContext('2d');
+  const stage = $('stage'), glc = $('gl'), statEl = $('stat');
   for (let i = 0; i < N; i++) {   // v3's hover grid (its fill loop is not a declaration, so it is not pulled)
     if (M.TW[i]) continue;
     const k = Math.floor(M.X[i] * GI) * 1000 + Math.floor(M.Y[i] * GI);
@@ -48,7 +47,9 @@
 
   /* ---------- the view (v3's model: screen x = ox + (x - cx) * s0 * k) ---------- */
   let dpr = 1, W = 0, H = 0;
-  const LM = +(X0.lm || 160);   // the label canvas reaches this far past the view on every side, so a pan shows words at the edges
+  // a word's one size (Peter, 5 Dec: words should not resize with the zoom): v3's size at zoom FIXK, set by its works
+  const FIXK = +(X0.fk || 2.25), TFIX = TSIZE.map((t) => Math.min(t * Math.pow(FIXK, 0.3), t + 9));
+  const termFS = (j) => TFIX[j];   // v3's placement() reads this: its boxes are these sizes at each band's zoom
   function homeView(W, H) {
     const ins = { l: 0, r: 0, t: 44, b: 86 }, aw = W, ah = Math.max(160, H - ins.t - ins.b);
     return { W, H, s0: Math.min(aw - 110, ah - 16), k: 1, cx: 0.5, cy: 0.5, ox: aw / 2, oy: ins.t + ah / 2, ins };
@@ -57,8 +58,7 @@
     W = Math.max(320, stage.clientWidth); H = Math.max(240, stage.clientHeight);
     dpr = Math.min(2, window.devicePixelRatio || 1);
     glc.width = Math.round(W * dpr); glc.height = Math.round(H * dpr); glc.style.width = W + 'px'; glc.style.height = H + 'px';
-    lc.width = Math.round((W + 2 * LM) * dpr); lc.height = Math.round((H + 2 * LM) * dpr);
-    lc.style.width = (W + 2 * LM) + 'px'; lc.style.height = (H + 2 * LM) + 'px'; lc.style.left = -LM + 'px'; lc.style.top = -LM + 'px';
+    const lcv = $('labels'); if (lcv) { if (EX.has('c2d')) { lcv.width = glc.width; lcv.height = glc.height; lcv.style.width = W + 'px'; lcv.style.height = H + 'px'; lcv.style.left = lcv.style.top = '0px'; } else lcv.remove(); }
     const home = homeView(W, H);
     if (!st.view) {
       st.view = home;
@@ -194,6 +194,7 @@
   gl.bindVertexArray(null);
   const empty = gl.createVertexArray();
 
+  let Lnow = null;
   function drawGL() {
     const v = st.view, { s, ox, oy } = geo(v), cw = glc.width, ch = glc.height, view = [ox * dpr, oy * dpr, s * dpr];
     gl.viewport(0, 0, cw, ch); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
@@ -214,6 +215,7 @@
     gl.uniform3fv(D2.uView, view); gl.uniform2f(D2.uSize, cw, ch); gl.uniform1f(D2.uDpr, dpr); gl.uniform1f(D2.uR, dotRad(v.k)); gl.uniform1f(D2.uA, dotAlpha(v.k)); gl.uniform1f(D2.uFade, dotFade(v.k));
     gl.uniform3fv(D2.uSide0, hexf(COL.side[0])); gl.uniform3fv(D2.uSide1, hexf(COL.side[1]));
     gl.uniform1i(D2.uPass, 0); if (!EX.has('nodots')) gl.drawArrays(gl.POINTS, 0, ND);
+    if (LMODE === 'gl' && Lnow) drawSprites(Lnow.under);   // the words, under the dim as in v3
     if (st.focus >= 0) {
       // 3. the dim outside the outline (v3's drawFocus, mode 'dim'), by the stencil
       gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT);
@@ -227,6 +229,7 @@
       gl.useProgram(SEG.p); gl.bindVertexArray(segVao); gl.uniform3fv(SEG.u.uView, view); gl.uniform2f(SEG.u.uSize, cw, ch);
       const ic = hexf(COL.ink); gl.uniform1f(SEG.u.uHW, 0.8 * dpr); gl.uniform4f(SEG.u.uCol, ic[0] * 0.9, ic[1] * 0.9, ic[2] * 0.9, 0.9);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, segN);
+      if (LMODE === 'gl' && Lnow && Lnow.tag) drawSprites([Lnow.tag]);
     }
     gl.bindVertexArray(null);
   }
@@ -254,70 +257,240 @@
       focusPath = new Path2D(); for (const R of rings) { focusPath.moveTo(R[0], R[1]); for (let k = 2; k < R.length; k += 2) focusPath.lineTo(R[k], R[k + 1]); focusPath.closePath(); }
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, flagBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, flags);
-    ask({ gl: true, labels: true });
+    ask({ gl: true });
   }
 
-  /* ---------- layer 2: the words (v3's drawFull text part, its placement, sizes, tones and halos) ---------- */
-  const lab = { s: 0, ox: 0, oy: 0, k: 0, ms: 0, n: 0 };
-  function drawLabels(lite) {
-    const v = st.view, { s, ox, oy } = geo(v), c = ctx;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lc.width, lc.height);
-    c.setTransform(dpr, 0, 0, dpr, LM * dpr, LM * dpr);
-    groundFrame(T, LEAN);
-    const band = bandOf(v.k), P = placement(band);
-    c.textBaseline = 'middle'; c.lineJoin = 'round';
-    let n = 0;
-    for (const j of P.terms) {
-      const q = TERMS[j], x = VX(v, q[1]), y = VY(v, q[2]);
-      if (x < -LM - 200 || x > v.W + LM + 200 || y < -LM - 40 || y > v.H + LM + 40) continue;
-      const fs = lite || EX.has('qsize') ? Math.round(termFS(j, v.k) * 2) / 2 : termFS(j, v.k), text = termText(j);
-      c.font = TWT[j] + ' ' + fs.toFixed(1) + 'px ' + SANS; c.letterSpacing = '0px'; c.textAlign = 'center'; c.globalAlpha = 1;
-      const tw = termW10(j) * fs / 10;
-      if (!lite && !EX.has('nohalo')) { c.lineWidth = HALO; c.strokeStyle = EX.has('flathalo') ? COL.mapbg : halo(v, x - tw / 2, x + tw / 2, y); c.strokeText(text, x, y); }
-      c.fillStyle = TCOL[j]; c.fillText(text, x, y); n++;
+  /* ---------- layer 2: words, region names and the tag as sprites (the Mapbox / Google Maps label model) ----------
+     Peter, 5 Dec: "what is a bit uncomfortable is how the labels are resizing at different zoom levels". Each word is
+     rastered once, with v3's halo, at one fixed size set by its works (v3's TSIZE at zoom FIXK, as termFS), never by
+     the zoom. Every frame draws the sprites 1:1 at their anchors' new screen positions, on whole device pixels: text
+     only moves. The zoom changes which words show (v3's placement per band, with these fixed sizes); a word that joins,
+     leaves, or would overlap a word placed before it fades over FADE ms, during a gesture too.
+     LMODE gl: sprites as instanced quads in the WebGL pass, under the dim like v3's words. LMODE c2d (ex=c2d): the
+     same sprites copied with drawImage onto a 2D canvas over the map each frame. */
+  const LMODE = EX.has('c2d') ? 'c2d' : 'gl', FADE = +(X0.fade || 200);
+  const AW = 4096, PADS = 2, atlases = [];
+  function newAtlas() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = AW;
+    const A = { cv, c: cv.getContext('2d'), tex: null, x: PADS, y: PADS, rowH: 0, dirty: null, n: atlases.length };
+    if (LMODE === 'gl') {
+      A.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, AW, AW);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
-    const regA = v.k <= REG_OFF[0] ? 1 : Math.max(0, (REG_OFF[1] - v.k) / (REG_OFF[1] - REG_OFF[0]));
-    const sh2 = (R) => R.sh.w / 2 + 6;
-    if (regA > 0) for (const R of P.regs) {
-      const x = Math.max(v.ins.l + sh2(R) + 6, Math.min(v.W - v.ins.r - sh2(R) - 6, VX(v, R.x))), y = VY(v, R.y), sh = R.sh;
-      const bx = { x: x - sh.w / 2 - 6, y: y - sh.h / 2 - 4, w: sh.w + 12, h: sh.h + 8 };
-      c.globalAlpha = regA;
+    atlases.push(A); return A;
+  }
+  function alloc(w, h) {
+    let A = atlases[atlases.length - 1] || newAtlas();
+    if (A.x + w + PADS > AW) { A.y += A.rowH + PADS; A.x = PADS; A.rowH = 0; }
+    if (A.y + h + PADS > AW) { A = newAtlas(); }
+    const r = { a: A, x: A.x, y: A.y, w, h };
+    A.x += w + PADS; A.rowH = Math.max(A.rowH, h);
+    A.dirty = A.dirty ? [Math.min(A.dirty[0], r.y), Math.max(A.dirty[1], r.y + h)] : [r.y, r.y + h];
+    return r;
+  }
+  function upload() {   // the rows rastered since the last upload, into each atlas's texture
+    if (LMODE !== 'gl') { for (const A of atlases) A.dirty = null; return; }
+    for (const A of atlases) {
+      if (!A.dirty) continue;
+      gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, A.dirty[0]);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, A.dirty[0], AW, A.dirty[1] - A.dirty[0], gl.RGBA, gl.UNSIGNED_BYTE, A.cv);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      A.dirty = null;
+    }
+  }
+  const sprites = new Map();   // 'w' + j, 'r' + id, 'tag' -> { a, x, y, w, h, ax, ay } (device px; ax, ay the anchor in it)
+  function spriteBox(w, h, ax, ay, draw) {
+    const r = alloc(w, h), c = r.a.c, prev = ctx;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(r.x, r.y, w, h); c.beginPath(); c.rect(r.x, r.y, w, h); c.clip();
+    c.setTransform(dpr, 0, 0, dpr, r.x + ax, r.y + ay);
+    ctx = c;   // v3's halo() makes its gradient on ctx
+    try { draw(c); } finally { ctx = prev; c.restore(); }
+    return { ...r, ax, ay };
+  }
+  function rasterWord(j) {
+    const fs = termFS(j), tw = termW10(j) * fs / 10, w = Math.ceil((tw + HALO + 6) * dpr), h = Math.ceil((fs * 1.4 + HALO + 4) * dpr), q = TERMS[j];
+    const vv = { ox: 0, oy: 0, cx: q[1], cy: q[2], s0: st.view.s0, k: st.view.k };   // the word's own ground, for its halo
+    return spriteBox(w, h, Math.round(w / 2), Math.round(h / 2), (c) => {
+      c.font = TWT[j] + ' ' + fs.toFixed(1) + 'px ' + SANS; c.letterSpacing = '0px'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.lineWidth = HALO; c.strokeStyle = halo(vv, -tw / 2, tw / 2, 0); c.strokeText(termText(j), 0, 0);
+      c.fillStyle = TCOL[j]; c.fillText(termText(j), 0, 0);
+    });
+  }
+  function rasterRegion(r) {   // v3's region name: uppercase, tracked, in a white box with an ink shadow (J.rbox)
+    const sh = regionShape(r), wc = sh.w + 12 + 3 + 6, hc = sh.h + 8 + 3 + 6, w = Math.ceil(wc * dpr), h = Math.ceil(hc * dpr);
+    return spriteBox(w, h, Math.round((3 + sh.w / 2 + 6) * dpr), Math.round((3 + sh.h / 2 + 4) * dpr), (c) => {
+      const bx = { x: -sh.w / 2 - 6, y: -sh.h / 2 - 4, w: sh.w + 12, h: sh.h + 8 };
       if (J.rbox) {
         c.fillStyle = COL.ink; c.fillRect(bx.x + 3, bx.y + 3, bx.w, bx.h);
         c.fillStyle = COL.white; c.fillRect(bx.x, bx.y, bx.w, bx.h);
         c.lineWidth = 1.5; c.strokeStyle = COL.ink; c.strokeRect(bx.x + 0.75, bx.y + 0.75, bx.w - 1.5, bx.h - 1.5);
       }
-      c.font = FONTS.reg; c.letterSpacing = REG_TRACK + 'px'; c.textAlign = 'center';
+      c.font = FONTS.reg; c.letterSpacing = REG_TRACK + 'px'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      const g = REG[r].anchor, vv = { ox: 0, oy: 0, cx: g[0], cy: g[1], s0: st.view.s0, k: st.view.k };
       sh.lines.forEach((t, k) => {
-        const yy = y - sh.h / 2 + LINE.reg * (k + 0.5);
-        if (!J.rbox && !lite) { c.lineWidth = HALO; c.strokeStyle = halo(v, x - sh.w / 2, x + sh.w / 2, yy); c.strokeText(t, x, yy); }
-        c.fillStyle = J.rbox ? COL.ink : COL.region; c.fillText(t, x, yy);
+        const yy = -sh.h / 2 + LINE.reg * (k + 0.5);
+        if (!J.rbox) { c.lineWidth = HALO; c.strokeStyle = halo(vv, -sh.w / 2, sh.w / 2, yy); c.strokeText(t, 0, yy); }
+        c.fillStyle = J.rbox ? COL.ink : COL.region; c.fillText(t, 0, yy);
       });
-      c.letterSpacing = '0px'; n++;
+    });
+  }
+  function rasterTag(name, sub) {   // v3's drawTag, drawn at 0, 0 of its sprite
+    const m = mctx; m.letterSpacing = '0px';
+    m.font = '600 12.5px ' + SANS; const nw = m.measureText(name).width; m.font = '400 11px ' + MONO; const sw = sub ? m.measureText(sub).width + 8 : 0;
+    const wc = nw + sw + 18, w = Math.ceil((wc + 4) * dpr), h = Math.ceil(28 * dpr);
+    const s = spriteBox(w, h, 2 * dpr, 2 * dpr, (c) => drawTag(c, { W: 1e6, H: 1e6, ins: { l: -1e6, r: 0, t: -1e6, b: 0 } }, 0, 0, name, sub, 'l'));
+    s.wc = wc; return s;
+  }
+  // per label: its alpha now and whether it should show; a word's box on screen (css px) for the collision test
+  const lst = new Map();
+  const lstats = { frames: 0, collideFrames: 0, collisions: 0, fadingFrames: 0, raster: 0, rasterMs: 0, shown: 0 };
+  let lastLabelT = 0, tagKey = '', lastTerms = new Set(), lastRegs = false;
+  function labelFrame(now, budgetMs) {
+    const v = st.view, band = bandOf(v.k), P = placement(band), dt = lastLabelT ? Math.min(100, now - lastLabelT) : 1e9;
+    lastLabelT = now;
+    const regA = v.k <= REG_OFF[0] ? 1 : Math.max(0, (REG_OFF[1] - v.k) / (REG_OFF[1] - REG_OFF[0]));
+    for (const e of lst.values()) e.want = 0;
+    const cand = [];   // in placement order: region names first, then the words (kept words of the band before, then new)
+    const sh2 = (R) => R.sh.w / 2 + 6;
+    if (regA > 0) for (const R of P.regs) {
+      const x = Math.max(v.ins.l + sh2(R) + 6, Math.min(v.W - v.ins.r - sh2(R) - 6, VX(v, R.x))), y = VY(v, R.y);
+      cand.push({ key: 'r' + R.id, x, y, hw: R.sh.w / 2 + 6, hh: R.sh.h / 2 + 4, mul: regA, reg: R.id });
     }
+    for (const j of P.terms) {
+      const q = TERMS[j], x = VX(v, q[1]), y = VY(v, q[2]), fs = termFS(j), hw = termW10(j) * fs / 20 + 1.5, hh = fs * 0.475;
+      if (x + hw < -200 || x - hw > v.W + 200 || y + hh < -120 || y - hh > v.H + 120) continue;   // a margin, so a pan brings words in already shown
+      cand.push({ key: 'w' + j, x, y, hw, hh, mul: 1, j });
+    }
+    // collision: a label that would overlap one placed before it in this frame does not show (it fades out)
+    const CELL = 64, grid = new Map(), placed = [];
+    let coll = 0;
+    for (const c of cand) {
+      const B = [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
+      let hit = false;
+      for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL) && !hit; gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL) && !hit; gy++) {
+        const l = grid.get(gx * 10007 + gy); if (l) for (const o of l) if (B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) { hit = true; break; }
+      }
+      if (hit) { coll++; continue; }
+      for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
+      let e = lst.get(c.key);
+      // a word the band already had (it came in by a pan) shows at once; one the band adds fades in
+      if (!e) { e = { a: !lstats.frames || (c.j != null ? lastTerms.has(c.j) : lastRegs) ? 1 : 0, want: 1 }; lst.set(c.key, e); }
+      e.want = 1; e.c = c; placed.push(c);
+    }
+    lastTerms = new Set(P.terms); lastRegs = regA > 0;
+    lstats.frames++; if (coll) { lstats.collideFrames++; lstats.collisions += coll; }
+    // sprites for what shows, within a time budget (a word joins by fading in, so a frame or two late is not seen)
+    const t0 = performance.now();
+    let rast = 0;
+    for (const c of placed) {
+      if (sprites.has(c.key)) continue;
+      if (rast && performance.now() - t0 > budgetMs) break;
+      sprites.set(c.key, c.reg != null ? rasterRegion(c.reg) : rasterWord(c.j)); rast++;
+    }
+    let tag = null;
+    if (st.focus >= 0 && focusTag) {
+      const key = focusTag.name + '|' + focusTag.sub;
+      if (key !== tagKey) { sprites.set('tag', rasterTag(focusTag.name, focusTag.sub)); tagKey = key; rast++; }
+      const S = sprites.get('tag'), b = focusTag.b, x = b ? VX(v, (b[0] + b[2]) / 2) : v.ox, y = b ? VY(v, b[1]) - 30 : v.ins.t + 8, i0 = v.ins;
+      const x0 = Math.max(i0.l + 8, Math.min(v.W - i0.r - S.wc - 8, x - S.wc / 2)), y0 = Math.max(i0.t + 2, Math.min(v.H - i0.b - 24 - 6, y));
+      tag = { S, dx: Math.round(x0 * dpr) - S.ax, dy: Math.round(y0 * dpr) - S.ay, a: 1 };
+    }
+    if (rast) { upload(); lstats.raster += rast; lstats.rasterMs += performance.now() - t0; }
+    // fades: toward 1 when it should show, toward 0 when not; words without a sprite yet wait at 0
+    let fading = false;
+    const under = [];
+    for (const [key, e] of lst) {
+      const target = e.want && sprites.has(key) ? 1 : 0;
+      if (e.a !== target) { e.a = target > e.a ? Math.min(1, e.a + dt / FADE) : Math.max(0, e.a - dt / FADE); if (e.a !== target) fading = true; }
+      if (e.a <= 0 && !e.want) { lst.delete(key); continue; }
+      if (e.a <= 0) continue;
+      const S = sprites.get(key), c = e.c;
+      if (!S) continue;
+      if (!e.want) { c.x = key[0] === 'w' ? VX(v, TERMS[+key.slice(1)][1]) : c.x; c.y = key[0] === 'w' ? VY(v, TERMS[+key.slice(1)][2]) : c.y; }   // a word fading out keeps moving with the map
+      under.push({ S, dx: Math.round(c.x * dpr) - S.ax, dy: Math.round(c.y * dpr) - S.ay, a: e.a * c.mul, reg: key[0] === 'r' });
+    }
+    under.sort((p, q2) => (p.reg - q2.reg));   // words first, region names on top (v3's order)
+    if (fading) lstats.fadingFrames++;
+    lstats.shown = under.length;
+    return { under, tag, fading, rast, coll };
+  }
+  // in idle time, at rest: sprites for the words the next bands in and out would add near the view, so a zoom finds
+  // them ready (each idle slice up to 6 ms)
+  let preT = 0;
+  function prefetch() {
+    if (preT || gesture || EX.has('noprefetch')) return;
+    const run = (dl) => {
+      preT = 0;
+      if (gesture) return;
+      const v = st.view, b0 = bandOf(v.k), t0 = performance.now(), lim = () => (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : performance.now() - t0 < 6);
+      let n = 0, left = false;
+      for (const b of [b0 + 1, b0 - 1, b0 + 2]) {
+        if (b < 0 || b >= BANDS.length) continue;
+        const P = placement(b), k = Math.max(BANDS[b], 1);
+        for (const j of P.terms) {
+          if (sprites.has('w' + j)) continue;
+          const x = v.ox + (TERMS[j][1] - v.cx) * v.s0 * k, y = v.oy + (TERMS[j][2] - v.cy) * v.s0 * k;   // where it sits at that band's zoom, round the same middle
+          if (x < -300 || x > v.W + 300 || y < -200 || y > v.H + 200) continue;
+          if (!lim()) { left = true; break; }
+          sprites.set('w' + j, rasterWord(j)); n++;
+        }
+        if (left) break;
+      }
+      if (n) { upload(); lstats.prefetched = (lstats.prefetched || 0) + n; }
+      if (left) prefetch();
+    };
+    preT = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 50);
+  }
+  // WebGL: the sprites as quads, one draw per atlas
+  const LBLP = prog(`#version 300 es
+  in vec4 aR; in vec4 aUV; in float aA; uniform vec2 uSize; out vec2 vUV; out float vA;
+  void main() {
+    vec2 c = vec2[6](vec2(0., 0.), vec2(1., 0.), vec2(1., 1.), vec2(0., 0.), vec2(1., 1.), vec2(0., 1.))[gl_VertexID];
+    vec2 p = mix(aR.xy, aR.zw, c); vUV = mix(aUV.xy, aUV.zw, c); vA = aA;
+    gl_Position = vec4(p.x / uSize.x * 2. - 1., 1. - p.y / uSize.y * 2., 0., 1.);
+  }`, `#version 300 es
+  precision highp float; uniform sampler2D uTex; in vec2 vUV; in float vA; out vec4 o;
+  void main() { o = texture(uTex, vUV) * vA; }`);
+  const lblVao = gl.createVertexArray(), lblBuf = gl.createBuffer();
+  gl.bindVertexArray(lblVao); gl.bindBuffer(gl.ARRAY_BUFFER, lblBuf);
+  for (const [nm, n, off] of [['aR', 4, 0], ['aUV', 4, 16], ['aA', 1, 32]]) { const l = gl.getAttribLocation(LBLP.p, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, off); gl.vertexAttribDivisor(l, 1); }
+  gl.bindVertexArray(null);
+  let lblData = new Float32Array(9 * 512);
+  function drawSprites(list) {
+    if (!list.length) return;
+    gl.useProgram(LBLP.p); gl.bindVertexArray(lblVao); gl.uniform2f(LBLP.u.uSize, glc.width, glc.height); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(LBLP.u.uTex, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const A of atlases) {
+      let n = 0;
+      if (lblData.length < list.length * 9) lblData = new Float32Array(list.length * 9 * 2);
+      for (const L of list) {
+        if (L.S.a !== A) continue;
+        const S = L.S, o = 9 * n++;
+        lblData[o] = L.dx; lblData[o + 1] = L.dy; lblData[o + 2] = L.dx + S.w; lblData[o + 3] = L.dy + S.h;
+        lblData[o + 4] = S.x / AW; lblData[o + 5] = S.y / AW; lblData[o + 6] = (S.x + S.w) / AW; lblData[o + 7] = (S.y + S.h) / AW; lblData[o + 8] = L.a;
+      }
+      if (!n) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, lblBuf); gl.bufferData(gl.ARRAY_BUFFER, lblData.subarray(0, 9 * n), gl.STREAM_DRAW);
+      gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+    }
+  }
+  // Canvas2D: the same sprites copied onto a canvas over the map (ex=c2d), the dim applied to them as v3 does
+  const lc = LMODE === 'c2d' ? $('labels') : null, lcx = lc ? lc.getContext('2d') : null;
+  function paintC2D(L) {
+    const c = lcx, v = st.view;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, lc.width, lc.height);
+    const blit = (l) => { c.globalAlpha = l.a; c.drawImage(l.S.a.cv, l.S.x, l.S.y, l.S.w, l.S.h, l.dx, l.dy, l.S.w, l.S.h); };
+    for (const l of L.under) blit(l);
     c.globalAlpha = 1;
     if (st.focus >= 0 && focusPath) {
-      // the dim over the words: v3 lays the paper over everything outside the outline; here the words outside lose the
-      // same share of their opacity (destination-out), so they read the same over the dimmed ground of layer 1
-      c.save(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox + LM), dpr * (oy + LM));
-      const p = new Path2D(), x0 = WX(v, -LM - 2), y0 = WY(v, -LM - 2), x1 = WX(v, v.W + LM + 2), y1 = WY(v, v.H + LM + 2);
+      const { s, ox, oy } = geo(v);
+      c.save(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+      const p = new Path2D(), x0 = WX(v, -2), y0 = WY(v, -2), x1 = WX(v, v.W + 2), y1 = WY(v, v.H + 2);
       p.rect(x0, y0, x1 - x0, y1 - y0); p.addPath(focusPath);
-      c.globalCompositeOperation = 'destination-out'; c.globalAlpha = DIM; c.fillStyle = '#000'; c.fill(p, 'evenodd');
-      c.restore();
-      if (focusTag) {
-        const b = focusTag.b, tx = b ? VX(v, (b[0] + b[2]) / 2) : v.ox, ty = b ? VY(v, b[1]) - 30 : v.ins.t + 8;
-        drawTag(c, v, tx, ty, focusTag.name, focusTag.sub, 'c');
-      }
+      c.globalCompositeOperation = 'destination-out'; c.globalAlpha = DIM; c.fill(p, 'evenodd'); c.restore();
     }
-    Object.assign(lab, { s, ox, oy, k: v.k, n, lite: !!lite });
-    lc.style.transform = 'none';
-  }
-  // during a gesture: the label canvas drawn for an earlier view, moved and scaled to the view now
-  function moveLabels() {
-    const { s, ox, oy } = geo(st.view), a = s / lab.s;
-    const tx = ox + LM - (LM + lab.ox) * a, ty = oy + LM - (LM + lab.oy) * a;
-    lc.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + a.toFixed(5) + ')';
-    return { a, tx, ty };
+    if (L.tag) blit(L.tag);
   }
 
   /* ---------- layer 3: rings and cards ---------- */
@@ -370,29 +543,28 @@
   const need = { gl: false, labels: false, lite: false, hover: false };
   let raf = 0, gesture = false, settleT = 0;
   function ask(o) { Object.assign(need, o); if (!raf) raf = requestAnimationFrame(frame); }
+  let booted = false;
   function frame() {
     raf = 0;
-    const t0 = performance.now(), kinds = [];
-    if (need.gl) { drawGL(); kinds.push('gl'); placeRing(pickRing, st.picked, 4); }
-    if (need.labels) { drawLabels(false); kinds.push('labels'); }
-    else if (need.gl && lab.s && !EX.has('nomove')) {
-      const m = moveLabels();
-      // past the margin: draw the words again now (ex=lite: also when a zoom has scaled them past 0.8x or 1.4x, without halos, as v3's 'lite')
-      const far = m.a > 1.4 || m.a < 0.8 || Math.abs(m.tx) > LM * 0.9 * m.a + 1 || Math.abs(m.ty) > LM * 0.9 * m.a + 1;
-      if (far && Math.abs(m.a - 1) < 1e-6) { drawLabels(false); kinds.push('relabel'); }   // a pan past the margin: same sizes, so cached glyphs
-      else if (far && EX.has('lite')) { drawLabels(true); kinds.push('lite'); }   // a zoom: by default the moved copy rides until the gesture settles
-    }
-    if (need.hover) { paintHover(); kinds.push('hover'); }
-    need.gl = need.labels = need.lite = need.hover = false;
+    const t0 = performance.now(), kinds = [], want = { ...need };
+    need.gl = need.labels = need.lite = need.hover = false;   // cleared first, so a frame can ask for the next one (fades)
+    if (want.gl && booted) {
+      Lnow = labelFrame(t0, booted === true ? 2.5 : 1e9);
+      drawGL(); kinds.push('gl'); placeRing(pickRing, st.picked, 4);
+      if (LMODE === 'c2d') paintC2D(Lnow);
+      if (Lnow.rast) kinds.push('raster');
+      if (Lnow.fading) kinds.push('fade');
+      if (Lnow.fading || Lnow.rast) ask({ gl: true });
+    } else if (want.gl) { Lnow = null; drawGL(); kinds.push('gl'); }
+    if (want.hover) { paintHover(); kinds.push('hover'); }
     const ms = performance.now() - t0;
-    if (kinds.includes('labels')) lab.ms = ms;
     frames.push([Math.round(t0), +ms.toFixed(2), kinds.join('+') || 'none', +st.view.k.toFixed(3)]);
-    if (frames.length > 600) frames.splice(0, frames.length - 600);
-    if (!gesture && kinds.includes('labels')) statEl.textContent = 'zoom ' + st.view.k.toFixed(2) + ' · ' + ND.toLocaleString('en-US') + ' dots · ' + lab.n + ' labels · last label draw ' + lab.ms.toFixed(1) + ' ms (main thread)';
+    if (frames.length > 3000) frames.splice(0, frames.length - 3000);
+    if (!gesture && !(Lnow && Lnow.fading)) statEl.textContent = 'zoom ' + st.view.k.toFixed(2) + ' · ' + ND.toLocaleString('en-US') + ' dots · ' + lstats.shown + ' labels · ' + LMODE + ' sprites';
   }
   function settle(ms) {
     clearTimeout(settleT);
-    settleT = setTimeout(() => { settleT = 0; gesture = false; ask({ labels: true, gl: true, hover: true }); }, ms);
+    settleT = setTimeout(() => { settleT = 0; gesture = false; ask({ gl: true, hover: true }); prefetch(); }, ms);
   }
 
   /* ---------- input ---------- */
@@ -440,7 +612,7 @@
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (st.picked >= 0) setPicked(-1); else if (st.focus >= 0) setFocus(-1); } });
   stage.addEventListener('pointerleave', () => { pointer = null; st.hover = -1; hoverRing.hidden = true; card.hidden = true; });
   let rt = 0;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); ask({ gl: true, labels: true }); }, 100); });
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); ask({ gl: true }); }, 100); });
 
   /* ---------- start ---------- */
   size();
@@ -448,9 +620,9 @@
   if (pl >= 0) setFocus(pl);
   ask({ gl: true });
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-  fontsReady.then(() => { mcache.clear(); tw10.clear(); tplace.key = ''; ask({ gl: true, labels: true }); requestAnimationFrame(() => { window.spikeReady = true; }); });
+  fontsReady.then(() => { mcache.clear(); tw10.clear(); tplace.key = ''; groundFrame(T, LEAN); booted = 'boot'; ask({ gl: true }); requestAnimationFrame(() => { booted = true; prefetch(); }); requestAnimationFrame(() => { window.spikeReady = true; }); });
   window.spike = {
-    state: () => ({ ex: [...EX], lm: LM, view: { ...st.view }, focus: st.focus, hover: st.hover, picked: st.picked, dpr, cw: glc.width, ch: glc.height, labels: lab.n, labelMs: lab.ms, win: st.win.slice(), J: { ...J } }),
-    setFocus, setView: (o) => { st.view = { ...st.view, ...o }; ask({ gl: true, labels: true }); },
+    state: () => ({ ex: [...EX], lmode: LMODE, fixk: FIXK, lstats: { ...lstats }, atlases: atlases.length, sprites: sprites.size, view: { ...st.view }, focus: st.focus, hover: st.hover, picked: st.picked, dpr, cw: glc.width, ch: glc.height, labels: lstats.shown, win: st.win.slice(), J: { ...J } }),
+    setFocus, setView: (o) => { st.view = { ...st.view, ...o }; ask({ gl: true }); },
   };
 })();
