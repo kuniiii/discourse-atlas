@@ -189,6 +189,31 @@ def add_venues(out, stats):
     stats["venue papers of the old sample not refetched"] = sorted(set(old) - seen)[:20]
 
 
+def item_key(r):
+    """The stable record key (pipeline/DESIGN.md section 2): arxiv:ID, doi:DOI, hn:ID, yt:VIDEO, yc:SLUG,
+    rss:SHOW#GUID. Unlike the positional id (R12, H40), it never moves when the corpus is rebuilt."""
+    if r.get("key"):  # podcasts: set in build_spoken from the feed's guid
+        return r["key"]
+    if r.get("source_key"):  # HN, arXiv and the whole venues: set where they are read
+        return r["source_key"]
+    u = r.get("url") or ""
+    if r["lens"] == "yc":
+        m = re.search(r"ycombinator\.com/companies/([^/?#]+)", u)
+        return "yc:" + m.group(1) if m else None
+    if doi_of(u):
+        return "doi:" + doi_of(u)
+    m = re.search(r"youtube\.com/watch\?v=([\w-]{11})", u)
+    return "yt:" + m.group(1) if m else None
+
+
+def with_key(r):
+    """The row with its key right after its id (every other field and its order unchanged)."""
+    k = item_key(r)
+    rest = [(a, b) for a, b in r.items() if a != "key"]
+    i = next(n for n, (a, _) in enumerate(rest) if a == "id") + 1
+    return dict(rest[:i] + [("key", k)] + rest[i:])
+
+
 def main():
     old = json.load(open(os.path.join(ROOT, "data", "derived", "items.json")))
     abstracts = json.load(open(os.path.join(ROOT, "data", "derived", "abstracts.json")))
@@ -408,6 +433,11 @@ def main():
         for r in S:
             r["in_fit"], r["pool_weight"] = r["id"] in pick, round(CAP / len(S), 4)
         stats[f"{stream} in pooled fit"] = f"{len(pick)} of {len(S)} (weight {round(CAP / len(S), 4)})"
+    out = [with_key(r) for r in out]
+    keys = [r["key"] for r in out]
+    assert all(keys), f"{sum(1 for k in keys if not k)} items have no key, e.g. {next(r['id'] for r in out if not r['key'])}"
+    assert len(set(keys)) == len(keys), f"duplicate keys: {[k for k, n in collections.Counter(keys).items() if n > 1][:5]}"
+    stats["keys"] = dict(collections.Counter(k.split(":")[0] for k in keys))
     with open(out_path, "w") as f:
         for r in out:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")

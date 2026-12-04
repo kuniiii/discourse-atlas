@@ -16,6 +16,10 @@ night Hacker News and arXiv were taken whole for the whole window by one rule ea
 views got a size cap, and the HCI venues were taken whole too (main tracks only; `research/sources-history.md`). On
 2 Dec 2026 YouTube's automatic chapters left the talk and podcast text (`research/spoken.md`, "Automatic chapters left").
 
+Each item has a stable `key` next to its positional `id` (5 Dec 2026, `pipeline/DESIGN.md` step 4): `arxiv:ID`,
+`doi:DOI`, `hn:ID`, `yt:VIDEO`, `yc:SLUG` or `rss:SHOW#GUID` (podcasts, the feed's own guid). The `id` can move when the
+corpus is rebuilt; the `key` does not. `build_corpus.py` fails if a key is missing or used twice.
+
 | Lens | Source | Track | Items | 2025 | 2026 | About AI |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | talks | AI Engineer (8 events, Feb 2025 to Nov 2026) | | 1,339 | 390 | 949 | 1,339 |
