@@ -171,7 +171,8 @@ def add_spoken(out, ai_flag, period, stats):
                         "org": None, "title": title.strip(" -|:"), "raw_title": raw, **st, "core_points": cp, "points_from": how,
                         "text_kind": "show notes, key points and chapters" + (" (YouTube)" if yv else " (feed)"),
                         "duration": dur, "transcript_url": e.get("transcript_url"), "ai": is_ai, "ai_why": why,
-                        "theme_old": None, "currents_old": [], "_show": show})
+                        "theme_old": None, "currents_old": [], "_show": show,
+                        "key": f"rss:{show}#{e['guid'].strip()}"})  # the feed's own guid: stable across refetches
     stats["podcast episodes since 2025"] = len(eps)
     stats["podcast episodes AI by code"] = sum(1 for e in eps if e["ai"])
     groups = collections.defaultdict(list)
