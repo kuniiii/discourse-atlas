@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..', '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const LOOK = arg('--look', 'base'), SKIP = arg('--skip', '').split(',');
+const LOOK = arg('--look', 'r16-defaults');   // base saved 4 Dec 2026 after the defaults became Peter's settings
+const SKIP = arg('--skip', '').split(',');
 const URL = 'https://private-shelf.invalid/pages/canon-atlas-v3/';
 const lines = [];
 let bad = 0;
