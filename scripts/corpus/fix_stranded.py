@@ -12,8 +12,14 @@ cluster most of its non-stranded neighbours have, and that cluster's region. A p
 moves with it. Cluster counts and centres are recomputed; phrases and central titles of a cluster are kept (they are
 from the fit set, which changes by a few works at most).
 
-Writes corpus/map.json (the old one moved to corpus/work/map.before-stranded.json the first time) with
-meta.stranded = {rule, moved, by_region}, and corpus/work/stranded.json (each move: id, title, from, to).
+Input: corpus/map.json without meta.stranded is a fresh build_map.py output; it is copied to
+corpus/work/map.before-stranded.json (an older copy there is moved aside with a timestamp, never overwritten) and used
+as the base. corpus/map.json with meta.stranded was made by this script, so a rerun starts again from
+map.before-stranded.json, after checking that it is the map this script read last time (sha256 recorded in
+stranded.json; space, layout and item ids equal). If they differ, the map was refit without being re-stranded and the
+script stops.
+Writes corpus/map.json with meta.stranded = {rule, moved, by_region}, and corpus/work/stranded.json (each move: id,
+title, from, to; plus the sha256 of the map it started from).
 Run: .venv/bin/python scripts/corpus/fix_stranded.py   (inside systemd-run; it holds a 2000 x N block)
 """
 import collections
@@ -21,6 +27,7 @@ import hashlib
 import json
 import os
 import shutil
+import time
 
 import numpy as np
 
@@ -29,10 +36,45 @@ W = os.path.join(ROOT, "corpus", "work")
 K, D_FAR, SAME_MIN = 15, 0.15, 0.2
 
 
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def base_map(mp, keep):
+    """The map as build_map.py wrote it. Copies a fresh corpus/map.json to `keep`; on a rerun, checks `keep` matches."""
+    cur = json.load(open(mp))
+    if "stranded" not in cur["meta"]:
+        # build_map.py wrote it fresh: it is the base, and any older backup belongs to an older fit
+        if os.path.exists(keep) and sha256(keep) != sha256(mp):
+            aside = keep[:-5] + time.strftime(".%Y%m%d-%H%M%S.json", time.localtime(os.path.getmtime(keep)))
+            shutil.move(keep, aside)
+            print("an older map.before-stranded.json was moved aside to", aside)
+        shutil.copy2(mp, keep)
+        return cur
+    if not os.path.exists(keep):
+        raise SystemExit(f"{mp} was stranded already but {keep} is missing: rerun build_map.py first")
+    base = json.load(open(keep))
+    same = (base["meta"].get("space") == cur["meta"].get("space") and base["meta"].get("layout") == cur["meta"].get("layout")
+            and sorted(o["id"] for o in base["items"]) == sorted(o["id"] for o in cur["items"]))
+    rec = os.path.join(W, "stranded.json")
+    want = json.load(open(rec))["meta"].get("input_sha256") if os.path.exists(rec) else None
+    if not same or (want and want != sha256(keep)):
+        raise SystemExit("corpus/map.json was refit without being re-stranded: its space, layout, item ids or the sha256 "
+                         f"recorded in {rec} do not match {keep}. Run build_map.py, then this script.")
+    if not want:
+        print("note: stranded.json has no input_sha256 (older run); checked space, layout and item ids only")
+    return base
+
+
 def main():
     mp = os.path.join(ROOT, "corpus", "map.json")
     keep = os.path.join(W, "map.before-stranded.json")
-    m = json.load(open(keep if os.path.exists(keep) else mp))   # always from the map as build_map.py wrote it
+    m = base_map(mp, keep)   # always from the map as build_map.py wrote it
+    base_sha = sha256(keep)
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
     its = m["items"]
     ids = [o["id"] for o in its]
@@ -99,10 +141,9 @@ def main():
     by_region = collections.Counter(mv["to"]["region"] for mv in moves)
     m["meta"]["stranded"] = {"rule": f"a work more than {D_FAR} of the map's width from the median spot of its {K} nearest works by text, with fewer than {int(SAME_MIN * 100)}% of them in its region, moves to them and takes their cluster",
                              "moved": len(moves), "of": len(ids), "neighbours": "text embedding " + emb + ", centred by source", "by_region": {str(k): v for k, v in sorted(by_region.items())}, "script": "scripts/corpus/fix_stranded.py"}
-    if not os.path.exists(keep):
-        shutil.copy2(mp, keep)
     json.dump(m, open(mp, "w"), ensure_ascii=False)
-    json.dump({"meta": m["meta"]["stranded"], "moves": moves}, open(os.path.join(W, "stranded.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump({"meta": {**m["meta"]["stranded"], "input_sha256": base_sha}, "moves": moves},
+              open(os.path.join(W, "stranded.json"), "w"), ensure_ascii=False, indent=1)
     print("moved", len(moves), "; old map kept at", keep)
     for mv in sorted(moves, key=lambda x: -x["far"])[:10]:
         print(f"  {mv['id']:7s} {mv['far']:.2f}  r{mv['from']['region']}/c{mv['from']['cluster']} -> r{mv['to']['region']}/c{mv['to']['cluster']}  {mv['title'][:60]}")

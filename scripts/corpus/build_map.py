@@ -17,7 +17,7 @@ source, with arXiv and Hacker News capped at a fixed quarter-balanced sample); e
 map (UMAP transform; its cluster is the majority of its 10 nearest fitted items in the 10D layout). An arXiv preprint
 of a venue paper takes its venue paper's place. Neighbours are computed over all items, in chunks.
 """
-import json, os, sys, collections, math
+import json, os, sys, collections, math, time
 import numpy as np
 import umap
 from scipy.cluster.hierarchy import linkage, fcluster
@@ -129,6 +129,13 @@ def main():
                 "text": "full text per item (scripts/corpus/rich_text.py)"} if is_space else {}),
             "layout": "UMAP 2D, cosine, n_neighbors 30, min_dist 0.08, seed 42",
             "clusters": "UMAP 10D then Ward linkage, cut at 14 regions and 64 clusters; found by code, named later by a model"}
+    # a new fit makes the old pre-stranded backup stale: move it aside (never delete), so fix_stranded.py starts
+    # from this map and cannot fall back to the old one
+    keep = os.path.join(W, "map.before-stranded.json")
+    if os.path.exists(keep):
+        aside = keep[:-5] + time.strftime(".%Y%m%d-%H%M%S.json", time.localtime(os.path.getmtime(keep)))
+        os.replace(keep, aside)
+        print("old map.before-stranded.json moved aside to", aside, "- run fix_stranded.py next")
     json.dump({"meta": meta, "items": out_items, "clusters": clusters}, open(os.path.join(ROOT, "corpus", "map.json"), "w"), ensure_ascii=False)
     # phrase map: each kept phrase (df >= 5) at the mean of its items' vectors, laid out with UMAP
     keys = [k for k, p in P.items() if p["keep"] and p["type"] in ("topic", "product", "method") and p["df"] >= 5]
