@@ -426,7 +426,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     <ul class="ca-list" id="ca-opts" role="listbox" aria-label="Things to find" tabindex="-1" hidden></ul>
     <div class="fpop" id="f-pop" role="menu" hidden></div>
   </div>
-  <button class="jigbtn" type="button" id="jig-open" aria-pressed="true" title="Open or close the jig (key `)">Jig</button>
+  <button class="jigbtn" type="button" id="jig-open" aria-pressed="true" title="Open or close the jig (key `, alone)">Jig</button>
 </header>
 <main class="stage" id="ca-map" tabindex="0" role="application" aria-roledescription="map" aria-label="Map of every work as a dot">
   <canvas id="ca-canvas"></canvas>
@@ -439,7 +439,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   <div class="ov legend" id="ca-key" aria-label="Key to the map"></div>
   <div class="ov where" id="ca-crumb" aria-live="polite" hidden></div>
   <div class="ov zoomctl" id="ca-zoom" role="group" aria-label="Zoom">
-    <button class="sq wide" type="button" id="tool-box" aria-pressed="false" title="A lens: point at works to list them; scroll to resize; click a title to pin it (key L). Shift and drag still draws a box">Lens</button>
+    <button class="sq wide" type="button" id="tool-box" aria-pressed="false" title="A lens: point at works to list them; Shift + scroll resizes it; click holds it; click a title to pin it (key L). Shift and drag still draws a box">Lens</button>
     <button class="sq" type="button" data-z="in" aria-label="Zoom in">+</button>
     <button class="sq" type="button" data-z="out" aria-label="Zoom out">&minus;</button>
     <button class="sq wide" type="button" data-z="fit" title="Show the whole map (key 0)">Fit</button>
@@ -2036,11 +2036,18 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   const LOUPE_R = [24, 320], LOUPE_H = 17;
   const LP = { on: false, x: 0, y: 0, R: 90, held: false, over: -1, hits: [], drawn: false, stats: null };
   function loupeHit(px, py) { for (let k = 0; k < LP.hits.length; k++) { const b = LP.hits[k].box; if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return k; } return -1; }
-  function loupeMove(px, py) {
+  /* returns true when the map's own hover should run (a held lens, the pointer off its titles) */
+  function loupeMove(px, py, cx, cy) {
     const k = loupeHit(px, py);
     canvas.style.cursor = k >= 0 ? 'pointer' : '';
-    if (k >= 0 || LP.held) { if (k !== LP.over) { LP.over = k; drawHover(); } return; }
-    LP.over = -1; LP.x = px; LP.y = py; drawHover();
+    if (k >= 0) {
+      if (k !== LP.over) { LP.over = k; drawHover(); }
+      const i = LP.hits[k].i; if (i !== st.picked) Atlas.tip.show(tipItem(i), cx, cy); else Atlas.tip.hide();
+      return false;
+    }
+    if (LP.over >= 0) { LP.over = -1; Atlas.tip.hide(); drawHover(); }
+    if (LP.held) return true;
+    LP.x = px; LP.y = py; drawHover(); return false;
   }
   function drawLoupe(c, v) {
     LP.drawn = true; LP.hits = [];
@@ -2102,12 +2109,12 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     // under the rim: the count, the split, the clusters
     const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CL[g].code + ' ' + CA.clip(st.names ? CL[g].name : clLabel(g), 26) + ' ' + int(k));
     const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · industry ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
-    const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : []);
+    const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
     c.font = FONTS.mark; const lw = Math.max(...lines.map((t) => c.measureText(t).width)) + 16, lh = 16 * lines.length + 14;
     const sx = Math.max(i0.l + 4, Math.min(v.W - i0.r - 4 - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
     c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
     if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
-    c.fillStyle = COL.ink; lines.forEach((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
+    lines.forEach((t, k) => { c.fillStyle = k === lines.length - 1 ? COL.ink2 : COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
     LP.stats = { n, research: nr, shown: shown.length, clusters: clus, R, held: LP.held };
   }
   /* the hover layer: cleared where it last drew, then the hovered dot, word or region name marked as the map used to */
@@ -2115,7 +2122,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   function drawHover() {
     const c = hctx, v = st.view;
     if (!c || !v) return;
-    if (LP.on || LP.drawn) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hovCv.width, hovCv.height); hov.box = null; LP.drawn = false; if (LP.on) { drawLoupe(c, v); return; } }
+    if (LP.on || LP.drawn) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hovCv.width, hovCv.height); hov.box = null; LP.drawn = false; if (LP.on) { drawLoupe(c, v); if (!LP.held) return; c.setTransform(1, 0, 0, 1, 0, 0); } }
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (hov.box) { const b = hov.box; c.clearRect(Math.floor(b[0] * dpr) - 2, Math.floor(b[1] * dpr) - 2, Math.ceil(b[2] * dpr) + 4, Math.ceil(b[3] * dpr) + 4); hov.box = null; }
     const h = st.hover;
@@ -2842,7 +2849,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     const inv = st.inv.filter((r) => r.pass === false).map((r) => 'WARN ' + r.rule + ': ' + r.detail);
     dbgEl.textContent = (inv.length ? inv.join('\n') + '\n' : 'invariants clean\n') + '---\n' + window.atlasTrace.text(14);
   }
-  function setDebug(on) { st.debug = !!on; trace('state', 'debug overlay ' + (st.debug ? 'on' : 'off'), 'd with the jig open, or ?debug=1'); paintDebugLog(); requestDraw(); }
+  function setDebug(on) { st.debug = !!on; trace('state', 'debug overlay ' + (st.debug ? 'on' : 'off'), 'Cmd+Shift+D, or ?debug=1'); paintDebugLog(); requestDraw(); }
 
   const E = Atlas.el;
   function rowItem(i) {
@@ -3063,7 +3070,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   canvas.addEventListener('pointermove', (e) => {
     const [px, py] = local(e), d = st.drag, v = st.view;
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [px, py]);
-    if (!d && LP.on) { loupeMove(px, py); return; }
+    if (!d && LP.on) { if (loupeMove(px, py, e.clientX, e.clientY)) queueHover(px, py, e.clientX, e.clientY); return; }
     if (!d) { queueHover(px, py, e.clientX, e.clientY); return; }
     if (d.kind === 'pinch') {
       if (pointers.size < 2) return;
@@ -3134,9 +3141,9 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   let wheelT = 0;
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (LP.on && !e.ctrlKey) {
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (st.view.H || 800) : 1;
-      LP.R = Math.max(LOUPE_R[0], Math.min(LOUPE_R[1], LP.R * Math.exp(-e.deltaY * unit * 0.004)));
+    if (LP.on && e.shiftKey && !e.ctrlKey) {
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (st.view.H || 800) : 1, dd = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      LP.R = Math.max(LOUPE_R[0], Math.min(LOUPE_R[1], LP.R * Math.exp(-dd * unit * 0.004)));
       drawHover(); return;
     }
     stopFly(); stopInertia(); firstGesture(); snapGesture();
@@ -3157,9 +3164,10 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   function hint(text) { const h = $('ca-hint'); h.textContent = text; h.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { h.hidden = true; }, 1600); }
   function setTool(t) {
     st.tool = t; mapEl.dataset.tool = t; $('tool-box').setAttribute('aria-pressed', String(t === 'lens'));
+    if (t === 'lens' && !LP.on) LP.at = performance.now();
     LP.on = t === 'lens'; LP.held = false; LP.over = -1;
     if (t === 'box') hint('Drag on the map to draw a box');
-    if (t === 'lens') { hint('Lens: point at works · scroll resizes it · click holds it · L or Esc closes'); setHover(null); }
+    if (t === 'lens') { hint('Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes'); setHover(null); }
     trace('state', 'tool ' + t, 'the Lens button or key L'); drawHover();
   }
   $('tool-box').addEventListener('click', () => setTool(st.tool === 'lens' ? 'pan' : 'lens'));
@@ -3931,7 +3939,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   function flyToWhere(wh) { setHover(null); stopFly(); flyTo(fitTo(whereFrame(wh)), 320); }
   const zoomToPlace = () => { if (st.focus.where) flyToWhere(st.focus.where); };
   function pick(i) {
-    st.picked = i;
+    st.picked = i; if (i >= 0) st.pinAt = performance.now();
     renderPanel(true); renderPin(); requestDraw(); scheduleHash();
   }
   /* the pinned card: the hover card of a clicked work, pinned beside its dot, with the link to the work, its cluster
@@ -3972,11 +3980,13 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     } else pick(i);
   }
   /* Esc: the question, then a card, then a menu, then the what, then the where */
+  /* Esc closes the latest opened thing (Peter, 4 Dec 2026): a menu first, then whichever of the lens and the pinned
+     card opened last, then the question, then the what, then the where */
   function escape() {
     if (closePop()) return;
-    if (LP.on) { setTool('pan'); return; }
+    const lensAt = LP.on ? LP.at : -1, pinAt = st.picked >= 0 ? (st.pinAt || 0) : -1;
+    if (lensAt >= 0 || pinAt >= 0) { if (lensAt > pinAt) setTool('pan'); else pick(-1); return; }
     if (st.ask) { st.ask = null; renderPanel(true); return; }
-    if (st.picked >= 0) { pick(-1); return; }
     if (st.focus.what) setWhat(null); else if (st.focus.where) setWhere(null);
   }
   /* compare (the jig's "now"): pin the focus as A; every new focus is B */
@@ -4456,8 +4466,9 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     const done = () => { const b = $('cmp-copy'); b.textContent = 'copied'; setTimeout(() => { b.textContent = 'link'; }, 1200); };
     try { navigator.clipboard.writeText(location.href).then(done, done); } catch (e) { done(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === '`' && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'd' && st.jig && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setDebug(!st.debug); } });
+  // the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on Peter's Mac); debug: Cmd+Shift+D (Ctrl on Linux)
+  document.addEventListener('keydown', (e) => { if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
+  document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); } });
   $('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show'; $('intro-x').setAttribute('aria-expanded', String(st.intro)); relayout(); });
   for (const b of document.querySelectorAll('.topbar nav button[data-about]')) b.addEventListener('click', () => {
     setPanelOpen(true); setTab('about');
@@ -4760,6 +4771,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     hop(n) { const r = cx.res, e = r && (r.inner[n || 0] || r.middle[n || 0]); if (!e) return false; hopTo(e.id); return focusKey(st.focus); },
     sw(k, v) { setF(k, v); return { ...FJ }; },
     spots(text) { const out = []; for (let j = 0; j < TN; j++) if (termText(j) === text || VOC[TERMS[j][0]][0] === text) out.push({ j, code: CL[spotCluster(j)].code, n: spotWhere(j).ids.length, place: spotPlace(j) }); return out; },
+    lens() { return { on: LP.on, held: LP.held, x: LP.x, y: LP.y, R: LP.R, stats: LP.stats, hits: LP.hits.map((h) => ({ id: M.ID[h.i], box: h.box })) }; },
     home() { stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); scheduleHash(); },
     clickDot() { const d = dotOnScreen(); if (!d) return false; this.clickAt(d[1] + 0.5, d[2] + 0.5); return M.ID[d[0]]; },
     view(k, x, y) { stopFly(); st.view = clampV({ ...st.view, k, cx: x == null ? st.view.cx : x, cy: y == null ? st.view.cy : y }); draw(); scheduleHash(); },
@@ -5043,14 +5055,22 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
       setTool('lens'); const d2 = dotOnScreen();
       pointerOn(canvas, 'pointermove', d2[1], d2[2], { buttons: 0 }); await frame();
       const s1 = LP.stats, hits1 = LP.hits.length, r0 = LP.R;
-      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true, clientX: canvas.getBoundingClientRect().left + d2[1], clientY: canvas.getBoundingClientRect().top + d2[2] }));
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, shiftKey: true, bubbles: true, cancelable: true, clientX: canvas.getBoundingClientRect().left + d2[1], clientY: canvas.getBoundingClientRect().top + d2[2] }));
       const grew = LP.R > r0, kSame = st.view.k === 4 || Math.abs(st.view.k - clampV({ ...st.view, k: 4 }).k) < 1e-9;
       const b = LP.hits[0] && LP.hits[0].box, want = LP.hits[0] && LP.hits[0].i;
       if (b) { pointerOn(canvas, 'pointermove', b.x + 8, b.y + b.h / 2, { buttons: 0 }); pointerOn(canvas, 'pointerdown', b.x + 8, b.y + b.h / 2); pointerOn(canvas, 'pointerup', b.x + 8, b.y + b.h / 2); await frame(); }
-      ok('the lens: lists the works under it in two columns, a count and split under the rim; scroll resizes it, not the map; moving it never redraws the map; a title pins its work',
+      ok('the lens: lists the works under it in two columns, a count and split under the rim; Shift + scroll resizes it, not the map; moving it never redraws the map; a title pins its work',
         s1 && s1.n >= 1 && hits1 >= 1 && grew && kSame && st.picked === want && snap.full === full0 + (st.picked >= 0 ? 1 : 0) || (s1 && s1.n >= 1 && hits1 >= 1 && grew && kSame && st.picked === want && snap.full - full0 <= 2),
         [s1 && s1.n, hits1, r0, LP.R, st.view.k, M.ID[want], M.ID[st.picked], snap.full - full0]);
-      pick(-1); setTool('pan'); draw();
+      // Esc closes the latest opened thing: the card pinned from the lens, then the lens
+      const esc = () => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      esc(); const afterOne = [st.picked, LP.on]; esc(); const afterTwo = [st.picked, LP.on];
+      ok('Esc closes the latest opened thing: the pinned card first, then the lens', afterOne[0] === -1 && afterOne[1] === true && afterTwo[1] === false, [afterOne, afterTwo]);
+      // a plain scroll zooms the map with the lens open
+      setTool('lens'); const k0 = st.view.k;
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true, clientX: canvas.getBoundingClientRect().left + d2[1], clientY: canvas.getBoundingClientRect().top + d2[2] }));
+      ok('with the lens open, a plain scroll zooms the map and Shift + scroll resizes the lens', st.view.k > k0, [k0, st.view.k]);
+      pick(-1); setTool('pan'); stopFly(); draw();
     }
     // 16. the compass fills the what; its rings show in the same panel
     await jevCompassHook('agents that write code'); await frame();
