@@ -1,0 +1,37 @@
+/* state.js: the page's state in one place, and what follows from it (memoised by key).
+   st: the view, the focus { where, what }, the lenses, the window, the tool, the hover and the picked work, the panels.
+   J: the jig (the look). FJ: the focus switches. TM: the time mode. A change goes through the modules that own it
+   (focus.js, time.js, jig.js), which mark what is dirty and ask for a frame (render.js: redraw).
+   Exports: st, J, JDEF, FJ, FDEF, FOK, TM, TM_DEF, TM_OK, remember, forget, MW, wkey, weighted, lensKey, lensOn, lensMask, dirty. */
+const JDEF = { pal: 'mauve', r: 0.85, emph: 1, smooth: 'none', lean: true, leanS: 0.5, fog: true, lev: 10, ld: 0.45, rbox: true, marks: false };   // Peter's settings, 4 Dec 2026
+const J = { ...JDEF };
+/* the focus switches: clicking a word (spot or place), a phrase while a place is open (narrow, replace, ask once),
+   clicking a work (a card, or it becomes the focus), how the map draws the focus (dim, outline, halo) */
+const FDEF = { wc: 'spot', phr: 'replace', work: 'card', draw: 'dim' };
+const FOK = { wc: ['spot', 'place'], phr: ['narrow', 'replace', 'ask'], work: ['card', 'focus'], draw: ['dim', 'outline', 'halo'] };
+const FJ = { ...FDEF };
+/* time: a window of months, recency decay (half-life in months), or quarters; f: the box finding on or off */
+const TM_DEF = { tm: 'win', hl: '6', f: 'on' }, TM_OK = { tm: ['win', 'decay', 'q'], hl: ['3', '6', '12'], f: ['on', 'off'] };
+const TM = { ...TM_DEF };
+const st = {
+  view: null, picked: -1, pinAt: 0, tool: 'pan', drag: null, hover: null, win: [0, LASTM], playing: false, tab: 'focus',
+  jig: true, panel: true, sheetMin: false, intro: true, gestured: false,
+  focus: { where: null, what: null }, lens: { side: 'all', src: '' }, ask: null, offer: null, open: {},
+  debug: /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),
+  // what the last frame drew (for hit tests, atlasWhy and the invariants)
+  drawn: [], titles: [], titlesSkipped: [], spotMarks: [], tagRect: null, fscene: null, treat: [], treatMax: 0, scene: null,
+  dotsDrawn: 0, focusDrawn: 0, deep: false, deepCalls: 0, lastDrawMs: 0, noFade: false, selfTesting: false,
+};
+const memo = new Map();
+const remember = (key, f) => { if (!memo.has(key)) memo.set(key, f()); return memo.get(key); };
+const forget = (prefix) => { for (const k of [...memo.keys()]) if (k.startsWith(prefix)) memo.delete(k); };
+const MW = () => (TM.tm === 'decay' ? remember('mw|' + TM.hl, () => CA.decayWeights(NM, +TM.hl)) : null);
+const wkey = () => st.win.join('.') + (TM.tm === 'decay' ? '|d' + TM.hl : '');
+const weighted = () => TM.tm === 'decay';
+const lensKey = () => st.lens.side + '|' + st.lens.src;
+const lensOn = () => st.lens.side !== 'all' || !!st.lens.src;
+const lensMask = () => remember('lens|' + lensKey(), () => CA.lensWorks(M, st.lens.side, st.lens.src));
+/* what a frame must rebuild before it draws: dots (their window, lens and focus classes), ground (fog, lean tint,
+   contours), focus (the outline's buffers), place (the words' placement per band) */
+const dirty = { dots: true, ground: true, focus: true, place: true };
+const fmtW = (x) => (weighted() ? fmt.one(x) : int(x));

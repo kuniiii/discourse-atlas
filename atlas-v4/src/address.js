@@ -1,0 +1,120 @@
+/* address.js: Back and Forward, and the address. Every change of where or what is a history step (pushState); the
+   view of a step comes back with it. The address keeps v3's keys, so an atlas-v3 link opens the same view here:
+   w (the window), l (the what: p:<phrase> or k:<current>), z (the view), t (the tab), pl (a region r<code>, a cluster
+   c<code> or a spot s<j>), b (a box), nb (a work's neighbourhood), cq=1 (the phrase from the compass), sd and src (the
+   lenses), tm, hl, f (time), wc, fp, fw, fd (the focus switches), it (the pinned work), j (the jig, its changes from
+   the defaults), jig=0, pn=0, in=0.
+   Exports: hist, histStep, goHist, scheduleHash, writeHash, applyHash, stateHash. */
+const hist = { at: 0, top: 0, list: [], native: true };
+let lastPop = 0, hashT = 0, applying = false;
+const histState = () => ({ atlas: 1, n: hist.at, fk: focusKey(st.focus) });
+function histStep(replace) {
+  if (!replace) { hist.at++; hist.top = hist.at; }
+  hist.list.length = hist.at + 1;
+  hist.list[hist.at] = { fk: focusKey(st.focus), f: { ...st.focus } };
+  try { (replace ? history.replaceState : history.pushState).call(history, histState(), '', stateHash()); } catch (e) { hist.native = false; }
+  paintNav();
+}
+function goHist(d) {
+  const j = hist.at + d;
+  if (j < 0 || j > hist.top) return;
+  if (hist.native) { try { history.go(d); return; } catch (e) { hist.native = false; } }
+  toHist(j, null);
+}
+function toHist(j, z) {
+  const e = hist.list[j];
+  hist.at = j;
+  if (e) restoreFocus(e.f, e.fk);
+  if (z) { stopFly(); flyTo(clampV({ ...st.view, k: z.k, cx: z.cx, cy: z.cy }), 260); }
+  paintNav();
+}
+function restoreFocus(f, fk) {
+  const snap = cxCache.get(fk);
+  if (f.what && f.what.cmp && snap && core) { Object.assign(cx, snap); cx.on = true; cx.status = 'ready'; cx.error = ''; }
+  commit(f, { fromHist: true, keepScroll: false });
+  if (f.what && f.what.cmp && f.what.k === 'p' && !(snap && core)) openCompassOn(f.what.t);
+}
+window.addEventListener('popstate', (e) => {
+  lastPop = performance.now();
+  const s = e.state, o = CA.decodeHash(location.hash);
+  if (s && s.atlas) {
+    if (!hist.list[s.n] || hist.list[s.n].fk !== s.fk) hist.list[s.n] = { fk: s.fk, f: focusFromKey(s.fk, 'hist') };
+    hist.top = Math.max(hist.top, s.n);
+    toHist(s.n, o.z || { k: 1, cx: 0.5, cy: 0.5 });
+  } else if (location.hash.length > 2) applyHash(location.hash);
+});
+const scheduleHash = () => { if (applying) return; clearTimeout(hashT); hashT = setTimeout(() => { st.invDue = true; redraw(); writeHash(); }, 250); };
+const whatUrl = (wt) => (!wt ? '' : wt.k === 'p' ? 'p:' + VOC[wt.t][0] : wt.k === 'k' ? 'k:' + wt.id : '');
+const whereUrl = (wh) => (!wh ? '' : wh.k === 'r' ? 'r' + REG[wh.id].code : wh.k === 'c' ? 'c' + CL[wh.id].code : wh.k === 'b' ? 'b' + wh.B.map((x) => Math.round(x * 1e4)).join(',') : wh.k === 's' ? 's' + wh.j : 'n' + M.ID[wh.i]);
+function whereFromUrl(s, how) {
+  if (!s) return null;
+  const k = s[0], v = s.slice(1);
+  if (k === 'r') { const r = REG.findIndex((g) => g.code === v); return r >= 0 ? { k, id: r, how } : null; }
+  if (k === 'c') return codeToId.has(v) ? { k, id: codeToId.get(v), how } : null;
+  if (k === 'b') { const B = v.split(',').map((x) => +x / 1e4); return B.length === 4 && B.every(isFinite) ? { k, B, how } : null; }
+  if (k === 'n' && ID_INDEX.has(v)) { const i = CA.workOf(M, ID_INDEX.get(v)); return { k, i, ids: CA.nearestWorks(M, i, NEIGH_K), how }; }
+  if (k === 's' && /^\d+$/.test(v)) return spotWhere(+v, how);
+  return null;
+}
+function whatFromUrl(l, cq, how) {
+  if (!l) return null;
+  const k = l[0], v = l.slice(2);
+  if (k === 'p') { const t = VKEY.has(v) ? VKEY.get(v) : -1; return t >= 0 ? { k: 'p', t, cmp: !!cq, how } : null; }
+  if (k === 'k') return CUR[+v] ? { k: 'k', id: +v, how } : null;
+  return null;
+}
+function stateHash() {
+  const v = st.view, home = v && Math.abs(v.k - 1) < 1e-4 && Math.abs(v.cx - 0.5) < 1e-4 && Math.abs(v.cy - 0.5) < 1e-4, wh = st.focus.where;
+  return CA.encodeHash({ w: [MONTHS[st.win[0]], MONTHS[st.win[1]]], l: whatUrl(st.focus.what), b: wh && wh.k === 'b' ? wh.B : null, z: v && !home ? { k: v.k, cx: v.cx, cy: v.cy } : null, t: st.tab, x: xHash() });
+}
+function xHash() {
+  const x = {}, f = st.focus;
+  for (const k of Object.keys(TM_DEF)) if (TM[k] !== TM_DEF[k]) x[k] = TM[k];
+  if (f.where && (f.where.k === 'r' || f.where.k === 'c' || f.where.k === 's')) x.pl = whereUrl(f.where);
+  if (f.where && f.where.k === 'n') x.nb = M.ID[f.where.i];
+  if (f.what && f.what.k === 'p' && f.what.cmp) x.cq = '1';
+  if (st.lens.side !== 'all') x.sd = st.lens.side;
+  if (st.lens.src) x.src = st.lens.src;
+  if (FJ.wc !== FDEF.wc) x.wc = FJ.wc;
+  if (FJ.phr !== FDEF.phr) x.fp = FJ.phr; if (FJ.work !== FDEF.work) x.fw = FJ.work; if (FJ.draw !== FDEF.draw) x.fd = FJ.draw;
+  if (st.picked >= 0) x.it = M.ID[st.picked];
+  const jd = jDiff(); if (Object.keys(jd).length) x.j = JSON.stringify(jd);
+  if (!st.jig) x.jig = '0';
+  if (!st.panel) x.pn = '0';
+  if (!st.intro) x.in = '0';
+  return x;
+}
+/* the current step keeps its state (Back and Forward read it), so the hash is rewritten in place */
+function writeHash() { const h = stateHash(); if (location.hash !== h) { try { history.replaceState(history.state && history.state.atlas ? history.state : histState(), '', h); } catch (e) { /* sandboxed frames */ } } }
+function applyHash(h) {
+  const o = CA.decodeHash(h);
+  applying = true;
+  try {
+    const x = o.x || {};
+    for (const k of Object.keys(TM_DEF)) TM[k] = x[k] != null && TM_OK[k].includes(x[k]) ? x[k] : TM_DEF[k];
+    if (o.w) { const a = MONTHS.indexOf(o.w[0]), b = MONTHS.indexOf(o.w[1]); if (a >= 0 && b >= 0) st.win = [Math.min(a, b), Math.max(a, b)]; }
+    if (TM.tm === 'decay') st.win = [0, LASTM];
+    let jo = {}; try { jo = x.j ? JSON.parse(x.j) : {}; } catch (e) { jo = {}; }
+    applyJ({ ...JDEF, ...jo });
+    applyF({ wc: x.wc, phr: x.fp, work: x.fw, draw: x.fd });
+    st.lens = { side: ['r', 'b'].includes(x.sd) ? x.sd : 'all', src: x.src && gByKey.has(x.src) && !SIDE_GROUP[x.src] ? x.src : '' };
+    st.jig = x.jig !== '0' && !(phone() && x.jig == null); st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
+    document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);
+    $('jig-open').setAttribute('aria-pressed', String(st.jig));
+    $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show';
+    sizeCanvas();
+    st.view = o.z ? clampV({ ...st.view, k: o.z.k, cx: o.z.cx, cy: o.z.cy }) : homeView(st.view.W, st.view.H);
+    const where = whereFromUrl(x.pl, 'address') || (o.b && o.b.length === 4 && o.b.every(isFinite) ? { k: 'b', B: o.b, how: 'address' } : null) || whereFromUrl(x.nb ? 'n' + x.nb : '', 'address');
+    const what = whatFromUrl(o.l || '', x.cq === '1', 'address');
+    if (cx.on) closeCompassQuiet();
+    st.focus = { where, what }; st.ask = null; st.offer = null;
+    if (!st.intro) st.gestured = true;
+    st.picked = x.it && ID_INDEX.has(x.it) ? ID_INDEX.get(x.it) : -1;
+    setTab(o.t, true);
+  } finally { applying = false; }
+  dirty.dots = dirty.focus = dirty.ground = true;
+  paintTM(); renderTimeline(); paintBar(); paintWindow(); paintLegend(); renderPanel(); renderPin(); redraw();
+  if (st.focus.what && st.focus.what.cmp && st.focus.what.k === 'p') openCompassOn(st.focus.what.t);
+}
+/* a hand-edited address (not a step of the trail: popstate handles those) */
+window.addEventListener('hashchange', () => { if (performance.now() - lastPop < 80) return; if (location.hash !== stateHash()) { applyHash(location.hash); histStep(true); } });

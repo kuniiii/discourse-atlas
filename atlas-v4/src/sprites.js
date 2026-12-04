@@ -1,0 +1,135 @@
+/* sprites.js: every text on the map is rastered once into a sprite atlas (pages of at most 4096 x 4096 device pixels)
+   and drawn by the GPU as a quad on whole device pixels. Two kinds:
+   - channel sprites (words, region names, reading marks, spot names, compass names): red is the fill, green the halo,
+     blue white. The shader colours the fill per word and paints the halo with the ground under each pixel (paper, fog,
+     lean tint), so a halo never needs a new raster when the palette, the window or the tint changes.
+   - plain sprites (the tag, the titles on their paper plates): premultiplied colour, drawn as they are.
+   A word is rastered at one of five size steps (TIERS) and drawn at its size now (termFS), never more than 1/0.9 off
+   its raster, so it stays sharp; the size follows the zoom smoothly, the step only picks the raster.
+   Exports: sprites, spritePages, spriteGen, getSprite, resetSprites, TIERS, tierOf, rasterWord ... */
+const AW_MAX = 4096, PADS = 2, MAX_PAGES = 4;
+const TIERS = [1, 1.1, 1.2, 1.3, 1.4];
+const tierOf = (f) => { for (const t of TIERS) if (t >= f - 1e-6) return t; return TIERS[TIERS.length - 1]; };
+const spritePages = [], sprites = new Map();
+let spriteGen = 0, spriteDpr = 0, AW = AW_MAX;
+const RED = 'rgb(255,0,0)', GREEN = 'rgb(0,255,0)', BLUE = 'rgb(0,0,255)';
+function resetSprites() {
+  for (const P of spritePages) P.gone = true;
+  spritePages.length = 0; sprites.clear(); spriteGen++; spriteDpr = dpr;
+}
+function newPage() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = AW;
+  const P = { cv, c: cv.getContext('2d', { willReadFrequently: false }), tex: null, x: PADS, y: PADS, rowH: 0, dirty: null, n: spritePages.length };
+  spritePages.push(P); return P;
+}
+function alloc(w, h) {
+  let P = spritePages[spritePages.length - 1] || newPage();
+  if (P.x + w + PADS > AW) { P.y += P.rowH + PADS; P.x = PADS; P.rowH = 0; }
+  if (P.y + h + PADS > AW) {
+    if (spritePages.length >= MAX_PAGES) { resetSprites(); }   // full: start over (rare; the labels raster again as they show)
+    P = newPage();
+  }
+  const r = { page: P, x: P.x, y: P.y, w, h };
+  P.x += w + PADS; P.rowH = Math.max(P.rowH, h);
+  P.dirty = P.dirty ? [Math.min(P.dirty[0], r.y), Math.max(P.dirty[1], r.y + h)] : [r.y, r.y + h];
+  return r;
+}
+/* a sprite of w x h css px, its anchor at (ax, ay) css px; draw(c) paints in css px around the anchor */
+function makeSprite(wc, hc, ax, ay, mode, draw) {
+  if (spriteDpr !== dpr) resetSprites();
+  const w = Math.ceil(wc * dpr), h = Math.ceil(hc * dpr), r = alloc(w, h), c = r.page.c;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(r.x, r.y, w, h); c.beginPath(); c.rect(r.x, r.y, w, h); c.clip();
+  c.setTransform(dpr, 0, 0, dpr, r.x + Math.round(ax * dpr), r.y + Math.round(ay * dpr));
+  c.textBaseline = 'middle'; c.lineJoin = 'round'; c.letterSpacing = '0px';
+  try { draw(c); } finally { c.restore(); }
+  return { ...r, ax: Math.round(ax * dpr), ay: Math.round(ay * dpr), mode, gen: spriteGen, wc, hc };
+}
+function getSprite(key, make) { let s = sprites.get(key); if (!s) { s = make(); sprites.set(key, s); spriteStats.made++; } return s; }
+const spriteStats = { made: 0 };
+/* a word at a size step */
+function rasterWord(j, tier) {
+  const fs = TBASE_FS[j] * tier, tw = termW10(j) * fs / 10, wc = tw + HALO + 6, hc = fs * 1.4 + HALO + 4;
+  const s = makeSprite(wc, hc, wc / 2, hc / 2, 1, (c) => {
+    c.font = TWT[j] + ' ' + fs.toFixed(2) + 'px ' + SANS; c.textAlign = 'center';
+    c.lineWidth = HALO; c.strokeStyle = GREEN; c.strokeText(termText(j), 0, 0);
+    c.fillStyle = RED; c.fillText(termText(j), 0, 0);
+  });
+  s.tier = tier; return s;
+}
+/* a region name: uppercase, tracked; in a white box with an ink shadow (the jig's region boxes) or on a halo */
+function regionShape(r) {
+  const lines = CA.wrap(REG[r].name.toUpperCase(), 150, (t) => measure(t, 'reg'));
+  return { lines, w: Math.max(...lines.map((t) => measure(t, 'reg'))), h: lines.length * LINE.reg };
+}
+function rasterRegion(r) {
+  const sh = regionShape(r), wc = sh.w + 12 + 3 + 8, hc = sh.h + 8 + 3 + 8, ax = 4 + sh.w / 2 + 6, ay = 4 + sh.h / 2 + 4;
+  const s = makeSprite(wc, hc, ax, ay, 1, (c) => {
+    const bx = { x: -sh.w / 2 - 6, y: -sh.h / 2 - 4, w: sh.w + 12, h: sh.h + 8 };
+    if (J.rbox) {
+      c.fillStyle = RED; c.fillRect(bx.x + 3, bx.y + 3, bx.w, bx.h);
+      c.fillStyle = BLUE; c.fillRect(bx.x, bx.y, bx.w, bx.h);
+      c.lineWidth = 1.5; c.strokeStyle = RED; c.strokeRect(bx.x + 0.75, bx.y + 0.75, bx.w - 1.5, bx.h - 1.5);
+    }
+    c.font = FONTS.reg; c.letterSpacing = REG_TRACK + 'px'; c.textAlign = 'center';
+    sh.lines.forEach((t, k) => {
+      const yy = -sh.h / 2 + LINE.reg * (k + 0.5);
+      if (!J.rbox) { c.lineWidth = HALO; c.strokeStyle = GREEN; c.strokeText(t, 0, yy); }
+      c.fillStyle = RED; c.fillText(t, 0, yy);
+    });
+  });
+  s.sh = sh; return s;
+}
+/* a reading mark: its icon and its name */
+function rasterMark(j) {
+  const m = MARKS[j], head = m.kind + ' ', t = m.text(), hw = measure(head, 'markB'), tw = measure(t, 'mark'), wc = 22 + hw + tw + HALO + 4, hc = 24;
+  return makeSprite(wc, hc, 10, hc / 2, 1, (c) => {
+    c.save(); c.translate(-7, -7); c.setLineDash(m.dash); c.lineWidth = 1.5; c.strokeStyle = RED;
+    const p = new Path2D(m.path);
+    if (m.fill !== 'none') { c.fillStyle = m.fill === 'ink' ? RED : BLUE; c.fill(p); }
+    c.stroke(p); c.restore();
+    c.textAlign = 'left'; c.lineWidth = HALO; c.strokeStyle = GREEN;
+    c.font = FONTS.markB; c.strokeText(head, 11, 0); c.font = FONTS.mark; c.strokeText(t, 11 + hw, 0);
+    c.fillStyle = RED; c.font = FONTS.markB; c.fillText(head, 11, 0); c.font = FONTS.mark; c.fillText(t, 11 + hw, 0);
+  });
+}
+/* a name with a count beside it (another spot of the word), on a halo */
+function rasterNameCount(word, n) {
+  const ww = measure(word, 'markB'), nw = measure(n, 'markN'), w = ww + 5 + nw, wc = w + HALO + 4, hc = 22;
+  const s = makeSprite(wc, hc, wc / 2, hc / 2, 1, (c) => {
+    c.textAlign = 'left'; c.lineWidth = HALO; c.strokeStyle = GREEN;
+    c.font = FONTS.markB; c.strokeText(word, -w / 2, 0); c.font = FONTS.markN; c.strokeText(n, -w / 2 + ww + 5, 0);
+    c.fillStyle = RED; c.font = FONTS.markB; c.fillText(word, -w / 2, 0); c.font = FONTS.markN; c.fillText(n, -w / 2 + ww + 5, 0);
+  });
+  s.tw = w; return s;
+}
+/* a compass ring's phrase: ink (same topic) or soft (around it), on a halo */
+function rasterCompassName(label, ring) {
+  const font = (ring ? '400 11.5px ' : '600 12px ') + SANS; mctx.font = font; mctx.letterSpacing = '0px';
+  const tw = mctx.measureText(label).width, wc = tw + HALO + 4, hc = 20;
+  const s = makeSprite(wc, hc, (HALO + 4) / 2, hc / 2, 1, (c) => {
+    c.font = font; c.textAlign = 'left'; c.lineWidth = HALO; c.strokeStyle = GREEN; c.strokeText(label, 0, 0); c.fillStyle = RED; c.fillText(label, 0, 0);
+  });
+  s.tw = tw; return s;
+}
+/* the tag: a white label with an ink rule, the name and the count in mono */
+function rasterTag(name, sub) {
+  mctx.letterSpacing = '0px';
+  mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + 8 : 0;
+  const w = nw + sw + 18, h = 24;
+  const s = makeSprite(w + 2, h + 2, 1, 1, 0, (c) => {
+    c.fillStyle = COL.white; c.fillRect(0, 0, w, h);
+    c.lineWidth = 1.5; c.strokeStyle = COL.ink; c.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
+    c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = '600 12.5px ' + SANS; c.fillText(name, 9, h / 2 + 0.5);
+    if (sub) { c.font = '400 11px ' + MONO; c.fillStyle = COL.ink2; c.fillText(sub, 9 + nw + 8, h / 2 + 0.5); }
+  });
+  s.tw = w; s.th = h; return s;
+}
+/* a title in place: the source in bold and the title, on a paper plate (boxOf in titles.js: w + 8 by 18) */
+function rasterTitle(head, text) {
+  const hw = measure(head + ' ', 'markB'), w = hw + measure(text, 'mark') + 2, pw = w + 8, ph = 18;
+  const s = makeSprite(pw, ph, 4, ph / 2, 0, (c) => {
+    c.globalAlpha = 0.92; c.fillStyle = COL.mapbg; c.fillRect(-4, -ph / 2, pw, ph); c.globalAlpha = 1;
+    c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(head + ' ', 0, 0); c.font = FONTS.mark; c.fillText(text, hw, 0);
+  });
+  s.tw = w; return s;
+}
