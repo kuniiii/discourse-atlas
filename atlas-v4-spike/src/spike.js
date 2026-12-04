@@ -107,20 +107,13 @@
   // texel reads) as lines of constant screen width (fwidth), so they stay hairlines at any zoom
   const GROUND = prog(FULL_VS, `#version 300 es
   precision highp float;
-  uniform vec3 uView; uniform float uH, uTPAD, uTSPAN, uTG, uLW, uFogOn, uLeanOn; uniform int uNLev; uniform float uLev[40];
-  uniform vec3 uPaper, uCont; uniform sampler2D uFog, uLean; uniform highp sampler2D uDens;
+  uniform vec3 uView; uniform float uH, uTPAD, uTSPAN, uLW; uniform int uNLev; uniform float uLev[40];
+  uniform vec3 uPaper, uCont; uniform sampler2D uGround, uDens;
   out vec4 o;
-  float at(ivec2 a) { if (a.x < 0 || a.y < 0 || a.x >= int(uTG) || a.y >= int(uTG)) return 0.; return texelFetch(uDens, a, 0).r; }
   void main() {
     vec2 p = vec2(gl_FragCoord.x, uH - gl_FragCoord.y), w = (p - uView.xy) / uView.z, u = (w + uTPAD) / uTSPAN;
-    vec2 g = u * uTG - 0.5, i = floor(g), f = g - i; ivec2 a = ivec2(i);
-    float d = mix(mix(at(a), at(a + ivec2(1, 0)), f.x), mix(at(a + ivec2(0, 1)), at(a + ivec2(1, 1)), f.x), f.y);
-    float fw = fwidth(d);
-    vec3 c = uPaper;
-    if (u.x >= 0. && u.y >= 0. && u.x <= 1. && u.y <= 1.) {
-      if (uFogOn > 0.) { vec4 t = texture(uFog, u); c = c * (1. - t.a) + t.rgb; }
-      if (uLeanOn > 0.) { vec4 t = texture(uLean, u); c = c * (1. - t.a) + t.rgb; }
-    }
+    float d = texture(uDens, u).r, fw = fwidth(d);
+    vec3 c = (u.x >= 0. && u.y >= 0. && u.x <= 1. && u.y <= 1.) ? texture(uGround, u).rgb : uPaper;
     if (fw > 0.) for (int k = 0; k < 40; k++) { if (k >= uNLev) break; float dist = abs(d - uLev[k]) / fw; c = mix(c, uCont, 0.5 * clamp(uLW * 0.5 + 0.5 - dist, 0., 1.)); }
     o = vec4(c, 1.);
   }`);
@@ -171,12 +164,17 @@
     return t;
   }
   const T = terrain(), LEAN = leanLayer();
-  const fogTex = texFromCanvas(T.fogUp);
-  let leanTex = null;
-  if (LEAN) { const up = document.createElement('canvas'); up.width = up.height = 1024; const x = up.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(LEAN.cv, 0, 0, 1024, 1024); leanTex = texFromCanvas(up); }
+  // the ground baked once: paper, the fog (v3's fogUp, bicubic once) and the lean tint (bicubic), 2048 px over the
+  // terrain square; the density grid as a half-float texture the GPU interpolates (the contours' input)
+  const GT = 2048, gcv = document.createElement('canvas'); gcv.width = gcv.height = GT;
+  { const x = gcv.getContext('2d'); x.fillStyle = COL.mapbg; x.fillRect(0, 0, GT, GT); x.imageSmoothingEnabled = true;
+    if (J.fog) { x.imageSmoothingQuality = 'low'; x.drawImage(T.fogUp, 0, 0, GT, GT); }
+    if (LEAN) { x.imageSmoothingQuality = 'high'; x.drawImage(LEAN.cv, 0, 0, GT, GT); } }
+  const groundTex = texFromCanvas(gcv);
   const densTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, densTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, TG, TG, 0, gl.RED, gl.FLOAT, T.grid);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, TG, TG, 0, gl.RED, gl.FLOAT, T.grid);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   // the dots, in v3's paint order: faded before in-window, research (side 0) before industry; ORDER for the rest
   const DOTI = ORDER.slice().sort((a, b) => (CA.dotInW(M, a, st.win) - CA.dotInW(M, b, st.win)) || (sideOf(a) - sideOf(b)));
@@ -202,13 +200,12 @@
     // 1. the ground
     gl.useProgram(GROUND.p); gl.bindVertexArray(empty);
     const U = GROUND.u;
-    gl.uniform3fv(U.uView, view); gl.uniform1f(U.uH, ch); gl.uniform1f(U.uTPAD, TPAD); gl.uniform1f(U.uTSPAN, TSPAN); gl.uniform1f(U.uTG, TG);
-    gl.uniform1f(U.uLW, 0.6 * dpr); gl.uniform1f(U.uFogOn, J.fog ? 1 : 0); gl.uniform1f(U.uLeanOn, leanTex ? 1 : 0);
+    gl.uniform3fv(U.uView, view); gl.uniform1f(U.uH, ch); gl.uniform1f(U.uTPAD, TPAD); gl.uniform1f(U.uTSPAN, TSPAN);
+    gl.uniform1f(U.uLW, 0.6 * dpr);
     gl.uniform1i(U.uNLev, EX.has('nocont') ? 0 : T.levels.length); if (T.levels.length) gl.uniform1fv(U.uLev, T.levels);
     gl.uniform3fv(U.uPaper, hexf(COL.mapbg)); gl.uniform3fv(U.uCont, hexf(COL.cont));
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fogTex); gl.uniform1i(U.uFog, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, leanTex || fogTex); gl.uniform1i(U.uLean, 1);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, densTex); gl.uniform1i(U.uDens, 2);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, groundTex); gl.uniform1i(U.uGround, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, densTex); gl.uniform1i(U.uDens, 1);
     if (EX.has('noground')) { gl.clearColor(0.93, 0.92, 0.88, 1); gl.clear(gl.COLOR_BUFFER_BIT); } else gl.drawArrays(gl.TRIANGLES, 0, 3);
     // 2. the dots that are not the focus's
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -363,6 +360,7 @@
   function setPicked(i) {
     st.picked = i;
     if (i >= 0) { pin.innerHTML = cardHTML(i, true); pin.hidden = false; $('unpin').onclick = () => setPicked(-1); } else pin.hidden = true;
+    if (i >= 0 && st.hover === i) card.hidden = true;
     placeRing(pickRing, i, 4); ask({ hover: true });
   }
 
@@ -379,9 +377,10 @@
     if (need.labels) { drawLabels(false); kinds.push('labels'); }
     else if (need.gl && lab.s && !EX.has('nomove')) {
       const m = moveLabels();
-      // too far for the moved copy (bare edges or blurred words): draw the words again now, without halos (v3's 'lite')
+      // past the margin: draw the words again now (ex=lite: also when a zoom has scaled them past 0.8x or 1.4x, without halos, as v3's 'lite')
       const far = m.a > 1.4 || m.a < 0.8 || Math.abs(m.tx) > LM * 0.9 * m.a + 1 || Math.abs(m.ty) > LM * 0.9 * m.a + 1;
-      if (far && !EX.has('nolite')) { drawLabels(true); kinds.push('lite'); }
+      if (far && Math.abs(m.a - 1) < 1e-6) { drawLabels(false); kinds.push('relabel'); }   // a pan past the margin: same sizes, so cached glyphs
+      else if (far && EX.has('lite')) { drawLabels(true); kinds.push('lite'); }   // a zoom: by default the moved copy rides until the gesture settles
     }
     if (need.hover) { paintHover(); kinds.push('hover'); }
     need.gl = need.labels = need.lite = need.hover = false;
