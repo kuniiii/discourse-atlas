@@ -1,0 +1,1013 @@
+<title>Who Carries What</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+{{FONTS}}
+<style>
+/*{{ATLAS_CSS}}*/
+/* Who Carries What. Layout: elastic lists. Five facet lists of the same items sit side by side in one panel; the
+   rows are the marks (height grows with the count, a lens bar below says who carries it, the background glows where
+   the selection over-represents a value). The items of the selection follow underneath, ranked within their group. */
+:root {
+  --wc-flat: var(--rule-strong);          /* a value with no item in the selection: a flat line */
+  --wc-h: 470px;                          /* list height; the script fits it to the first screen */
+}
+
+/* ---------- selection state: count, picks, undo, presets ---------- */
+.wc-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-3); padding-block: 0 var(--gap-2); }
+.wc-count { display: flex; align-items: baseline; gap: 6px; font-size: var(--t-sm); color: var(--ink-2); white-space: nowrap; }
+.wc-count b { font-family: var(--font-display); font-size: var(--t-xl); font-weight: 650; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+.wc-go { font: inherit; font-size: var(--t-sm); color: var(--ink); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; white-space: nowrap; }
+.wc-go::after { content: " \2193"; color: var(--muted); }
+.wc-go:hover { text-decoration-color: currentColor; }
+.wc-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.wc-pick { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: var(--t-sm); max-width: 100%; }
+.wc-pick.is-not { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.wc-pick-f { font-size: var(--t-xs); opacity: .75; }
+.wc-pick-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; }
+.wc-pick button { font: inherit; font-size: var(--t-xs); color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; cursor: pointer; line-height: 16px; opacity: .85; }
+.wc-pick button.wc-x { border: 0; padding: 0 5px; font-size: var(--t-sm); }
+.wc-pick button:hover { opacity: 1; }
+.wc-none { font-size: var(--t-sm); color: var(--muted); }
+.wc-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.wc-try-label { font-size: var(--t-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+.wc-try .chip { padding: 2px 9px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+
+.wc-reading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--t-sm); color: var(--ink-2); min-height: 28px; padding-bottom: var(--gap-2); }
+.wc-reading-lead { font-weight: 600; color: var(--ink); }
+.wc-stand { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; text-align: left; font: inherit; font-size: var(--t-sm); color: var(--ink); background: color-mix(in oklab, var(--lc) 16%, var(--surface)); border: 0; box-shadow: inset 3px 0 0 var(--lc); border-radius: 4px; padding: 2px 8px 2px 10px; cursor: pointer; max-width: 100%; }
+.wc-stand:hover { background: color-mix(in oklab, var(--lc) 26%, var(--surface)); }
+.wc-stand .wc-stand-f { font-size: var(--t-xs); color: var(--ink-2); }
+.wc-stand .wc-stand-v { min-width: 0; overflow-wrap: anywhere; }   /* never clipped: a long name wraps inside its chip */
+.wc-stand-more { font-size: var(--t-xs); color: var(--muted); }
+.wc-stand .num { font-size: var(--t-xs); font-weight: 600; }
+.wc-stand .wc-stand-n { font-size: var(--t-xs); color: var(--ink-2); font-family: var(--font-mono); }
+.wc-stand .wc-stand-small { font-size: var(--t-xs); color: var(--muted); }
+
+/* ---------- legend ---------- */
+.wc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap-3); font-size: var(--t-xs); color: var(--ink-2); padding-bottom: var(--gap-2); }
+.wc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.lg-pick { display: inline-block; width: 22px; height: 12px; border-radius: 3px; background: var(--ink); }
+.lg-glow { display: inline-flex; gap: 2px; }
+/* the swatches take the colour of the strongest lit row (--lc, set in render), ink when nothing is lit */
+.lg-glow i { display: block; width: 12px; height: 12px; border-radius: 2px; background: color-mix(in oklab, var(--lc, var(--ink)) var(--g), var(--surface)); box-shadow: inset 2px 0 0 var(--lc, var(--ink)); }
+.lg-flat { display: inline-block; width: 22px; height: 2px; background: var(--wc-flat); box-shadow: 0 4px 0 var(--wc-flat), 0 -4px 0 var(--wc-flat); margin-block: 4px; }
+.lg-bar { display: inline-flex; gap: 2px; width: 28px; }
+.lg-bar i { display: block; height: 3px; border-radius: 1px; }
+
+/* ---------- the elastic lists ---------- */
+.wc-cols { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(190px, .9fr) minmax(0, 1.2fr) minmax(0, 1.15fr); padding: var(--gap-3) var(--gap-2) var(--gap-2) var(--gap-3); }
+.wc-col { min-width: 0; display: grid; align-content: start; gap: var(--gap-3); padding-right: var(--gap-2); }
+.wc-col + .wc-col { border-left: 1px solid var(--rule); padding-left: var(--gap-3); }
+.wc-facet { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.wc-fhead { display: grid; gap: 1px; padding: 0 2px 4px 2px; border-bottom: 1px solid var(--rule-strong); }
+.wc-fhead h2 { font-size: var(--t-md); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.wc-fsub { font-size: var(--t-xs); color: var(--muted); }
+.wc-body { position: relative; max-height: var(--wc-h); overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 4px 0; scrollbar-width: thin;
+  /* scroll shadows: show there is more above or below */
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 18px no-repeat local,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 18px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in oklab, var(--ink) 14%, transparent), transparent) top / 100% 7px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in oklab, var(--ink) 14%, transparent), transparent) bottom / 100% 7px no-repeat scroll; }
+.wc-body.is-short { max-height: none; overflow: visible; background: none; }
+.wc-cols [hidden], .wc-reading [hidden] { display: none !important; }
+.wc-group { display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); color: var(--muted); padding: 8px 8px 3px 2px; min-height: 22px; }
+.wc-group:first-of-type { padding-top: 2px; }
+/* a group whose values are all empty folds into one line; a click (or Enter) opens it */
+.wc-fold { display: flex; align-items: center; gap: 6px; width: 100%; font: inherit; font-size: var(--t-xs); color: var(--muted); text-align: left;
+  background: transparent; border: 0; border-radius: 4px; padding: 8px 8px 3px 2px; margin: 0; min-height: 22px; cursor: pointer; }
+.wc-fold:first-child { padding-top: 2px; }
+.wc-fold:hover { color: var(--ink-2); background: var(--surface-2); }
+.wc-fold:focus-visible { outline-offset: -2px; }
+.wc-fold-open { margin-left: auto; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 2px; }
+.wc-note { font-size: var(--t-xs); color: var(--muted); line-height: 1.4; padding: 2px 2px 0; }
+
+.wc-row { position: relative; display: block; width: 100%; text-align: left; font: inherit; font-size: var(--t-sm); line-height: 16px;
+  color: var(--ink); background: transparent; border: 0; border-radius: 4px; padding: 3px 8px 7px 10px; margin: 0 0 2px; cursor: pointer;
+  min-height: 26px; transition: min-height .3s ease, background-color .2s ease, opacity .2s ease; }
+.wc-row:hover { background: var(--surface-2); }
+.wc-row:focus-visible { outline-offset: -2px; }
+.wc-top { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.wc-label { flex: 1 1 auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow-wrap: anywhere; }
+.wc-tag { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.wc-few, .wc-thin { flex: none; font-size: 11px; color: var(--muted); border: 1px dotted var(--rule-strong); border-radius: 3px; padding: 0 4px; line-height: 14px; white-space: nowrap; }
+.wc-n { flex: none; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: right; }
+.wc-spark { flex: none; display: block; margin-top: 1px; overflow: visible; }
+.wc-spark .sp-base { stroke: var(--rule-strong); stroke-width: 1; }
+.wc-spark path { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.wc-spark .sp-0 { stroke: var(--talk); } .wc-spark .sp-1 { stroke: var(--research); }
+.wc-spark circle.sp-0 { fill: var(--talk); stroke: none; } .wc-spark circle.sp-1 { fill: var(--research); stroke: none; }
+.wc-spark circle.hollow { fill: var(--surface); stroke-width: 1.2; }
+.wc-spark circle.hollow.sp-0 { stroke: var(--talk); } .wc-spark circle.hollow.sp-1 { stroke: var(--research); }
+.wc-why { display: block; font-size: var(--t-xs); line-height: 15px; color: var(--ink); margin-top: 3px; }
+.wc-why .lens-dot { width: 7px; height: 7px; margin-right: 4px; vertical-align: 0; }
+.wc-why b { font-family: var(--font-mono); font-weight: 600; }
+.wc-why .wc-small { color: var(--ink-2); font-size: 11px; }
+.wc-why > span + span::before { content: " · "; color: var(--muted); }
+.wc-bar { position: absolute; left: 10px; bottom: 3px; height: 3px; display: flex; gap: 2px; width: calc((100% - 20px) * var(--f, 0)); min-width: 3px; }
+.wc-bar i { display: block; height: 100%; border-radius: 1px; min-width: 2px; }
+.wc-bar i[data-lens="talk"], .lg-bar i[data-lens="talk"] { background: var(--talk); }
+.wc-bar i[data-lens="research"], .lg-bar i[data-lens="research"] { background: var(--research); }
+.wc-bar i[data-lens="news"], .lg-bar i[data-lens="news"] { background: var(--news); }
+
+/* states: lit (over-represented), few (would be lit, under 10 items), picked, inverted, within, other, flat */
+.wc-row.is-lit { background: color-mix(in oklab, var(--lc) var(--glow), var(--surface)); box-shadow: inset 3px 0 0 var(--lc); }
+.wc-row.is-lit:hover { background: color-mix(in oklab, var(--lc) var(--glow-h), var(--surface)); }
+.wc-row[data-glow="1"] { --glow: 12%; --glow-h: 18%; }
+.wc-row[data-glow="2"] { --glow: 21%; --glow-h: 27%; }
+.wc-row[data-glow="3"] { --glow: 32%; --glow-h: 38%; }
+.lg-glow i:nth-child(1) { --g: 12%; } .lg-glow i:nth-child(2) { --g: 21%; } .lg-glow i:nth-child(3) { --g: 32%; }
+.wc-row[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.wc-row[aria-pressed="true"] .wc-n, .wc-row[aria-pressed="true"] .wc-tag, .wc-row[aria-pressed="true"] .wc-why { color: inherit; }
+.wc-row[aria-pressed="true"] .wc-spark circle.hollow { fill: var(--ink); }
+.wc-row[aria-pressed="true"].is-not { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.wc-row[aria-pressed="true"].is-not .wc-label { text-decoration: line-through; }
+.wc-row[aria-pressed="true"].is-not .wc-spark circle.hollow { fill: var(--surface); }
+.wc-row.is-within { box-shadow: inset 3px 0 0 var(--model); }
+.wc-row.is-other .wc-label { color: var(--muted); font-style: italic; }
+.wc-row[aria-pressed="true"].is-other .wc-label { color: inherit; }
+.wc-row.is-flat { min-height: 2px; padding: 0; margin: 0 0 2px; border-radius: 1px; background: var(--wc-flat); opacity: .7; }
+.wc-row.is-flat > * { display: none; }
+.wc-row.is-flat:hover, .wc-row.is-flat:focus-visible { background: var(--muted); opacity: 1; }
+
+/* Kind: one compact line of three counts with their bars (a value with no item keeps its label and a 0) */
+#wc-b-lens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-right: 0; }
+#wc-b-lens .wc-row, #wc-b-lens .wc-row.is-flat { min-height: 0; margin: 0; padding: 3px 6px 9px 8px; border-radius: 4px; opacity: 1; }
+#wc-b-lens .wc-row.is-flat { background: transparent; }
+#wc-b-lens .wc-row.is-flat:hover { background: var(--surface-2); }
+#wc-b-lens .wc-row.is-flat > .wc-top { display: flex; }
+#wc-b-lens .wc-row.is-flat .wc-label, #wc-b-lens .wc-row.is-flat .wc-n { color: var(--muted); }
+#wc-b-lens .wc-top { flex-direction: column; align-items: flex-start; gap: 0; }
+#wc-b-lens .wc-label { flex: none; max-width: 100%; }
+#wc-b-lens .wc-n { min-width: 0; text-align: left; }
+#wc-b-lens .wc-bar { left: 8px; width: calc((100% - 14px) * var(--f, 0)); }
+/* Half-year rows are short: the label never shrinks, a tag gives way first */
+#wc-b-half .wc-label { flex: 1 0 auto; }
+#wc-b-half .wc-tag, #wc-b-half .wc-thin { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- the items of the selection ---------- */
+.wc-items { margin-top: var(--gap-6); display: grid; gap: var(--gap-4); scroll-margin-top: 12px; }
+.wc-items-head { display: grid; gap: 6px; }
+.wc-items-head h2 { font-size: var(--t-xl); }
+.wc-items-sub { color: var(--ink-2); font-size: var(--t-sm); max-width: 92ch; }
+.wc-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--gap-5) var(--gap-6); align-items: start; }
+.wc-lists.is-split { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.wc-lists.is-split .wc-list[data-lens="news"] { grid-column: 1 / -1; }
+.wc-list { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.wc-lhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-bottom: 6px; border-bottom: 1px solid var(--rule-strong); }
+.wc-lhead h3 { font-size: var(--t-lg); display: inline-flex; align-items: center; gap: 8px; }
+.wc-lhead .num { font-size: var(--t-sm); color: var(--ink-2); }
+.wc-list .items { min-width: 0; }
+.wc-list.is-wide .items { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); column-gap: var(--gap-6); }
+.wc-list.is-wide .item { border-top: 0; border-bottom: 1px solid var(--rule); }
+.wc-list .item-title { overflow-wrap: anywhere; }
+.wc-rank { color: var(--ink-2); }
+.wc-list .model-tag { font-size: 11px; }
+.wc-more { justify-self: start; margin-top: 4px; }
+.wc-empty { color: var(--muted); font-size: var(--t-sm); padding: 8px 0; }
+
+.atlas-foot details { margin-top: var(--gap-2); }
+.atlas-foot summary { cursor: pointer; color: var(--ink-2); }
+
+@media (max-width: 980px) {
+  .wc-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--gap-4); }
+  .wc-col + .wc-col { border-left: 0; padding-left: 0; }
+  .wc-col:nth-child(even) { border-left: 1px solid var(--rule); padding-left: var(--gap-3); }
+  .wc-try { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .wc-cols { grid-template-columns: minmax(0, 1fr); }
+  .wc-col:nth-child(even) { border-left: 0; padding-left: 0; }
+  /* stacked full width, the lists open out: no inner scroll boxes to get stuck in */
+  .wc-body { max-height: none; overflow: visible; overscroll-behavior: auto; background: none; }
+}
+</style>
+<div class="wrap">
+  <nav class="atlas-bar"><a class="atlas-brand" href="{{ATLAS_HOME}}">AI canon atlas</a>
+    <span class="atlas-nn">Proposal 03 of 9</span><span class="spacer"></span>
+    <span class="lens-key"><span class="lens-dot" data-lens="talk"></span>Talks</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="research"></span>Research</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="news"></span>News</span></nav>
+  <header class="atlas-head"><h1>Who Carries What</h1>
+    <p class="atlas-question">Which conference, venue or news source carries which conversation, and what does each one over-represent?</p>
+    <p class="atlas-lede">Pick a value in any list and every list re-counts. A row glows where your pick over-represents it, compared with all talks, all papers or all news. <span id="wc-lede-start"></span></p></header>
+  <main>
+    <section aria-label="Elastic lists">
+      <div class="wc-status">
+        <p class="wc-count" role="status" aria-live="polite"><b id="wc-n"></b><span id="wc-of"></span></p>
+        <button class="wc-go" type="button" id="wc-go">See them below</button>
+        <div class="wc-picks" id="wc-picks"></div>
+        <button class="btn" type="button" id="wc-undo">Undo</button>
+        <button class="btn" type="button" id="wc-clear">Clear</button>
+        <div class="wc-try" id="wc-try"><span class="wc-try-label">Try</span></div>
+      </div>
+      <div class="wc-reading" id="wc-reading"></div>
+      <div class="wc-legend" id="wc-legend"></div>
+      <div class="wc-cols panel" id="wc-cols">
+        <div class="wc-col">
+          <section class="wc-facet" data-facet="lens"><header class="wc-fhead"><h2>Kind</h2><span class="wc-fsub">talks, papers or news</span></header>
+            <div class="wc-body is-short" id="wc-b-lens" role="group" aria-label="Kind"></div></section>
+          <section class="wc-facet" data-facet="half"><header class="wc-fhead"><h2>Half-year</h2><span class="wc-fsub">H1 is January to June</span></header>
+            <div class="wc-body is-short" id="wc-b-half" role="group" aria-label="Half-year"></div>
+            <p class="wc-note" id="wc-half-note"></p></section>
+        </div>
+        <div class="wc-col">
+          <section class="wc-facet" data-facet="source"><header class="wc-fhead"><h2>Source</h2><span class="wc-fsub">event, venue or outlet</span></header>
+            <div class="wc-body" id="wc-b-source" role="group" aria-label="Source"></div></section>
+        </div>
+        <div class="wc-col">
+          <section class="wc-facet" data-facet="current"><header class="wc-fhead"><h2>Current <span class="model-tag">grouped by a model</span></h2><span class="wc-fsub">conversations that run across the sides</span></header>
+            <div class="wc-body" id="wc-b-current" role="group" aria-label="Current, grouped by a model"></div></section>
+        </div>
+        <div class="wc-col">
+          <section class="wc-facet" data-facet="theme"><header class="wc-fhead"><h2>Theme <span class="model-tag">grouped by a model</span></h2><span class="wc-fsub">topics within one side</span></header>
+            <div class="wc-body" id="wc-b-theme" role="group" aria-label="Theme, grouped by a model"></div></section>
+        </div>
+      </div>
+    </section>
+    <section class="wc-items" id="wc-items" aria-labelledby="wc-items-h">
+      <div class="wc-items-head"><h2 id="wc-items-h"></h2><p class="wc-items-sub" id="wc-items-sub"></p></div>
+      <div class="wc-lists" id="wc-lists"></div>
+    </section>
+  </main>
+  <footer class="atlas-foot">
+    <section><h2>How this was made</h2><div id="wc-how"></div></section>
+    <section><h2>What this cannot show</h2><div id="wc-cannot"></div></section>
+    <section><h2>Inspired by</h2>
+      <p><a href="https://moritz.stefaner.eu/projects/elastic-lists/" target="_blank" rel="noopener">Elastic Lists</a> by Moritz Stefaner: facet lists whose rows grow with their share, glow where a value is more frequent in the filter than overall, and stay as flat lines when empty.</p>
+      <p><a href="https://www.datasketch.es/project/an-interactive-visualization-of-every-line-in-hamilton" target="_blank" rel="noopener">Every Line in Hamilton</a> by Shirley Wu: filter chips with visible states (picked, lit by another filter, available, impossible), so you see what goes together while you filter.</p>
+      <p><a href="https://github.com/fabian-beck/survis" target="_blank" rel="noopener">SurVis</a> by Fabian Beck, Sebastian Koch and Daniel Weiskopf: selectors that every view re-counts, and that can be inverted to find what does not match.</p>
+      <p><a href="https://simonwillison.net/search/?tag=llms" target="_blank" rel="noopener">Simon Willison's tag search</a>: pick one tag and every other facet re-counts what goes with it.</p>
+    </section>
+  </footer>
+</div>
+<script>/*{{ATLAS_JS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DATA, Atlas = window.Atlas, M = D.meta;
+  const el = Atlas.el, fmt = Atlas.fmt;
+  const $ = (id) => document.getElementById(id);
+  const LK = ['talk', 'research', 'news'];          // lens keys for the shared CSS
+  const LVAR = ['var(--talk)', 'var(--research)', 'var(--news)'];
+  const LENS = D.lenses;                            // name, noun, one, long, who, n
+  const NL = M.lens_n;
+
+  /* ==== PURE START: no DOM below this line until PURE END; tested in node against data.json ==== */
+  const WC = (() => {
+    const FACETS = ['lens', 'source', 'half', 'current', 'theme'];
+    const POS = { lens: 1, source: 5, half: 6, current: 7, theme: 8 };   // where each facet sits in an item row
+    const sizes = (d) => ({ lens: d.lenses.length, source: d.sources.length, half: d.meta.periods.length, current: d.currents.length, theme: d.themes.length });
+    const emptySel = () => Object.fromEntries(FACETS.map((f) => [f, { vals: new Set(), not: false }]));
+    const cloneSel = (s) => Object.fromEntries(FACETS.map((f) => [f, { vals: new Set(s[f].vals), not: s[f].not }]));
+    const selKey = (s) => FACETS.map((f) => f + (s[f].not ? '!' : '') + ':' + [...s[f].vals].sort((a, b) => a - b).join(',')).join('|');
+    const selSize = (s) => FACETS.reduce((a, f) => a + s[f].vals.size, 0);
+    const pass = (it, f, s) => { const S = s[f]; return !S.vals.size || (S.vals.has(it[POS[f]]) !== S.not); };
+
+    /* One pass over the items. Values in one list combine with OR, lists with AND. Each list counts its values over
+       the items that pass every OTHER list (its own picks left out), so a second value of the same list can be added.
+       Returns the items that match the whole selection, and per list the base size and the count per value and lens. */
+    function count(items, s, Z) {
+      const res = { match: [], base: {}, cnt: {} };
+      for (const f of FACETS) { res.base[f] = [0, 0, 0]; res.cnt[f] = Array.from({ length: Z[f] }, () => [0, 0, 0]); }
+      for (const it of items) {
+        let fail = null, nf = 0;
+        for (const f of FACETS) if (!pass(it, f, s)) { nf++; fail = f; if (nf > 1) break; }
+        if (nf > 1) continue;
+        const L = it[1];
+        if (nf === 0) {
+          res.match.push(it);
+          for (const f of FACETS) { res.base[f][L]++; res.cnt[f][it[POS[f]]][L]++; }
+        } else { res.base[fail][L]++; res.cnt[fail][it[POS[fail]]][L]++; }
+      }
+      return res;
+    }
+
+    /* lift within one lens: share of the value among the selection's items of that lens / its share of the whole lens */
+    const lift = (c, b, C, N) => (b && C) ? (c / b) / (C / N) : null;
+    const fmtLift = (x) => (x < 10 ? x.toFixed(1) : String(Math.round(x))) + '×';
+
+    /* the state of one row. o: {facet, cnt[3], base[3], corpus[3], N[3], picked, not, other, within, dates, thin[3],
+       litAt, minN, steps}.
+       dates: a half-year row while a source is picked, or a source row while a half-year is picked. A source sits on
+       its own dates (an event in one month, a venue-year on one or a few proceedings dates), so the lift says when it
+       met, not what it carries: never lit; tagged "set by the dates" where it would have been.
+       thin[L]: this half-year is thin for side L (talks in H2, papers in 2026-H2, mostly arXiv): never lit for that side. */
+    function state(o) {
+      const total = o.cnt[0] + o.cnt[1] + o.cnt[2];
+      const st = { total, picked: !!o.picked, not: !!o.not, flat: total === 0 && !o.picked, lenses: [], all: [], lit: null, glow: 0, few: false, dates: false, thin: null };
+      if (o.facet === 'lens' || o.other || o.within) return st;
+      for (let L = 0; L < 3; L++) {
+        const c = o.cnt[L];
+        if (!c) continue;
+        const rec = { L, c, b: o.base[L], x: lift(c, o.base[L], o.corpus[L], o.N[L]), why: o.dates ? 'dates' : o.thin && o.thin[L] ? 'thin' : null };
+        // a half-year that holds every item of that side in the selection is implied by the pick (an event is one
+        // month, news only covers its last months), not a finding: no glow
+        if (o.facet === 'half' && c === o.base[L] && o.base[L] < o.N[L]) { st.all.push(rec); continue; }
+        st.lenses.push(rec);
+      }
+      if (o.picked) return st;
+      const over = (r) => r.x >= o.litAt;
+      const hot = st.lenses.filter((r) => !r.why && over(r) && r.c >= o.minN).sort((a, b) => b.x - a.x);
+      if (hot.length) { st.lit = hot; st.glow = o.steps.filter((t) => hot[0].x >= t).length; return st; }
+      st.few = st.lenses.some((r) => !r.why && over(r) && r.c < o.minN);
+      st.dates = st.lenses.some((r) => r.why === 'dates' && over(r));
+      st.thin = st.lenses.filter((r) => r.why === 'thin' && over(r)).sort((a, b) => b.x - a.x)[0] || null;
+      return st;
+    }
+
+    /* Elastic heights. rows: [{kind: 'group'|'row'|'hidden', flat, lit, total}]. A row's min-height is its base
+       height plus k x its count, with k chosen to fill the budget B, but the largest row grows by at least minGrow and
+       at most maxGrow px. Flat rows stay flat lines; hidden rows (in a folded group) take no room. */
+    function heights(rows, B, o) {
+      let fixed = 0, sum = 0, max = 0;
+      const baseH = (r) => (r.kind === 'hidden' ? 0 : r.kind === 'group' ? o.group : r.flat ? o.flat : r.lit ? o.lit : o.row);
+      for (const r of rows) {
+        fixed += baseH(r) + (r.kind === 'row' ? o.gap : 0);
+        if (r.kind === 'row' && !r.flat) { sum += r.total; max = Math.max(max, r.total); }
+      }
+      let k = sum ? (B - fixed) / sum : 0;
+      if (max) k = Math.max(o.minGrow / max, Math.min(o.maxGrow / max, k));
+      return rows.map((r) => (r.kind !== 'row' || r.flat ? baseH(r) : baseH(r) + Math.round(k * r.total)));
+    }
+    /* label lines (a clamp, so a short name still takes one): 3 on a lit row, at least 2 on Current and Theme rows,
+       which carry long names, else what the row's height holds */
+    const linesFor = (h, lit, long) => (lit ? 3 : Math.max(long ? 2 : 1, Math.min(3, Math.floor((h - 10) / 16))));
+
+    /* Sparkline: share of the side per half-year. Talks in H2 (17 and 53 talks) and papers in 2026-H2 (mostly arXiv)
+       are hollow points, not joined into the line. byp: [3][4] counts; den: [3][4] lens sizes per half-year. */
+    const reliable = (L, p) => (L === 0 ? p === 0 || p === 2 : L === 1 ? p !== 3 : false);
+    function spark(byp, den, W, H) {
+      const lines = [];
+      let max = 0;
+      for (const L of [0, 1]) {
+        if (!byp[L] || !byp[L].some((c) => c > 0)) continue;
+        const sh = byp[L].map((c, p) => (den[L][p] ? c / den[L][p] : null));
+        sh.forEach((v) => { if (v != null) max = Math.max(max, v); });
+        lines.push({ L, sh });
+      }
+      if (!lines.length || !max) return null;
+      const x = (p) => 2 + p * (W - 4) / 3, y = (v) => H - 1.5 - (v / max) * (H - 3);
+      for (const ln of lines) {
+        const rel = ln.sh.map((v, p) => [p, v]).filter(([p, v]) => v != null && reliable(ln.L, p));
+        ln.d = rel.map(([p, v], i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+        ln.pts = ln.sh.map((v, p) => (v == null ? null : { x: x(p), y: y(v), hollow: !reliable(ln.L, p), p })).filter(Boolean);
+      }
+      return { lines, max, W, H };
+    }
+
+    /* rank text: share of the item's group ranked at or above it (ties as mid-ranks) */
+    function rankText(top, g) {
+      if (top == null || !g) return null;
+      return top <= 0.5 ? 'top ' + Math.max(1, Math.round(top * 100)) + '% of ' + g.label + ' by ' + g.unit : 'lower half of ' + g.label + ' by ' + g.unit;
+    }
+    /* key items first (when one current is picked), then by rank within group, unranked after, newest first */
+    function sortItems(list, keyCur) {
+      const isKey = (it) => (keyCur != null && Array.isArray(it[12]) && it[12].includes(keyCur) ? 1 : 0);
+      return list.slice().sort((a, b) => (isKey(b) - isKey(a)) ||
+        ((a[11] == null ? 9 : a[11]) - (b[11] == null ? 9 : b[11])) ||
+        (a[4] < b[4] ? 1 : a[4] > b[4] ? -1 : 0) || (a[0] < b[0] ? -1 : 1));
+    }
+    const pct = (c, n) => { if (!n) return ''; const p = 100 * c / n; return (p >= 10 || p === 0 ? p.toFixed(0) : p.toFixed(1)) + '%'; };
+    return { FACETS, POS, sizes, emptySel, cloneSel, selKey, selSize, pass, count, lift, fmtLift, state, heights, linesFor, reliable, spark, rankText, sortItems, pct };
+  })();
+  /* ==== PURE END ==== */
+
+  /* ---------------- data ---------------- */
+  const ITEMS = D.items;
+  const Z = WC.sizes(D);
+  const GEOM = { row: 26, lit: 60, group: 22, flat: 2, gap: 2, minGrow: 14, maxGrow: 96 };   /* px; row and lit match the CSS padding and line heights */
+  const SPARK = { W: 40, H: 14 };
+  const FACET_NAME = { lens: 'Kind', source: 'Source', half: 'Half-year', current: 'Current', theme: 'Theme' };
+  const int = fmt.int;
+  const noun = (L, c) => (c === 1 ? LENS[L].one : LENS[L].noun);
+  const lensOf = (L) => ['talks', 'research', 'news'][L];
+
+  /* what each list shows: one entry per value, with its group (a header row inside the list) */
+  const SRC_GROUP = { events: [0, 'AI Engineer events'], venues: [1, 'HCI venues and arXiv'], preprints: [1, 'HCI venues and arXiv'],
+    hn: [2, 'Hacker News and newsletters'], newsletters: [2, 'Hacker News and newsletters'], bluesky: [2, 'Bluesky circles, all in news Other'] };
+  const VAL = {
+    lens: LENS.map((l, i) => ({ label: l.name, full: l.long, lens: [i], tag: null, group: null })),
+    half: M.periods.map((p) => ({ label: p, full: p, lens: [0, 1, 2], group: null })),
+    source: D.sources.map((s) => ({
+      label: s.group === 'preprints' ? 'arXiv cs.HC' : s.label, lens: [s.lens], group: SRC_GROUP[s.group][1], gname: SRC_GROUP[s.group][1], gl: SRC_GROUP[s.group][0],
+      tag: s.group === 'bluesky' ? 'Other only' : s.group === 'preprints' ? M.arxiv.days + ' days' : null,
+      full: s.group === 'bluesky' ? 'Bluesky circle: ' + s.label : s.group === 'preprints' ? 'arXiv cs.HC preprints' : s.group === 'events' ? 'AI Engineer ' + s.label : s.label, src: s })),
+    current: D.currents.map((c) => ({ label: c.name, full: c.name, lens: [0, 1, 2], other: !!c.other, byp: c.byp, group: null, cur: c })),
+    theme: D.themes.map((t) => ({ label: t.short, full: t.name, lens: [t.lens], other: !!t.other, byp: [0, 1, 2].map((L) => (L === t.lens ? t.byp : null)),
+      group: ['Talk themes', 'Paper themes', 'News themes'][t.lens] + ' (' + M.themes_per_lens[t.lens] + ')', gname: ['Talk themes', 'Paper themes', 'News themes'][t.lens], gl: t.lens, th: t })),
+  };
+
+  /* how many proceedings dates a venue-year has, in words for the notes (from meta.venue_years) */
+  const WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const word = (n) => WORD[n] || int(n);
+  const DATES = (() => {
+    const vy = M.venue_years, conf = vy.filter((x) => !x.journal), jour = vy.filter((x) => x.journal);
+    const lo = Math.min(...conf.map((x) => x.dates)), hi = Math.max(...conf.map((x) => x.dates));
+    const span = lo === hi ? word(lo) : `${word(lo)} or ${word(hi)}`;
+    const journals = [...new Set(jour.map((x) => x.venue))].map((v) => `${v}, a journal, has ${jour.filter((x) => x.venue === v)
+      .map((x, i) => `${int(x.dates)}${i ? '' : ' dates'} in ${x.year}`).join(' and ')}`).join('; ');
+    return { most: `${int(conf.length)} of ${int(vy.length)} venue-years fall on ${span} proceedings ${hi === 1 ? 'date' : 'dates'}`, journals };
+  })();
+  /* the half-years that are thin for talks (hollow in the sparklines too) */
+  const THIN_TALKS = M.periods.map((p, i) => [p, i]).filter(([, i]) => !WC.reliable(0, i)).map(([p, i]) => `${p} (${int(M.den[0][i])} talks)`).join(' and ');
+
+  /* corpus counts per value and lens, counted here from the items and checked against the build in the self test */
+  const CORPUS = WC.count(ITEMS, WC.emptySel(), Z).cnt;
+
+  /* ---------------- state ---------------- */
+  const st = { sel: WC.emptySel(), hist: [], R: null, states: {}, rows: {}, preset: null, lit: [], open: new Set() };
+  function presetSel(p) {
+    const s = WC.emptySel();
+    for (const [f, vs] of Object.entries(p.sel)) for (const v of vs) s[f].vals.add(v);
+    return s;
+  }
+
+  /* ---------------- build the lists once; render() only updates them, so heights can move ---------------- */
+  const BODY = { lens: $('wc-b-lens'), half: $('wc-b-half'), source: $('wc-b-source'), current: $('wc-b-current'), theme: $('wc-b-theme') };
+  function sparkSvg(byp) {
+    const g = WC.spark(byp, M.den, SPARK.W, SPARK.H);
+    if (!g) return null;
+    const s = Atlas.svg('svg', { class: 'wc-spark', width: SPARK.W, height: SPARK.H, viewBox: `0 0 ${SPARK.W} ${SPARK.H}`, 'aria-hidden': 'true' });
+    s.append(Atlas.svg('line', { class: 'sp-base', x1: 0, x2: SPARK.W, y1: SPARK.H - 0.5, y2: SPARK.H - 0.5 }));
+    for (const ln of g.lines) {
+      if (ln.d) s.append(Atlas.svg('path', { d: ln.d, class: 'sp-' + ln.L }));
+      for (const p of ln.pts) s.append(Atlas.svg('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: p.hollow ? 1.7 : 1.3, class: 'sp-' + ln.L + (p.hollow ? ' hollow' : '') }));
+    }
+    return s;
+  }
+  function buildLists() {
+    for (const f of WC.FACETS) {
+      const body = BODY[f], rows = [];
+      let lastGroup = null, group = null;
+      VAL[f].forEach((V, v) => {
+        if (V.group && V.group !== lastGroup) {
+          lastGroup = V.group;
+          const key = f + ':' + V.group, nIn = VAL[f].filter((x) => x.group === V.group).length;
+          const g = el('div', { class: 'wc-group', 'aria-hidden': 'true' }, el('span', { class: 'lens-dot', dataset: { lens: LK[V.gl] } }), V.group);
+          // shown instead of the header and its rows when every value of the group is empty
+          const fold = el('button', { type: 'button', class: 'wc-fold', tabindex: '-1', hidden: true, dataset: { g: key }, title: `Show its ${nIn} empty values` },
+            el('span', { class: 'lens-dot', dataset: { lens: LK[V.gl] } }), el('span', { class: 'wc-fold-t', text: `${V.group === V.gname ? `${V.gname} (${nIn})` : V.group}: none in this selection` }),
+            el('span', { class: 'wc-fold-open', 'aria-hidden': 'true', text: 'show' }));
+          body.append(fold, g);
+          group = { kind: 'group', key, node: g, fold, members: [] };
+          rows.push(group);
+        }
+        const label = el('span', { class: 'wc-label', text: V.label });
+        const tag = el('span', { class: 'wc-tag', text: V.tag || '' }); tag.hidden = !V.tag;
+        const few = el('span', { class: 'wc-few', text: 'few', title: `Over-represented, but under ${M.lit_min_n} items: not lit` }); few.hidden = true;
+        const thin = el('span', { class: 'wc-thin' }); thin.hidden = true;
+        const n = el('span', { class: 'wc-n' });
+        const sp = V.byp ? sparkSvg(V.byp) : null;
+        const why = el('span', { class: 'wc-why' }); why.hidden = true;
+        const bar = el('span', { class: 'wc-bar', 'aria-hidden': 'true' });
+        const btn = el('button', { type: 'button', class: 'wc-row' + (V.other ? ' is-other' : ''), 'aria-pressed': 'false', tabindex: '-1', dataset: { f, v: String(v) } },
+          el('span', { class: 'wc-top' }, label, tag, sp, few, thin, n), why, bar);
+        body.append(btn);
+        rows.push({ kind: 'row', v, gk: V.group ? group.key : null, node: btn, parts: { label, tag, few, thin, n, why, bar } });
+        if (V.group) group.members.push(v);
+      });
+      st.rows[f] = rows;
+      body.addEventListener('click', (e) => {
+        const fb = e.target.closest('.wc-fold'); if (fb) { openGroup(f, fb); return; }
+        const b = e.target.closest('.wc-row'); if (b) toggle(f, +b.dataset.v);
+      });
+      body.addEventListener('keydown', (e) => onKey(f, e));
+      body.addEventListener('focusin', (e) => {
+        const fb = e.target.closest('.wc-fold'); if (fb) { setRoving(f, fb); Atlas.tip.hide(); return; }
+        const b = e.target.closest('.wc-row'); if (b) { setRoving(f, b); showTip(f, +b.dataset.v, b); }
+      });
+      body.addEventListener('focusout', () => Atlas.tip.hide());
+      body.addEventListener('pointerover', (e) => { const b = e.target.closest('.wc-row'); if (b) showTip(f, +b.dataset.v, b, e); });
+      body.addEventListener('pointermove', (e) => { const b = e.target.closest('.wc-row'); if (b) showTip(f, +b.dataset.v, b, e); });
+      body.addEventListener('pointerleave', () => Atlas.tip.hide());
+    }
+  }
+
+  /* ---------------- selection ---------------- */
+  function setSel(next, opts = {}) {
+    if (WC.selKey(next) === WC.selKey(st.sel)) return;
+    if (!opts.noHistory) st.hist.push(WC.cloneSel(st.sel));
+    if (st.hist.length > 60) st.hist.shift();
+    st.sel = next;
+    st.preset = opts.preset || null;
+    st.open.clear();
+    try { history.replaceState(null, '', st.preset ? '#' + st.preset : location.pathname + location.search); } catch (e) { /* hash is a convenience */ }
+    render(opts);
+  }
+  function toggle(f, v) {
+    const s = WC.cloneSel(st.sel), S = s[f];
+    const state = st.states[f] && st.states[f][v];
+    if (S.vals.has(v)) { S.vals.delete(v); if (!S.vals.size) S.not = false; }
+    else if (state && state.flat) { const n = WC.emptySel(); n[f].vals.add(v); return setSel(n, { jump: true }); }   // nothing would match: start over from it
+    else S.vals.add(v);
+    setSel(s);
+  }
+  /* open a folded group: its empty values show as flat lines until the selection changes */
+  function openGroup(f, fold) {
+    const key = fold.dataset.g, hadFocus = document.activeElement === fold;
+    st.open.add(key);
+    render();
+    const g = st.rows[f].find((r) => r.kind === 'group' && r.key === key);
+    const first = st.rows[f].find((r) => r.kind === 'row' && r.v === g.members[0]);
+    if (first) { setRoving(f, first.node); if (hadFocus) first.node.focus({ preventScroll: true }); }
+  }
+  function invert(f) { const s = WC.cloneSel(st.sel); if (s[f].vals.size) { s[f].not = !s[f].not; setSel(s); } }
+  function removeVal(f, v) { const s = WC.cloneSel(st.sel); s[f].vals.delete(v); if (!s[f].vals.size) s[f].not = false; setSel(s); }
+  $('wc-undo').addEventListener('click', () => { if (st.hist.length) setSel(st.hist.pop(), { noHistory: true }); });
+  $('wc-clear').addEventListener('click', () => setSel(WC.emptySel()));
+  $('wc-go').addEventListener('click', () => {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('wc-items').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  /* ---------------- render ---------------- */
+  function bodyHeight() {
+    // from the top of the lists in the page (not the viewport), so the height does not change as the page scrolls
+    const top = BODY.source.getBoundingClientRect().top + (window.scrollY || 0);
+    const h = (window.innerHeight || 900) - top - 28;
+    return Math.round(Math.max(360, Math.min(620, h)));
+  }
+  function render(opts = {}) {
+    const R = WC.count(ITEMS, st.sel, Z);
+    st.R = R;
+    // 1. the state of every row; 2. the lines above the lists (their height moves the lists); 3. measure; 4. draw
+    for (const f of WC.FACETS) st.states[f] = VAL[f].map((_, v) => rowState(f, v, R));
+    st.lit = litRows();
+    renderStatus(R);
+    renderReading();
+    renderLegend(st.lit.length ? st.lit[0].h : null);
+    const B = bodyHeight();
+    $('wc-cols').style.setProperty('--wc-h', B + 'px');
+    drawList('lens', R, 0);
+    const kind = BODY.lens.offsetHeight || 46, note = $('wc-half-note').offsetHeight || 100;
+    drawList('half', R, Math.max(110, B - kind - 66 - note));
+    for (const f of ['source', 'current', 'theme']) drawList(f, R, B);
+    renderItems(R);
+    if (opts.jump) revealPicked();
+  }
+  function rowState(f, v, R) {
+    const S = st.sel[f], V = VAL[f][v];
+    // a source sits on its own dates: half-year and source never light each other
+    const dates = (f === 'half' && st.sel.source.vals.size > 0) || (f === 'source' && st.sel.half.vals.size > 0);
+    const thin = f === 'half' ? [0, 1, 2].map((L) => L < 2 && !WC.reliable(L, v)) : null;
+    return WC.state({ facet: f, cnt: R.cnt[f][v], base: R.base[f], corpus: CORPUS[f][v], N: NL, picked: S.vals.has(v), not: S.not,
+      other: V.other, within: rowStateWithin(f, v), dates, thin, litAt: M.lit_lift, minN: M.lit_min_n, steps: M.glow_steps });
+  }
+  /* the lit rows of every list, strongest first (for "Stands out" and the legend) */
+  function litRows() {
+    const lit = [];
+    for (const f of WC.FACETS) st.states[f].forEach((s, v) => { if (s && s.lit) lit.push({ f, v, h: s.lit[0] }); });
+    return lit.sort((a, b) => b.h.x - a.h.x);
+  }
+  const thinWord = (h) => (h.L === 0 ? 'thin' : 'mostly arXiv');
+  function drawList(f, R, B) {
+    const rows = st.rows[f], states = st.states[f];
+    // a group whose values are all empty folds into one line, unless the reader opened it
+    const folded = {};
+    for (const r of rows) if (r.kind === 'group') folded[r.key] = !st.open.has(r.key) && r.members.every((v) => states[v].flat);
+    const geo = rows.map((r) => {
+      if (r.kind === 'group') return { kind: 'group' };
+      if (r.gk && folded[r.gk]) return { kind: 'hidden' };
+      const s = states[r.v];
+      return { kind: 'row', flat: s.flat, lit: !!s.lit, total: s.total };
+    });
+    const hs = f === 'lens' ? null : WC.heights(geo, B, GEOM);   // Kind is one compact line, not elastic
+    const long = f === 'current' || f === 'theme';
+    const maxTotal = Math.max(1, ...rows.filter((r) => r.kind === 'row').map((r) => states[r.v].total));
+    rows.forEach((r, i) => {
+      if (r.kind === 'group') { r.node.hidden = folded[r.key]; r.fold.hidden = !folded[r.key]; return; }
+      const s = states[r.v], b = r.node, P = r.parts, V = VAL[f][r.v];
+      const within = rowStateWithin(f, r.v);
+      b.hidden = !!(r.gk && folded[r.gk]);
+      b.classList.toggle('is-flat', s.flat);
+      b.classList.toggle('is-lit', !!s.lit);
+      b.classList.toggle('is-not', s.picked && s.not);
+      b.classList.toggle('is-within', !!within);
+      b.setAttribute('aria-pressed', String(s.picked));
+      b.style.minHeight = hs ? hs[i] + 'px' : '';
+      if (s.lit) { b.dataset.glow = String(s.glow); b.style.setProperty('--lc', LVAR[s.lit[0].L]); } else { delete b.dataset.glow; b.style.removeProperty('--lc'); }
+      b.style.setProperty('--lines', String(hs ? WC.linesFor(hs[i], !!s.lit, long) : 1));
+      P.n.textContent = int(s.total);
+      P.few.hidden = !s.few;
+      P.thin.hidden = !s.thin; P.thin.textContent = s.thin ? thinWord(s.thin) : '';
+      if (s.thin) P.thin.title = s.thin.L === 0 ? 'Few talks in this half-year: not lit' : 'Mostly arXiv preprints in this half-year: not lit';
+      const tagText = s.picked && s.not ? 'not' : within ? (f === 'theme' ? 'in the picked current' : 'holds the picked theme') : s.all.length ? 'all of them'
+        : s.dates ? 'set by the dates' : V.tag;
+      P.tag.textContent = tagText || ''; P.tag.hidden = !tagText;
+      if (s.lit) {
+        // the lift is printed once, here, with its n; a pick with few items of that side says so
+        P.why.replaceChildren(...s.lit.map((h) => el('span', null, el('span', { class: 'lens-dot', dataset: { lens: LK[h.L] } }),
+          `${int(h.c)} of ${int(h.b)} ${noun(h.L, h.b)} `, el('b', { text: WC.fmtLift(h.x) }),
+          h.b < M.small_pick ? el('span', { class: 'wc-small', text: ' small pick' }) : null)));
+        P.why.hidden = false;
+      } else { P.why.hidden = true; P.why.replaceChildren(); }
+      P.bar.style.setProperty('--f', (s.total / maxTotal).toFixed(4));
+      P.bar.replaceChildren(...[0, 1, 2].filter((L) => R.cnt[f][r.v][L]).map((L) => el('i', { dataset: { lens: LK[L] }, style: { flexGrow: String(R.cnt[f][r.v][L]) } })));
+      b.setAttribute('aria-label', ariaFor(f, r.v, s));
+    });
+    // roving focus: keep one tab stop per list, on the focused row, else the first picked, lit or non-empty row in view
+    const cur = BODY[f].querySelector('[tabindex="0"]');
+    if (!cur || cur.hidden || !document.activeElement || !BODY[f].contains(document.activeElement)) {
+      const vis = rows.filter((r) => r.kind === 'row' && !r.node.hidden);
+      const pick = vis.find((r) => states[r.v].picked) || vis.find((r) => states[r.v].lit) || vis.find((r) => !states[r.v].flat) || vis[0];
+      const fold = rows.find((r) => r.kind === 'group' && !r.fold.hidden);
+      setRoving(f, pick ? pick.node : fold && fold.fold);
+    }
+  }
+  function rowStateWithin(f, v) {
+    if (f === 'theme' && st.sel.current.vals.size && !st.sel.current.not) return st.sel.current.vals.has(VAL.theme[v].th.cur);
+    if (f === 'current' && st.sel.theme.vals.size && !st.sel.theme.not) return [...st.sel.theme.vals].some((t) => D.themes[t].cur === v);
+    return false;
+  }
+  function setRoving(f, node) { for (const n of BODY[f].querySelectorAll('.wc-row, .wc-fold')) n.tabIndex = n === node ? 0 : -1; }
+
+  /* scroll each list (only the list, never the page) so its picked row, else its strongest lit row, is in view */
+  function revealPicked() {
+    for (const f of WC.FACETS) {
+      const body = BODY[f];
+      if (body.classList.contains('is-short')) continue;
+      const S = st.states[f], rs = st.rows[f].filter((x) => x.kind === 'row' && !x.node.hidden);
+      const r = rs.find((x) => S[x.v].picked) || rs.filter((x) => S[x.v].lit).sort((a, b) => S[b.v].lit[0].x - S[a.v].lit[0].x)[0];
+      if (!r) { body.scrollTop = 0; continue; }
+      const top = r.node.offsetTop, h = r.node.offsetHeight;
+      if (top < body.scrollTop || top + h > body.scrollTop + body.clientHeight) body.scrollTop = Math.max(0, top - (body.clientHeight - h) / 2);
+    }
+  }
+
+  /* ---------------- words for a row: aria label and tooltip, value first ---------------- */
+  const isAll = (R, f) => [0, 1, 2].every((L) => R.base[f][L] === NL[L]);
+  function baseWords(f) { return st.sel[f].vals.size ? 'that match the other lists' : 'in this selection'; }
+  function ariaFor(f, v, s) {
+    const V = VAL[f][v], R = st.R;
+    const first = s.flat ? 'none in this selection' : isAll(R, f) ? `${int(s.total)} items` : `${int(s.total)} ${baseWords(f)}`;
+    const lit = s.lit ? `, ${WC.fmtLift(s.lit[0].x)} its share in all ${LENS[s.lit[0].L].noun}` : '';
+    const act = s.picked ? 'Picked. Press to remove.' : s.flat ? 'Press to start a new selection with it.' : 'Press to add.';
+    return `${FACET_NAME[f]}: ${V.full}. ${first}${lit}. ${act}`;
+  }
+  function tipFor(f, v) {
+    const V = VAL[f][v], R = st.R, s = st.states[f][v];
+    const out = [];
+    const all = isAll(R, f);
+    const lensLines = [0, 1, 2].filter((L) => R.cnt[f][v][L] || (V.lens.length === 1 && V.lens[0] === L));
+    if (s.flat) out.push(el('div', { class: 'tip-value', text: 'None in this selection' }));
+    else for (const L of lensLines) {
+      const c = R.cnt[f][v][L], b = R.base[f][L];
+      if (!b) continue;
+      out.push(el('div', { class: 'tip-value', style: { display: 'flex', alignItems: 'center', gap: '6px' } }, el('span', { class: 'lens-dot', dataset: { lens: LK[L] } }),
+        all ? `${int(c)} of all ${int(b)} ${LENS[L].noun} (${WC.pct(c, b)})` : `${int(c)} of the ${int(b)} ${noun(L, b)} ${baseWords(f)} (${WC.pct(c, b)})`));
+    }
+    out.push(el('div', { style: { fontWeight: 600, margin: '4px 0 2px' } }, V.full));
+    if (f === 'current' || f === 'theme') out.push(el('div', { class: 'tip-sub', text: (f === 'current' ? 'Current' : 'Theme') + ', grouped by a model' }));
+    if (!s.flat && !all && f !== 'lens' && !V.other) for (const r of s.lenses) {
+      const C = CORPUS[f][v][r.L];
+      out.push(el('div', { class: 'tip-sub', text: `All ${LENS[r.L].noun}: ${int(C)} of ${int(NL[r.L])} (${WC.pct(C, NL[r.L])}). Here it is ${WC.fmtLift(r.x).replace('×', '')} times that share.` }));
+    }
+    if (s.few) out.push(el('div', { class: 'tip-sub', text: `Under ${M.lit_min_n} items of that side, so it does not glow.` }));
+    if (s.dates) out.push(el('div', { class: 'tip-sub', text: f === 'half'
+      ? 'Set by the dates: a source sits on its own dates, so with a source picked a half-year says when it met, not what it carries. It does not glow.'
+      : 'Set by the dates: the picked half-year decides which events and venue-years are in it, so this says when a source met, not what it carries. It does not glow.' }));
+    if (s.thin) out.push(el('div', { class: 'tip-sub', text: s.thin.L === 0
+      ? `Thin: only ${int(M.den[0][v])} talks in ${M.periods[v]}, too few to compare. It does not glow.`
+      : `Mostly arXiv: ${M.periods[v]} papers are ${WC.pct(M.arxiv.h2_share[0], M.arxiv.h2_share[1])} arXiv preprints (last ${M.arxiv.days} days), so it does not glow.` }));
+    if (s.all.length) out.push(el('div', { class: 'tip-sub', text: `Every item of that side in the selection falls here, so the pick implies it: an AI Engineer event is one month, ${DATES.most}, and news covers only ${fmt.month(M.news_dates[0])} to ${fmt.month(M.news_dates[1])}.` }));
+    if (rowStateWithin(f, v)) out.push(el('div', { class: 'tip-sub', text: f === 'theme' ? 'Part of the picked current, so it is over-represented by construction. It does not glow.' : 'Holds the picked theme, so it is over-represented by construction. It does not glow.' }));
+    if (V.other) out.push(el('div', { class: 'tip-sub', text: 'What the model could not place in a theme or current. Counted, never lit.' }));
+    if (f === 'source' && V.src.group === 'bluesky') out.push(el('div', { class: 'tip-sub', text: `All ${int(V.src.n)} posts of this circle (${int(V.src.accounts)} accounts) sit in news Other, so none reach a current.` }));
+    if (f === 'source' && V.src.folded) out.push(el('div', { class: 'tip-sub', text: `Includes ${int(V.src.folded)} online ${V.src.folded === 1 ? 'talk' : 'talks'} of the same event.` }));
+    if (f === 'source' && V.src.group === 'venues') out.push(el('div', { class: 'tip-sub', text: `${Object.entries(V.src.years).map(([y, c]) => `${int(c)} in ${y}`).join(', ')}, on ${int(V.src.n_dates)} proceedings ${V.src.n_dates === 1 ? 'date' : 'dates'}.` }));
+    if (f === 'source' && V.src.group === 'preprints') out.push(el('div', { class: 'tip-sub', text: `Preprints from ${fmt.month(M.arxiv.dates[0])} to ${fmt.month(M.arxiv.dates[1])} only (${M.arxiv.days} days).` }));
+    if (V.byp) {
+      const parts = [];
+      for (const L of [0, 1]) {
+        const byp = V.byp[L];
+        if (!byp || !byp.some((c) => c)) continue;
+        parts.push(el('div', { class: 'tip-sub' }, `Share of ${LENS[L].noun} per half-year: `,
+          M.periods.map((p, i) => `${p} ${WC.pct(byp[i], M.den[L][i])} of ${int(M.den[L][i])}${WC.reliable(L, i) ? '' : L === 0 ? ' (thin)' : ' (mostly arXiv)'}`).join(', ')));
+      }
+      const newsC = V.byp[2] ? V.byp[2][3] : 0;
+      if (newsC) parts.push(el('div', { class: 'tip-sub', text: `News covers only ${fmt.month(M.news_dates[0])} to ${fmt.month(M.news_dates[1])}: ${int(newsC)} of ${int(NL[2])} (${WC.pct(newsC, NL[2])}).` }));
+      out.push(...parts);
+    }
+    out.push(el('div', { class: 'tip-sub', style: { marginTop: '4px' }, text: s.picked ? 'Click to remove it from the selection.' : s.flat ? 'Click to start a new selection with it alone.' : 'Click to add it. Values in one list combine with or, lists with and.' }));
+    return out;
+  }
+  function showTip(f, v, node, e) {
+    if (!st.states[f] || !st.states[f][v]) return;
+    if (e) Atlas.tip.show(tipFor(f, v), e.clientX, e.clientY);
+    else { const r = node.getBoundingClientRect(); Atlas.tip.show(tipFor(f, v), r.right - 8, r.top + 4); }
+  }
+
+  /* ---------------- keyboard: one tab stop per list, arrows move, Enter or Space toggles ---------------- */
+  function onKey(f, e) {
+    const b = e.target.closest && e.target.closest('.wc-row, .wc-fold');
+    if (!b) return;
+    // the rows in view and the folded group lines, in page order (Enter on a folded line opens it)
+    const rows = [...BODY[f].children].filter((n) => !n.hidden && (n.classList.contains('wc-row') || n.classList.contains('wc-fold')));
+    const i = rows.indexOf(b);
+    let j = null;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') j = Math.min(rows.length - 1, i + 1);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') j = Math.max(0, i - 1);
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = rows.length - 1;
+    else if (e.key === 'Escape') { Atlas.tip.hide(); return; }
+    if (j == null) return;
+    e.preventDefault();
+    setRoving(f, rows[j]);
+    rows[j].focus({ preventScroll: false });
+  }
+
+  /* ---------------- status: count, picks, undo ---------------- */
+  function renderStatus(R) {
+    const n = R.match.length;
+    $('wc-n').textContent = int(n);
+    $('wc-of').textContent = `of ${int(M.n)} items match`;
+    const picks = $('wc-picks');
+    const groups = WC.FACETS.filter((f) => st.sel[f].vals.size).map((f) => {
+      const S = st.sel[f];
+      return el('span', { class: 'wc-pick' + (S.not ? ' is-not' : ''), dataset: { f } },
+        el('span', { class: 'wc-pick-f', text: FACET_NAME[f] }),
+        el('button', { type: 'button', class: 'wc-inv', 'aria-pressed': String(S.not), title: S.not ? 'Show what matches these values' : 'Show everything except these values', onclick: () => invert(f), text: S.not ? 'is not' : 'is' }),
+        ...[...S.vals].map((v) => [el('span', { class: 'wc-pick-v', text: VAL[f][v].label, title: VAL[f][v].full }),
+          el('button', { type: 'button', class: 'wc-x', 'aria-label': `Remove ${VAL[f][v].full}`, onclick: () => removeVal(f, v), text: '×' })]).flat());
+    });
+    picks.replaceChildren(...(groups.length ? groups : [el('span', { class: 'wc-none', text: 'Nothing picked: every list shows all items.' })]));
+    $('wc-undo').disabled = !st.hist.length;
+    $('wc-clear').disabled = !WC.selSize(st.sel);
+    for (const b of $('wc-try').querySelectorAll('.chip')) b.setAttribute('aria-pressed', String(b.dataset.preset === st.preset));
+  }
+
+  /* ---------------- what stands out: the lit rows, strongest first ---------------- */
+  function renderReading() {
+    const box = $('wc-reading');
+    if (!WC.selSize(st.sel)) { box.replaceChildren(el('span', { class: 'wc-reading-lead', text: 'Pick any value.' }), el('span', { text: 'Each list then re-counts, and the rows it over-represents light up.' })); return; }
+    const lit = st.lit;
+    if (!lit.length) {
+      box.replaceChildren(el('span', { class: 'wc-reading-lead', text: 'Nothing stands out.' }),
+        el('span', { text: `No value reaches ${M.lit_lift} times its share with ${M.lit_min_n} or more items.` }));
+      return;
+    }
+    // the chip's colour comes through Atlas.el's style object (custom properties work there now)
+    box.replaceChildren(el('span', { class: 'wc-reading-lead', text: 'Stands out:' }), ...lit.slice(0, 3).map(({ f, v, h }) =>
+      el('button', { type: 'button', class: 'wc-stand', title: VAL[f][v].full, onclick: () => focusRow(f, v), dataset: { f, v: String(v) }, style: { '--lc': LVAR[h.L] } },
+        el('span', { class: 'wc-stand-f', text: FACET_NAME[f] }), el('span', { class: 'wc-stand-v', text: VAL[f][v].label }),
+        el('span', { class: 'num', text: WC.fmtLift(h.x) }), el('span', { class: 'wc-stand-n', text: `${int(h.c)} of ${int(h.b)} ${noun(h.L, h.b)}` }),
+        h.b < M.small_pick ? el('span', { class: 'wc-stand-small', text: 'small pick' }) : null)),
+      ...(lit.length > 3 ? [el('span', { class: 'wc-stand-more', text: `+${lit.length - 3} more` })] : []));
+  }
+  function focusRow(f, v) {
+    const r = st.rows[f].find((x) => x.kind === 'row' && x.v === v);
+    if (!r) return;
+    const body = BODY[f];
+    if (!body.classList.contains('is-short')) {
+      const top = r.node.offsetTop;
+      if (top < body.scrollTop || top + r.node.offsetHeight > body.scrollTop + body.clientHeight) body.scrollTop = Math.max(0, top - 40);
+    }
+    setRoving(f, r.node);
+    r.node.focus({ preventScroll: true });
+  }
+
+  /* ---------------- items of the selection ---------------- */
+  const LIST_STEP = 25;
+  const listOpen = {};
+  function itemObj(a) {
+    const L = a[1];
+    const o = { id: a[0], lens: lensOf(L), clean_title: a[2], url: a[3], date: a[4], source_label: a[13] || D.sources[a[5]].label };
+    if (a[9] != null) { if (L === 0) o.views = a[9]; else if (L === 1) o.cites = a[9]; else o.hn_points = a[9]; }
+    return o;
+  }
+  function renderItems(R) {
+    const n = R.match.length;
+    const C = st.sel.current;
+    const one = C.vals.size === 1 && !C.not && !VAL.current[[...C.vals][0]].other ? [...C.vals][0] : null;
+    const by = [[], [], []];
+    for (const it of R.match) by[it[1]].push(it);
+    $('wc-items-h').textContent = WC.selSize(st.sel) ? `The ${int(n)} ${n === 1 ? 'item' : 'items'} in this selection` : `All ${int(n)} items`;
+    $('wc-items-sub').textContent = 'Each item links to its source. Ranked within its own group: talks by views within their event, papers by cites within their venue-year, ' +
+      'Hacker News by points. Cites and views grow with age, so a group never mixes years. Items with no count come after, newest first: ' +
+      `World's Fair 2025 talks have no views, arXiv preprints no cites, newsletters and Bluesky posts no points.` +
+      (one != null ? ' With one current picked, builders sit left and researchers right; key items, picked by a model, come first.' : '');
+    const lists = $('wc-lists');
+    const present = [0, 1, 2].filter((L) => by[L].length);
+    lists.className = 'wc-lists' + (one != null ? ' is-split' : '');
+    if (!present.length) { lists.replaceChildren(el('p', { class: 'wc-empty', text: 'No item matches. Undo the last pick or clear the selection.' })); return; }
+    const key = WC.selKey(st.sel);
+    lists.replaceChildren(...present.map((L) => {
+      const sorted = WC.sortItems(by[L], one);
+      const wide = present.length === 1;
+      const ol = el('ol', { class: 'items' });
+      const more = el('button', { class: 'btn wc-more', type: 'button' });
+      const okey = key + '#' + L;
+      let shown = 0;
+      const add = (k) => {
+        const end = Math.min(sorted.length, shown + k);
+        for (; shown < end; shown++) {
+          const a = sorted[shown];
+          const g = a[10] >= 0 ? D.groups[a[10]] : null;
+          const rank = WC.rankText(a[11], g);
+          const isKey = one != null && Array.isArray(a[12]) && a[12].includes(one);
+          ol.append(Atlas.itemRow(itemObj(a), { extra: [rank ? el('span', { class: 'wc-rank', text: rank }) : null, isKey ? el('span', { class: 'model-tag', text: 'key item, picked by a model' }) : null].filter(Boolean) }));
+        }
+        listOpen[okey] = shown;
+        const left = sorted.length - shown;
+        more.hidden = left <= 0;
+        more.textContent = `Show ${Math.min(LIST_STEP, left)} more of ${int(left)}`;
+      };
+      more.addEventListener('click', () => add(LIST_STEP));
+      add(Math.max(wide ? 12 : 8, listOpen[okey] || 0));
+      const title = one != null && L < 2 ? `${L === 0 ? 'Builders' : 'Researchers'}: ${LENS[L].noun}` : LENS[L].long;
+      return el('section', { class: 'wc-list' + (wide ? ' is-wide' : ''), dataset: { lens: LK[L] } },
+        el('div', { class: 'wc-lhead' }, el('h3', null, el('span', { class: 'lens-dot', dataset: { lens: LK[L] } }), title),
+          el('span', { class: 'num', text: int(sorted.length) })),
+        ol, more);
+    }));
+  }
+
+  /* ---------------- presets, legend, notes ---------------- */
+  function renderTry() {
+    const box = $('wc-try');
+    for (const p of D.presets) box.append(el('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', dataset: { preset: p.id }, text: p.label,
+      onclick: () => setSel(presetSel(p), { preset: p.id, jump: true }) }));
+  }
+  /* the glow swatches wear the colour of the strongest lit row (top), ink when nothing is lit */
+  function renderLegend(top) {
+    $('wc-legend').replaceChildren(
+      el('span', null, el('span', { class: 'lg-pick' }), 'picked'),
+      el('span', null, el('span', { class: 'lg-glow', style: { '--lc': top ? LVAR[top.L] : 'var(--ink)' } }, el('i'), el('i'), el('i')),
+        `glows in the colour of the side it is over-represented in: ${M.glow_steps.slice(0, -1).map((x) => x + '×').join(', ')}, ${M.glow_steps[M.glow_steps.length - 1]}×+`),
+      el('span', null, el('span', { class: 'wc-few', text: 'few' }), `under ${M.lit_min_n} items, no glow`),
+      el('span', null, el('span', { class: 'lg-flat' }), 'none here'),
+      el('span', null, el('span', { class: 'lg-bar' }, el('i', { dataset: { lens: 'talk' }, style: { flexGrow: '2' } }), el('i', { dataset: { lens: 'research' }, style: { flexGrow: '3' } }), el('i', { dataset: { lens: 'news' }, style: { flexGrow: '1' } })), 'count by side'),
+      el('span', null, sparkLegend(), 'half-year share; hollow: thin or mostly arXiv'));
+  }
+  function sparkLegend() {
+    const s = Atlas.svg('svg', { class: 'wc-spark', width: 30, height: 12, viewBox: '0 0 30 12', 'aria-hidden': 'true' });
+    s.append(Atlas.svg('path', { d: 'M2,9L12,6L22,4', class: 'sp-1' }), Atlas.svg('circle', { cx: 28, cy: 2.5, r: 1.7, class: 'sp-1 hollow' }));
+    return s;
+  }
+  function renderNotes() {
+    const a = M.arxiv;
+    $('wc-half-note').textContent = `${DATES.most}; ${DATES.journals}. An event is one month. ` +
+      `So a picked source sets its half-years, and they do not glow. 2026-H2 papers are ${WC.pct(a.h2_share[0], a.h2_share[1])} arXiv (last ${a.days} days).`;
+    const p = (...k) => el('p', null, ...k);
+    const code = (t) => el('code', { text: t });
+    const folded = M.folded.map((x) => `${x.event} (${x.n})`).join(', ');
+    $('wc-how').replaceChildren(
+      p('One list for each way to slice the items (kind, source, half-year, current, theme), all over the same ', int(M.n), ' items: ', int(NL[0]), ' AI Engineer talks, ', int(NL[1]), ' HCI papers and ', int(NL[2]), ' news items. Sources: ',
+        int(D.sources.filter((s) => s.lens === 0).length), ' events (online streams folded in: ', folded, '), ',
+        int(D.sources.filter((s) => s.lens === 1).length), ' research sources and ', int(D.sources.filter((s) => s.lens === 2).length),
+        ' news sources, with Bluesky posts grouped by the circle named in their source label.'),
+      p('Counting: values in one list combine with or, lists combine with and. Each list counts over the items that pass every other list, so you can add a second value from the same list. ',
+        'A row grows with its count; the bar under it splits the count by side.'),
+      p('Lift: the share of a value among the selection\'s items of one side, divided by its share of all items of that side (all talks, all papers or all news), never of the whole corpus. A row glows at ',
+        M.lit_lift, ' times or more with at least ', M.lit_min_n, ' items of that side. A lit row whose pick has under ', M.small_pick, ' items of that side says small pick. ',
+        'Rows that the pick implies never glow: a theme inside the picked current, a half-year that holds all of an event, and every half-year while a source is picked or every source while a half-year is picked, since a source sits on its own dates (tagged set by the dates). ',
+        'Thin half-years never glow either: ', THIN_TALKS, ', and 2026-H2 papers (', WC.pct(a.h2_share[0], a.h2_share[1]), ' arXiv). Nor do the Other rows.'),
+      p('Themes (', int(M.n_themes), ') and currents (', int(M.n_currents), ') were grouped by a model (', M.model, '). ', int(M.outside[0]), ' talks, ', int(M.outside[1]), ' papers and ',
+        int(M.outside[2]), ' news items are in no current.'),
+      p('Ranks: within the item\'s group only, ties as mid-ranks, written as the share of the group at or above it.'),
+      p('Files: ', code('data/derived/items.json'), ', ', code('data/derived/currents_index.json'), ' and the theme and current files. Script: ', code('proposals/03-who-carries-what/build.py'),
+        ', which checks its counts against the source files and the currents index. The page counts in your browser from those items.'));
+    $('wc-cannot').replaceChildren(
+      p('Why a venue or event leans one way. A lift says a value is more common in a pick, not why: a call for papers, a track, a program committee or a sponsor can all do it.'),
+      p('Anything inside one venue-year, or time apart from source. ', DATES.most, '; ', DATES.journals, '. Each AI Engineer event is one month. ',
+        'So half-year and source are tangled: a source pick never lights a half-year, and a half-year pick never lights a source.'),
+      p('Authors, speakers or quality. Talks are known by their titles only, and views and cites grow with age.'),
+      p('The field as a whole. These are AI papers at ', int(D.sources.filter((s) => s.group === 'venues').length), ' HCI venues plus ', int(a.days), ' days of arXiv cs.HC, the AI Engineer events only, and news from ',
+        fmt.month(M.news_dates[0]), ' to ', fmt.month(M.news_dates[1]), '. A lift compares with this corpus, not with all of HCI or all of AI.'),
+      p('The Bluesky circles in a conversation. All ', int(M.bluesky.n), ' posts sit in the news Other theme, so they never reach a current.'));
+  }
+
+  /* the lede's last sentence: what is picked when the page opens */
+  function startWords(p) {
+    const src = p.sel.source || [], cur = p.sel.current || [];
+    if (src.length === 1 && Object.keys(p.sel).length === 1) return `${VAL.source[src[0]].label} ${LENS[D.sources[src[0]].lens].noun} are picked to start.`;
+    if (cur.length === 1 && Object.keys(p.sel).length === 1) return `The current ${D.currents[cur[0]].name} is picked to start.`;
+    return `${p.label} is picked to start.`;
+  }
+
+  /* ---------------- start ---------------- */
+  buildLists();
+  renderTry();
+  renderNotes();
+  let start = D.presets[0];
+  try { const h = (location.hash || '').slice(1); const p = D.presets.find((x) => x.id === h); if (p) start = p; } catch (e) { /* no hash */ }
+  st.sel = presetSel(start); st.preset = start.id;
+  $('wc-lede-start').textContent = startWords(start);
+  render({ jump: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render({ jump: true }));
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => render(), 150); });
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render()); } catch (e) { /* older engines */ }
+
+  /* ---------------- self test: drives the page the way a reader does ---------------- */
+  const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const rowNode = (f, v) => st.rows[f].find((r) => r.kind === 'row' && r.v === v).node;
+  const findVal = (f, label) => VAL[f].findIndex((V) => V.label === label);
+  window.atlasSelfTest = async () => {
+    const steps = [], errors = [];
+    const start0 = WC.cloneSel(st.sel), startPreset = st.preset, hist0 = st.hist.slice();
+    const check = (cond, msg) => { if (!cond) errors.push(msg); };
+    const linked = () => [...document.querySelectorAll('#wc-lists .item')].filter((li) => { const a = li.querySelector('a.item-title'); return a && /^https?:\/\//.test(a.href) && a.target === '_blank'; }).length;
+    const why = (b) => b.querySelector('.wc-why').textContent;
+    const tagOf = (b) => (b.querySelector('.wc-tag').hidden ? '' : b.querySelector('.wc-tag').textContent);
+    const lgColour = () => $('wc-legend').querySelector('.lg-glow').style.getPropertyValue('--lc').trim();
+    const stands = () => [...document.querySelectorAll('#wc-reading .wc-stand')];
+    const standText = () => stands().map((c) => `${c.querySelector('.wc-stand-v').textContent} ${c.querySelector('.num').textContent}`).join(', ');
+    try {
+      // 0. start from the C&C preset (a hash may have opened another one)
+      if (st.preset !== 'cc') { document.querySelector('#wc-try .chip[data-preset="cc"]').click(); await frame(); }
+      // 1. the corpus counts the page computes match the build
+      let bad = 0;
+      D.sources.forEach((s, v) => { if (CORPUS.source[v][s.lens] !== s.n) bad++; });
+      D.themes.forEach((t, v) => { if (CORPUS.theme[v][t.lens] !== t.n) bad++; });
+      D.currents.forEach((c, v) => { if (CORPUS.current[v].join() !== c.n.join()) bad++; });
+      check(bad === 0, `${bad} corpus counts differ from the build`);
+      // 2. at rest: C&C picked, its current glows with n printed; its half-years are set by the dates, not lit
+      const cc = findVal('source', 'C&C'), voice = findVal('current', 'Whose voice survives co-creation?');
+      const vb = rowNode('current', voice);
+      check(rowNode('source', cc).getAttribute('aria-pressed') === 'true', 'C&C not picked at rest');
+      check(vb.classList.contains('is-lit') && why(vb).includes('48 of 72'), `Whose voice not lit at rest: ${why(vb)}`);
+      check($('wc-n').textContent === '72', `count at rest ${$('wc-n').textContent}`);
+      const halfRows = [...BODY.half.querySelectorAll('.wc-row')];
+      const halfLit = halfRows.filter((b) => b.classList.contains('is-lit')).length, byDates = halfRows.filter((b) => tagOf(b) === 'set by the dates').length;
+      check(halfLit === 0 && byDates >= 1, `half-years at rest: ${halfLit} lit, ${byDates} set by the dates`);
+      check(stands().length === 2, `Stands out at rest: ${stands().length} (${standText()})`);
+      const clipped = [...document.querySelectorAll('.wc-stand-v')].filter((n) => n.scrollWidth > n.clientWidth + 1).length;
+      check(clipped === 0, `${clipped} names clipped in Stands out`);
+      check(lgColour() === LVAR[1], `legend glow at rest: ${lgColour()}`);
+      const flats = document.querySelectorAll('.wc-row.is-flat').length;
+      steps.push({ did: 'read the page at rest', saw: `${$('wc-n').textContent} items, current lit (${why(vb)}); Stands out: ${standText()}; half-years: ${halfLit} lit, ${byDates} set by the dates; ${clipped} names clipped; legend ${lgColour()}; ${flats} flat rows, ${linked()} item rows linked` });
+      // 3. an all-empty group is one line; a click opens it
+      const fold = BODY.theme.querySelector('.wc-fold:not([hidden])');
+      check(!!fold, 'no folded group in the Theme list at rest');
+      if (fold) {
+        const label = fold.querySelector('.wc-fold-t').textContent, hid0 = BODY.theme.querySelectorAll('.wc-row[hidden]').length;
+        fold.click(); await frame();
+        const hid1 = BODY.theme.querySelectorAll('.wc-row[hidden]').length;
+        check(hid1 < hid0 && fold.hidden, `opening a folded group: ${hid0} -> ${hid1} hidden rows`);
+        steps.push({ did: `clicked the folded line "${label}"`, saw: `${hid0 - hid1} empty values shown as flat lines` });
+      }
+      // 4. a preset: NYC 2026 talks; the legend turns to the talks colour
+      document.querySelector('#wc-try .chip[data-preset="nyc-2026"]').click(); await frame();
+      const show = rowNode('current', findVal('current', 'Show your work: calibrated reliance'));
+      check(show.classList.contains('is-lit') && why(show).includes('30 of 161'), `NYC preset: ${why(show)}`);
+      check(lgColour() === LVAR[0], `legend glow at NYC 2026: ${lgColour()}`);
+      steps.push({ did: 'clicked the preset NYC 2026 talks', saw: `${$('wc-n').textContent} items; Show your work ${why(show)}; legend ${lgColour()}` });
+      // 5. click a lit current row: the selection narrows with and, the list splits into builders and researchers
+      show.dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame();
+      const both = st.R.match.length;
+      check(both === 30, `NYC 2026 and Show your work: ${both} items`);
+      check(document.querySelectorAll('#wc-lists .item').length > 0 && linked() === document.querySelectorAll('#wc-lists .item').length, 'items not all linked');
+      steps.push({ did: 'clicked the lit row Show your work', saw: `${both} items match, list heads: ${[...document.querySelectorAll('.wc-lhead h3')].map((h) => h.textContent).join(' | ')}` });
+      // 6. invert the source pick
+      document.querySelector('.wc-pick[data-f="source"] .wc-inv').click(); await frame();
+      const showN = D.currents[findVal('current', 'Show your work: calibrated reliance')].n.reduce((a, b) => a + b, 0);
+      check(st.R.match.length === showN - 30, `inverted: ${st.R.match.length}, expected ${showN - 30}`);
+      steps.push({ did: 'switched Source to "is not"', saw: `${st.R.match.length} items (the current's ${showN} minus the 30 from NYC 2026)` });
+      // 7. undo
+      $('wc-undo').click(); await frame();
+      check(st.R.match.length === 30, `undo: ${st.R.match.length}`);
+      steps.push({ did: 'clicked Undo', saw: `${st.R.match.length} items again` });
+      // 8. keyboard: arrow down in the theme list, Enter toggles
+      const tb = BODY.theme.querySelector('.wc-row[tabindex="0"]');
+      tb.focus(); await frame();
+      const before = st.R.match.length, from = document.activeElement.dataset.v;
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await frame();
+      const to = document.activeElement.dataset.v;
+      document.activeElement.click(); await frame();
+      check(from !== to && to != null && st.sel.theme.vals.has(+to), `keyboard: ${from} -> ${to}, picked ${[...st.sel.theme.vals]}`);
+      steps.push({ did: 'pressed ArrowDown then activated a theme row', saw: `focus ${VAL.theme[+from].label} -> ${to != null ? VAL.theme[+to].label : 'not a row'}; ${before} items became ${st.R.match.length}` });
+      document.activeElement.blur && document.activeElement.blur();
+      // 9. a flat row in view starts over from itself (open a folded group first if every flat row is folded)
+      let flat = document.querySelector('#wc-b-source .wc-row.is-flat:not([hidden])');
+      const fo = !flat && BODY.source.querySelector('.wc-fold:not([hidden])');
+      if (fo) { fo.click(); await frame(); flat = document.querySelector('#wc-b-source .wc-row.is-flat:not([hidden])'); }
+      if (flat) {
+        const v = +flat.dataset.v; flat.click(); await frame();
+        check(WC.selSize(st.sel) === 1 && st.sel.source.vals.has(v) && st.R.match.length === D.sources[v].n, `flat row: ${st.R.match.length}`);
+        steps.push({ did: `clicked the flat row ${VAL.source[v].label}`, saw: `a new selection: ${st.R.match.length} items` });
+      }
+      // 10. PACM HCI: a journal on many dates; its half-years are set by the dates, so none lights
+      document.querySelector('#wc-try .chip[data-preset="pacm-hci"]').click(); await frame();
+      const pRows = [...BODY.half.querySelectorAll('.wc-row')];
+      const pLit = pRows.filter((b) => b.classList.contains('is-lit')).length, pDates = pRows.filter((b) => tagOf(b) === 'set by the dates').map((b) => b.querySelector('.wc-label').textContent);
+      check(pLit === 0 && pDates.includes('2025-H2'), `PACM HCI: ${pLit} half-years lit, set by the dates: ${pDates.join(', ')}`);
+      check(!stands().some((c) => c.dataset.f === 'half' || c.dataset.f === 'source'), `PACM HCI Stands out names a half-year or source: ${standText()}`);
+      steps.push({ did: 'clicked the preset PACM HCI', saw: `${$('wc-n').textContent} items; ${pLit} half-years lit; set by the dates: ${pDates.join(', ')}; Stands out: ${standText()}` });
+      // 11. clear
+      $('wc-clear').click(); await frame();
+      check(st.R.match.length === M.n && !document.querySelector('.wc-row.is-lit') && lgColour() === 'var(--ink)', `clear: ${st.R.match.length}, legend ${lgColour()}`);
+      steps.push({ did: 'clicked Clear', saw: `${int(st.R.match.length)} items, ${document.querySelectorAll('.wc-row.is-lit').length} lit rows, legend ${lgColour()}` });
+    } catch (e) { errors.push(String(e && e.stack || e)); }
+    // restore the start state
+    st.sel = start0; st.preset = startPreset; st.hist = hist0; st.open.clear();
+    try { history.replaceState(null, '', startPreset ? '#' + startPreset : location.pathname + location.search); } catch (e) { /* convenience */ }
+    render({ jump: true });
+    Atlas.tip.hide();
+    await frame();
+    return { steps, ok: errors.length === 0, errors };
+  };
+})();
+</script>

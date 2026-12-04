@@ -1,0 +1,2632 @@
+<title>Cluster Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+{{FONTS}}
+<style>
+/*{{ATLAS_CSS}}*/
+/* Cluster Atlas. The map is the one loud thing: every item as a dot in its source colour over 64 cluster grounds
+   found by code; a timeline under it sets the window, and everything else follows the window. The UI is proposal 06's
+   (semantic zoom, box summary, light-up, small maps), the data rules sketch B's (pooled sides, grounds, codes).
+   Model-made names wear the violet diamond; phrases found by code are set in mono; real titles in the text face. */
+:root {
+  --ca-slate: #4f6479;
+  --ca-rise: #b3261e;
+  --ca-fall: #2c5f8a;
+  --ca-mid: color-mix(in oklab, var(--ink) 5%, var(--surface));
+  --ca-ghost: color-mix(in oklab, var(--ink) 17%, var(--surface));
+  --ca-hex: color-mix(in oklab, var(--ink) 9%, var(--surface));
+  --ca-boxwash: color-mix(in oklab, var(--ink) 5%, transparent);
+  --ca-overlay: color-mix(in oklab, var(--surface) 88%, transparent);
+  --ca-r1: color-mix(in oklab, var(--ink) 4%, var(--surface));
+  --ca-r2: color-mix(in oklab, var(--ink) 8%, var(--surface));
+  --ca-r3: color-mix(in oklab, var(--ink) 12%, var(--surface));
+  --ca-r4: color-mix(in oklab, var(--ink) 6%, var(--surface));
+  --ca-band: color-mix(in oklab, var(--focus) 10%, var(--surface));
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ca-slate: #8aa0b6; --ca-rise: #e0665c; --ca-fall: #6f9bd1; } }
+:root[data-theme="dark"] { --ca-slate: #8aa0b6; --ca-rise: #e0665c; --ca-fall: #6f9bd1; }
+
+.atlas-head { padding-block: var(--gap-3) var(--gap-2); gap: 4px; }
+.atlas-head h1 { font-size: var(--t-2xl); }
+.ca-headrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--gap-5); }
+.atlas-question { max-width: none; font-size: var(--t-lg); }
+.atlas-lede { font-size: var(--t-sm); max-width: 118ch; }
+
+/* ---------- controls ---------- */
+.ca-controls { display: grid; gap: 6px; padding-bottom: var(--gap-2); }
+.ca-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-5); min-width: 0; }
+.ca-ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px var(--gap-2); min-width: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.ca-ctl select.input { max-width: 260px; }
+.ca-ctl .seg button { display: inline-flex; align-items: center; gap: 6px; }
+.ca-ctl .seg .model-tag { padding: 0 5px; }
+.ca-clear { padding: 4px 9px; }
+.ca-keyrow { min-height: 20px; }
+.ca-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--t-xs); color: var(--ink-2); }
+.ca-scale { display: inline-grid; grid-template-columns: repeat(7, 14px); gap: 2px; height: 10px; }
+.ca-scale span { border-radius: 2px; }
+.ca-hatch { display: inline-block; width: 18px; height: 10px; vertical-align: -1px; border: 1px solid var(--rule-strong); border-radius: 2px;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--muted) 3px 4px); }
+/* the light-up picker: one type-ahead over regions, clusters, currents, sources and phrases */
+.ca-combo { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.ca-combo input.input { width: 19rem; max-width: 60vw; }
+.ca-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: 26rem; max-width: 88vw; max-height: 340px; overflow-y: auto;
+  margin: 0; padding: 4px 0; list-style: none; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--shadow); }
+.ca-list[hidden] { display: none; }
+.ca-opt { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 4px 10px; cursor: pointer; font-size: var(--t-sm); color: var(--ink); }
+.ca-opt[aria-selected="true"] { background: var(--surface-2); }
+.ca-opt .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.ca-opt .n { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--muted); }
+.ca-opt .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-opt .sub { color: var(--muted); }
+.ca-list .ca-more { padding: 4px 10px; font-size: var(--t-xs); color: var(--muted); }
+.ca-list .ca-opt-h { display: flex; align-items: center; gap: 8px; padding: 7px 10px 3px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; border-top: 1px solid var(--rule); cursor: default; }
+.ca-list .ca-opt-h:first-child { border-top: 0; }
+.ca-list .ca-opt-h .model-tag { text-transform: none; letter-spacing: 0; }
+
+/* ---------- stage: the map with its timeline, and the panel ---------- */
+.ca-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: var(--gap-4) var(--gap-4); align-items: stretch; }
+.ca-figure { margin: 0; min-width: 0; overflow: hidden; display: grid; }
+.ca-map { position: relative; outline: none; touch-action: none; border-radius: var(--radius) var(--radius) 0 0; }
+.ca-map:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ca-map canvas { display: block; width: 100%; cursor: crosshair; }
+.ca-map[data-mode="pan"] canvas, .ca-map.is-space canvas { cursor: grab; }
+.ca-map.is-panning canvas { cursor: grabbing; }
+.ca-map.is-hot canvas { cursor: pointer; }
+.ca-ov { position: absolute; z-index: 2; }
+.ca-levels { top: 10px; left: 10px; display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); color: var(--ink-2); background: var(--ca-overlay); padding: 3px 4px 3px 8px; border-radius: var(--radius); }
+.ca-levels .seg button { font-size: var(--t-xs); padding: 3px 8px; }
+.ca-zoom { right: 10px; bottom: 10px; display: flex; gap: 4px; }
+.ca-zoom .btn { padding: 3px 10px; font-family: var(--font-mono); background: var(--surface); }
+.ca-note { left: 10px; bottom: 10px; max-width: 32ch; font-size: var(--t-xs); line-height: 1.35; color: var(--ink-2); background: var(--ca-overlay); padding: 4px 8px; border-radius: var(--radius); }
+.ca-hint { top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: var(--t-sm); background: var(--surface); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 6px 12px; box-shadow: var(--shadow); pointer-events: none; }
+
+/* the timeline under the map: one column per month, stacked by source family */
+.ca-time { border-top: 1px solid var(--rule); padding: 6px 12px 4px; display: grid; gap: 4px; }
+.ca-time-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--gap-4); font-size: var(--t-sm); color: var(--ink-2); }
+.ca-time-head strong { color: var(--ink); font-weight: 600; }
+.ca-time-head .seg button { font-size: var(--t-xs); padding: 3px 8px; }
+.ca-time-head .btn { font-size: var(--t-xs); padding: 3px 10px; }
+.ca-time-sub { font-size: var(--t-xs); color: var(--muted); flex-basis: 100%; }
+.ca-tl { display: block; width: 100%; height: 84px; cursor: ew-resize; touch-action: none; user-select: none; }
+.ca-tl text { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.ca-tl .yr { fill: var(--ink-2); font-weight: 600; }
+.ca-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap-4); padding: 9px 2px 0; font-size: var(--t-xs); color: var(--ink-2); }
+.ca-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ca-legend .lg-ph { font-family: var(--font-mono); }
+.ca-legend .lg-box { width: 14px; height: 10px; border: 1.5px solid var(--ink); display: inline-block; border-radius: 1px; }
+.ca-keys { flex-basis: 100%; color: var(--muted); white-space: normal !important; }
+
+/* ---------- the panel: cluster, box, lit ---------- */
+.ca-panel { position: relative; min-width: 0; min-height: 0; }
+.ca-panel-in { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.ca-tabs { display: flex; border-bottom: 1px solid var(--rule); padding: 8px 10px 0; gap: 2px; }
+.ca-tab { font: inherit; font-size: var(--t-sm); color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 5px 10px 7px; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
+.ca-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.ca-tab[disabled] { color: var(--muted); cursor: default; }
+.ca-tab .num { font-size: var(--t-xs); color: var(--muted); font-weight: 400; }
+.ca-scroll { overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; min-height: 0; }
+.ca-sec { padding: var(--gap-3) var(--gap-4); border-top: 1px solid var(--rule); display: grid; gap: 7px; min-width: 0; }
+.ca-sec:first-child { border-top: 0; }
+.ca-sec h3 { font-family: var(--font-body); font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ca-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 10px; }
+.ca-head .btns { display: flex; gap: 6px; }
+.ca-head .btn { padding: 3px 9px; font-size: var(--t-xs); }
+.ca-ph { font-size: var(--t-lg); line-height: 1.2; }
+.ca-name { font-size: var(--t-sm); color: var(--ink); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ca-line { font-size: var(--t-sm); color: var(--ink-2); }
+.ca-small { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.45; }
+.ca-small b { font-weight: 600; color: var(--ink); }
+.ca-sub { font-size: var(--t-xs); color: var(--muted); }
+.ca-big { font-family: var(--font-display); font-size: var(--t-2xl); font-weight: 650; line-height: 1; letter-spacing: -0.01em; }
+.ca-big-sub { font-size: var(--t-sm); color: var(--ink-2); }
+.ca-mix { display: flex; gap: 2px; height: 8px; min-width: 0; }
+.ca-mix span { display: block; height: 100%; border-radius: 2px; min-width: 2px; }
+.ca-rows { display: grid; grid-template-columns: 10px minmax(0, auto) auto minmax(0, 1fr); gap: 3px 8px; align-items: center; font-size: var(--t-xs); color: var(--ink-2); }
+.ca-rows .num { color: var(--ink); text-align: right; }
+.ca-rows .of { color: var(--muted); }
+.ca-srows { display: grid; grid-template-columns: 10px minmax(6.5rem, auto) minmax(30px, 1fr) auto; align-items: center; gap: 4px 8px; font-size: var(--t-sm); }
+.ca-srows .track { height: 6px; position: relative; }
+.ca-srows .fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 3px 3px 0; min-width: 2px; }
+.ca-srows .val { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
+.bg-talk { background: var(--talk); } .bg-research { background: var(--research); } .bg-news { background: var(--news); } .bg-yc { background: var(--yc); }
+.bg-pod { background: var(--pod); box-shadow: inset 0 0 0 1px var(--talk); }
+.bg-arxiv { background: color-mix(in oklab, var(--research) 55%, var(--surface)); }
+.ca-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ca-chip { font: inherit; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; padding: 0 7px; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-2); background: var(--surface); white-space: nowrap; cursor: pointer; }
+.ca-chip:hover { border-color: var(--rule-strong); color: var(--ink); }
+.ca-chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ca-chip b { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.ca-chip[aria-pressed="true"] b { color: var(--bg); }
+.ca-spark { display: grid; grid-template-columns: minmax(0, 1fr) 76px 4.6em; gap: 2px 8px; align-items: center; font-size: var(--t-xs); }
+.ca-spark button { font: inherit; font-family: var(--font-mono); color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-spark button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ca-spark button[aria-pressed="true"] { font-weight: 700; }
+.ca-spark svg { display: block; width: 76px; height: 18px; overflow: visible; }
+.ca-spark .mx { font-family: var(--font-mono); color: var(--muted); text-align: right; }
+.ca-chart { display: block; width: 100%; overflow: visible; }
+.ca-chart text { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.ca-ckey { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 11px; color: var(--ink-2); }
+.ca-ckey span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ca-ckey svg { width: 16px; height: 10px; overflow: visible; }
+.ca-top { display: grid; gap: 3px; }
+.ca-top-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; font-size: var(--t-sm); min-width: 0; }
+.ca-top-row a { color: var(--ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+.ca-top-row .mono { font-size: var(--t-xs); color: var(--muted); }
+.ca-lift { list-style: none; margin: 0; padding: 0; display: grid; }
+.ca-lift li { display: grid; grid-template-columns: minmax(0, 1fr) auto 2.8em; gap: 0 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--rule); }
+.ca-lift li:first-child { border-top: 0; }
+.ca-lift button { font: inherit; font-size: var(--t-sm); font-weight: 500; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; display: inline-flex; gap: 7px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.ca-lift button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ca-lift .code { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--muted); flex: none; }
+.ca-lift .x { font-family: var(--font-mono); font-size: var(--t-sm); font-weight: 600; color: var(--ink); text-align: right; white-space: nowrap; }
+.ca-lift .n { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink-2); text-align: right; white-space: nowrap; }
+.ca-lift-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 2.8em; gap: 0 10px; font-size: 11px; color: var(--muted); text-align: right; }
+.ca-ilist { display: grid; gap: 2px; min-width: 0; }
+.ca-list-head { display: flex; align-items: baseline; gap: 8px; font-size: var(--t-sm); font-weight: 600; margin-top: 4px; }
+.ca-list-head .num { font-weight: 400; color: var(--ink-2); font-size: var(--t-xs); }
+.ca-scroll .item { padding: 6px 0; }
+.ca-scroll .item-title { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ca-scroll .item.is-lit .item-title { font-weight: 600; }
+.ca-scroll .item.is-picked { background: var(--surface-2); }
+.ca-more { justify-self: start; padding: 3px 9px; font-size: var(--t-xs); }
+.ca-empty { font-size: var(--t-sm); color: var(--muted); }
+.ca-rank { color: var(--ink-2); }
+.ca-lit { font-size: var(--t-sm); color: var(--ink); background: var(--model-wash); border-radius: var(--radius); padding: 6px 9px; display: grid; gap: 4px; }
+.ca-lit .btn { justify-self: start; padding: 2px 9px; font-size: var(--t-xs); }
+.ca-card { background: var(--surface-2); }
+.ca-card .items .item { border-top: 0; padding-top: 2px; }
+.ca-card-meta { font-size: var(--t-xs); color: var(--ink-2); display: grid; gap: 5px; }
+.ca-linkbtn { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; text-align: left; }
+.ca-linkbtn:hover { text-decoration-color: currentColor; }
+.ca-tl2 { display: block; width: 100%; height: 58px; }
+.ca-tl2 text { font-family: var(--font-mono); font-size: 9.5px; fill: var(--muted); }
+
+/* ---------- small maps ---------- */
+.ca-strip { margin-top: var(--gap-6); display: grid; gap: var(--gap-4); }
+.ca-strip-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px var(--gap-5); }
+.ca-strip-head h2 { font-size: var(--t-xl); }
+.ca-strip-head p { font-size: var(--t-sm); color: var(--ink-2); max-width: 92ch; flex-basis: 100%; }
+.ca-groups { display: grid; gap: var(--gap-4); }
+.ca-group { min-width: 0; display: grid; gap: 6px; }
+.ca-group h3 { font-family: var(--font-body); font-size: var(--t-sm); font-weight: 600; letter-spacing: 0; display: flex; align-items: center; gap: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--rule-strong); }
+.ca-dishes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ca-dish { font: inherit; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 4px 4px 6px; width: 120px; display: grid; gap: 1px; text-align: left; cursor: pointer; }
+.ca-dish:hover { background: var(--surface-2); }
+.ca-dish[aria-pressed="true"] { border-color: var(--ink); background: var(--surface); }
+.ca-dish canvas { display: block; width: 112px; height: 104px; border-radius: 4px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
+.ca-dish-name { font-size: var(--t-xs); font-weight: 600; line-height: 1.25; margin-top: 4px; }
+.ca-dish-n, .ca-dish-box { font-family: var(--font-mono); font-size: 11px; color: var(--muted); line-height: 1.35; }
+.ca-dish-box { color: var(--ink); }
+.ca-dish-few { color: var(--muted); font-style: italic; }
+.ca-strip-note { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--t-sm); color: var(--ink); background: var(--model-wash); border-radius: var(--radius); padding: 6px 10px; }
+.ca-strip-note[hidden] { display: none; }
+.ca-strip-note .btn { padding: 2px 9px; font-size: var(--t-xs); }
+.ca-strip-key { display: flex; flex-wrap: wrap; gap: 4px var(--gap-4); font-size: var(--t-xs); color: var(--ink-2); }
+
+.ca-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.atlas-foot code { overflow-wrap: anywhere; }
+@media (pointer: coarse) { .ca-map:not(.is-armed) { touch-action: pan-y; } }
+@media (max-width: 960px) {
+  .ca-stage { grid-template-columns: minmax(0, 1fr); }
+  .ca-panel-in { position: static; max-height: 80vh; }
+  .ca-note { max-width: 22ch; }
+}
+</style>
+<div class="wrap">
+  <nav class="atlas-bar"><a class="atlas-brand" href="{{ATLAS_HOME}}">AI canon atlas</a>
+    <span class="atlas-nn">Cluster Atlas</span><span class="spacer"></span>
+    <span class="lens-key"><span class="lens-dot" data-lens="talk"></span>Talks</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="research"></span>Research</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="news"></span>Hacker News</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="yc"></span>YC companies</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="pod"></span>Podcasts</span></nav>
+  <header class="atlas-head">
+    <div class="ca-headrow"><h1>Cluster Atlas</h1>
+      <p class="atlas-question">Where does HCI research sit inside what AI builders talk about, and what moves together over time?</p></div>
+    <p class="atlas-lede" id="ca-lede"></p>
+  </header>
+  <main>
+    <div class="ca-controls" role="group" aria-label="Map controls">
+      <div class="ca-row">
+        <span class="ca-ctl">Drag to
+          <span class="seg" id="ca-mode" role="group" aria-label="What dragging on the map does">
+            <button type="button" data-mode="box" aria-pressed="true">Draw a box</button><button type="button" data-mode="pan" aria-pressed="false">Pan</button></span></span>
+        <span class="ca-ctl"><label for="ca-find">Light up</label>
+          <span class="ca-combo"><input class="input" id="ca-find" type="text" role="combobox" autocomplete="off" spellcheck="false"
+            aria-autocomplete="list" aria-expanded="false" aria-controls="ca-opts" placeholder="Type a phrase, cluster, current or source">
+            <ul class="ca-list" id="ca-opts" role="listbox" aria-label="Things to light up" tabindex="-1" hidden></ul></span>
+          <span class="model-tag" id="ca-find-tag" hidden>named by a model</span>
+          <button class="btn ca-clear" type="button" id="ca-unlight" aria-label="Light up nothing" hidden>Clear</button></span>
+        <span class="ca-ctl">Labels <span class="seg" id="ca-names" role="group" aria-label="Region and cluster labels">
+          <button type="button" data-v="code" aria-pressed="true">Phrases, by code</button><button type="button" data-v="names" aria-pressed="false">Names <span class="model-tag">by a model</span></button></span></span>
+      </div>
+      <div class="ca-row">
+        <span class="ca-ctl"><label for="ca-shade">Shade</label>
+          <select class="input" id="ca-shade">
+            <option value="none">None</option>
+            <option value="rb">Research against builders</option>
+            <option value="ab">One source against another</option>
+            <option value="ch" id="ca-opt-ch">Change: the window against the months before</option>
+          </select>
+          <span id="ca-shade-ab" hidden><select class="input" id="ca-sa" aria-label="First source"></select> against <select class="input" id="ca-sb" aria-label="Second source"></select></span>
+          <span id="ca-shade-ch" hidden>for <select class="input" id="ca-sc" aria-label="Side or source for change"></select></span></span>
+      </div>
+      <div class="ca-row ca-keyrow"><span class="ca-key" id="ca-key" aria-live="polite"></span></div>
+    </div>
+    <section class="ca-stage" aria-label="The map">
+      <figure class="ca-figure panel">
+        <div class="ca-map" id="ca-map" tabindex="0" role="application" aria-roledescription="map" data-mode="box"
+          aria-label="Map of every item as a dot. Drag to draw a box. Press ] to step through the names on the map." aria-describedby="ca-keys">
+          <canvas id="ca-canvas"></canvas>
+          <div class="ca-ov ca-levels" id="ca-levels"><span>Labels</span><span class="seg" role="group" aria-label="Zoom to a label level"></span></div>
+          <p class="ca-ov ca-note" id="ca-note">Near means similar text. The axes, and distances between far regions, mean nothing.</p>
+          <div class="ca-ov ca-zoom" id="ca-zoom">
+            <button class="btn" type="button" data-z="out" aria-label="Zoom out">&minus;</button><button class="btn" type="button" data-z="in" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="fit">Fit</button></div>
+          <p class="ca-ov ca-hint" id="ca-hint" hidden></p>
+        </div>
+        <div class="ca-time" id="ca-time">
+          <div class="ca-time-head">
+            <span>Window <strong id="ca-win-text"></strong></span>
+            <span class="seg" id="ca-presets" role="group" aria-label="Window presets"></span>
+            <button class="btn" type="button" id="ca-play" aria-pressed="false">Play</button>
+            <span class="ca-time-sub" id="ca-time-sub"></span>
+          </div>
+          <svg class="ca-tl" id="ca-tl" role="img" aria-label="Items per month, stacked by source; drag to set the window"></svg>
+        </div>
+      </figure>
+      <aside class="ca-panel panel" id="ca-panel" aria-label="Cluster, box and lit items">
+        <div class="ca-panel-in">
+          <div class="ca-tabs" role="tablist" aria-label="Panel">
+            <button class="ca-tab" type="button" role="tab" id="tab-cluster" data-tab="cluster" aria-selected="true">Cluster <span class="num" id="tab-cluster-n"></span></button>
+            <button class="ca-tab" type="button" role="tab" id="tab-box" data-tab="box" aria-selected="false">Box <span class="num" id="tab-box-n"></span></button>
+            <button class="ca-tab" type="button" role="tab" id="tab-lit" data-tab="lit" aria-selected="false">Lit <span class="num" id="tab-lit-n"></span></button>
+          </div>
+          <div class="ca-scroll" id="ca-scroll" role="tabpanel"></div>
+        </div>
+      </aside>
+    </section>
+    <div class="ca-legend" id="ca-legend" role="note" aria-label="Key to the map"></div>
+    <p class="ca-sr" id="ca-live" aria-live="polite"></p>
+
+    <section class="ca-strip" id="ca-strip" aria-labelledby="ca-strip-h">
+      <div class="ca-strip-head"><h2 id="ca-strip-h">The same map, many times</h2>
+        <span class="seg" id="ca-strip-mode" role="group" aria-label="Small maps by">
+          <button type="button" data-v="source" aria-pressed="true">By source</button><button type="button" data-v="quarter" aria-pressed="false">By quarter</button></span>
+        <p id="ca-strip-text"></p>
+        <p class="ca-strip-note" id="ca-strip-note" aria-live="polite" hidden></p></div>
+      <div class="ca-groups" id="ca-groups"></div>
+      <p class="ca-strip-key" id="ca-strip-key"></p>
+    </section>
+  </main>
+  <footer class="atlas-foot">
+    <section><h2>How this map is made</h2><div id="ca-how"></div></section>
+    <section><h2>What it cannot show</h2><div id="ca-cannot"></div></section>
+    <section><h2>Method and items</h2><div id="ca-method"></div></section>
+  </footer>
+</div>
+<script>/*{{ATLAS_JS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+(function () {
+  'use strict';
+  const T_START = (window.performance && performance.now) ? performance.now() : 0;
+  const D = window.DATA, Atlas = window.Atlas, MT = D.meta;
+
+  /* ==== PURE START: no DOM below this line until PURE END; tested in node against data.json ==== */
+  const CA = (() => {
+    const SQ3 = Math.sqrt(3);
+    /* label levels by zoom factor k (06's): k = 1 shows the whole map */
+    const LEVELS = [
+      { key: 'regions', name: 'Regions', kMax: 1.75, kGo: 1 },
+      { key: 'clusters', name: 'Clusters', kMax: 3.6, kGo: 2.3 },
+      { key: 'phrases', name: 'Phrases', kMax: 8.5, kGo: 5.2 },
+      { key: 'titles', name: 'Titles', kMax: Infinity, kGo: 13 },
+    ];
+    const K_MIN = 1, K_MAX = 60;
+    const levelOf = (k) => LEVELS.findIndex((L) => k < L.kMax);
+    const gridFor = (k) => (k < 5 ? 12 : 24);
+    const clampK = (k) => Math.max(K_MIN, Math.min(K_MAX, k));
+
+    /* view (06): W x H canvas, s0 px per map unit at k = 1, zoom k, (cx, cy) the map point at the canvas centre */
+    function fitView(W, H, b, pad) {
+      const s0 = Math.min((W - 2 * pad.x) / (b[2] - b[0]), (H - 2 * pad.y) / (b[3] - b[1]));
+      return { W, H, s0, k: 1, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2 };
+    }
+    const sx = (v, x) => v.W / 2 + (x - v.cx) * v.s0 * v.k;
+    const sy = (v, y) => v.H / 2 + (y - v.cy) * v.s0 * v.k;
+    const wx = (v, px) => v.cx + (px - v.W / 2) / (v.s0 * v.k);
+    const wy = (v, py) => v.cy + (py - v.H / 2) / (v.s0 * v.k);
+    function clampView(v, b) {
+      if (v.k <= 1.0001) return { ...v, k: 1, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2 };
+      return { ...v, cx: Math.max(b[0], Math.min(b[2], v.cx)), cy: Math.max(b[1], Math.min(b[3], v.cy)) };
+    }
+    function zoomAt(v, f, px, py, b) {
+      const k = clampK(v.k * f), x = wx(v, px), y = wy(v, py);
+      return clampView({ ...v, k, cx: x - (px - v.W / 2) / (v.s0 * k), cy: y - (py - v.H / 2) / (v.s0 * k) }, b);
+    }
+    function panBy(v, dx, dy, b) { return clampView({ ...v, cx: v.cx - dx / (v.s0 * v.k), cy: v.cy - dy / (v.s0 * v.k) }, b); }
+    function fitBox(v, B, b) {
+      const k = clampK(Math.min(0.78 * v.W / ((B[2] - B[0]) * v.s0), 0.78 * v.H / ((B[3] - B[1]) * v.s0)));
+      return clampView({ ...v, k, cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2 }, b);
+    }
+    const viewRect = (v) => [wx(v, 0), wy(v, 0), wx(v, v.W), wy(v, v.H)];
+    const normBox = (a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])];
+    const inBox = (x, y, B) => x >= B[0] && x <= B[2] && y >= B[1] && y <= B[3];
+    const dotR = (k) => Math.min(4.6, 1.9 * Math.pow(k, 0.3));
+
+    /* small maps (06): pointy-top hexagons, axial (q, r); rounding half up, the same rule as the Python check */
+    function hexOf(x, y, s) {
+      const q = (SQ3 / 3 * x - y / 3) / s, r = (2 / 3 * y) / s;
+      const fx = q, fz = r, fy = -fx - fz;
+      let rx = Math.floor(fx + 0.5), ry = Math.floor(fy + 0.5), rz = Math.floor(fz + 0.5);
+      const dx = Math.abs(rx - fx), dy = Math.abs(ry - fy), dz = Math.abs(rz - fz);
+      if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+      return [rx, rz];
+    }
+    const hexCenter = (q, r, s) => [s * SQ3 * (q + r / 2), s * 1.5 * r];
+    const hexStep = (share, steps) => steps.filter((t) => share >= t).length;
+    const hexKey = (q, r) => (q + 512) * 1024 + (r + 512);
+
+    /* ---------- the data model: columns decoded once ---------- */
+    function b64u8(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+    function stemsOf(key) { return new Set(String(key).toLowerCase().split(/[\s\-/]+/).filter(Boolean).map((w) => w.slice(0, 5))); }
+    function model(D) {
+      const IT = D.items, N = IT.id.length, K = D.clusters.length, NM = D.meta.months.length, WV = D.meta.weights;
+      const X = new Float64Array(N), Y = new Float64Array(N), C = new Int16Array(N), L = new Uint8Array(N), MO = new Uint8Array(N),
+        SE = new Uint16Array(N), MASK = new Int32Array(N), WC = new Uint8Array(N), WT = new Float64Array(N), FIT = new Uint8Array(N), STR = new Uint8Array(N);
+      for (let i = 0; i < N; i++) {
+        X[i] = IT.x[i] / 1e4; Y[i] = IT.y[i] / 1e4; C[i] = IT.c[i]; L[i] = IT.l[i]; MO[i] = IT.mo[i]; SE[i] = IT.se[i]; MASK[i] = IT.m[i];
+        WC[i] = IT.w[i] & 3; WT[i] = WV[WC[i]]; FIT[i] = IT.w[i] >= 4 ? 1 : 0;
+        STR[i] = L[i] === 0 ? 0 : L[i] === 1 ? (WC[i] === 1 ? 1 : 2) : L[i] + 1;
+      }
+      const TW = new Uint8Array(N), TWON = new Int32Array(N).fill(-1), TWOF = new Int32Array(N).fill(-1);
+      for (const [t, v] of D.twins) { TW[t] = 1; TWON[v] = t; TWOF[t] = v; }
+      /* pooled month: a venue paper with a preprint counts at its first public appearance, the earlier of the two */
+      const MP = MO.slice();
+      for (const [t, v] of D.twins) MP[v] = Math.min(MO[v], MO[t]);
+      const off = new Uint32Array(b64u8(D.ph.off).buffer), flat = new Uint16Array(b64u8(D.ph.flat).buffer);
+      const V = D.vocab.length, pn = new Uint32Array(V + 1);
+      for (let k = 0; k < flat.length; k++) pn[flat[k] + 1]++;
+      for (let t = 0; t < V; t++) pn[t + 1] += pn[t];
+      const pitems = new Uint32Array(flat.length), fillp = pn.slice(0, V);
+      for (let i = 0; i < N; i++) for (let k = off[i]; k < off[i + 1]; k++) pitems[fillp[flat[k]]++] = i;
+      const REGOF = D.clusters.map((c) => c.region);
+      const gBit = new Map(D.groups.map((g, b) => [g.key, b]));
+      const S = D.series.length, SMO = Array.from({ length: S }, () => new Uint32Array(NM));
+      for (let i = 0; i < N; i++) SMO[SE[i]][MO[i]]++;
+      const hs = D.meta.hex.s, HQ = new Int16Array(N), HR = new Int16Array(N);
+      for (let i = 0; i < N; i++) { const h = hexOf(X[i], Y[i], hs); HQ[i] = h[0]; HR[i] = h[1]; }
+      /* a venue paper with a preprint carries both items' phrases, each once (the item card does the same) */
+      const WPH = new Map();
+      for (const [t, v] of D.twins) {
+        const a = Array.from(flat.subarray(off[v], off[v + 1]));
+        for (let k = off[t]; k < off[t + 1]; k++) if (!a.includes(flat[k])) a.push(flat[k]);
+        WPH.set(v, a);
+      }
+      const M = { D, N, K, NM, V, X, Y, C, L, MO, MP, SE, MASK, WC, WT, FIT, STR, TW, TWON, TWOF, off, flat, pn, pitems, REGOF, gBit, SMO, HQ, HR, WPH,
+        gmemo: new Map(), SG: IT.sg, DT: IT.d, ID: IT.id, curMem: D.currents.map((c) => new Uint16Array(b64u8(c.members).buffer)) };
+      ranks(M);
+      return M;
+    }
+    /* ranks within the item's own group (06): views within a talk event, citations within a venue and year, points
+       within Hacker News. Rank = 1 + the number of items in the group with a strictly larger signal. */
+    function ranks(M) {
+      const RK = new Int32Array(M.N), RGN = new Int32Array(M.N), by = new Map();
+      for (let i = 0; i < M.N; i++) {
+        const s = M.D.series[M.SE[i]], st = s.stream;
+        if (!(st === 0 || st === 1 || st === 3) || M.SG[i] == null) continue;
+        if (!by.has(M.SE[i])) by.set(M.SE[i], []);
+        by.get(M.SE[i]).push(i);
+      }
+      for (const list of by.values()) {
+        const sigs = list.map((i) => M.SG[i]).sort((a, b) => b - a);
+        for (const i of list) {
+          let lo = 0, hi = sigs.length; // first index whose value is not larger than this one's
+          while (lo < hi) { const mid = (lo + hi) >> 1; if (sigs[mid] > M.SG[i]) lo = mid + 1; else hi = mid; }
+          RK[i] = lo + 1; RGN[i] = list.length;
+        }
+      }
+      M.RK = RK; M.RGN = RGN;
+    }
+    /* order within lists: rank within the item's own group first (best first, ties by the larger signal); items with
+       no rank (arXiv, YC, podcasts, talks without views) come newest first, never by a signal */
+    const rankKey = (M, i) => (M.RK[i] ? (M.RK[i] - 1) / M.RGN[i] : 2);
+    const byRank = (M) => (a, b) => rankKey(M, a) - rankKey(M, b) || (M.RK[a] && M.RK[b] ? (M.SG[b] || 0) - (M.SG[a] || 0) : 0) ||
+      (M.DT[a] < M.DT[b] ? 1 : M.DT[a] > M.DT[b] ? -1 : 0) || (M.ID[a] < M.ID[b] ? -1 : 1);
+    const inW = (m, w) => m >= w[0] && m <= w[1];
+    /* a dot is in the window when its item, or the arXiv preprint sitting on it, appeared in the window */
+    const dotInW = (M, i, w) => inW(M.MO[i], w) || (M.TWON[i] >= 0 && inW(M.MO[M.TWON[i]], w));
+
+    /* ---------- sets: what a key lights ---------- */
+    function groupSet(M, key) {
+      if (M.gmemo && M.gmemo.has(key)) return M.gmemo.get(key);
+      const m = new Uint8Array(M.N);
+      if (key === 'all') m.fill(1);
+      else { const b = 1 << M.gBit.get(key); for (let i = 0; i < M.N; i++) if (M.MASK[i] & b) m[i] = 1; }
+      if (M.gmemo) M.gmemo.set(key, m);
+      return m;
+    }
+    function litSet(M, lit) {
+      const m = new Uint8Array(M.N);
+      if (!lit) return null;
+      const j = lit.indexOf(':'), kind = lit.slice(0, j), v = lit.slice(j + 1);
+      if (kind === 'r') { const r = +v; for (let i = 0; i < M.N; i++) if (M.REGOF[M.C[i]] === r) m[i] = 1; }
+      else if (kind === 'c') { const c = +v; for (let i = 0; i < M.N; i++) if (M.C[i] === c) m[i] = 1; }
+      else if (kind === 'k') { for (const i of M.curMem[+v]) m[i] = 1; }
+      else if (kind === 's') return groupSet(M, v);
+      else if (kind === 'p') { const t = +v; for (let k = M.pn[t]; k < M.pn[t + 1]; k++) m[M.pitems[k]] = 1; }
+      return m;
+    }
+    /* a dot is lit when its item is in the set, or when the arXiv preprint sitting on it is (sketch B) */
+    const dotLit = (M, m, i) => m[i] === 1 || (M.TWON[i] >= 0 && m[M.TWON[i]] === 1);
+
+    /* ---------- works: a venue paper and its arXiv preprint are one work (one dot), indexed by the paper ----------
+       Totals that count things once (the box headline, the lit counts, the timeline, the phrase tests and lines)
+       count works; per-source rows count each item in its own series. */
+    const workOf = (M, i) => (M.TWOF[i] >= 0 ? M.TWOF[i] : i);
+    function worksOf(M, idxs) {
+      const seen = new Uint8Array(M.N), out = [];
+      for (const i of idxs) { const v = workOf(M, i); if (!seen[v]) { seen[v] = 1; out.push(v); } }
+      return out;
+    }
+    function eachPh(M, v, f) {
+      const a = M.WPH.get(v);
+      if (a) { for (const t of a) f(t); return; }
+      for (let k = M.off[v]; k < M.off[v + 1]; k++) f(M.flat[k]);
+    }
+    /* lit works: in all, in the window (either of a pair's dates), and per cluster in the window */
+    function litWorks(M, lm, w) {
+      const cnt = new Int32Array(M.K);
+      let n = 0, all = 0;
+      for (let v = 0; v < M.N; v++) {
+        if (M.TW[v] || !dotLit(M, lm, v)) continue;
+        all++;
+        if (dotInW(M, v, w)) { n++; cnt[M.C[v]]++; }
+      }
+      return { n, all, cnt };
+    }
+    /* works per lens per month, each at its first public appearance; with a set, only the works in it */
+    function monthWorks(M, lm) {
+      const out = Array.from({ length: 5 }, () => new Array(M.NM).fill(0));
+      for (let v = 0; v < M.N; v++) if (!M.TW[v] && (!lm || dotLit(M, lm, v))) out[M.L[v]][M.MP[v]]++;
+      return out;
+    }
+    /* a cluster's source mix in a window: items per stream at their own month against the stream's items in the
+       window (the rows), and pooled weight per lens with a venue paper at its first appearance (the bar) */
+    function clusterMix(M, c, w) {
+      const n = new Int32Array(6), tot = new Int32Array(6), lw = new Float64Array(5);
+      for (let i = 0; i < M.N; i++) {
+        if (inW(M.MO[i], w)) { tot[M.STR[i]]++; if (M.C[i] === c) n[M.STR[i]]++; }
+        if (M.C[i] === c && inW(M.MP[i], w)) lw[M.L[i]] += M.WT[i];
+      }
+      return { n, tot, lw };
+    }
+
+    /* ---------- one side of a comparison, inside a window ----------
+       A side that pools streams of different sizes weighs each item by its pooled weight (arXiv and Hacker News at
+       1,500 per stream, a preprint of a venue paper 0) and counts a venue paper at its first public appearance; a
+       single source counts every one of its items at its own month (sketch B's rule 2, with time). Shares add half an
+       item per cluster. */
+    function sideStats(M, key, w) {
+      const pool = key === 'all' || !!M.D.groups[M.gBit.get(key)].pool, m = groupSet(M, key), K = M.K;
+      const count = new Int32Array(K), wcount = new Float64Array(K), byStream = Array.from({ length: 6 }, () => new Int32Array(K)), stTot = new Int32Array(6);
+      for (let i = 0; i < M.N; i++) {
+        if (!m[i]) continue;
+        if (!inW(pool ? M.MP[i] : M.MO[i], w)) continue;
+        const c = M.C[i];
+        count[c]++; wcount[c] += pool ? M.WT[i] : 1; byStream[M.STR[i]][c]++; stTot[M.STR[i]]++;
+      }
+      let total = 0, wtotal = 0;
+      for (let c = 0; c < K; c++) { total += count[c]; wtotal += wcount[c]; }
+      const share = new Float64Array(K);
+      for (let c = 0; c < K; c++) share[c] = (wcount[c] + 0.5) / (wtotal + 0.5 * K);
+      return { key, w: w.slice(), pool, count, wcount, total, wtotal, share, byStream, stTot };
+    }
+    const THIN = 8;
+    /* A side with fewer than THIN (weighted) items in its window has no shares to compare: with a total of 0 every
+       cluster's share is the flat prior 1/K, and a ratio against it is the prior, not data (2 Dec 2026 page check).
+       empty says which side is too thin: null, 'A', 'B' or 'both'; the page then draws no wash and says so. */
+    function compareSides(A, B) {
+      const K = A.share.length, lr = new Float64Array(K), thin = new Uint8Array(K);
+      for (let c = 0; c < K; c++) { lr[c] = Math.log2(A.share[c] / B.share[c]); thin[c] = A.wcount[c] + B.wcount[c] < THIN ? 1 : 0; }
+      const ea = A.wtotal < THIN, eb = B.wtotal < THIN;
+      return { A, B, lr, thin, empty: ea && eb ? 'both' : ea ? 'A' : eb ? 'B' : null };
+    }
+    /* Change: the window against the 12 months before it (or all earlier months if fewer). None before Jan 2025. */
+    const BASE_MONTHS = 12;
+    function baseWindow(w) { return w[0] === 0 ? null : [Math.max(0, w[0] - BASE_MONTHS), w[0] - 1]; }
+    function change(M, key, w) {
+      const base = baseWindow(w);
+      if (!base) return null;
+      return compareSides(sideStats(M, key, w), sideStats(M, key, base));
+    }
+
+    /* ---------- what a box holds, inside a window (06's summary, per stream) ----------
+       Every item counts in its own series at its own month (an arXiv preprint of a venue paper is an arXiv item).
+       lift = observed / expected; expected = sum over streams of (box items of that stream x the cluster's share of
+       that stream's items in the window). */
+    function boxStats(M, B, w) {
+      const K = M.K, n = new Int32Array(6), stTot = new Int32Array(6), cs = new Int32Array(6 * K), obs = new Int32Array(K), inside = [];
+      for (let i = 0; i < M.N; i++) {
+        if (!inW(M.MO[i], w)) continue;
+        const s = M.STR[i], c = M.C[i];
+        stTot[s]++; cs[s * K + c]++;
+        if (inBox(M.X[i], M.Y[i], B)) { inside.push(i); n[s]++; obs[c]++; }
+      }
+      const lift = [];
+      for (let c = 0; c < K; c++) {
+        if (!obs[c]) continue;
+        let exp = 0;
+        for (let s = 0; s < 6; s++) if (stTot[s]) exp += n[s] * cs[s * K + c] / stTot[s];
+        lift.push({ id: c, obs: obs[c], exp, lift: obs[c] / exp });
+      }
+      const works = worksOf(M, inside);
+      return { inside, works, n, stTot, total: works.length, nItems: inside.length, lift };
+    }
+    const overRep = (list, min, floor) => list.filter((r) => r.obs >= min && r.lift >= floor).sort((a, b) => b.lift - a.lift || b.obs - a.obs || a.id - b.id);
+
+    /* Phrases that set a set of works apart from the rest of the window (a paper and its preprint once, with the
+       phrases of both): weighted log-odds with an informative
+       Dirichlet prior (Monroe, Colaresi and Quinn 2008), prior = o.prior x pooled counts; the test build.py runs on
+       the cells. A phrase whose word stems are all in phrases already listed is skipped. */
+    function distinctPhrases(M, works, w, o) {
+      const V = M.V, df = new Float64Array(V), yi = new Float64Array(V);
+      for (let v = 0; v < M.N; v++) { if (M.TW[v] || !dotInW(M, v, w)) continue; eachPh(M, v, (t) => { df[t]++; }); }
+      for (const v of works) eachPh(M, v, (t) => { yi[t]++; });
+      let dfSum = 0, ni = 0;
+      for (let t = 0; t < V; t++) { dfSum += df[t]; ni += yi[t]; }
+      const a0 = o.prior * dfSum, nj = dfSum - ni, out = [];
+      for (let t = 0; t < V; t++) {
+        const c = yi[t];
+        if (c < o.minIn) continue;
+        const a = o.prior * df[t], cj = df[t] - c;
+        const delta = Math.log((c + a) / (ni + a0 - c - a)) - Math.log((cj + a) / (nj + a0 - cj - a));
+        const z = delta / Math.sqrt(1 / (c + a) + 1 / (cj + a));
+        if (z >= o.z) out.push({ t, c, z });
+      }
+      out.sort((p, q) => q.z - p.z || p.t - q.t);
+      const res = [], used = new Set();
+      for (const p of out) {
+        const s = stemsOf(M.D.vocab[p.t][0]);
+        if ([...s].every((x) => used.has(x))) continue;
+        res.push(p); s.forEach((x) => used.add(x));
+        if (res.length === o.k) break;
+      }
+      return res;
+    }
+
+    /* ---------- time series: the share of each source's items in a set ----------
+       Even streams (arXiv, Hacker News): a rolling 3-month share, one point per month (the month and the two before).
+       Event sources: one point per event (talk event, venue and year, YC batch, podcast quarter) at its items' mean
+       month. Each share is against that source's own total; n and N ride along. */
+    function seriesShares(M, inSet) {
+      const S = M.D.series.length, NM = M.NM, cnt = Array.from({ length: S }, () => new Uint32Array(NM));
+      for (let i = 0; i < M.N; i++) if (inSet[i]) cnt[M.SE[i]][M.MO[i]]++;
+      return M.D.series.map((s, k) => {
+        if (s.kind === 'event') { let n = 0; for (let m = 0; m < NM; m++) n += cnt[k][m]; return { k, kind: 'event', pts: [{ x: s.x, n, N: s.n }] }; }
+        const pts = [];
+        for (let m = 0; m < NM; m++) {
+          let n = 0, N = 0;
+          for (let j = Math.max(0, m - 2); j <= m; j++) { n += cnt[k][j]; N += M.SMO[k][j]; }
+          pts.push({ x: m, n, N, from: Math.max(0, m - 2) });
+        }
+        return { k, kind: 'line', pts };
+      });
+    }
+    /* per quarter, the works of a set (N) and how many of them carry each phrase (n): a paper and its preprint once,
+       at the first appearance, with the phrases of both. 8 quarters; 2026 Q4 holds Oct and Nov. */
+    function quarterShares(M, inSet, phrases) {
+      const pos = new Map(phrases.map((t, j) => [t, j])), n = phrases.map(() => new Array(8).fill(0)), N = new Array(8).fill(0);
+      for (let v = 0; v < M.N; v++) {
+        if (M.TW[v] || !dotLit(M, inSet, v)) continue;
+        const q = Math.floor(M.MP[v] / 3);
+        N[q]++;
+        eachPh(M, v, (t) => { const j = pos.get(t); if (j != null) n[j][q]++; });
+      }
+      return { n, N };
+    }
+    /* works per month by lens, for a list of works, each at its first public appearance (the main timeline's rule) */
+    function monthlyByLens(M, works) {
+      const out = Array.from({ length: 5 }, () => new Array(M.NM).fill(0));
+      for (const v of works) out[M.L[v]][M.MP[v]]++;
+      return out;
+    }
+
+    /* ---------- the small maps ----------
+       By source: that source's items in the window, counted per hexagon; share in the box = n in box / n.
+       By quarter: builders or research pooled (pooled weights, venue papers at their first appearance), per hexagon. */
+    function dishSource(M, key, w, B) {
+      const m = groupSet(M, key), hex = new Map();
+      let n = 0, nb = 0;
+      for (let i = 0; i < M.N; i++) {
+        if (!m[i] || !inW(M.MO[i], w)) continue;
+        n++;
+        const h = hexKey(M.HQ[i], M.HR[i]); hex.set(h, (hex.get(h) || 0) + 1);
+        if (B && inBox(M.X[i], M.Y[i], B)) nb++;
+      }
+      return { hex, n, nb, tot: n, totB: nb };
+    }
+    function dishQuarter(M, side, q, B) {
+      const m = groupSet(M, side), w = [3 * q, Math.min(M.NM - 1, 3 * q + 2)], hex = new Map();
+      let n = 0, nb = 0, tot = 0, totB = 0;
+      for (let i = 0; i < M.N; i++) {
+        if (!m[i] || !inW(M.MP[i], w) || !M.WT[i]) continue;
+        n++; tot += M.WT[i];
+        const h = hexKey(M.HQ[i], M.HR[i]); hex.set(h, (hex.get(h) || 0) + M.WT[i]);
+        if (B && inBox(M.X[i], M.Y[i], B)) { nb++; totB += M.WT[i]; }
+      }
+      return { hex, n, nb, tot, totB, w };
+    }
+
+    /* ---------- the address: the view as a hash ---------- */
+    function encodeHash(s) {
+      const p = [];
+      if (s.c != null) p.push('c=' + s.c);
+      p.push('w=' + s.w[0] + '.' + s.w[1]);
+      if (s.l) p.push('l=' + encodeURIComponent(s.l));
+      p.push('s=' + s.s);
+      p.push('b=' + (s.b ? s.b.map((x) => Math.round(x * 1e4)).join(',') : 'none'));
+      if (s.z) p.push('z=' + s.z.k.toFixed(3) + ',' + s.z.cx.toFixed(4) + ',' + s.z.cy.toFixed(4));
+      if (s.n) p.push('n=1');
+      if (s.m && s.m !== 'source') p.push('m=' + s.m);
+      if (s.t) p.push('t=' + s.t);
+      return '#' + p.join('&');
+    }
+    function decodeHash(h) {
+      const o = {};
+      for (const part of String(h || '').replace(/^#/, '').split('&')) {
+        const j = part.indexOf('=');
+        if (j < 0) continue;
+        const k = part.slice(0, j), v = part.slice(j + 1);
+        if (k === 'c') o.c = v;
+        else if (k === 'w') { const a = v.split('.'); if (a.length === 2) o.w = a; }
+        else if (k === 'l') { try { o.l = decodeURIComponent(v); } catch (e) { /* a broken address: ignore it */ } }
+        else if (k === 's') o.s = v;
+        else if (k === 'b') o.b = v === 'none' ? null : v.split(',').map((x) => +x / 1e4);
+        else if (k === 'z') { const a = v.split(',').map(Number); if (a.length === 3 && a.every(isFinite)) o.z = { k: a[0], cx: a[1], cy: a[2] }; }
+        else if (k === 'n') o.n = v === '1';
+        else if (k === 'm') o.m = v;
+        else if (k === 't') o.t = v;
+      }
+      return o;
+    }
+
+    /* ---------- text ---------- */
+    function wrap(text, maxW, measure) {
+      const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+      for (const w of words) {
+        const last = lines[lines.length - 1];
+        if (last != null && measure(last + ' ' + w) <= maxW) lines[lines.length - 1] = last + ' ' + w; else lines.push(w);
+      }
+      return lines;
+    }
+    /* wrap a list of phrases, never inside one: each line holds whole phrases, joined by ", " */
+    function wrapUnits(units, maxW, measure) {
+      const lines = [];
+      units.forEach((u, k) => {
+        const t = u + (k < units.length - 1 ? ',' : ''), last = lines[lines.length - 1];
+        if (last != null && measure(last + ' ' + t) <= maxW) lines[lines.length - 1] = last + ' ' + t; else lines.push(t);
+      });
+      return lines;
+    }
+    function clip(text, n) {
+      const t = String(text || '');
+      if (t.length <= n) return t;
+      const cut = t.slice(0, n), sp = cut.lastIndexOf(' ');
+      return (sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.:;!?-]+$/, '') + '…';
+    }
+
+    /* ---------- label placement (06, unchanged) ----------
+       Greedy in priority order. A spot must stay in bounds and clear every placed label, every reserved box
+       (overlay controls, anchors, the edges of the box) and every leader. Two labels that share rows keep a gap of
+       c.gap px. Spots further than touching get a thin leader that crosses no label, no other leader and no
+       reserved box, except boxes marked thru (the box's edges). Labels that find no spot are left out. */
+    const overlap = (a, b, pad) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    const within = (a, B) => a.x >= B.x && a.y >= B.y && a.x + a.w <= B.x + B.w && a.y + a.h <= B.y + B.h;
+    const sharesRows = (a, b) => a.y < b.y + b.h && b.y < a.y + a.h;
+    const crowds = (a, b, pad, gap) => (sharesRows(a, b) ? a.x < b.x + b.w + gap && b.x < a.x + a.w + gap : overlap(a, b, pad));
+    function segCross(s, t) {
+      const o = (ax, ay, bx, by, cx, cy) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+      return o(s[0], s[1], s[2], s[3], t[0], t[1]) * o(s[0], s[1], s[2], s[3], t[2], t[3]) < 0 &&
+        o(t[0], t[1], t[2], t[3], s[0], s[1]) * o(t[0], t[1], t[2], t[3], s[2], s[3]) < 0;
+    }
+    function ptSeg(px, py, s) {
+      const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((px - s[0]) * dx + (py - s[1]) * dy) / L2));
+      return Math.hypot(px - s[0] - t * dx, py - s[1] - t * dy);
+    }
+    const segNear = (s, t, d) => segCross(s, t) || Math.min(ptSeg(s[0], s[1], t), ptSeg(s[2], s[3], t), ptSeg(t[0], t[1], s), ptSeg(t[2], t[3], s)) < d;
+    function segHitsBox(s, b, pad) {
+      const n = Math.max(2, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 3));
+      for (let i = 0; i <= n; i++) {
+        const x = s[0] + (s[2] - s[0]) * i / n, y = s[1] + (s[3] - s[1]) * i / n;
+        if (x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad) return true;
+      }
+      return false;
+    }
+    function spots(c) {
+      const { ax, ay, w, h } = c, out = [];
+      if (c.mode === 'title') { const r = c.r + 3; return [[ax + r, ay - h / 2], [ax - r - w, ay - h / 2]]; }
+      const near = c.mode === 'region'
+        ? [[ax + 9, ay - h / 2], [ax - 9 - w, ay - h / 2], [ax - w / 2, ay - 9 - h], [ax - w / 2, ay + 9]]
+        : c.mode === 'cell' ? [[0, 0], [0, -10], [0, 10], [-16, 0], [16, 0], [0, -20], [0, 20]].map(([dx, dy]) => [ax - w / 2 + dx, ay - h / 2 + dy])
+          : [[0, 0], [0, -12], [0, 12], [-18, 0], [18, 0], [0, -24], [0, 24]].map(([dx, dy]) => [ax - w / 2 + dx, ay - h / 2 + dy]);
+      out.push(...near);
+      const ring = c.ring || (c.mode === 'region' ? [32, 48, 68, 92, 120, 152, 190] : c.mode === 'cluster' ? [34, 50, 70] : []);
+      const nA = c.mode === 'region' ? 24 : 16;
+      for (const d of ring) for (let i = 0; i < nA; i++) {
+        const a = i * 2 * Math.PI / nA, co = Math.cos(a), si = Math.sin(a), px = ax + co * d, py = ay + si * d;
+        out.push([co > 0.38 ? px : co < -0.38 ? px - w : px - w / 2, si > 0.38 ? py : si < -0.38 ? py - h : py - h / 2, true]);
+      }
+      return out;
+    }
+    function leader(c, b) {
+      const qx = Math.max(b.x, Math.min(c.ax, b.x + b.w)), qy = Math.max(b.y, Math.min(c.ay, b.y + b.h));
+      const L = Math.hypot(qx - c.ax, qy - c.ay) || 1, ux = (qx - c.ax) / L, uy = (qy - c.ay) / L;
+      return [c.ax + ux * 8, c.ay + uy * 8, qx - ux * 2, qy - uy * 2];
+    }
+    function place(cands, reserved, bounds) {
+      const res = reserved.slice(), labs = [], segs = [], placed = [];
+      for (const c0 of cands) {
+        const pad = c0.pad == null ? 2 : c0.pad, gap = c0.gap == null ? 16 : c0.gap;
+        let done = null;
+        for (const shape of [null].concat(c0.alts || [])) {
+          const c = shape ? { ...c0, ...shape } : c0;
+          for (const [x, y, far] of spots(c)) {
+            const b = { x, y, w: c.w, h: c.h };
+            if (!within(b, bounds) || res.some((o) => overlap(b, o, pad)) || labs.some((o) => crowds(b, o, pad, gap)) || segs.some((s) => segHitsBox(s, b, 1))) continue;
+            let lead = null;
+            if (far) {
+              lead = leader(c, b);
+              if (res.some((o) => !o.thru && segHitsBox(lead, o, 0.5)) || labs.some((o) => segHitsBox(lead, o, 0.5)) || segs.some((s) => segNear(s, lead, 3))) continue;
+            }
+            done = { c, box: b, lead };
+            break;
+          }
+          if (done) break;
+        }
+        if (!done) continue;
+        labs.push(done.box); if (done.lead) segs.push(done.lead);
+        placed.push(done);
+      }
+      return placed;
+    }
+    function placeAll(cands, reserved, bounds, tries) {
+      const key = (c) => c.kind + ':' + c.id;
+      let order = cands.slice(), best = null;
+      for (let t = 0; t < tries; t++) {
+        const placed = place(order, reserved, bounds), nLead = placed.filter((p) => p.lead).length;
+        if (!best || placed.length > best.placed.length || (placed.length === best.placed.length && nLead < best.nLead)) best = { placed, nLead };
+        if (placed.length === cands.length) break;
+        const got = new Set(placed.map((p) => key(p.c)));
+        const pinned = order.filter((c) => c.pin), rest = order.filter((c) => !c.pin);
+        order = pinned.concat(rest.filter((c) => !got.has(key(c))), rest.filter((c) => got.has(key(c))));
+      }
+      return best.placed;
+    }
+    function countOverlaps(placed) {
+      let n = 0;
+      for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) if (overlap(placed[i].box, placed[j].box, -0.5)) n++;
+      return n;
+    }
+    function countCrossings(placed) {
+      let n = 0;
+      for (let i = 0; i < placed.length; i++) for (let j = 0; j < placed.length; j++) {
+        if (i === j || !placed[i].lead) continue;
+        if (j > i && placed[j].lead && segCross(placed[i].lead, placed[j].lead)) n++;
+        if (segHitsBox(placed[i].lead, placed[j].box, -0.5)) n++;
+      }
+      return n;
+    }
+    function countCrowded(placed, gap) {
+      let n = 0;
+      for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) if (crowds(placed[i].box, placed[j].box, -0.5, gap - 0.5)) n++;
+      return n;
+    }
+    function countOnEdges(placed, R) { return placed.filter((p) => overlap(p.box, R, 0) && !within(p.box, R)).length; }
+    const edgeBoxes = (R, t) => [{ x: R.x - t, y: R.y - t, w: R.w + 2 * t, h: 2 * t, thru: true }, { x: R.x - t, y: R.y + R.h - t, w: R.w + 2 * t, h: 2 * t, thru: true },
+      { x: R.x - t, y: R.y - t, w: 2 * t, h: R.h + 2 * t, thru: true }, { x: R.x + R.w - t, y: R.y - t, w: 2 * t, h: R.h + 2 * t, thru: true }];
+
+    return { LEVELS, K_MIN, K_MAX, levelOf, gridFor, clampK, fitView, sx, sy, wx, wy, clampView, zoomAt, panBy, fitBox, viewRect, normBox, inBox, dotR,
+      hexOf, hexCenter, hexStep, hexKey, b64u8, stemsOf, model, ranks, rankKey, byRank, inW, dotInW, groupSet, litSet, dotLit, workOf, worksOf, eachPh,
+      litWorks, monthWorks, clusterMix, sideStats, compareSides, THIN, BASE_MONTHS, baseWindow, change,
+      boxStats, overRep, distinctPhrases, seriesShares, quarterShares, monthlyByLens, dishSource, dishQuarter, encodeHash, decodeHash, wrap, wrapUnits, clip,
+      overlap, within, crowds, segCross, segNear, segHitsBox, spots, place, placeAll, countOverlaps, countCrossings, countCrowded, countOnEdges, edgeBoxes };
+  })();
+  /* ==== PURE END ==== */
+
+  /* ---------------- data ---------------- */
+  const M = CA.model(D);
+  const IT = D.items, N = M.N, K = M.K, NM = M.NM;
+  const CL = D.clusters, REG = D.regions, CUR = D.currents, GR = D.groups, SER = D.series, VOC = D.vocab;
+  const gByKey = new Map(GR.map((g) => [g.key, g]));
+  const codeToId = new Map(CL.map((c) => [c.code, c.id]));
+  const LK = ['talk', 'research', 'news', 'yc', 'pod'];
+  const LNAME = ['Talks', 'Research papers', 'Hacker News', 'YC companies', 'Podcasts'];
+  const SNAME = ['Talks', 'Venue papers', 'arXiv preprints', 'Hacker News', 'YC companies', 'Podcasts'];
+  const SUNIT = ['talks', 'venue papers', 'arXiv preprints', 'HN stories', 'YC companies', 'podcast episodes'];
+  const SONE = ['talk', 'venue paper', 'arXiv preprint', 'HN story', 'YC company', 'podcast episode'];
+  const LUNIT = ['talks', 'research papers', 'Hacker News stories', 'YC companies', 'podcast episodes'];
+  const SLENS = [0, 1, 1, 2, 3, 4];
+  const SBG = ['bg-talk', 'bg-research', 'bg-arxiv', 'bg-news', 'bg-yc', 'bg-pod'];
+  const BOUNDS = [0, 0, 1, 1];
+  const MONTHS = MT.months, LASTM = NM - 1;
+  const SHORT = { all: 'all items', talks: 'talks', research: 'research papers', news: 'Hacker News stories', yc: 'YC companies', podcasts: 'podcast episodes',
+    builders: 'builder sources', uist: 'UIST main papers', uist_ai: 'UIST papers about AI', uist_noai: 'UIST papers not about AI', chi: 'CHI papers', iui: 'IUI papers',
+    dis: 'DIS papers', cscw: 'PACM HCI papers', cc: 'C&C papers', venue: 'venue papers', arxiv: 'arXiv preprints', aie: 'AI Engineer talks',
+    config: 'Figma Config talks', hatch: 'Hatch talks', pod_lenny: "Lenny's Podcast episodes", pod_howi: 'How I AI episodes', pod_ls: 'Latent Space episodes',
+    pod_dive: 'Dive Club episodes', pod_prag: 'Pragmatic Engineer episodes' };
+  /* which lens colour a side wears on the wash: a single source family keeps its colour, a mix is slate (sketch B) */
+  const SIDE_LENS = { talks: 0, aie: 0, config: 0, hatch: 0, research: 1, uist: 1, uist_ai: 1, uist_noai: 1, chi: 1, iui: 1, dis: 1, cscw: 1, cc: 1,
+    venue: 1, arxiv: 1, news: 2, yc: 3, podcasts: 4, pod_lenny: 4, pod_howi: 4, pod_ls: 4, pod_dive: 4, pod_prag: 4 };
+  const int = (n) => Atlas.fmt.int(n);
+  const fmt1 = (x) => (Math.round(x * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const pct = (x) => { if (!(x > 0)) return '0%'; if (x < 0.005) return 'under 0.5%'; const p = 100 * x; return (p >= 10 ? p.toFixed(0) : p.toFixed(1)).replace(/\.0$/, '') + '%'; };
+  const sum = (a) => { let s = 0; for (const v of a) s += v; return s; };
+  const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  const cap = (s) => (/^arXiv/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));
+  const sideName = (key) => SHORT[key] || key;
+  const MSHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthName = (m) => { const s = MONTHS[m]; return MSHORT[+s.slice(5) - 1] + ' ' + s.slice(0, 4); };
+  const winText = (w) => (w[0] === w[1] ? monthName(w[0]) : monthName(w[0]) + ' to ' + monthName(w[1]));
+  /* the last quarter may be cut short by the corpus: name the months it holds */
+  const QLAST = Math.floor(LASTM / 3), qShort = LASTM % 3 !== 2;
+  const qMonths = andList(Array.from({ length: LASTM - 3 * QLAST + 1 }, (_, k) => MSHORT[+MONTHS[3 * QLAST + k].slice(5) - 1]));
+  const qName = (q) => MT.quarters[q].replace('-', ' ');
+  const lastQNote = qShort ? ' ' + qName(QLAST) + ' holds ' + qMonths + '.' : '';
+  const phDisp = (t) => VOC[t][1] || VOC[t][0];
+  const clLabel = (c) => CL[c].label.join(', ');
+  const urlOf = (i) => D.url_prefixes[IT.p[i]] + IT.u[i];
+  const titleOf = (i) => IT.t[i] || (M.TWOF[i] >= 0 ? IT.t[M.TWOF[i]] : '') || 'Untitled';
+  const curLabel = (k) => CUR[k].label.join(', ');
+  const byRank = CA.byRank(M);
+  const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' });
+
+  /* ---------------- state ---------------- */
+  const st = {
+    view: null, box: MT.box.slice(), lastBox: MT.box.slice(), lit: '', preview: '', picked: -1, mode: 'box', space: false, drag: null, hover: null,
+    kbFocus: false, kbLab: null, labels: [], level: 0, names: false, win: [0, LASTM], playing: false, sel: MT.meet, tab: 'box', strip: 'source',
+    shade: { mode: 'rb', a: 'uist', b: 'aie', ch: 'research' }, open: {}, showAll: false, hoverCl: -1, firstRender: null,
+  };
+  const $ = (id) => document.getElementById(id);
+  const mapEl = $('ca-map'), canvas = $('ca-canvas');
+  const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+
+  /* memoised computations that follow the window */
+  const memo = new Map();
+  const remember = (key, f) => { if (!memo.has(key)) memo.set(key, f()); return memo.get(key); };
+  const side = (key, w) => remember('side|' + key + '|' + w.join('.'), () => CA.sideStats(M, key, w));
+  const litMemo = new Map();
+  function litMembers(lit) { if (!lit) return null; if (!litMemo.has(lit)) litMemo.set(lit, CA.litSet(M, lit)); return litMemo.get(lit); }
+  function shadeCmp() {
+    const s = st.shade, w = st.win;
+    if (s.mode === 'none') return null;
+    if (s.mode === 'ch') return remember('ch|' + s.ch + '|' + w.join('.'), () => { const b = CA.baseWindow(w); return b ? CA.compareSides(side(s.ch, w), side(s.ch, b)) : null; });
+    const a = s.mode === 'rb' ? 'research' : s.a, b = s.mode === 'rb' ? 'builders' : s.b;
+    return remember('cmp|' + a + '|' + b + '|' + w.join('.'), () => CA.compareSides(side(a, w), side(b, w)));
+  }
+  const shadeSides = () => { const s = st.shade; return s.mode === 'rb' ? ['research', 'builders'] : s.mode === 'ab' ? [s.a, s.b] : s.mode === 'ch' ? [s.ch, s.ch] : [null, null]; };
+
+  /* lit: 'r:3' a region, 'c:12' a cluster, 'k:7' a current, 's:uist' a source, 'p:120' a phrase */
+  function litInfo(lit) {
+    const j = lit.indexOf(':'), kind = lit.slice(0, j), v = lit.slice(j + 1), n = +v;
+    if (kind === 'r') return { kind: 'region', name: 'Region ' + REG[n].code + ': ' + (st.names ? REG[n].name : REG[n].label.join(', ')), model: st.names };
+    if (kind === 'c') return { kind: 'cluster', name: CL[n].code + ' ' + (st.names ? CL[n].name : clLabel(n)), model: st.names };
+    if (kind === 'k') return { kind: 'current', name: st.names ? CUR[n].name : curLabel(n), model: st.names };
+    if (kind === 's') return { kind: 'source', name: gByKey.get(v).label };
+    return { kind: 'phrase', name: phDisp(n) };
+  }
+  /* lit counts are works: a venue paper and its preprint once; in the window when either appeared in it */
+  const litW = (lit) => remember('litw|' + lit + '|' + st.win.join('.'), () => CA.litWorks(M, litMembers(lit), st.win));
+  const litCount = (lit) => (lit ? litW(lit).all : 0);
+  const litCountWin = (lit) => (lit ? litW(lit).n : 0);
+
+  /* ---------------- colours from tokens, resolved (both themes) ---------------- */
+  const probe = Atlas.el('span', { 'aria-hidden': 'true', style: { position: 'absolute', width: '0', height: '0', overflow: 'hidden' } });
+  document.body.append(probe);
+  const resolve = (v) => { probe.style.color = v; return getComputedStyle(probe).color; };
+  const pctx = (() => { const p = document.createElement('canvas'); p.width = p.height = 1; return p.getContext ? p.getContext('2d', { willReadFrequently: true }) : null; })();
+  const rgb = (css) => { if (!pctx) return [128, 128, 128]; pctx.clearRect(0, 0, 1, 1); pctx.fillStyle = '#000'; pctx.fillStyle = css; pctx.fillRect(0, 0, 1, 1); const d = pctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
+  const mixc = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+  let COL = {};
+  function readColours() {
+    COL = { lens: LK.map((k) => resolve('var(--' + k + ')')), ink: resolve('var(--ink)'), ink2: resolve('var(--ink-2)'), muted: resolve('var(--muted)'),
+      surface: resolve('var(--surface)'), ghost: resolve('var(--ca-ghost)'), mid: resolve('var(--ca-mid)'), slate: resolve('var(--ca-slate)'),
+      rise: resolve('var(--ca-rise)'), fall: resolve('var(--ca-fall)'), rule: resolve('var(--rule-strong)'), focus: resolve('var(--focus)'),
+      model: resolve('var(--model)'), boxwash: resolve('var(--ca-boxwash)'), hex: resolve('var(--ca-hex)'), band: resolve('var(--ca-band)'),
+      greys: [1, 2, 3, 4].map((i) => resolve('var(--ca-r' + i + ')')) };
+    COL.lensRgb = COL.lens.map(rgb); COL.midRgb = rgb(COL.mid); COL.slateRgb = rgb(COL.slate); COL.riseRgb = rgb(COL.rise); COL.fallRgb = rgb(COL.fall);
+    hatch = null;
+  }
+  /* the wash (sketch B): A's source colour at one pole, slate (or B's colour) at the other, a neutral grey between,
+     full strength at 8 times; Change: rising and falling poles, full strength at 4 times */
+  function poles() {
+    const s = st.shade;
+    if (s.mode === 'ch') return [COL.riseRgb, COL.fallRgb];
+    const [a, b] = shadeSides(), la = SIDE_LENS[a], lb = SIDE_LENS[b];
+    const pa = la != null ? COL.lensRgb[la] : COL.slateRgb;
+    let pb = lb != null && lb !== la ? COL.lensRgb[lb] : COL.slateRgb;
+    if (la == null && lb == null) pb = COL.lensRgb[1];
+    return [pa, pb];
+  }
+  const STRENGTH = 0.55;
+  const fullAt = () => (st.shade.mode === 'ch' ? 2 : 3);
+  function washOf(lr, pa, pb) {
+    const t = Math.max(-1, Math.min(1, lr / fullAt()));
+    return t >= 0 ? mixc(COL.midRgb, pa, t * STRENGTH) : mixc(COL.midRgb, pb, -t * STRENGTH);
+  }
+  let hatch = null;
+  function getHatch() {
+    if (hatch || !ctx) return hatch;
+    const p = document.createElement('canvas'); p.width = p.height = 8;
+    const c = p.getContext('2d'); c.strokeStyle = COL.muted; c.globalAlpha = 0.45; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0, 8); c.lineTo(8, 0); c.moveTo(-2, 2); c.lineTo(2, -2); c.moveTo(6, 10); c.lineTo(10, 6); c.stroke();
+    hatch = ctx.createPattern(p, 'repeat');
+    return hatch;
+  }
+  /* region greys for the plain map: neighbouring regions differ (sketch B, greedy colouring on the owner grid) */
+  const GN = MT.grid.n, GPAD = MT.grid.pad;
+  const owner = (() => { const s = atob(D.owner), o = new Int16Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i) - 1; return o; })();
+  const regLevel = new Map();
+  (function () {
+    const adj = new Map(REG.map((r) => [r.id, new Set()]));
+    const regOf = (o) => (o >= 0 ? CL[o].region : -1);
+    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
+      const a = regOf(owner[j * GN + i]); if (a < 0) continue;
+      for (const [di, dj] of [[1, 0], [0, 1]]) {
+        if (i + di >= GN || j + dj >= GN) continue;
+        const b = regOf(owner[(j + dj) * GN + i + di]);
+        if (b >= 0 && b !== a) { adj.get(a).add(b); adj.get(b).add(a); }
+      }
+    }
+    [...REG].sort((a, b) => b.n - a.n).forEach((r) => {
+      const used = new Set([...adj.get(r.id)].map((x) => regLevel.get(x)).filter((v) => v != null));
+      let lv = 0; while (used.has(lv) && lv < 3) lv++;
+      regLevel.set(r.id, lv);
+    });
+  })();
+  function ownerAtWorld(x, y) {
+    const i = Math.floor((x + GPAD) / (1 + 2 * GPAD) * GN), j = Math.floor((y + GPAD) / (1 + 2 * GPAD) * GN);
+    if (i < 0 || j < 0 || i >= GN || j >= GN) return -1;
+    return owner[j * GN + i];
+  }
+
+  /* ---------------- text measure ---------------- */
+  const mctx = document.createElement('canvas').getContext ? document.createElement('canvas').getContext('2d') : null;
+  const FONTS = {
+    reg: '650 13.5px "Bricolage Grotesque", "Inter Tight", system-ui, sans-serif',
+    regCode: '600 11px "IBM Plex Mono", ui-monospace, monospace',
+    cl: '500 11.5px "IBM Plex Sans", system-ui, sans-serif',
+    clCode: '600 10.5px "IBM Plex Mono", ui-monospace, monospace',
+    word: '500 11.5px "IBM Plex Mono", ui-monospace, monospace',
+    title: '400 11.5px "IBM Plex Sans", system-ui, sans-serif',
+    titleB: '600 11.5px "IBM Plex Sans", system-ui, sans-serif',
+    tag: '500 11px "IBM Plex Mono", ui-monospace, monospace',
+  };
+  const LINE = { reg: 16, cl: 14, word: 14, title: 14, titleB: 14 };
+  const mcache = new Map();
+  function measure(text, font) {
+    const key = font + '|' + text;
+    let w = mcache.get(key);
+    if (w == null) { if (mctx) { mctx.font = FONTS[font]; w = Math.ceil(mctx.measureText(text).width) + 1; } else w = text.length * 7; mcache.set(key, w); }
+    return w;
+  }
+
+  /* ---------------- spatial index for hover ---------------- */
+  const GI = 64, grid = new Map();
+  for (let i = 0; i < N; i++) {
+    if (M.TW[i]) continue; // a preprint of a venue paper is drawn as its paper's dot
+    const k = Math.floor(M.X[i] * GI) * 1000 + Math.floor(M.Y[i] * GI);
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(i);
+  }
+  function nearestItem(x, y, rWorld) {
+    const r = Math.ceil(rWorld * GI), gx = Math.floor(x * GI), gy = Math.floor(y * GI);
+    let best = -1, bd = rWorld * rWorld;
+    for (let i = gx - r; i <= gx + r; i++) for (let j = gy - r; j <= gy + r; j++) {
+      const cell = grid.get(i * 1000 + j);
+      if (!cell) continue;
+      for (const k of cell) { const d = (M.X[k] - x) ** 2 + (M.Y[k] - y) ** 2; if (d < bd) { bd = d; best = k; } }
+    }
+    return best;
+  }
+  /* drawing order: a fixed shuffle so no source is always on top (sketch B) */
+  const ORDER = (() => { const o = []; for (let i = 0; i < N; i++) if (!M.TW[i]) o.push(i); let s = 11; for (let i = o.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) % 2147483648; const j = s % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; })();
+
+  /* ---------------- canvas size ---------------- */
+  let dpr = 1;
+  function sizeCanvas() {
+    const W = Math.max(280, Math.floor(mapEl.clientWidth || 800));
+    let H;
+    if (W < 600) H = Math.round(Math.max(340, Math.min(520, W * 0.95)));
+    else {
+      // the map and the timeline under it share the first screen
+      const top = mapEl.getBoundingClientRect().top + (window.scrollY || 0), below = ($('ca-time').offsetHeight || 140) + 8;
+      H = Math.round(Math.max(440, Math.min(640, (window.innerHeight || 900) - top - below)));
+    }
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.height = H + 'px';
+    const fresh = CA.fitView(W, H, BOUNDS, { x: 20, y: 14 });
+    st.view = st.view ? CA.clampView({ ...fresh, k: st.view.k, cx: st.view.cx, cy: st.view.cy }, BOUNDS) : fresh;
+    pathCache = null;
+  }
+
+  /* ---------------- grounds: cluster and region outlines, transformed per view ---------------- */
+  const mkPath = (rings) => { const p = new Path2D(); for (const r of rings) { for (let k = 0; k < r.length; k += 2) { const x = r[k] / 1e4, y = r[k + 1] / 1e4; k ? p.lineTo(x, y) : p.moveTo(x, y); } p.closePath(); } return p; };
+  const hasPath = typeof Path2D !== 'undefined';
+  const CLP = hasPath ? CL.map((c) => mkPath(c.rings)) : [], REGP = hasPath ? REG.map((r) => mkPath(r.rings)) : [];
+  let pathCache = null;
+  function screenPaths() {
+    const v = st.view, key = [v.W, v.H, v.k, v.cx, v.cy].join(',');
+    if (pathCache && pathCache.key === key) return pathCache;
+    const s = v.s0 * v.k, m = new DOMMatrix([s, 0, 0, s, v.W / 2 - v.cx * s, v.H / 2 - v.cy * s]);
+    const tr = (p) => { const q = new Path2D(); q.addPath(p, m); return q; };
+    pathCache = { key, cl: CLP.map(tr), reg: REGP.map(tr) };
+    return pathCache;
+  }
+
+  /* ---------------- labels for the current zoom ---------------- */
+  function reservedBoxes() {
+    const r0 = mapEl.getBoundingClientRect(), out = [];
+    for (const id of ['ca-levels', 'ca-zoom', 'ca-note']) {
+      const e = $(id);
+      if (!e || e.hidden) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width) out.push({ x: r.left - r0.left - 3, y: r.top - r0.top - 3, w: r.width + 6, h: r.height + 6 });
+    }
+    return out;
+  }
+  /* the box's count on the map: above its top left corner, or the first other corner clear of the overlay controls */
+  function boxTag(over) {
+    if (!st.box || !st.stats) return null;
+    const v = st.view, x0 = CA.sx(v, st.box[0]), y0 = CA.sy(v, st.box[1]), x1 = CA.sx(v, st.box[2]), y1 = CA.sy(v, st.box[3]);
+    if (x1 < 0 || x0 > v.W || y1 < 0 || y0 > v.H) return null;
+    const text = int(st.stats.total) + (st.stats.total === 1 ? ' item' : ' items'), w = measure(text, 'tag') + 6, h = 15;
+    const at = ([x, y]) => ({ text, x: Math.max(4, Math.min(v.W - w - 4, x)), y: Math.max(4, Math.min(v.H - h - 4, y)), w, h });
+    const spots = [[x0, y0 - 17], [x1 - w, y0 - 17], [x0, y1 + 2], [x1 - w, y1 + 2], [x0 + 4, y0 + 4], [x1 - w - 4, y0 + 4], [x0 + 4, y1 - h - 4]].map(at);
+    return spots.find((t) => !(over || []).some((o) => CA.overlap(t, o, 1))) || spots[0];
+  }
+  function boxRect() {
+    if (!st.box) return null;
+    const v = st.view, x0 = CA.sx(v, st.box[0]), y0 = CA.sy(v, st.box[1]);
+    return { x: x0, y: y0, w: CA.sx(v, st.box[2]) - x0, h: CA.sy(v, st.box[3]) - y0 };
+  }
+  const liftList = () => (st.stats ? CA.overRep(st.stats.lift, MT.lift_min, MT.lift_floor).slice(0, 6) : []);
+  /* the share of the lit items (in the window) that sit in a cluster, for the cluster labels */
+  function litShares() {
+    if (!st.lit) return null;
+    const r = litW(st.lit);
+    return { cnt: r.cnt, tot: r.n };
+  }
+  function computeLabels() {
+    const v = st.view, lev = CA.levelOf(v.k), W = v.W, H = v.H;
+    const bounds = { x: 4, y: 4, w: W - 8, h: H - 8 };
+    const reserved = reservedBoxes();
+    const tag = boxTag(reserved);
+    if (tag) reserved.push({ x: tag.x - 2, y: tag.y - 1, w: tag.w + 4, h: tag.h + 2 });
+    const BR = st.drag && st.drag.kind === 'box' ? null : boxRect();
+    if (BR) reserved.push(...CA.edgeBoxes(BR, 2));
+    const inView = (x, y, m) => x >= -m && x <= W + m && y >= -m && y <= H + m;
+    const cands = [];
+    if (lev === 0) {
+      // every region is named; the lit one first, then by size
+      const list = REG.map((r) => r.id).sort((p, q) => (st.lit === 'r:' + q) - (st.lit === 'r:' + p) || REG[q].n - REG[p].n || p - q);
+      for (const id of list) {
+        const r = REG[id], ax = CA.sx(v, r.anchor[0]), ay = CA.sy(v, r.anchor[1]);
+        reserved.push({ x: ax - 5, y: ay - 5, w: 10, h: 10 });
+        const cw = measure(r.code + ' ', 'regCode'), mw = (t) => measure(t, 'reg');
+        const shape = (maxW) => {
+          // phrases by code never break inside a phrase (a split phrase reads as single words); model names wrap by word
+          const lines = st.names ? CA.wrap(r.name, maxW - cw, mw) : CA.wrapUnits(r.label, maxW - cw, mw);
+          return { lines, cw, w: cw + Math.max(...lines.map((t) => measure(t, 'reg'))) + 2, h: lines.length * LINE.reg };
+        };
+        cands.push({ mode: 'region', kind: 'r', id, code: r.code, ax, ay, ...shape(170), font: 'reg', pad: 3, alts: [shape(130), shape(230)], pin: st.lit === 'r:' + id });
+      }
+    } else if (lev === 1) {
+      // the selected cluster, the lit one, the clusters the box lists, then by size
+      const listed = new Map(liftList().map((r, i) => [r.id, i])), sh = litShares();
+      const rankOf = (c) => (c === st.sel ? -2 : st.lit === 'c:' + c ? -1 : listed.has(c) ? listed.get(c) : 99);
+      const order = CL.map((c) => c.id).sort((p, q) => rankOf(p) - rankOf(q) || CL[q].n - CL[p].n || p - q);
+      for (const c of order) {
+        const g = CL[c], ax = CA.sx(v, g.anchor[0]), ay = CA.sy(v, g.anchor[1]);
+        if (!inView(ax, ay, -6)) continue;
+        const tagt = sh && sh.cnt[c] ? pct(sh.cnt[c] / Math.max(1, sh.tot)) : '';
+        const cw = measure(g.code + ' ', 'clCode'), tw = tagt ? measure(' ' + tagt, 'tag') + 4 : 0;
+        const head = st.names ? g.name : g.label[0], rest = st.names ? '' : g.label.slice(1).join(', ');
+        const shape = (maxW, two) => {
+          const lines = st.names ? CA.wrap(head, maxW - cw - tw, (t) => measure(t, 'cl')).slice(0, two ? 2 : 1) : [head].concat(two && rest ? [rest] : []);
+          return { lines, cw, tagt, w: cw + tw + Math.max(...lines.map((t) => measure(t, 'cl'))) + 2, h: lines.length * LINE.cl };
+        };
+        const pri = rankOf(c) < 99;
+        cands.push({ mode: 'cluster', kind: 'c', id: c, code: g.code, ax, ay, ...shape(190, true), font: 'cl', pad: 3,
+          ring: pri ? [34, 50, 70, 95, 125] : null, alts: [shape(190, false)] });
+      }
+    } else if (lev === 2) {
+      const g = CA.gridFor(v.k), cells = D.cells[g];
+      const order = cells.map((c, i) => i).sort((p, q) => cells[q][2] - cells[p][2] || p - q);
+      for (const ci of order) {
+        const c = cells[ci], ax = CA.sx(v, c[4]), ay = CA.sy(v, c[5]);
+        if (!inView(ax, ay, -4)) continue;
+        const lines = c[6].slice(0, 2).map((t) => phDisp(t[0]));
+        const w = Math.max(...lines.map((s) => measure(s, 'word'))) + 2, h = lines.length * LINE.word;
+        cands.push({ mode: 'cell', kind: 'w', id: ci, g, ax, ay, w, h, lines, font: 'word', pad: 4 });
+      }
+    } else {
+      const r = CA.dotR(v.k), lm = litMembers(st.lit), vis = [];
+      for (const i of ORDER) {
+        const ax = CA.sx(v, M.X[i]), ay = CA.sy(v, M.Y[i]);
+        if (ax < 0 || ax > W || ay < 0 || ay > H) continue;
+        vis.push({ i, ax, ay, lit: (lm ? CA.dotLit(M, lm, i) : true) && CA.dotInW(M, i, st.win) });
+      }
+      vis.sort((p, q) => (q.i === st.picked) - (p.i === st.picked) || q.lit - p.lit || byRank(p.i, q.i));
+      for (const o of vis.slice(0, 700)) {
+        const font = o.i === st.picked ? 'titleB' : 'title', text = CA.clip(titleOf(o.i), 46);
+        cands.push({ mode: 'title', kind: 'i', id: o.i, ax: o.ax, ay: o.ay, r, w: measure(text, font), h: LINE[font], lines: [text], font, pad: 1, dim: !o.lit });
+      }
+    }
+    st.labels = lev === 0 ? CA.placeAll(cands, reserved, bounds, 8) : CA.place(cands, reserved, bounds);
+    st.tag = tag;
+    st.level = lev;
+  }
+
+  /* ---------------- drawing ---------------- */
+  let raf = 0;
+  const requestDraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+  function diamond(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); }
+  function draw() {
+    if (!ctx) { computeLabels(); paintLevels(); return; }
+    const v = st.view, c = ctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.globalAlpha = 1; c.fillStyle = COL.surface; c.fillRect(0, 0, v.W, v.H);
+    // grounds: the wash of the shade, or region greys on the plain map
+    const P = hasPath ? screenPaths() : null, cmp0 = shadeCmp(), cmp = cmp0 && !cmp0.empty ? cmp0 : null, lev = CA.levelOf(v.k);
+    if (P) {
+      const [pa, pb] = cmp ? poles() : [null, null];
+      CL.forEach((g, k) => {
+        c.fillStyle = cmp ? washOf(cmp.lr[g.id], pa, pb) : COL.greys[regLevel.get(g.region) || 0];
+        c.fill(P.cl[k], 'evenodd');
+        if (cmp && cmp.thin[g.id] && getHatch()) { c.fillStyle = getHatch(); c.fill(P.cl[k], 'evenodd'); }
+      });
+      c.lineWidth = 0.8; c.strokeStyle = COL.rule; c.globalAlpha = 0.9;
+      for (const p of P.cl) c.stroke(p);
+      c.lineWidth = 1.6; c.strokeStyle = COL.ink2; c.globalAlpha = 0.5;
+      for (const p of P.reg) c.stroke(p);
+      c.globalAlpha = 1;
+    }
+    // dots: lit and in the window at full strength; outside the window faded (never hidden, never moved); unlit grey
+    const r = CA.dotR(v.k), lm = litMembers(st.preview || st.lit), w = st.win;
+    const vr = CA.viewRect(v), mg = 6 / (v.s0 * v.k), s = v.s0 * v.k, ox = v.W / 2 - v.cx * s, oy = v.H / 2 - v.cy * s;
+    const buckets = new Map();
+    const add = (key, x, y, rr) => { let p = buckets.get(key); if (!p) { p = []; buckets.set(key, p); } p.push(x, y, rr); };
+    for (const i of ORDER) {
+      const x = M.X[i], y = M.Y[i];
+      if (x < vr[0] - mg || x > vr[2] + mg || y < vr[1] - mg || y > vr[3] + mg) continue;
+      const X = ox + x * s, Y = oy + y * s, inw = CA.dotInW(M, i, w), lit = lm ? CA.dotLit(M, lm, i) : true, l = M.L[i];
+      if (!lit) add('ghost', X, Y, Math.max(1, r * 0.7));
+      else if (!inw) add('fade' + l, X, Y, r * 0.85);
+      else add('on' + l, X, Y, r);
+    }
+    const ring = r >= 3;
+    const fillB = (key, fill, alpha, grow) => {
+      const a = buckets.get(key); if (!a) return;
+      c.globalAlpha = alpha; c.beginPath();
+      for (let k = 0; k < a.length; k += 3) { const rr = a[k + 2] + (grow || 0); c.moveTo(a[k] + rr, a[k + 1]); c.arc(a[k], a[k + 1], rr, 0, 6.2832); }
+      c.fillStyle = fill; c.fill();
+      if (ring && !grow) { c.lineWidth = 0.8; c.strokeStyle = COL.surface; c.stroke(); }
+    };
+    fillB('ghost', COL.ghost, 0.7);
+    for (let l = 0; l < 5; l++) { if (l === 4) fillB('fade4', COL.lens[0], 0.16, 0.9); fillB('fade' + l, COL.lens[l], l === 4 ? 0.3 : 0.16); }
+    const onA = lev === 0 && !lm ? 0.7 : 0.92;
+    for (const l of [1, 2, 0, 3, 4]) { if (l === 4) fillB('on4', COL.lens[0], onA, 1); fillB('on' + l, COL.lens[l], onA); }
+    c.globalAlpha = 1;
+    // the selected cluster's outline, and the one under the pointer
+    if (P && st.sel >= 0) { c.lineWidth = 4; c.strokeStyle = COL.surface; c.stroke(P.cl[st.sel]); c.lineWidth = 2; c.strokeStyle = COL.ink; c.stroke(P.cl[st.sel]); }
+    if (P && st.hoverCl >= 0 && st.hoverCl !== st.sel) { c.lineWidth = 1.5; c.strokeStyle = COL.ink2; c.stroke(P.cl[st.hoverCl]); }
+    // the box
+    const B = st.drag && st.drag.kind === 'box' ? st.drag.box : st.box;
+    if (B) {
+      const x0 = CA.sx(v, B[0]), y0 = CA.sy(v, B[1]), x1 = CA.sx(v, B[2]), y1 = CA.sy(v, B[3]);
+      c.fillStyle = COL.boxwash; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c.lineWidth = 1.5; c.strokeStyle = COL.ink; c.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0), Math.round(y1 - y0));
+    }
+    if (st.picked >= 0) { c.beginPath(); c.arc(CA.sx(v, M.X[st.picked]), CA.sy(v, M.Y[st.picked]), r + 3.5, 0, 2 * Math.PI); c.lineWidth = 2; c.strokeStyle = COL.ink; c.stroke(); }
+    // labels
+    computeLabels();
+    c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const halo = (text, x, y, font, fill) => { c.font = FONTS[font]; c.lineWidth = 3.5; c.strokeStyle = COL.surface; c.strokeText(text, x, y); c.fillStyle = fill; c.fillText(text, x, y); };
+    for (const p of st.labels) {
+      const L = p.c, b = p.box, hot = st.hover && st.hover.kind === L.kind && st.hover.id === L.id;
+      if (p.lead) { c.beginPath(); c.moveTo(p.lead[0], p.lead[1]); c.lineTo(p.lead[2], p.lead[3]); c.lineWidth = 1.25; c.strokeStyle = COL.ink2; c.stroke(); }
+      c.textAlign = 'left';
+      if (L.mode === 'region') {
+        // a code-built region wears a small square; with model names, the violet diamond
+        if (st.names) { diamond(c, L.ax, L.ay, 4.5); c.fillStyle = COL.model; c.fill(); c.lineWidth = 1.5; c.strokeStyle = COL.surface; c.stroke(); }
+        else { c.fillStyle = COL.ink2; c.fillRect(L.ax - 3, L.ay - 3, 6, 6); c.lineWidth = 1.5; c.strokeStyle = COL.surface; c.strokeRect(L.ax - 3, L.ay - 3, 6, 6); }
+        L.lines.forEach((t, i) => {
+          const y = b.y + LINE.reg * (i + 0.5);
+          if (i === 0) halo(L.code, b.x, y, 'regCode', COL.muted);
+          halo(t, b.x + L.cw, y, 'reg', hot ? COL.ink : COL.ink);
+        });
+      } else if (L.mode === 'cluster') {
+        if (p.lead) { c.beginPath(); c.arc(L.ax, L.ay, 3, 0, 2 * Math.PI); c.lineWidth = 1.5; c.strokeStyle = COL.ink2; c.stroke(); }
+        const sel = L.id === st.sel;
+        L.lines.forEach((t, i) => {
+          const y = b.y + LINE.cl * (i + 0.5);
+          if (i === 0) halo(L.code, b.x, y, 'clCode', sel ? COL.ink : COL.muted);
+          halo(t, b.x + L.cw, y, sel ? 'titleB' : 'cl', COL.ink);
+          if (i === 0 && L.tagt) halo(L.tagt, b.x + L.cw + measure(t, 'cl') + 6, y, 'tag', COL.ink2);
+        });
+      } else {
+        c.textAlign = L.mode === 'cell' ? 'center' : 'left';
+        const fill = L.mode === 'cell' ? COL.ink2 : L.dim ? COL.muted : COL.ink;
+        L.lines.forEach((t, i) => halo(t, L.mode === 'cell' ? b.x + b.w / 2 : b.x, b.y + LINE[L.font] * (i + 0.5), L.font, hot ? COL.ink : fill));
+        c.textAlign = 'left';
+      }
+      if (hot) { c.fillStyle = COL.ink; c.fillRect(b.x, b.y + b.h - 0.5, b.w, 1); }
+    }
+    if (st.tag) halo(st.tag.text, st.tag.x + 3, st.tag.y + st.tag.h / 2, 'tag', COL.ink);
+    const kl = st.kbFocus ? kbLabel() : null;
+    if (kl) {
+      const b = kl.box;
+      c.lineWidth = 2; c.strokeStyle = COL.focus;
+      c.strokeRect(Math.round(b.x) - 3.5, Math.round(b.y) - 3.5, Math.round(b.w) + 7, Math.round(b.h) + 7);
+    } else if (st.kbFocus) {
+      const cx = v.W / 2, cy = v.H / 2;
+      c.lineWidth = 1.5; c.strokeStyle = COL.focus;
+      c.beginPath(); c.moveTo(cx - 9, cy); c.lineTo(cx - 3, cy); c.moveTo(cx + 3, cy); c.lineTo(cx + 9, cy); c.moveTo(cx, cy - 9); c.lineTo(cx, cy - 3); c.moveTo(cx, cy + 3); c.lineTo(cx, cy + 9); c.stroke();
+    }
+    paintLevels();
+    if (st.firstRender == null) st.firstRender = performance.now();
+  }
+
+  /* ---------------- tooltips ---------------- */
+  const E = Atlas.el;
+  function rowItem(i) {
+    const l = M.L[i], o = { id: M.ID[i], lens: ['talks', 'research', 'news', 'yc', 'podcasts'][l], title: titleOf(i), url: urlOf(i), source_label: D.sources[IT.s[i]], date: M.DT[i] };
+    if (M.SG[i] != null) { if (l === 0 || l === 4) o.views = M.SG[i]; else if (l === 1) o.cites = M.SG[i]; else if (l === 2) o.hn_points = M.SG[i]; }
+    return o;
+  }
+  const UNIT = { 0: 'views', 1: 'citations', 3: 'points' };
+  // ranked among the items of the group that have the signal: say so when some have none (4 CHI 2026 papers have no citation count)
+  const COUNT = { 0: 'a view count', 1: 'a citation count', 3: 'points' };
+  const rankText = (i) => {
+    if (!M.RK[i]) return null;
+    const s = SER[M.SE[i]], all = M.RGN[i] >= s.n;
+    return '#' + int(M.RK[i]) + ' of ' + int(M.RGN[i]) + (all ? ' by ' + UNIT[s.stream] : ' with ' + COUNT[s.stream]) + ', ' + s.name;
+  };
+  function itemRow(i, lm) {
+    const extra = [];
+    if (rankText(i)) extra.push(E('span', { class: 'ca-rank', text: rankText(i) }));
+    if (M.TWON[i] >= 0) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'arXiv preprint ' + M.ID[M.TWON[i]] }));
+    if (M.TWOF[i] >= 0) extra.push(E('a', { href: urlOf(M.TWOF[i]), target: '_blank', rel: 'noopener', text: 'preprint of ' + M.ID[M.TWOF[i]] }));
+    const row = Atlas.itemRow(rowItem(i), { extra: extra.length ? E('span', { style: { display: 'inline-flex', gap: '10px', flexWrap: 'wrap' } }, ...extra) : null });
+    if (lm && CA.dotLit(M, lm, i)) row.classList.add('is-lit');
+    if (i === st.picked) row.classList.add('is-picked');
+    return row;
+  }
+  function mixBar(lensw) {
+    const t = sum(lensw) || 1;
+    return E('div', { class: 'ca-mix', role: 'img', 'aria-label': 'Pooled source mix, in weighted items: ' + Array.from(lensw).map((n, l) => (n ? LUNIT[l] + ' ' + int(n) : null)).filter(Boolean).join(', ') },
+      Array.from(lensw).map((n, l) => (n ? E('span', { class: 'bg-' + LK[l], style: { flex: String(n / t) }, title: cap(LUNIT[l]) + ': ' + int(n) + ' weighted items' }) : null)));
+  }
+  function tipItem(i) {
+    const o = rowItem(i), g = CL[M.C[i]];
+    return [E('div', { style: { fontWeight: 600 }, text: o.title }),
+      E('div', { class: 'tip-sub', text: [LNAME[M.L[i]], o.source_label, Atlas.fmt.month(o.date), Atlas.signal(o)].filter(Boolean).join(' · ') }),
+      rankText(i) ? E('div', { class: 'tip-sub', text: rankText(i) }) : null,
+      M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint ' + M.ID[M.TWON[i]] + ' sits on this dot (' + monthName(M.MO[M.TWON[i]]) + ').' }) : null,
+      E('div', { class: 'tip-sub', text: 'Cluster ' + g.code + ': ' + clLabel(g.id) + '.' + (CA.dotInW(M, i, st.win) ? '' : ' Outside the window.') }),
+      E('div', { class: 'tip-sub', text: 'Click to pin it, with its link.' })];
+  }
+  function tipCluster(c) {
+    const g = CL[c], cmp = shadeCmp();
+    return [E('div', null, E('span', { class: 'mono', style: { color: 'var(--muted)', marginRight: '6px' }, text: g.code }), E('span', { class: 'mono', style: { fontWeight: 600 }, text: int(g.n) + ' items' })),
+      E('div', { style: { fontWeight: 600 }, text: st.names ? g.name : clLabel(c) }),
+      st.names ? E('div', null, E('span', { class: 'model-tag', text: 'named by a model' })) : null,
+      E('div', { style: { marginTop: '6px', width: '220px' } }, mixBar(g.lensw)),
+      E('div', { class: 'tip-sub', text: g.streams.map((n, j) => (n ? int(n) + ' ' + SUNIT[j] : null)).filter(Boolean).join(', ') + ' (the bar is pooled)' }),
+      cmp ? E('div', { class: 'tip-sub', text: ratioText(cmp, c) }) : null,
+      E('div', { class: 'tip-sub', text: 'Click to open it.' })];
+  }
+  function tipLabel(L) {
+    if (L.kind === 'r') {
+      const r = REG[L.id];
+      return [E('div', { class: 'tip-value', text: int(r.n) + ' items' }), E('div', { style: { fontWeight: 600 }, text: 'Region ' + r.code + ': ' + (st.names ? r.name : r.label.join(', ')) }),
+        st.names ? E('div', null, E('span', { class: 'model-tag', text: 'named by a model' })) : E('div', { class: 'tip-sub', text: 'Phrases by code. A model named it "' + r.name + '".' }),
+        E('div', { class: 'tip-sub', text: CL.filter((c) => c.region === r.id).length + ' clusters. Click to light it up.' })];
+    }
+    if (L.kind === 'c') return tipCluster(L.id);
+    if (L.kind === 'w') {
+      const c = D.cells[L.g][L.id];
+      return [E('div', { class: 'tip-value', text: c[6].map((t) => phDisp(t[0]) + ' in ' + int(t[1]) + ' of ' + int(c[3])).join(', ') + ' items here' }),
+        E('div', { class: 'tip-sub', text: 'Phrases found by code: they set the items in this cell (' + int(c[2]) + ' items, ' + L.g + ' by ' + L.g + ' grid) apart from all other items.' }),
+        E('div', { class: 'tip-sub', text: 'Click to put the box on this cell.' })];
+    }
+    if (L.kind === 'i') return tipItem(L.id);
+    return [];
+  }
+
+  /* ---------------- hit testing ---------------- */
+  function hitAt(px, py) {
+    for (let i = st.labels.length - 1; i >= 0; i--) {
+      const p = st.labels[i], b = p.box;
+      if (px >= b.x - 2 && px <= b.x + b.w + 2 && py >= b.y - 2 && py <= b.y + b.h + 2) return { kind: p.c.kind, id: p.c.id, g: p.c.g, label: p };
+      if (p.c.mode === 'region' && Math.hypot(px - p.c.ax, py - p.c.ay) < 7) return { kind: p.c.kind, id: p.c.id, label: p };
+    }
+    const v = st.view, x = CA.wx(v, px), y = CA.wy(v, py), it = nearestItem(x, y, 7 / (v.s0 * v.k));
+    if (it >= 0) return { kind: 'i', id: it };
+    const o = ownerAtWorld(x, y);
+    return o >= 0 ? { kind: 'g', id: o } : null;
+  }
+  function setHover(h, cx, cy) {
+    const was = st.hover;
+    st.hover = h;
+    const prev = h && (h.kind === 'r' || h.kind === 'c') && h.label ? h.kind + ':' + h.id : '';
+    const hc = h ? (h.kind === 'c' || h.kind === 'g' ? h.id : h.kind === 'i' ? M.C[h.id] : -1) : -1;
+    const changed = (was ? was.kind + was.id : '') !== (h ? h.kind + h.id : '') || st.preview !== prev || st.hoverCl !== hc;
+    st.preview = prev; st.hoverCl = hc;
+    mapEl.classList.toggle('is-hot', !!h);
+    if (h) Atlas.tip.show(h.kind === 'g' ? tipCluster(h.id) : tipLabel(h.label ? h.label.c : { kind: 'i', id: h.id }), cx, cy);
+    else Atlas.tip.hide();
+    if (changed) requestDraw();
+  }
+  function activate(h) {
+    if (!h) return;
+    if (h.kind === 'r') setLit(st.lit === 'r:' + h.id ? '' : 'r:' + h.id);
+    else if (h.kind === 'c' || h.kind === 'g') selectCluster(h.id, true);
+    else if (h.kind === 'w') { const c = D.cells[h.g][h.id], g = h.g; setBox([c[0] / g, c[1] / g, (c[0] + 1) / g, (c[1] + 1) / g]); setTab('box'); }
+    else if (h.kind === 'i') pick(h.id);
+  }
+
+  /* ---------------- pointer: draw a box, pan, pinch, hover, click ---------------- */
+  const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const pointers = new Map();
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const [px, py] = local(e);
+    pointers.set(e.pointerId, [px, py]);
+    if (pointers.size === 2) { // two fingers: pinch to zoom
+      const [a, b] = [...pointers.values()];
+      st.drag = { kind: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, view: st.view, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], moved: 99 };
+      st.box = st.lastBox;
+      return;
+    }
+    const pan = st.mode === 'pan' || st.space;
+    st.drag = { kind: pan ? 'pan' : 'pending', x0: px, y0: py, view: st.view, moved: 0 };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
+    if (pan) mapEl.classList.add('is-panning');
+    Atlas.tip.hide();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const [px, py] = local(e), d = st.drag, v = st.view;
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [px, py]);
+    if (!d) { setHover(hitAt(px, py), e.clientX, e.clientY); return; }
+    if (d.kind === 'pinch') {
+      if (pointers.size < 2) return;
+      const [a, b] = [...pointers.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      st.view = CA.zoomAt(d.view, dd / d.d0, d.mid[0], d.mid[1], BOUNDS); requestDraw(); return;
+    }
+    d.moved = Math.max(d.moved, Math.hypot(px - d.x0, py - d.y0));
+    if (d.kind === 'pan') { st.view = CA.panBy(d.view, px - d.x0, py - d.y0, BOUNDS); requestDraw(); return; }
+    if (d.kind === 'pending' && Math.hypot(px - d.x0, py - d.y0) > 4) { d.kind = 'box'; if (st.tab !== 'box') { setTab('box', true); $('ca-scroll').scrollTop = 0; } }
+    if (d.kind === 'box') {
+      // rounded to the data's grid (1e-4) while dragging, as setBox rounds it on release, so the count does not jump
+      d.box = CA.normBox([CA.wx(v, d.x0), CA.wy(v, d.y0)], [CA.wx(v, px), CA.wy(v, py)]).map((x) => Math.round(x * 10000) / 10000);
+      st.box = d.box; scheduleStats();
+      requestDraw();
+    }
+  });
+  function endDrag(e, cancel) {
+    pointers.delete(e.pointerId);
+    const d = st.drag;
+    if (!d) return;
+    if (d.kind === 'pinch') { if (pointers.size === 0) { st.drag = null; scheduleHash(); } return; }
+    st.drag = null;
+    mapEl.classList.remove('is-panning');
+    const [px, py] = local(e);
+    if (!cancel && (d.kind === 'pending' || (d.kind === 'pan' && d.moved <= 4))) { activate(hitAt(px, py)); return; }
+    if (d.kind === 'box') {
+      const w = Math.abs(px - d.x0), h = Math.abs(py - d.y0);
+      if (cancel || w < 6 || h < 6) st.box = st.lastBox || null;
+      setBox(st.box); setTab('box');
+    }
+    scheduleHash();
+    requestDraw();
+  }
+  canvas.addEventListener('pointerup', (e) => endDrag(e, false));
+  canvas.addEventListener('pointercancel', (e) => endDrag(e, true));
+  canvas.addEventListener('pointerleave', () => { if (!st.drag) setHover(null); });
+  canvas.addEventListener('dblclick', (e) => { const [px, py] = local(e); zoomBy(2, px, py); });
+  let hintT = 0;
+  function hint(text) { const h = $('ca-hint'); h.textContent = text; h.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { h.hidden = true; }, 1600); }
+  canvas.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) { hint('Hold Ctrl or ⌘ and scroll to zoom, or use + and −'); return; }
+    e.preventDefault();
+    const [px, py] = local(e);
+    zoomBy(Math.exp(-e.deltaY * 0.0025), px, py);
+  }, { passive: false });
+  function zoomBy(f, px, py) {
+    const v = st.view;
+    st.view = CA.zoomAt(v, f, px == null ? v.W / 2 : px, py == null ? v.H / 2 : py, BOUNDS);
+    setHover(null); requestDraw(); scheduleHash();
+  }
+
+  /* ---------------- keyboard on the map ---------------- */
+  mapEl.addEventListener('focus', () => {
+    let kb = true;
+    try { kb = mapEl.matches(':focus-visible'); } catch (e) { /* older engines */ }
+    if (kb) { st.kbFocus = true; kbTip(); requestDraw(); }
+  });
+  mapEl.addEventListener('blur', () => { st.kbFocus = false; st.space = false; mapEl.classList.remove('is-space'); Atlas.tip.hide(); requestDraw(); });
+  function centreItem() { const v = st.view; return nearestItem(v.cx, v.cy, 30 / (v.s0 * v.k)); }
+  function kbLabel() { const k = st.kbLab; return k ? st.labels.find((p) => p.c.kind === k.kind && p.c.id === k.id && p.c.g === k.g) || null : null; }
+  function kbTip() {
+    const r = canvas.getBoundingClientRect(), p = kbLabel();
+    if (p) { Atlas.tip.show(tipLabel(p.c), r.left + p.box.x + p.box.w, r.top + p.box.y + p.box.h); return; }
+    const it = centreItem();
+    if (it >= 0) Atlas.tip.show(tipItem(it), r.left + st.view.W / 2, r.top + st.view.H / 2); else Atlas.tip.hide();
+  }
+  function stepLabel(dir) {
+    const order = st.labels.slice().sort((p, q) => Math.round(p.box.y / 24) - Math.round(q.box.y / 24) || p.box.x - q.box.x);
+    if (!order.length) return;
+    const cur = kbLabel(), i = cur ? order.indexOf(cur) : -1;
+    const p = order[i < 0 ? (dir > 0 ? 0 : order.length - 1) : (i + dir + order.length) % order.length];
+    st.kbLab = { kind: p.c.kind, id: p.c.id, g: p.c.g };
+    $('ca-live').textContent = (p.c.code ? p.c.code + ' ' : '') + p.c.lines.join(' ') + '. Enter ' + (p.c.kind === 'i' ? 'pins it.' : p.c.kind === 'w' ? 'puts the box on it.' : p.c.kind === 'c' ? 'opens it.' : 'lights it up.');
+  }
+  mapEl.addEventListener('keydown', (e) => {
+    if (e.target !== mapEl) return;
+    const v = st.view, step = 0.12;
+    const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (pan) { e.preventDefault(); st.kbLab = null; st.view = CA.panBy(v, pan[0] * v.W * step, pan[1] * v.H * step, BOUNDS); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); st.kbLab = null; st.view = CA.zoomAt(v, 1.5, v.W / 2, v.H / 2, BOUNDS); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); st.kbLab = null; st.view = CA.zoomAt(v, 1 / 1.5, v.W / 2, v.H / 2, BOUNDS); }
+    else if (e.key === '0') { e.preventDefault(); st.kbLab = null; st.view = CA.clampView({ ...v, k: 1 }, BOUNDS); }
+    else if (e.key === ']' || e.key === '[') { e.preventDefault(); stepLabel(e.key === ']' ? 1 : -1); }
+    else if (e.key === ',' || e.key === '.') { e.preventDefault(); shiftWindow(e.key === '.' ? 1 : -1); return; }
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePlay(); return; }
+    else if (e.key === 'b' || e.key === 'B') {
+      e.preventDefault();
+      const r = CA.viewRect(v), dx = (r[2] - r[0]) / 4, dy = (r[3] - r[1]) / 4;
+      setBox([r[0] + dx, r[1] + dy, r[2] - dx, r[3] - dy]); setTab('box');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const p = kbLabel();
+      if (p) activate({ kind: p.c.kind, id: p.c.id, g: p.c.g });
+      else { const it = centreItem(); if (it >= 0) pick(it); }
+    }
+    else if (e.key === 'Escape') { st.kbLab = null; if (st.lit) setLit(''); Atlas.tip.hide(); }
+    else if (e.key === ' ') { e.preventDefault(); if (!st.space) { st.space = true; mapEl.classList.add('is-space'); } return; }
+    else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); st.kbLab = null; goLevel(+e.key - 1); return; }
+    else return;
+    st.kbFocus = true; draw(); kbTip(); scheduleHash();
+  });
+  mapEl.addEventListener('keyup', (e) => { if (e.key === ' ') { st.space = false; mapEl.classList.remove('is-space'); } });
+
+  /* ---------------- overlay controls ---------------- */
+  const levSeg = $('ca-levels').querySelector('.seg');
+  CA.LEVELS.forEach((L, i) => levSeg.append(E('button', { type: 'button', 'aria-pressed': 'false', dataset: { lv: i },
+    title: ['The ' + REG.length + ' regions', 'The ' + K + ' clusters', 'Phrases found by code, per grid cell', 'Real titles'][i], onclick: () => goLevel(i) }, L.name)));
+  function paintLevels() { const lev = CA.levelOf(st.view.k); for (const b of levSeg.children) b.setAttribute('aria-pressed', String(+b.dataset.lv === lev)); }
+  function goLevel(i) {
+    const v = st.view, L = CA.LEVELS[i];
+    let cx = v.cx, cy = v.cy;
+    const r = CA.viewRect(v);
+    if (st.box && i > CA.levelOf(v.k)) {
+      const bx = (st.box[0] + st.box[2]) / 2, by = (st.box[1] + st.box[3]) / 2;
+      if (CA.inBox(bx, by, r)) { cx = bx; cy = by; }
+    }
+    st.view = CA.clampView({ ...v, k: L.kGo, cx, cy }, BOUNDS);
+    setHover(null); requestDraw(); scheduleHash();
+  }
+  $('ca-zoom').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.z === 'in') zoomBy(1.6); else if (b.dataset.z === 'out') zoomBy(1 / 1.6);
+    else { st.view = CA.clampView({ ...st.view, k: 1 }, BOUNDS); requestDraw(); scheduleHash(); }
+  });
+  const modeSeg = $('ca-mode');
+  modeSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { mapEl.classList.add('is-armed'); setMode(b.dataset.mode); } });
+  function setMode(m) { st.mode = m; mapEl.dataset.mode = m; for (const b of modeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.mode === m)); }
+  const namesSeg = $('ca-names');
+  namesSeg.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setNames(b.dataset.v === 'names'); });
+  function setNames(on) {
+    st.names = !!on;
+    for (const b of namesSeg.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.v === 'names') === st.names));
+    paintFind();
+    renderPanel(); requestDraw(); scheduleHash();
+  }
+
+  /* ---------------- shade ---------------- */
+  const selShade = $('ca-shade'), selA = $('ca-sa'), selB = $('ca-sb'), selC = $('ca-sc');
+  function fillGroups(sel, extra) {
+    sel.replaceChildren(...extra.map(([v, t]) => E('option', { value: v, text: t })));
+    const og = new Map();
+    for (const g of GR) { if (!og.has(g.og)) og.set(g.og, []); og.get(g.og).push(g); }
+    for (const [name, gs] of og) sel.append(E('optgroup', { label: name }, ...gs.map((g) => E('option', { value: g.key, text: g.label + ' (' + int(g.n) + (g.pool ? ', pooled as ' + int(g.wn) : '') + ')' }))));
+  }
+  fillGroups(selA, []); fillGroups(selB, [['all', 'all items (pooled)']]); fillGroups(selC, [['all', 'all items (pooled)']]);
+  selShade.addEventListener('change', () => setShade({ mode: selShade.value }));
+  selA.addEventListener('change', () => setShade({ a: selA.value }));
+  selB.addEventListener('change', () => setShade({ b: selB.value }));
+  selC.addEventListener('change', () => setShade({ ch: selC.value }));
+  function setShade(o) {
+    Object.assign(st.shade, o);
+    // Change needs months before the window: a window that starts in Jan 2025 moves to the last 6 months
+    if (st.shade.mode === 'ch' && st.win[0] === 0) { setWindow([LASTM - 5, LASTM]); }
+    paintShade(); renderPanel(); requestDraw(); scheduleHash();
+  }
+  /* what to say when a side of the shade has too few items in its window to compare */
+  function thinSide(S) {
+    const n = S.pool ? S.wtotal : S.total, unit = S.pool ? ' weighted items of ' : ' ';
+    return (n < 0.5 ? 'No ' + sideName(S.key) : 'Only ' + int(n) + unit + sideName(S.key)) + ' in ' + winText(S.w);
+  }
+  function emptyText(cmp) {
+    const parts = [];
+    if (cmp.empty === 'A' || cmp.empty === 'both') parts.push(thinSide(cmp.A));
+    if (cmp.empty === 'B' || cmp.empty === 'both') parts.push((parts.length ? thinSide(cmp.B).replace(/^No /, 'no ').replace(/^Only /, 'only ') : thinSide(cmp.B)));
+    return parts.join(', and ') + ', so there is nothing to compare: the shade needs ' + CA.THIN + ' or more on each side.';
+  }
+  function ratioText(cmp, c) {
+    const [a, b] = shadeSides();
+    if (cmp.empty) return emptyText(cmp);
+    if (st.shade.mode === 'ch') {
+      // the base is the 12 months before the window, or fewer when the corpus starts sooner: name it
+      const r = Math.pow(2, cmp.lr[c]), base = winText(CA.baseWindow(st.win)), nm = 'The share of ' + sideName(a) + ' here';
+      if (r >= 1.15) return nm + ' is ' + r.toFixed(1) + ' times what it was in ' + base + '.';
+      if (r <= 1 / 1.15) return nm + ' is ' + (1 / r).toFixed(1) + ' times smaller than in ' + base + '.';
+      return nm + ' is about what it was in ' + base + '.';
+    }
+    const r = Math.pow(2, cmp.lr[c]), an = cap(sideName(a)), bn = sideName(b);
+    if (a === b) return 'Both sides are the same set.';
+    if (r >= 1.15) return an + ' are ' + r.toFixed(1) + ' times as common here as ' + bn + ', each against its own total.';
+    if (r <= 1 / 1.15) return cap(bn) + ' are ' + (1 / r).toFixed(1) + ' times as common here as ' + sideName(a) + ', each against its own total.';
+    return an + ' and ' + bn + ' are about as common here, each against its own total.';
+  }
+  function paintShade() {
+    const s = st.shade;
+    selShade.value = s.mode; selA.value = s.a; selB.value = s.b; selC.value = s.ch;
+    $('ca-shade-ab').hidden = s.mode !== 'ab'; $('ca-shade-ch').hidden = s.mode !== 'ch';
+    const key = $('ca-key');
+    if (s.mode === 'none') { key.replaceChildren(E('span', { text: 'Grey grounds: the ' + K + ' clusters, found by code. Thick lines: the ' + REG.length + ' regions they nest in.' })); return; }
+    const cmp = shadeCmp();
+    if (!cmp) { key.replaceChildren(E('span', { text: 'No months before ' + monthName(st.win[0]) + ': the corpus starts in ' + monthName(0) + '. Move the window later to see change.' })); return; }
+    if (cmp.empty) { key.replaceChildren(E('span', { text: emptyText(cmp) + ' The map stays grey.' })); return; }
+    const [pa, pb] = poles(), [a, b] = shadeSides(), fa = fullAt();
+    const cells = [-3, -2, -1, 0, 1, 2, 3].map((v) => E('span', { style: { background: washOf(v * fa / 3, pa, pb) } }));
+    const lo = s.mode === 'ch' ? 'falling' : 'more ' + sideName(b), hi = s.mode === 'ch' ? 'rising' : 'more ' + sideName(a);
+    const base = s.mode === 'ch' ? CA.baseWindow(st.win) : null;
+    const full = Math.pow(2, fa), unit = cmp.A.pool || cmp.B.pool ? ' weighted items' : ' items';
+    key.replaceChildren(E('span', { text: lo }), E('span', { class: 'ca-scale' }, cells), E('span', { text: hi }),
+      E('span', { text: s.mode === 'ch' ? cap(sideName(a)) + ': ' + winText(st.win) + ' against ' + winText(base) + ', full at ' + full + ' times.'
+        : 'Each against its own total, ' + winText(st.win) + ', full at ' + full + ' times.' }),
+      E('span', { title: 'Fewer than ' + CA.THIN + unit + ' on both sides together' }, E('span', { class: 'ca-hatch' }), ' under ' + CA.THIN + unit));
+  }
+
+  /* ---------------- the window: timeline, presets, play ---------------- */
+  const PRESETS = [['All', [0, LASTM]], ['2025', [0, 11]], ['2026', [12, LASTM]], ['Last 6 months', [LASTM - 5, LASTM]], ['Last 3 months', [LASTM - 2, LASTM]]];
+  const preSeg = $('ca-presets');
+  PRESETS.forEach(([name, w]) => preSeg.append(E('button', { type: 'button', 'aria-pressed': 'false', dataset: { w: w.join('.') }, text: name, onclick: () => { stopPlay(); setWindow(w); } })));
+  function setWindow(w, quiet) {
+    if (!w || !w.every(Number.isFinite)) return;
+    const a = Math.max(0, Math.min(LASTM, Math.min(w[0], w[1]))), b = Math.max(0, Math.min(LASTM, Math.max(w[0], w[1])));
+    st.win = [a, b];
+    if (quiet) return;
+    computeStats(); paintWindow(); paintShade(); paintTabs(); paintDishPressed(); draw(); scheduleHash();
+    schedulePanel();
+    $('ca-live').textContent = 'Window ' + winText(st.win) + '.';
+  }
+  /* the panel and the small maps follow the window one frame after the map and the timeline have painted */
+  let lateRaf = 0, lateT = 0;
+  function schedulePanel() {
+    cancelAnimationFrame(lateRaf); clearTimeout(lateT);
+    lateRaf = requestAnimationFrame(() => { lateT = setTimeout(() => { lateRaf = 0; renderPanel(true); drawDishesWhenSeen(); }, 0); });
+  }
+  function shiftWindow(d) { const w = st.win, len = w[1] - w[0]; let a = w[0] + d; a = Math.max(0, Math.min(LASTM - len, a)); setWindow([a, a + len]); }
+  let playT = 0, playMs = 1100;
+  function stopPlay() { if (st.playing) { st.playing = false; clearTimeout(playT); paintPlay(); } }
+  function togglePlay() { if (st.playing) stopPlay(); else startPlay(); }
+  /* play steps a 3-month window month by month, from where it stands (or from the start) to Nov 2026 */
+  function startPlay() {
+    st.playing = true; paintPlay();
+    const w = st.win;
+    if (w[1] - w[0] !== 2 || w[1] >= LASTM) setWindow([0, 2]);
+    const tick = () => {
+      if (!st.playing) return;
+      if (st.win[1] >= LASTM) { stopPlay(); return; }
+      shiftWindow(1);
+      st.playSteps = (st.playSteps || 0) + 1;
+      playT = setTimeout(tick, playMs);
+    };
+    playT = setTimeout(tick, playMs);
+  }
+  function paintPlay() { const b = $('ca-play'); b.textContent = st.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(st.playing)); }
+  $('ca-play').addEventListener('click', togglePlay);
+
+  const SVGNS = 'http://www.w3.org/2000/svg', S = Atlas.svg;
+  const tl = $('ca-tl');
+  const TL = { h: 84, top: 4, bot: 20, stack: [1, 2, 0, 3, 4] };
+  let tlGeom = null;
+  /* one bar per work: a venue paper and its arXiv preprint count once, at the first of the two dates */
+  const MONTH_TOT = CA.monthWorks(M);
+  const litMonths = (lit) => remember('lmo|' + lit, () => { const t = CA.monthWorks(M, litMembers(lit)); return t[0].map((_, m) => t.reduce((s, a) => s + a[m], 0)); });
+  function renderTimeline() {
+    const W = Math.max(300, Math.round(tl.getBoundingClientRect().width || 800)), H = TL.h;
+    tl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    const tot = MONTH_TOT[0].map((_, m) => MONTH_TOT.reduce((s, a) => s + a[m], 0)), mx = Math.max(...tot);
+    const cw = W / NM, ph = H - TL.top - TL.bot, y = (v) => TL.top + ph - ph * v / mx;
+    tlGeom = { W, cw };
+    const kids = [S('rect', { class: 'band', x: 0, y: 0, width: 0, height: H - TL.bot + 2, fill: COL.band || 'transparent', rx: 3 })];
+    for (let m = 0; m < NM; m++) {
+      const g = S('g', { dataset: { m } });
+      let acc = 0;
+      for (const l of TL.stack) {
+        const v = MONTH_TOT[l][m]; if (!v) continue;
+        const y0 = y(acc), y1 = y(acc + v);
+        g.append(S('rect', { x: m * cw + 1.5, y: y1, width: Math.max(1, cw - 3), height: Math.max(0.5, y0 - y1 - (acc ? 1 : 0)), fill: l === 4 ? COL.lens[4] : COL.lens[l] }));
+        acc += v;
+      }
+      g.append(S('rect', { class: 'lit', x: m * cw + cw * 0.3, y: y(0), width: cw * 0.4, height: 0, fill: COL.ink }));
+      kids.push(g);
+      const mo = +MONTHS[m].slice(5);
+      if (mo % 3 === 1) kids.push(S('text', { x: m * cw + cw / 2, y: H - 9, 'text-anchor': 'middle', class: mo === 1 ? 'yr' : null, text: mo === 1 ? MONTHS[m].slice(0, 4) : MSHORT[mo - 1] }));
+    }
+    kids.push(S('line', { x1: 0, x2: W, y1: y(0) + 0.5, y2: y(0) + 0.5, stroke: COL.rule, 'stroke-width': 1 }));
+    tl.replaceChildren(...kids);
+    paintWindow();
+  }
+  function paintWindow() {
+    $('ca-win-text').textContent = winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
+    for (const b of preSeg.children) b.setAttribute('aria-pressed', String(b.dataset.w === st.win.join('.')));
+    if (!tlGeom) return;
+    const { cw } = tlGeom, band = tl.querySelector('.band');
+    if (band) { band.setAttribute('x', st.win[0] * cw); band.setAttribute('width', (st.win[1] - st.win[0] + 1) * cw); }
+    const lm = litMembers(st.lit), litM = lm ? litMonths(st.lit) : new Array(NM).fill(0);
+    const tot = MONTH_TOT[0].map((_, m) => MONTH_TOT.reduce((s, a) => s + a[m], 0)), mx = Math.max(...tot), ph = TL.h - TL.top - TL.bot;
+    for (const g of tl.querySelectorAll('g[data-m]')) {
+      const m = +g.dataset.m;
+      g.setAttribute('opacity', CA.inW(m, st.win) ? '1' : '0.28');
+      const lr = g.querySelector('.lit'), hh = lm ? ph * litM[m] / mx : 0;
+      lr.setAttribute('y', TL.top + ph - hh); lr.setAttribute('height', hh);
+    }
+    const sub = $('ca-time-sub');
+    if (sub) sub.textContent = 'Items per month, a paper and its preprint once' + (lm ? '; dark bars: the lit ones' : '') + '. Drag across the months to set the window.';
+  }
+  /* brush: drag across the months */
+  const tlMonth = (e) => { const r = tl.getBoundingClientRect(), W = r.width || (tlGeom ? tlGeom.W : 800); return Math.max(0, Math.min(LASTM, Math.floor((e.clientX - r.left) / W * NM))); };
+  let brush = null;
+  tl.addEventListener('pointerdown', (e) => { stopPlay(); brush = { m0: tlMonth(e) }; try { tl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } setWindow([brush.m0, brush.m0]); });
+  tl.addEventListener('pointermove', (e) => {
+    const m = tlMonth(e);
+    if (brush) { if (st.win[0] !== Math.min(brush.m0, m) || st.win[1] !== Math.max(brush.m0, m)) setWindow([brush.m0, m]); return; }
+    const parts = [0, 1, 2, 3, 4].map((l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);
+    const ln = st.lit ? litMonths(st.lit)[m] : 0;
+    Atlas.tip.show([E('div', { class: 'tip-value', text: monthName(m) + ': ' + int(MONTH_TOT.reduce((s, a) => s + a[m], 0)) + ' items' }),
+      E('div', { class: 'tip-sub', text: parts.join(', ') }), st.lit ? E('div', { class: 'tip-sub', text: int(ln) + ' of them lit' }) : null,
+      E('div', { class: 'tip-sub', text: 'A paper with an arXiv preprint counts once, in the month it first appeared. Drag across months to set the window.' })], e.clientX, e.clientY);
+  });
+  const endBrush = () => { brush = null; };
+  tl.addEventListener('pointerup', endBrush); tl.addEventListener('pointercancel', endBrush);
+  tl.addEventListener('pointerleave', () => { if (!brush) Atlas.tip.hide(); });
+
+  /* ---------------- light up: one type-ahead picker ---------------- */
+  const find = $('ca-find'), opts = $('ca-opts');
+  const ENTRIES = (() => {
+    const out = [];
+    REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.n, label: () => 'Region ' + r.code + ': ' + (st.names ? r.name : r.label.join(', ')), s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
+    CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Cluster', n: c.n, label: () => c.code + ' ' + (st.names ? c.name : clLabel(c.id)), s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
+    CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Current', n: k.n, label: () => (st.names ? k.name : curLabel(k.id)), s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
+    GR.forEach((g) => out.push({ lit: 's:' + g.key, kind: 'Source', n: g.n, label: () => g.label, s: ('source ' + g.label + ' ' + g.og).toLowerCase() }));
+    VOC.forEach((v, t) => out.push({ lit: 'p:' + t, kind: 'Phrase', n: M.pn[t + 1] - M.pn[t], label: () => phDisp(t), s: (v[0] + ' ' + v[1]).toLowerCase(), exact: [v[0].toLowerCase(), v[1].toLowerCase()] }));
+    return out;
+  })();
+  const KO = { Region: 0, Cluster: 1, Current: 2, Source: 3, Phrase: 4 };
+  const KPL = { Region: 'Regions', Cluster: 'Clusters', Current: 'Currents', Source: 'Sources', Phrase: 'Phrases' };
+  const BROWSE_PH = 30;
+  let shown = [], active = -1;
+  function search(q) {
+    const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const bySize = (a, b) => KO[a.kind] - KO[b.kind] || b.n - a.n;
+    if (!toks.length) { // browse: every region, cluster, current and source, and the most common phrases
+      const all = ENTRIES.filter((e) => e.kind !== 'Phrase').sort(bySize);
+      return all.concat(ENTRIES.filter((e) => e.kind === 'Phrase').sort(bySize).slice(0, BROWSE_PH));
+    }
+    const qq = toks.join(' '), hits = ENTRIES.filter((e) => toks.every((t) => e.s.includes(t)));
+    const exact = (e) => (e.exact && e.exact.includes(qq) ? 0 : 1);
+    const wordStart = (e) => (toks.every((t) => e.s.split(/[\s,]+/).some((w) => w.startsWith(t))) ? 0 : 1);
+    return hits.sort((a, b) => exact(a) - exact(b) || KO[a.kind] - KO[b.kind] || wordStart(a) - wordStart(b) || b.n - a.n).slice(0, 80);
+  }
+  function openList() {
+    const q = find.value.trim();
+    shown = search(q); active = shown.length ? 0 : -1;
+    const rows = [];
+    shown.forEach((e, i) => {
+      if (!i || shown[i - 1].kind !== e.kind) {
+        const total = ENTRIES.filter((x) => x.kind === e.kind).length, many = shown.filter((x) => x.kind === e.kind).length;
+        const head = KPL[e.kind] + (q ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')');
+        rows.push(E('li', { class: 'ca-opt-h', role: 'presentation' }, E('span', { text: head }), st.names && ['Region', 'Cluster', 'Current'].includes(e.kind) ? modelTag() : null));
+      }
+      rows.push(E('li', { class: 'ca-opt', role: 'option', id: 'ca-opt-' + i, 'aria-selected': String(i === active), dataset: { i },
+        onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
+        E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: int(e.n) })));
+    });
+    opts.replaceChildren(...rows, ...(shown.length ? [] : [E('li', { class: 'ca-more', text: 'Nothing matches.' })]));
+    opts.scrollTop = 0;
+    opts.hidden = false; find.setAttribute('aria-expanded', 'true');
+    if (active >= 0) find.setAttribute('aria-activedescendant', 'ca-opt-0');
+  }
+  function closeList() { opts.hidden = true; find.setAttribute('aria-expanded', 'false'); find.removeAttribute('aria-activedescendant'); }
+  function moveActive(d) {
+    if (!shown.length) return;
+    active = (active + d + shown.length) % shown.length;
+    for (const li of opts.querySelectorAll('.ca-opt')) li.setAttribute('aria-selected', String(+li.dataset.i === active));
+    const el = $('ca-opt-' + active); if (el) { find.setAttribute('aria-activedescendant', el.id); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
+  }
+  function choose(i) { const e = shown[i]; if (!e) return; closeList(); setLit(e.lit); if (e.lit[0] === 'c') selectCluster(+e.lit.slice(2), false); setTab(e.lit[0] === 'c' ? 'cluster' : 'lit'); }
+  find.addEventListener('input', openList);
+  find.addEventListener('focus', openList);
+  find.addEventListener('blur', () => setTimeout(closeList, 120));
+  // close as soon as focus leaves the picker (Tab, a click elsewhere)
+  find.closest('.ca-combo').addEventListener('focusout', (e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) closeList(); });
+  find.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (opts.hidden) openList(); else moveActive(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (opts.hidden) openList(); if (active >= 0) choose(active); }
+    else if (e.key === 'Escape') { closeList(); }
+  });
+  $('ca-unlight').addEventListener('click', () => setLit(''));
+  function paintFind() {
+    const info = st.lit ? litInfo(st.lit) : null;
+    find.value = info ? info.name : '';
+    $('ca-find-tag').hidden = !(info && info.model);
+    $('ca-unlight').hidden = !st.lit;
+  }
+  function setLit(lit) {
+    st.lit = lit || ''; st.preview = '';
+    paintFind();
+    st.open = {};
+    paintWindow(); paintDishPressed(); renderPanel(); requestDraw(); scheduleHash();
+    if (st.lit) $('ca-live').textContent = litInfo(st.lit).name + ' lit: ' + int(litCount(st.lit)) + ' items.';
+  }
+
+  /* ---------------- box, cluster and pick ---------------- */
+  let statsRaf = 0;
+  function scheduleStats() { if (!statsRaf) statsRaf = requestAnimationFrame(() => { statsRaf = 0; computeStats(); renderPanel(true); drawDishesWhenSeen(); }); }
+  function computeStats() { st.stats = st.box ? CA.boxStats(M, st.box, st.win) : null; }
+  function setBox(B) {
+    st.box = B ? B.map((x) => Math.round(x * 10000) / 10000) : null;
+    if (st.box) st.lastBox = st.box;
+    st.open = {};
+    computeStats(); renderPanel(); drawDishesWhenSeen(); requestDraw(); scheduleHash();
+    $('ca-live').textContent = st.stats ? 'The box holds ' + int(st.stats.total) + ' items in ' + winText(st.win) + '.' : 'No box.';
+  }
+  function selectCluster(c, openTab) {
+    if (c !== st.sel) st.showAll = false;
+    st.sel = c;
+    if (openTab) setTab('cluster', true);
+    renderPanel(); requestDraw(); scheduleHash();
+    const p = $('ca-scroll'); if (p) p.scrollTop = 0;
+  }
+  function pick(i) {
+    st.picked = i;
+    renderPanel(); requestDraw();
+    const p = $('ca-scroll'); if (p) p.scrollTop = 0;
+  }
+  function setTab(t, quiet) {
+    if (t === 'lit' && !st.lit) t = 'cluster';
+    st.tab = t;
+    for (const b of document.querySelectorAll('.ca-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
+    if (!quiet) { renderPanel(); scheduleHash(); }
+  }
+  for (const b of document.querySelectorAll('.ca-tab')) b.addEventListener('click', () => { if (!b.disabled) { setTab(b.dataset.tab); $('ca-scroll').scrollTop = 0; } });
+
+  /* ---------------- charts ---------------- */
+  /* the share of each source's items in a set, over time: lines for the even streams (rolling 3 months), dots at each
+     event. One axis in percent. A point whose denominator is under 20 is hollow and lighter; its n shows on hover. */
+  const HOLLOW = MT.hollow;
+  function shareChart(inSet, label, key) {
+    const ser = key ? remember('ser|' + key, () => CA.seriesShares(M, inSet)) : CA.seriesShares(M, inSet), W = 340, H = 236, L0 = 34, R0 = 8, T0 = 8, B0 = 20;
+    let ymax = 0;
+    for (const s of ser) for (const p of s.pts) if (p.N) ymax = Math.max(ymax, p.n / p.N);
+    const nice = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1], top = nice.find((v) => v >= ymax * 1.02) || 1;
+    const x = (m) => L0 + (W - L0 - R0) * (m + 0.5) / NM, y = (v) => T0 + (H - T0 - B0) * (1 - v / top);
+    const kids = [S('rect', { x: x(st.win[0] - 0.5), y: T0, width: x(st.win[1] + 0.5) - x(st.win[0] - 0.5), height: H - T0 - B0, fill: COL.band, rx: 2 })];
+    for (const t of [0, top / 2, top]) {
+      kids.push(S('line', { x1: L0, x2: W - R0, y1: y(t) + 0.5, y2: y(t) + 0.5, stroke: t === 0 ? COL.rule : COL.rule, 'stroke-opacity': t === 0 ? 1 : 0.5 }));
+      kids.push(S('text', { x: L0 - 5, y: y(t) + 3.5, 'text-anchor': 'end', text: (100 * t).toFixed(top < 0.05 ? 1 : 0) + '%' }));
+    }
+    for (let m = 0; m < NM; m += 6) kids.push(S('text', { x: x(m), y: H - 6, 'text-anchor': 'middle', text: MSHORT[+MONTHS[m].slice(5) - 1] + ' ' + MONTHS[m].slice(2, 4) }));
+    const hits = [];
+    const mark = (s, p, k) => {
+      const sv = SER[s.k], lens = SLENS[sv.stream], col = COL.lens[lens], v = p.N ? p.n / p.N : 0, cx = x(p.x), cy = y(v), thin = p.N < HOLLOW;
+      // the corpus starts in Jan 2025, so the first two rolling points cover one and two months: drawn lighter
+      const short = s.kind === 'line' && p.x - p.from < 2;
+      const shape = sv.stream === 1 ? S('rect', { x: cx - 3.5, y: cy - 3.5, width: 7, height: 7, rx: 1 }) : S('circle', { cx, cy, r: s.kind === 'line' ? 2.2 : 3.6 });
+      shape.setAttribute('fill', thin ? COL.surface : sv.stream === 5 ? COL.lens[4] : col);
+      shape.setAttribute('stroke', sv.stream === 5 ? COL.lens[0] : col);
+      shape.setAttribute('stroke-width', thin ? 1.3 : sv.stream === 5 ? 1.3 : 1);
+      shape.setAttribute('opacity', thin || short ? 0.45 : 1);
+      const what = s.kind === 'line' ? sv.name + ', ' + (p.from === p.x ? monthName(p.x) : monthName(p.from) + ' to ' + monthName(p.x)) : sv.name;
+      hits.push({ cx, cy, text: what + ': ' + int(p.n) + ' of ' + int(p.N) + ' (' + pct(v) + ')' + (thin ? ', fewer than ' + HOLLOW + ' items' : '') + (short ? ', ' + (p.x - p.from + 1) + ' month' + (p.x > p.from ? 's' : '') + ' only' : '') });
+      return shape;
+    };
+    for (const s of ser) if (s.kind === 'line') {
+      const sv = SER[s.k], col = COL.lens[SLENS[sv.stream]];
+      const pt = (p) => x(p.x) + ',' + y(p.N ? p.n / p.N : 0);
+      kids.push(S('polyline', { points: s.pts.slice(0, 3).map(pt).join(' '), fill: 'none', stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: 0.5 }));
+      kids.push(S('polyline', { points: s.pts.slice(2).map(pt).join(' '), fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: 0.85 }));
+      s.pts.forEach((p) => kids.push(mark(s, p)));
+    }
+    for (const s of ser) if (s.kind === 'event') kids.push(mark(s, s.pts[0]));
+    const svg = S('svg', { class: 'ca-chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label });
+    svg.append(...kids);
+    svg.addEventListener('pointermove', (e) => {
+      const r = svg.getBoundingClientRect(), sc = W / (r.width || W), px = (e.clientX - r.left) * sc, py = (e.clientY - r.top) * sc;
+      // the nearest point, and every other point within a few pixels of it (zero shares share the baseline)
+      const near = hits.map((h) => ({ h, d: Math.hypot(h.cx - px, h.cy - py) })).filter((o) => o.d <= 12).sort((a, b) => a.d - b.d);
+      const list = near.filter((o) => o.d <= near[0]?.d + 4).slice(0, 6);
+      if (list.length) Atlas.tip.show(list.map((o, k) => E('div', { class: k ? 'tip-sub' : 'tip-value', text: o.h.text })), e.clientX, e.clientY); else Atlas.tip.hide();
+    });
+    svg.addEventListener('pointerleave', () => Atlas.tip.hide());
+    svg.__hits = hits;
+    return svg;
+  }
+  function chartKey() {
+    const sw = (draw) => { const s = S('svg', { viewBox: '0 0 16 10' }); s.append(...draw); return s; };
+    return E('div', { class: 'ca-ckey' },
+      E('span', null, sw([S('line', { x1: 0, x2: 16, y1: 5, y2: 5, stroke: COL.lens[1], 'stroke-width': 2 })]), 'arXiv'),
+      E('span', null, sw([S('line', { x1: 0, x2: 16, y1: 5, y2: 5, stroke: COL.lens[2], 'stroke-width': 2 })]), 'Hacker News, 3-month rolling'),
+      E('span', null, sw([S('circle', { cx: 8, cy: 5, r: 3.6, fill: COL.lens[0] })]), 'talk events'),
+      E('span', null, sw([S('rect', { x: 4.5, y: 1.5, width: 7, height: 7, rx: 1, fill: COL.lens[1] })]), 'venue proceedings'),
+      E('span', null, sw([S('circle', { cx: 8, cy: 5, r: 3.6, fill: COL.lens[3] })]), 'YC batches'),
+      E('span', null, sw([S('circle', { cx: 8, cy: 5, r: 3.6, fill: COL.lens[4], stroke: COL.lens[0], 'stroke-width': 1.3 })]), 'podcast quarters'),
+      E('span', null, sw([S('circle', { cx: 8, cy: 5, r: 3.4, fill: COL.surface, stroke: COL.muted, 'stroke-width': 1.3 })]), 'fewer than ' + HOLLOW + ' items'));
+  }
+  /* small per-quarter lines, one per phrase: the share of the set's items (a paper and its preprint once) that carry
+     it, each line scaled to its own top so phrases that move together show; hollow where the quarter holds fewer than
+     HOLLOW items. Hover gives n of N. */
+  function sparkRows(inSet, phrases, key) {
+    const q = key ? remember('qs|' + key, () => CA.quarterShares(M, inSet, phrases)) : CA.quarterShares(M, inSet, phrases), QN = MT.quarters.map((x, k) => qName(k) + (qShort && k === QLAST ? ' (' + qMonths + ')' : ''));
+    return E('div', { class: 'ca-spark' }, phrases.map((t, j) => {
+      const sh = q.n[j].map((n, k) => (q.N[k] ? n / q.N[k] : 0)), mx = Math.max(...sh) || 1, w = 76, h = 18, xs = (k) => 3 + (w - 6) * k / 7, ys = (v) => h - 2 - (h - 4) * v / mx;
+      const svg = S('svg', { viewBox: '0 0 ' + w + ' ' + h, role: 'img', 'aria-label': phDisp(t) + ', share per quarter: ' + sh.map((v) => pct(v)).join(', ') });
+      svg.append(S('polyline', { points: sh.map((v, k) => xs(k) + ',' + ys(v)).join(' '), fill: 'none', stroke: COL.ink2, 'stroke-width': 1.4, 'stroke-linejoin': 'round' }));
+      sh.forEach((v, k) => { const thin = q.N[k] < HOLLOW; svg.append(S('circle', { cx: xs(k), cy: ys(v), r: 1.8, fill: thin ? COL.surface : COL.ink2, stroke: COL.ink2, 'stroke-width': 1, opacity: thin ? 0.55 : 1 })); });
+      svg.addEventListener('pointermove', (e) => {
+        const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * w / (r.width || w), k = Math.max(0, Math.min(7, Math.round((px - 3) / ((w - 6) / 7))));
+        Atlas.tip.show([E('div', { class: 'tip-value', text: phDisp(t) + ', ' + QN[k] + ': ' + int(q.n[j][k]) + ' of ' + int(q.N[k]) + ' (' + pct(sh[k]) + ')' }),
+          q.N[k] < HOLLOW ? E('div', { class: 'tip-sub', text: 'Fewer than ' + HOLLOW + ' items that quarter.' }) : null], e.clientX, e.clientY);
+      });
+      svg.addEventListener('pointerleave', () => Atlas.tip.hide());
+      svg.__q = { n: q.n[j], N: q.N };
+      const key = 'p:' + t;
+      return [E('button', { type: 'button', 'aria-pressed': String(st.lit === key), title: 'Light up "' + phDisp(t) + '"', text: phDisp(t), onclick: () => { setLit(st.lit === key ? '' : key); if (st.lit) setTab('lit'); } }),
+        svg, E('span', { class: 'mx', title: 'its share in its best quarter', text: 'top ' + pct(mx) })];
+    }).flat());
+  }
+  /* the box's own small timeline: items per month by source, the window shaded */
+  function miniTimeline(idxs) {
+    const mb = CA.monthlyByLens(M, idxs), W = 340, H = 58, B0 = 13, tot = mb[0].map((_, m) => mb.reduce((s, a) => s + a[m], 0)), mx = Math.max(1, ...tot);
+    const cw = W / NM, y = (v) => (H - B0) - (H - B0 - 4) * v / mx;
+    const svg = S('svg', { class: 'ca-tl2', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Items in the box per month' });
+    svg.append(S('rect', { x: st.win[0] * cw, y: 0, width: (st.win[1] - st.win[0] + 1) * cw, height: H - B0 + 1, fill: COL.band, rx: 2 }));
+    for (let m = 0; m < NM; m++) {
+      let acc = 0;
+      for (const l of TL.stack) { const v = mb[l][m]; if (!v) continue; svg.append(S('rect', { x: m * cw + 1, y: y(acc + v), width: cw - 2, height: Math.max(0.5, y(acc) - y(acc + v)), fill: COL.lens[l] })); acc += v; }
+      const mo = +MONTHS[m].slice(5);
+      if (mo === 1 || mo === 7) svg.append(S('text', { x: m * cw + cw / 2, y: H - 2, 'text-anchor': 'middle', text: MSHORT[mo - 1] + ' ' + MONTHS[m].slice(2, 4) }));
+    }
+    svg.append(S('text', { x: W, y: 9, 'text-anchor': 'end', text: 'top ' + int(mx) + ' a month' }));
+    svg.__months = tot;
+    return svg;
+  }
+
+  /* ---------------- the panel ---------------- */
+  function paintTabs() {
+    $('tab-cluster-n').textContent = CL[st.sel] ? CL[st.sel].code : '';
+    $('tab-box-n').textContent = st.stats ? int(st.stats.total) : '';
+    $('tab-lit-n').textContent = st.lit ? int(litCountWin(st.lit)) : '';
+    $('tab-lit').disabled = !st.lit;
+  }
+  function renderPanel(keepScroll) {
+    const box = $('ca-scroll'), scroll = box.scrollTop, parts = [];
+    paintTabs();
+    if (st.tab === 'lit' && !st.lit) setTab('cluster', true);
+    if (st.picked >= 0) parts.push(renderCard());
+    if (st.tab === 'box') parts.push(...renderBox());
+    else if (st.tab === 'lit') parts.push(...renderLit());
+    else parts.push(...renderCluster());
+    box.replaceChildren(...parts);
+    if (keepScroll) box.scrollTop = scroll;
+  }
+  function sideLine(S, c) {
+    if (S.pool && Math.abs(S.wtotal - S.total) > 0.5) {
+      const W = MT.weights;
+      const parts = SNAME.map((_, j) => (S.stTot[j] ? SUNIT[j] + ' ' + int(S.byStream[j][c]) + ' of ' + int(S.stTot[j]) + (j === 2 ? ' (at ' + W[2].toFixed(2) + ' each, preprints of venue papers at 0)' : j === 3 ? ' (at ' + W[3].toFixed(2) + ' each)' : '') : null)).filter(Boolean);
+      return cap(sideName(S.key)) + ', pooled, ' + winText(S.w) + ': ' + int(S.wcount[c]) + ' of ' + int(S.wtotal) + ' weighted items (' + pct(S.wcount[c] / Math.max(1, S.wtotal)) + '), from ' + parts.join(', ') + '.';
+    }
+    return cap(sideName(S.key)) + ', ' + winText(S.w) + ': ' + int(S.count[c]) + ' of ' + int(S.total) + ' (' + pct(S.count[c] / Math.max(1, S.total)) + ').';
+  }
+  function compareSection(c) {
+    const cmp = shadeCmp(), s = st.shade;
+    if (s.mode === 'none') return null;
+    if (!cmp) return E('section', { class: 'ca-sec' }, E('h3', { text: 'Change' }), E('p', { class: 'ca-small', text: 'No months before ' + monthName(st.win[0]) + ', so no change to show. Move the window later.' }));
+    return E('section', { class: 'ca-sec', id: 'ca-cmp' },
+      E('h3', { text: s.mode === 'ch' ? 'Change, by the shade' : 'By the shade' }),
+      E('p', { class: 'ca-small' }, E('b', { text: ratioText(cmp, c) })),
+      E('p', { class: 'ca-small', text: sideLine(cmp.A, c) }),
+      E('p', { class: 'ca-small', text: sideLine(cmp.B, c) }),
+      cmp.thin[c] && !cmp.empty ? E('p', { class: 'ca-small', text: 'Few items on both sides here: the hatch on the map marks it.' }) : null);
+  }
+  function clusterSet(c) { return remember('cl|' + c, () => { const m = new Uint8Array(N); for (let i = 0; i < N; i++) if (M.C[i] === c) m[i] = 1; return m; }); }
+  function renderCluster() {
+    const c = st.sel, g = CL[c];
+    if (!g) return [E('section', { class: 'ca-sec', text: 'Click a cluster on the map.' })];
+    const reg = REG[g.region], w = st.win, secs = [];
+    secs.push(E('section', { class: 'ca-sec' },
+      E('p', { class: 'eyebrow' }, 'Cluster ' + g.code + ' in region ' + reg.code + ', ' + (st.names ? reg.name : reg.label.join(', ')), st.names ? ' ' : null, st.names ? modelTag() : null),
+      E('h2', { class: 'ca-ph', id: 'ca-cl-h', text: g.label.join(', ') }),
+      E('p', { class: 'ca-small', text: 'Phrases picked by code: the cluster’s most distinctive ones.' }),
+      E('p', { class: 'ca-name' }, E('span', { text: g.name }), E('span', { class: 'model-tag', text: 'named by a model' })),
+      E('p', { class: 'ca-line', text: g.line })));
+    // source mix inside the window (pure: rows at each item's own month, the pooled bar at first appearance)
+    const mix = remember('mix|' + c + '|' + w.join('.'), () => CA.clusterMix(M, c, w)), inS = mix.n, tot = mix.tot, lw = mix.lw;
+    const nIn = sum(inS);
+    secs.push(E('section', { class: 'ca-sec' },
+      E('h3', { text: 'Source mix, ' + winText(w) }),
+      E('p', { class: 'ca-small' }, E('b', { text: int(nIn) + ' of its ' + int(g.n) + ' items in the window. ' }),
+        int(g.inside) + ' of its ' + int(g.works) + ' dots sit inside its outline.' + (g.twins ? ' ' + int(g.twins) + ' arXiv preprints sit on their venue paper’s dot.' : '')),
+      mixBar(lw),
+      E('p', { class: 'ca-small', text: 'Bar: pooled, with arXiv and Hacker News weighed as ' + int(MT.cap) + ' items each and a paper with its preprint once, at the first of the two dates. Rows: each source against its own total in the window.' }),
+      E('div', { class: 'ca-rows', id: 'ca-cl-rows' }, Array.from(inS).map((n, j) => (tot[j] ? [
+        E('span', { class: 'lens-dot', dataset: { lens: LK[SLENS[j]] } }), E('span', { text: SNAME[j] }), E('span', { class: 'num', text: int(n) }),
+        E('span', { class: 'of', text: pct(n / tot[j]) + ' of ' + int(tot[j]) + ' ' + SUNIT[j] })] : [])).flat())));
+    const cs = compareSection(c);
+    if (cs) secs.push(cs);
+    // over time
+    secs.push(E('section', { class: 'ca-sec', id: 'ca-cl-time' },
+      E('h3', { text: 'Over time' }),
+      E('p', { class: 'ca-small', text: 'The share of each source’s items that sit in ' + g.code + ', each against its own total. The shaded months are the window.' }),
+      shareChart(clusterSet(c), 'Share of each source in cluster ' + g.code + ' over time', 'c:' + c), chartKey()));
+    // phrases, with their quarters
+    const top = g.phrases.slice(0, 8).map((p) => p[0]);
+    secs.push(E('section', { class: 'ca-sec', id: 'ca-cl-ph' },
+      E('h3', { text: 'Top phrases, by code' }),
+      E('p', { class: 'ca-small', text: 'Ranked by log-odds against the rest of the map (counted in the fitted set). Lines: the share of ' + g.code + '’s items that carry the phrase, per quarter (a paper and its preprint once), each line on its own scale; hollow where the quarter has fewer than ' + HOLLOW + ' items.' + lastQNote }),
+      sparkRows(clusterSet(c), top, 'c:' + c),
+      E('div', { class: 'ca-chips' }, g.phrases.slice(8).map(([t, n]) => E('button', { class: 'ca-chip', type: 'button', 'aria-pressed': String(st.lit === 'p:' + t), title: n + ' fitted items in this cluster carry it. Click to light it up.',
+        onclick: () => { setLit(st.lit === 'p:' + t ? '' : 'p:' + t); if (st.lit) setTab('lit'); } }, phDisp(t), E('b', { text: String(n) }))))));
+    // central items
+    const cent = E('section', { class: 'ca-sec' }, E('h3', { text: 'Central items, per source' }),
+      E('p', { class: 'ca-small', text: 'Nearest the cluster’s middle in the layout the clusters were found in.' }));
+    for (const [lens, ids] of Object.entries(g.central)) {
+      const l = ['talks', 'research', 'news', 'yc', 'podcasts'].indexOf(lens);
+      cent.append(E('p', { class: 'ca-sub' }, E('span', { class: 'lens-dot', dataset: { lens: LK[l] } }), ' ' + LNAME[l]));
+      cent.append(E('ul', { class: 'items' }, ids.map((i) => itemRow(i, null))));
+    }
+    secs.push(cent);
+    // its items in the window: picked first, then lit, then by source and signal
+    const lm = litMembers(st.lit), mine = [];
+    for (let i = 0; i < N; i++) if (M.C[i] === c && !M.TW[i] && CA.dotInW(M, i, w)) mine.push(i);
+    const isLit = (i) => (lm && CA.dotLit(M, lm, i) ? 1 : 0);
+    mine.sort((a, b) => (b === st.picked) - (a === st.picked) || isLit(b) - isLit(a) || M.L[a] - M.L[b] || byRank(a, b));
+    const litN = mine.filter(isLit).length, show = st.showAll ? mine : mine.slice(0, 12);
+    secs.push(E('section', { class: 'ca-sec' },
+      E('h3', { text: 'Its items, ' + winText(w) }),
+      E('p', { class: 'ca-small', text: (lm ? int(litN) + ' of ' + int(mine.length) + ' are lit, listed first in bold. ' : '') + 'By source, then ranked within their own group; unranked sources newest first. A venue paper with an arXiv preprint is one row, with a link to the preprint. Each title opens its source.' }),
+      E('ul', { class: 'items', id: 'ca-cl-items' }, show.map((i) => itemRow(i, lm))),
+      mine.length > 12 ? E('button', { class: 'btn ca-more', type: 'button', id: 'ca-cl-more', text: st.showAll ? 'Show 12' : 'Show all ' + int(mine.length), onclick: () => { st.showAll = !st.showAll; renderPanel(true); } }) : null));
+    return secs;
+  }
+  function renderBox() {
+    if (!st.stats) {
+      return [E('section', { class: 'ca-sec' }, E('p', { class: 'eyebrow', text: 'No box' }),
+        E('p', { class: 'ca-big-sub', text: 'Drag on the map to draw a box and see what it holds.' }),
+        E('button', { class: 'btn', type: 'button', id: 'ca-restore', text: 'Bring back the starting box', onclick: () => { setBox(MT.box); const z = $('ca-clearbox'); if (z) z.focus(); } }))];
+    }
+    const S = st.stats, w = st.win, parts = [];
+    const shares = Array.from(S.n).map((n, j) => (S.stTot[j] ? n / S.stTot[j] : 0)), mx = Math.max(...shares) || 1;
+    const isStart = MT.box.every((x, i) => Math.abs(x - st.box[i]) < 1e-9);
+    const tops = [0, 1, 2, 3, 4, 5].map((j) => S.inside.filter((i) => M.STR[i] === j && !M.TW[i]).sort(byRank)[0]).filter((i) => i != null);
+    parts.push(E('section', { class: 'ca-sec', id: 'ca-box-sum' },
+      E('div', { class: 'ca-head' }, E('p', { class: 'eyebrow', text: isStart ? 'In the starting box' : 'In your box' }),
+        E('span', { class: 'btns' },
+          E('button', { class: 'btn', type: 'button', text: 'Items', 'aria-label': 'Jump to the items in the box', onclick: () => { const p = $('ca-scroll'), t = $('ca-box-items'); if (p && t) p.scrollTop = t.offsetTop; } }),
+          E('button', { class: 'btn', type: 'button', id: 'ca-zoombox', text: 'Zoom into it', onclick: () => { st.view = CA.fitBox(st.view, st.box, BOUNDS); setHover(null); requestDraw(); scheduleHash(); } }),
+          E('button', { class: 'btn', type: 'button', id: 'ca-clearbox', text: 'Clear', onclick: () => { setBox(null); const b = $('ca-restore'); if (b) b.focus(); } }))),
+      isStart ? E('p', { class: 'ca-small', id: 'ca-start', text: 'Around the label of ' + CL[MT.meet].code + ', the largest cluster where research and builders, pooled, are within ' + MT.even_ratio + ' times of each other. Drag on the map to draw your own box.' }) : null,
+      E('p', null, E('span', { class: 'ca-big', id: 'ca-total', text: int(S.total) }), E('span', { class: 'ca-big-sub', text: (S.total === 1 ? ' item' : ' items') + ', ' + winText(w) })),
+      E('div', { class: 'ca-srows', id: 'ca-box-rows' }, Array.from(S.n).map((n, j) => (S.stTot[j] ? [
+        E('span', { class: 'lens-dot', dataset: { lens: LK[SLENS[j]] } }),
+        E('span', { text: int(n) + ' ' + (n === 1 ? SONE[j] : SUNIT[j]) }),
+        E('span', { class: 'track' }, E('span', { class: 'fill ' + SBG[j], style: { width: (100 * shares[j] / mx).toFixed(1) + '%' } })),
+        E('span', { class: 'val', text: pct(shares[j]) + ' of ' + int(S.stTot[j]) })] : [])).flat()),
+      E('p', { class: 'ca-sub', id: 'ca-box-pairs', text: 'Share of each source’s items in the window; the bars compare the shares. An arXiv preprint of a venue paper counts as an arXiv item at its own date' +
+        (S.nItems > S.total ? ', so the rows hold ' + int(S.nItems) + ' items: ' + int(S.nItems - S.total) + ' venue ' + (S.nItems - S.total === 1 ? 'paper is' : 'papers are') + ' here with ' + (S.nItems - S.total === 1 ? 'its' : 'their') + ' preprint, and the total counts each pair once.' : '.') }),
+      tops.length ? E('div', { class: 'ca-top' }, E('p', { class: 'ca-sub', text: 'Top of each source in the box' }),
+        E('ul', { class: 'items', id: 'ca-top', style: { gap: '2px' } }, tops.map((i) => E('li', { class: 'ca-top-row' },
+          E('span', { class: 'lens-dot', dataset: { lens: LK[M.L[i]] } }),
+          E('a', { href: urlOf(i), target: '_blank', rel: 'noopener', text: titleOf(i), title: titleOf(i) + (rankText(i) ? ' (' + rankText(i) + ')' : '') }),
+          E('span', { class: 'mono', text: M.ID[i] }))))) : null,
+      E('div', null, E('p', { class: 'ca-sub', text: 'The box over time, items per month by source (a paper and its preprint once)' }), miniTimeline(S.works))));
+    if (st.lit) {
+      const lm = litMembers(st.lit), inB = S.works.filter((v) => CA.dotLit(M, lm, v)).length, info = litInfo(st.lit);
+      // with few lit items in the box, the best lit items elsewhere in the window, linked (06)
+      let outside = [];
+      if (inB < 5) {
+        for (let v = 0; v < N; v++) if (!M.TW[v] && CA.dotLit(M, lm, v) && CA.dotInW(M, v, w) && !CA.inBox(M.X[v], M.Y[v], st.box)) outside.push(v);
+        outside = outside.sort(byRank).slice(0, 5);
+      }
+      parts.push(E('section', { class: 'ca-sec' }, E('div', { class: 'ca-lit', id: 'ca-litnote' },
+        E('span', null, 'Lit: ', E('strong', { text: info.name }), info.model ? ' ' : '', info.model ? modelTag() : null, '. ' + int(inB) + ' of its ' + int(litCountWin(st.lit)) + ' items in the window are in the box; the lists below show only those.'),
+        outside.length ? E('p', { class: 'ca-sub', text: 'Its top items outside the box, in the window:' }) : null,
+        outside.length ? E('ul', { class: 'items', id: 'ca-lit-outside' }, outside.map((v) => itemRow(v, null))) : null,
+        E('button', { class: 'btn', type: 'button', text: 'Light up nothing', onclick: () => setLit('') }))));
+    }
+    const ll = liftList();
+    parts.push(E('section', { class: 'ca-sec' },
+      E('h3', null, 'Clusters more here than across the map', st.names ? modelTag() : null),
+      E('p', { class: 'ca-small', text: 'At least ' + MT.lift_min + ' items in the box and ' + MT.lift_floor + ' times what the box’s own mix of sources predicts. Click one to open it.' }),
+      ll.length ? E('div', { class: 'ca-lift-head', 'aria-hidden': 'true' }, E('span'), E('span', { text: 'times expected' }), E('span', { text: 'here' })) : null,
+      ll.length ? E('ul', { class: 'ca-lift', id: 'ca-lift' }, ll.map((r) => E('li', { title: int(r.obs) + ' in the box, ' + (r.exp < 10 ? r.exp.toFixed(1) : int(r.exp)) + ' expected' },
+        E('button', { type: 'button', onclick: () => selectCluster(r.id, true) }, E('span', { class: 'code', text: CL[r.id].code }), st.names ? CL[r.id].name : clLabel(r.id)),
+        E('span', { class: 'x', text: r.lift.toFixed(1) + '×' }), E('span', { class: 'n', text: int(r.obs) })))) : E('p', { class: 'ca-empty', text: 'No cluster passes both tests here.' })));
+    const terms = remember('terms|' + st.box.join(',') + '|' + w.join('.'), () => CA.distinctPhrases(M, S.works, w, { prior: MT.cells.prior, minIn: MT.cells.min_in, z: MT.cells.z, k: 10 }));
+    parts.push(E('section', { class: 'ca-sec' },
+      E('h3', { text: 'Phrases that set it apart' }),
+      terms.length ? E('div', { class: 'ca-chips', id: 'ca-terms' }, terms.map((p) => E('button', { class: 'ca-chip', type: 'button', 'aria-pressed': String(st.lit === 'p:' + p.t),
+        title: 'In ' + p.c + ' items in the box. Click to light it up.', onclick: () => { setLit(st.lit === 'p:' + p.t ? '' : 'p:' + p.t); } }, phDisp(p.t), E('b', { text: String(p.c) }))))
+        : E('p', { class: 'ca-empty', text: 'No phrase passes the test here.' }),
+      E('p', { class: 'ca-small', text: 'Found by code: weighted log-odds of the box against the rest of the window, a paper and its preprint once. The number is how many of the box’s items carry it.' })));
+    const lm = litMembers(st.lit), its = (lm ? S.inside.filter((i) => CA.dotLit(M, lm, i)) : S.inside).slice().sort(byRank);
+    const lists = [0, 1, 2, 3, 4, 5].map((j) => its.filter((i) => M.STR[i] === j));
+    parts.push(E('section', { class: 'ca-sec', id: 'ca-box-items' },
+      E('h3', { text: lm ? 'The lit items in the box' : 'The items in the box' }),
+      E('p', { class: 'ca-small', text: 'Ranked within their own group: views within a talk event, citations within a venue and year, points within Hacker News. arXiv, YC and podcasts have no rank and come newest first.' }),
+      ...lists.map((list, j) => (list.length || !lm ? itemList(j, list) : null)).filter(Boolean)));
+    return parts;
+  }
+  function itemList(j, its) {
+    const key = 's' + j, shown = st.open[key] || 4, left = its.length - shown, lm = litMembers(st.lit);
+    return E('div', { class: 'ca-ilist' },
+      E('p', { class: 'ca-list-head' }, E('span', { class: 'lens-dot', dataset: { lens: LK[SLENS[j]] } }), SNAME[j], E('span', { class: 'num', text: int(its.length) })),
+      its.length ? E('ul', { class: 'items' }, its.slice(0, shown).map((i) => itemRow(i, lm))) : E('p', { class: 'ca-empty', text: 'None in the box.' }),
+      left > 0 ? E('button', { class: 'btn ca-more', type: 'button', text: 'Show ' + Math.min(10, left) + ' more of ' + int(left), onclick: () => { st.open[key] = shown + 10; renderPanel(true); } }) : null);
+  }
+  function renderLit() {
+    const lit = st.lit, info = litInfo(lit), lm = litMembers(lit), w = st.win, parts = [];
+    const j = lit.indexOf(':'), kind = lit.slice(0, j), v = lit.slice(j + 1);
+    const nAll = litCount(lit), nWin = litCountWin(lit), lw = litW(lit);
+    parts.push(E('section', { class: 'ca-sec' },
+      E('p', { class: 'eyebrow', text: 'Lit ' + info.kind }),
+      E('h2', { class: 'ca-ph', id: 'ca-lit-h', text: info.name }),
+      info.model ? E('p', null, modelTag()) : null,
+      kind === 'k' ? E('p', { class: 'ca-small', text: 'A current: phrases that keep turning up in the same items, found by code (a phrase graph, communities agreed over ' + MT.cur_runs + ' runs; stability ' + CUR[+v].stability + '). An item belongs when it carries two of its phrases, or one of its multi-word phrases. ' + (st.names ? '' : 'A model named it "' + CUR[+v].name + '".') }) : null,
+      kind === 'p' ? E('p', { class: 'ca-small', text: 'A phrase found by code.' }) : null,
+      E('p', { class: 'ca-small' }, E('b', { text: int(nWin) + ' items in ' + winText(w) }), ', ' + int(nAll) + ' in all (a paper and its preprint once). The map dims the rest; the box and cluster lists show only lit items.'),
+      E('button', { class: 'btn ca-more', type: 'button', text: 'Light up nothing', onclick: () => setLit('') })));
+    if (kind !== 's') {
+      parts.push(E('section', { class: 'ca-sec', id: 'ca-lit-time' },
+        E('h3', { text: 'Over time' }),
+        E('p', { class: 'ca-small', text: 'The share of each source’s items that are lit, each against its own total. The shaded months are the window.' }),
+        shareChart(lm, 'Share of each source lit over time', 'lit:' + lit), chartKey()));
+    } else {
+      parts.push(E('section', { class: 'ca-sec' }, E('h3', { text: 'Over time' }), E('p', { class: 'ca-small', text: 'Its items per month, by source (a paper and its preprint once).' }),
+        miniTimeline((() => { const a = []; for (let i = 0; i < N; i++) if (!M.TW[i] && CA.dotLit(M, lm, i)) a.push(i); return a; })())));
+    }
+    if (kind === 'k') {
+      parts.push(E('section', { class: 'ca-sec', id: 'ca-lit-ph' }, E('h3', { text: 'Its core phrases, per quarter' }),
+        E('p', { class: 'ca-small', text: 'The share of the current’s items that carry each phrase, per quarter (a paper and its preprint once), each line on its own scale; hollow where the quarter has fewer than ' + HOLLOW + ' items.' + lastQNote }),
+        sparkRows(lm, CUR[+v].core.slice(0, 10), 'lit:' + lit),
+        E('div', { class: 'ca-chips' }, CUR[+v].phrases.filter((t) => !CUR[+v].core.slice(0, 10).includes(t)).slice(0, 30).map((t) => E('button', { class: 'ca-chip', type: 'button', text: phDisp(t), onclick: () => setLit('p:' + t) })))));
+    }
+    // where it sits: its clusters in the window (works)
+    const cnt = lw.cnt, tw = lw.n;
+    const topc = Array.from(cnt.keys()).filter((c) => cnt[c]).sort((a, b) => cnt[b] - cnt[a] || a - b).slice(0, 6);
+    parts.push(E('section', { class: 'ca-sec' }, E('h3', null, 'Where it sits, ' + winText(w), st.names ? modelTag() : null),
+      topc.length ? E('ul', { class: 'ca-lift' }, topc.map((c) => E('li', null, E('button', { type: 'button', onclick: () => selectCluster(c, true) }, E('span', { class: 'code', text: CL[c].code }), st.names ? CL[c].name : clLabel(c)),
+        E('span', { class: 'x', text: pct(cnt[c] / tw) }), E('span', { class: 'n', text: int(cnt[c]) })))) : E('p', { class: 'ca-empty', text: 'None of its items are in the window.' })));
+    const its = [];
+    for (let i = 0; i < N; i++) if (!M.TW[i] && CA.dotLit(M, lm, i) && CA.dotInW(M, i, w)) its.push(i);
+    its.sort(byRank);
+    const shown = st.open.lit || 12;
+    parts.push(E('section', { class: 'ca-sec' }, E('h3', { text: 'Its items, ' + winText(w) }),
+      E('p', { class: 'ca-small', text: 'Ranked within their own group; unranked sources come newest first.' }),
+      E('ul', { class: 'items', id: 'ca-lit-items' }, its.slice(0, shown).map((i) => itemRow(i, null))),
+      its.length > shown ? E('button', { class: 'btn ca-more', type: 'button', text: 'Show 20 more of ' + int(its.length - shown), onclick: () => { st.open.lit = shown + 20; renderPanel(true); } }) : null));
+    return parts;
+  }
+  function renderCard() {
+    const i = st.picked, g = CL[M.C[i]], ph = [];
+    for (let k = M.off[i]; k < M.off[i + 1]; k++) ph.push(M.flat[k]);
+    if (M.TWON[i] >= 0) for (let k = M.off[M.TWON[i]]; k < M.off[M.TWON[i] + 1]; k++) if (!ph.includes(M.flat[k])) ph.push(M.flat[k]);
+    return E('section', { class: 'ca-sec ca-card', id: 'ca-card' },
+      E('div', { class: 'ca-head' }, E('p', { class: 'eyebrow', text: 'The dot you picked' }),
+        E('span', { class: 'btns' }, E('button', { class: 'btn', type: 'button', id: 'ca-card-close', text: 'Close', onclick: () => pick(-1) }))),
+      E('ul', { class: 'items' }, itemRow(i, null)),
+      E('div', { class: 'ca-card-meta' },
+        M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint ' + M.ID[M.TWON[i]] + ' appeared in ' + monthName(M.MO[M.TWON[i]]) + '; the paper in ' + monthName(M.MO[i]) + '.' }) : null,
+        E('span', null, 'Cluster ', E('button', { class: 'ca-linkbtn', type: 'button', text: g.code + ' ' + clLabel(g.id), onclick: () => selectCluster(g.id, true) }), '.'),
+        ph.length ? E('div', { class: 'ca-chips', id: 'ca-card-ph' }, ph.slice(0, 16).map((t) => E('button', { class: 'ca-chip', type: 'button', 'aria-pressed': String(st.lit === 'p:' + t), text: phDisp(t),
+          onclick: () => { setLit(st.lit === 'p:' + t ? '' : 'p:' + t); if (st.lit) setTab('lit'); } }))) : E('span', { text: 'No kept phrase.' })));
+  }
+
+  /* ---------------- the small maps ---------------- */
+  const DW = 112, DH = 104;
+  let dishes = [];
+  const smode = $('ca-strip-mode');
+  smode.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setStrip(b.dataset.v); });
+  function setStrip(m) {
+    st.strip = m === 'quarter' ? 'quarter' : 'source';
+    for (const b of smode.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.strip));
+    buildStrip(); drawDishes(); scheduleHash();
+  }
+  function buildStrip() {
+    const host = $('ca-groups'); dishes = [];
+    const mk = (d, name, sub) => {
+      const cv = E('canvas', { width: DW * 2, height: DH * 2, 'aria-hidden': 'true' }), nLine = E('span', { class: 'ca-dish-n' }), boxLine = E('span', { class: 'ca-dish-box' });
+      const btn = E('button', { class: 'ca-dish', type: 'button', 'aria-pressed': 'false' }, cv, E('span', { class: 'ca-dish-name', text: name }), nLine, boxLine);
+      Object.assign(d, { cv, nLine, boxLine, btn, name, sub });
+      btn.addEventListener('click', () => d.click());
+      btn.addEventListener('pointerenter', (e) => { if (d.lit) { st.preview = d.lit; requestDraw(); } d.tip(e); });
+      btn.addEventListener('pointermove', (e) => d.tip(e));
+      btn.addEventListener('pointerleave', () => { st.preview = ''; Atlas.tip.hide(); requestDraw(); });
+      dishes.push(d);
+      return btn;
+    };
+    if (st.strip === 'source') {
+      $('ca-strip-text').textContent = 'One small map per source, on the same positions as the big map: where each source’s items in the window gather, over a grey ghost of everything. Your box shows on each, with the share of that source inside it and its count. A map with fewer than ' + MT.few + ' items in the window says so. Click a map to light its items on the big map.';
+      const rows = [['Builders', D.dishes.slice(0, 6)], ['Research', D.dishes.slice(6)]];
+      host.replaceChildren(...rows.map(([h, keys]) => E('div', { class: 'ca-group' }, E('h3', { text: h }), E('div', { class: 'ca-dishes' }, keys.map((key) => {
+        const g = gByKey.get(key), d = { key, lit: 's:' + key, lens: SIDE_LENS[key] };
+        d.click = () => { setLit(st.lit === d.lit ? '' : d.lit); if (st.lit) setTab('lit'); stripNote(st.lit ? g.label + ' lit on the map above: ' + int(litCountWin(st.lit)) + ' items in ' + winText(st.win) + '.' : 'Nothing lit.'); };
+        d.tip = (e) => { const r = d.res; Atlas.tip.show([E('div', { class: 'tip-value', text: r ? (st.box ? pct(r.nb / Math.max(1, r.n)) + ' in your box (' + int(r.nb) + ' of ' + int(r.n) + ')' : int(r.n) + ' items in the window') : '' }),
+          E('div', { style: { fontWeight: 600 }, text: g.label }), E('div', { class: 'tip-sub', text: winText(st.win) + '. Click to light its items on the big map.' })], e.clientX, e.clientY); };
+        return mk(d, g.label.replace(' (CSCW and others)', '').replace(', 150+ points', ''), '');
+      })))));
+    } else {
+      $('ca-strip-text').textContent = 'One small map per quarter, builders on top and research below, each pooled: arXiv and Hacker News weighed as ' + int(MT.cap) + ' items per stream, a paper with its preprint once, at its first appearance. So the counts on these maps are weighted items. The box shows on each, with the share inside it. Click a quarter to set the window to it.';
+      host.replaceChildren(...[['Builders, pooled', 'builders'], ['Research, pooled', 'research']].map(([h, sideKey]) => E('div', { class: 'ca-group' }, E('h3', { text: h }), E('div', { class: 'ca-dishes' }, MT.quarters.map((qs, q) => {
+        const d = { side: sideKey, q, lens: sideKey === 'research' ? 1 : null, w: [3 * q, Math.min(LASTM, 3 * q + 2)] };
+        d.click = () => { stopPlay(); setWindow(d.w); stripNote('Window set to ' + winText(d.w) + ' on the map above.'); };
+        d.tip = (e) => { const r = d.res; Atlas.tip.show([E('div', { class: 'tip-value', text: r ? (st.box ? pct(r.totB / Math.max(1e-9, r.tot)) + ' of the weighted items in your box: ' + int(r.totB) + ' of ' + int(r.tot) + ' (' + int(r.nb) + ' of ' + int(r.n) + ' items before weighting)' : int(r.tot) + ' weighted items (' + int(r.n) + ' before weighting)') : '' }),
+          E('div', { style: { fontWeight: 600 }, text: (sideKey === 'research' ? 'Research, ' : 'Builders, ') + winText(d.w) }), E('div', { class: 'tip-sub', text: 'Click to set the window to this quarter.' })], e.clientX, e.clientY); };
+        const nm = qName(q) + (qShort && q === QLAST ? ', ' + qMonths : '');
+        return mk(d, nm, '');
+      })))));
+    }
+    $('ca-strip-key').textContent = 'Each hexagon is one ' + Math.round(1 / MT.hex.w) + 'th of the map’s width, the same on every small map. Darker: a larger share of that map’s items in the hexagon (' + MT.hex.steps.map((s) => pct(s)).join(', ') + ' and more).';
+    paintDishPressed();
+  }
+  /* a click on a small map changes the big map, which may be off screen: say what changed, with a way back */
+  function stripNote(text) {
+    const n = $('ca-strip-note');
+    n.replaceChildren(E('span', { text }), E('button', { class: 'btn', type: 'button', text: 'Show the map', onclick: () => { const c = document.querySelector('.ca-controls'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }));
+    n.hidden = false;
+  }
+  let dishesDirty = true, stripSeen = !window.IntersectionObserver;
+  function drawDishesWhenSeen() { dishesDirty = true; if (stripSeen) drawDishes(); }
+  if (window.IntersectionObserver) new IntersectionObserver((es) => { stripSeen = es.some((e) => e.isIntersecting); if (stripSeen && dishesDirty) drawDishes(); }).observe($('ca-groups'));
+  function paintDishPressed() {
+    for (const d of dishes) d.btn.setAttribute('aria-pressed', String(d.lit ? st.lit === d.lit : st.win[0] === d.w[0] && st.win[1] === d.w[1]));
+  }
+  const GHOST = (() => { const m = new Map(); for (let i = 0; i < N; i++) m.set(CA.hexKey(M.HQ[i], M.HR[i]), [M.HQ[i], M.HR[i]]); return [...m.values()]; })();
+  let ghostImg = null; // the grey ghost of everything, drawn once per theme and copied onto each small map
+  function drawDishes() {
+    const s = MT.hex.s, sc = Math.min((DW - 8), (DH - 8)), ox = (DW - sc) / 2, oy = (DH - sc) / 2, R = s * sc * 1.02;
+    const hex = (c, q, r) => {
+      const [x, y] = CA.hexCenter(q, r, s), X = ox + x * sc, Y = oy + y * sc;
+      c.beginPath();
+      for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30), px = X + R * Math.cos(a), py = Y + R * Math.sin(a); if (k) c.lineTo(px, py); else c.moveTo(px, py); }
+      c.closePath(); c.fill();
+    };
+    if ((!ghostImg || ghostImg.key !== COL.hex + COL.surface) && typeof document !== 'undefined') {
+      const g = document.createElement('canvas'); g.width = DW * 2; g.height = DH * 2;
+      const gc = g.getContext ? g.getContext('2d') : null;
+      if (gc) { gc.setTransform(2, 0, 0, 2, 0, 0); gc.fillStyle = COL.surface; gc.fillRect(0, 0, DW, DH); gc.fillStyle = COL.hex; for (const [q, r] of GHOST) hex(gc, q, r); }
+      ghostImg = { cv: g, key: COL.hex + COL.surface };
+    }
+    dishesDirty = false;
+    for (const d of dishes) {
+      const res = d.key ? CA.dishSource(M, d.key, st.win, st.box) : CA.dishQuarter(M, d.side, d.q, st.box);
+      d.res = res;
+      if (d.key) d.nLine.replaceChildren(...[int(res.n) + ' in the window', res.n < MT.few ? E('span', { class: 'ca-dish-few', text: ', few items' }) : null].filter(Boolean));
+      else d.nLine.textContent = int(res.tot) + ' weighted';
+      d.boxLine.textContent = st.box ? (d.key ? pct(res.nb / Math.max(1, res.n)) + ' in box · ' + int(res.nb) : pct(res.totB / Math.max(1e-9, res.tot)) + ' in box · ' + int(res.totB)) : 'no box';
+      const c = d.cv.getContext ? d.cv.getContext('2d') : null;
+      if (!c) continue;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+      c.drawImage(ghostImg.cv, 0, 0);
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      c.fillStyle = d.lens != null ? COL.lens[d.lens] : COL.slate;
+      const alphas = [0.28, 0.5, 0.75, 1];
+      for (const [h, v] of res.hex) { const q = Math.floor(h / 1024) - 512, r = (h % 1024) - 512; c.globalAlpha = alphas[CA.hexStep(v / Math.max(1e-9, res.tot), MT.hex.steps)]; hex(c, q, r); }
+      c.globalAlpha = 1;
+      if (st.box) { const B = st.box; c.lineWidth = 1.25; c.strokeStyle = COL.ink; c.strokeRect(ox + B[0] * sc, oy + B[1] * sc, (B[2] - B[0]) * sc, (B[3] - B[1]) * sc); }
+    }
+    paintDishPressed();
+  }
+
+  /* ---------------- the address ---------------- */
+  let hashT = 0, applying = false;
+  const scheduleHash = () => { if (applying) return; clearTimeout(hashT); hashT = setTimeout(writeHash, 250); };
+  function litForHash(l) { if (!l) return ''; const [k, v] = [l[0], l.slice(2)]; return k === 'p' ? 'p:' + VOC[+v][0] : k === 'c' ? 'c:' + CL[+v].code : k === 'r' ? 'r:' + REG[+v].code : l; }
+  function litFromHash(l) {
+    if (!l) return '';
+    const k = l[0], v = l.slice(2);
+    if (k === 'p') { const t = VOC.findIndex((x) => x[0] === v); return t >= 0 ? 'p:' + t : ''; }
+    if (k === 'c') return codeToId.has(v) ? 'c:' + codeToId.get(v) : '';
+    if (k === 'r') { const r = REG.findIndex((x) => x.code === v); return r >= 0 ? 'r:' + r : ''; }
+    if (k === 'k') return CUR[+v] ? 'k:' + +v : '';
+    if (k === 's') return gByKey.has(v) ? 's:' + v : '';
+    return '';
+  }
+  function stateHash() {
+    const s = st.shade;
+    return CA.encodeHash({ c: CL[st.sel] ? CL[st.sel].code : null, w: [MONTHS[st.win[0]], MONTHS[st.win[1]]], l: litForHash(st.lit),
+      s: s.mode === 'ab' ? 'ab:' + s.a + ':' + s.b : s.mode === 'ch' ? 'ch:' + s.ch : s.mode, b: st.box, z: st.view && st.view.k > 1.0001 ? { k: st.view.k, cx: st.view.cx, cy: st.view.cy } : null,
+      n: st.names, m: st.strip, t: st.tab });
+  }
+  function writeHash() { const h = stateHash(); if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { /* sandboxed frames */ } } }
+  function applyHash(h) {
+    const o = CA.decodeHash(h);
+    applying = true;
+    try {
+      if (o.c && codeToId.has(o.c)) st.sel = codeToId.get(o.c);
+      if (o.w) { const a = MONTHS.indexOf(o.w[0]), b = MONTHS.indexOf(o.w[1]); if (a >= 0 && b >= 0) setWindow([a, b], true); }
+      if (o.s) {
+        const p = o.s.split(':');
+        if (p[0] === 'ab' && gByKey.has(p[1]) && (gByKey.has(p[2]) || p[2] === 'all')) Object.assign(st.shade, { mode: 'ab', a: p[1], b: p[2] });
+        else if (p[0] === 'ch' && (gByKey.has(p[1]) || p[1] === 'all')) Object.assign(st.shade, { mode: 'ch', ch: p[1] });
+        else if (['none', 'rb'].includes(p[0])) st.shade.mode = p[0];
+      }
+      if ('b' in o) { st.box = o.b && o.b.length === 4 && o.b.every(isFinite) ? o.b : null; if (st.box) st.lastBox = st.box; }
+      if (o.z) st.view = CA.clampView({ ...st.view, k: CA.clampK(o.z.k), cx: o.z.cx, cy: o.z.cy }, BOUNDS);
+      else st.view = CA.clampView({ ...st.view, k: 1 }, BOUNDS);
+      st.names = !!o.n;
+      for (const b of namesSeg.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.v === 'names') === st.names));
+      st.lit = litFromHash(o.l || '');
+      paintFind();
+      if ((o.m || 'source') !== st.strip) { st.strip = o.m === 'quarter' ? 'quarter' : 'source'; for (const b of smode.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.strip)); buildStrip(); }
+      setTab(['cluster', 'box', 'lit'].includes(o.t) ? o.t : 'box', true);
+    } finally { applying = false; }
+    computeStats(); paintWindow(); paintShade(); renderPanel(); drawDishes(); draw();
+  }
+  window.addEventListener('hashchange', () => { if (location.hash !== stateHash()) applyHash(location.hash); });
+
+  /* ---------------- lede, legend, foot: every number from data.json ---------------- */
+  /* kept phrases per item, on average, for a stream */
+  const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
+  function renderText() {
+    $('ca-lede').textContent = 'Each dot is a talk, paper, Hacker News story, YC company or podcast episode, placed near items with similar text. ' +
+      'The colour behind the dots shows where research or builders are more common. Drag a box to see what an area holds; set a window on the timeline to see it change.';
+    mapEl.setAttribute('aria-label', 'Map of ' + int(MT.total) + ' items as ' + int(MT.works) + ' dots over ' + K + ' clusters. Drag to draw a box. Press ] to step through the names on the map.');
+    $('ca-opt-ch').textContent = 'Change: the window against the ' + CA.BASE_MONTHS + ' months before, or fewer';
+    $('ca-legend').replaceChildren(
+      E('span', null, E('span', { class: 'lens-dot', dataset: { lens: 'talk' } }), E('span', { class: 'lens-dot', dataset: { lens: 'research' } }), E('span', { class: 'lens-dot', dataset: { lens: 'news' } }), E('span', { class: 'lens-dot', dataset: { lens: 'yc' } }), E('span', { class: 'lens-dot', dataset: { lens: 'pod' } }), 'one dot per item, faded outside the window'),
+      E('span', null, E('span', { class: 'mono', text: '4b' }), 'cluster code: region 4, its second largest cluster'),
+      E('span', null, E('span', { class: 'lg-ph', text: 'phrases' }), 'found by code'),
+      E('span', null, E('span', { class: 'model-tag', text: 'names' }), 'by a model, only when switched on'),
+      E('span', null, E('span', { class: 'lg-box' }), 'your box'),
+      E('span', { class: 'ca-keys', id: 'ca-keys', text: 'Keys on the map: arrows pan, + and − zoom, 0 fits, 1 to 4 label levels, [ ] step through names, Enter opens a name or picks the dot at the cross, B boxes the middle, comma and full stop move the window, P plays.' }));
+    const P = (...k) => E('p', null, ...k), code = (t) => E('code', { text: t }), A = (href, text) => E('a', { href, target: '_blank', rel: 'noopener', text });
+    const W = MT.weights;
+    $('ca-how').replaceChildren(
+      P('Near means similar text. Each item is placed by its full text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page and first comments. The text is embedded with ', MT.model.replace(/^.*\//, ''), '; each source is then centred and its spread matched to the pooled one (', MT.transform.replace('centre + coral', 'CORAL, shrink '), '), so papers do not only find papers. Laid out with ', MT.layout, '.'),
+      P('Clusters by code: ', MT.clusters, '. The centring and matching, the layout and the clusters were fitted on ', int(MT.fit_n), ' items (arXiv and Hacker News at ', int(MT.cap), ' each); the other ', int(MT.total - MT.fit_n),
+        ' were placed on that map. A code like 4b is region 4, its second largest cluster. Labels are the cluster’s most distinctive phrases by code; names by a model are tagged and shown only when switched on.'),
+      P('Pooled sides (research, builders, all items) count arXiv and Hacker News as ', int(MT.cap), ' items each (', W[2].toFixed(2), ' and ', W[3].toFixed(2), ' per item) and a preprint of a venue paper once, as its paper, at the earlier of the two dates. A single source counts its own items at their own dates.'),
+      P('Time: each item sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. Counts that take each work once (the timeline, the box total, lit counts, the phrase tests and lines) count a paper and its preprint once, at the first of the two dates; each source’s own rows and lines count its own items at their own dates. Hacker News and arXiv run evenly, so they are drawn as 3-month rolling shares (the first two months cover one and two months, drawn lighter); talks, venues, YC batches and podcast quarters come in bursts, so each event is one point. A point with fewer than ', HOLLOW, ' items is hollow. In 2025 and early 2026, Change compares against the months the corpus has, fewer than ', CA.BASE_MONTHS, '.'),
+      P('The about-AI flag finds about ', Math.round(100 * MT.hn_recall), '% of the Hacker News AI stories by title (an audit of the corpus), so some are missing from the news side.'),
+      P('Script: ', code('atlas/build.py'), ' writes ', code('data.json'), '; every number on the page is computed from it by the page’s code.'));
+    $('ca-cannot').replaceChildren(
+      P('Exact borders. Clusters come from a 10-dimensional layout and this map is a 2D one, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own cluster’s outline. Open a cluster to see all its items.'),
+      P('Levels across sources. A venue paper carries ', fmt1(phAvg(1)), ' kept phrases on average, an arXiv preprint ', fmt1(phAvg(2)), ', a Hacker News title ', fmt1(phAvg(3)), ', so compare shares within a source, never counts across sources.'),
+      P('What a talk said. A talk is its title, the conference’s abstract where one was found, and the channel’s own description, not what was said on stage.'),
+      P('Rises in sources that come in bursts. An event point says what that event held, not what happened between events.'));
+    $('ca-method').replaceChildren(
+      P('The method of the corpus, its sources and every guard: ', A('https://private-shelf.invalid/pages/canon-atlas-corpus/', 'Atlas corpus'), '.'),
+      P('Every item, searchable, with its full text: ', A('https://private-shelf.invalid/pages/canon-atlas-table/', 'Corpus table'), '. A link like ', code('#item=R792'), ' opens one item.'),
+      P('Phrases: ', MT.phrases_by, '. Currents: ', MT.currents_by, '. Names of regions and clusters: ', MT.names_by, ' Names of currents: ', MT.cnames_by));
+  }
+
+  /* ---------------- start ---------------- */
+  readColours();
+  setMode('box');
+  sizeCanvas();
+  if (location.hash && location.hash.length > 2) { applyHash(location.hash); }
+  computeStats();
+  paintShade();
+  renderText();
+  buildStrip();
+  renderTimeline();
+  setTab(st.tab, true);
+  renderPanel();
+  drawDishes();
+  draw();
+  st.firstRender = performance.now();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mcache.clear(); sizeCanvas(); renderTimeline(); draw(); });
+  let rt = 0, lastW = mapEl.clientWidth;
+  const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (mapEl.clientWidth !== lastW) { lastW = mapEl.clientWidth; sizeCanvas(); renderTimeline(); draw(); } }, 120); };
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(mapEl); else window.addEventListener('resize', onResize);
+  const retheme = () => { readColours(); paintShade(); renderTimeline(); renderPanel(); draw(); drawDishes(); };
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme); } catch (e) { /* older engines */ }
+  try { new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* no observer */ }
+
+  /* ---------------- self test: drives the page the way a reader does ---------------- */
+  const frame = () => new Promise((res) => { let done = false; const f = () => { if (!done) { done = true; res(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 80); });
+  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+  /* works in a box and a window, counted the long way: a dot is a work, in the window when either of a pair's dates is */
+  const countIn = (B, w) => { let n = 0; for (let v = 0; v < N; v++) if (!M.TW[v] && CA.dotInW(M, v, w) && CA.inBox(M.X[v], M.Y[v], B)) n++; return n; };
+  const afterPaint = () => new Promise((res) => { let done = false; const f = () => { if (!done) { done = true; res(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 250); });
+  function pointerOn(el, type, x, y, extra) {
+    const r = el.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 7, pointerType: 'mouse', isPrimary: true, ...(extra || {}) };
+    el.dispatchEvent(window.PointerEvent ? new PointerEvent(type, o) : new MouseEvent(type, o));
+  }
+  const linkedAll = (root) => { const a = [...root.querySelectorAll('a.item-title')]; return a.length > 0 && a.every((x) => /^https?:\/\//.test(x.getAttribute('href')) && x.target === '_blank'); };
+  window.atlasSelfTest = async () => {
+    const steps = [], errors = [], timings = {};
+    const check = (cond, msg) => { if (!cond) errors.push(msg); return !!cond; };
+    const startHash = stateHash();
+    // labels, and the box's count tag, measured against the HTML controls over the map as well as each other
+    const underOverlays = () => { const over = reservedBoxes(); return st.labels.filter((p) => over.some((o) => CA.overlap(p.box, o, 0))).length + (st.tag && over.some((o) => CA.overlap(st.tag, o, 0)) ? 1 : 0); };
+    // a region label by code never breaks inside a phrase: every line is whole phrases of that region
+    const splitPhrases = () => st.names ? 0 : st.labels.filter((p) => p.c.mode === 'region' && !p.c.lines.every((t) => t.replace(/,$/, '').split(', ').every((u) => REG[p.c.id].label.includes(u)))).length;
+    const layer = () => ({ overlaps: CA.countOverlaps(st.labels), crossings: CA.countCrossings(st.labels), crowded: CA.countCrowded(st.labels, 16),
+      onEdges: st.box ? CA.countOnEdges(st.labels, boxRect()) : 0, under: underOverlays(), split: splitPhrases(), leaders: st.labels.filter((p) => p.lead).length, n: st.labels.length });
+    const clean = (q) => q.overlaps === 0 && q.crossings === 0 && q.crowded === 0 && q.onEdges === 0 && q.under === 0 && q.split === 0;
+    const say = (q) => q.n + ' labels (' + q.leaders + ' on leaders), ' + q.overlaps + ' overlaps, ' + q.crossings + ' crossings, ' + q.crowded + ' crowded, ' + q.onEdges + ' on the box line, ' + q.under + ' under the controls, ' + q.split + ' split phrases';
+    const timeIt = (f) => { const t0 = performance.now(); f(); return performance.now() - t0; };
+    // a window change, timed three ways: the handler (it draws the map), the next painted frame, and the frame
+    // after that, when the panel and the small maps have caught up
+    const timeWindow = async (f) => { const t0 = performance.now(); f(); const h = performance.now() - t0; await afterPaint(); const p1 = performance.now() - t0; await afterPaint(); return { handler: Math.round(h), map: Math.round(p1), all: Math.round(performance.now() - t0) }; };
+    try {
+      // 1. at rest
+      draw();
+      timings.firstRender = Math.round(st.firstRender);
+      check(st.firstRender < 2000, 'first render at ' + Math.round(st.firstRender) + ' ms');
+      const q0 = layer();
+      check(st.level === 0 && q0.n === REG.length && clean(q0), 'at rest: level ' + st.level + ', ' + say(q0));
+      check(st.tab === 'box' && $('ca-start') && $('ca-total') && $('ca-total').textContent === int(countIn(st.box, st.win)) && $('ca-top') && $('ca-top').querySelector('a'), 'panel does not open on the starting box with its top items');
+      const regLines = st.labels.map((p) => p.c.lines.join(' / '));
+      steps.push({ did: 'read the page at rest', saw: int(MT.works) + ' dots, ' + say(q0) + '; the starting box open (' + $('ca-total').textContent + ' items, top items linked); first render ' + Math.round(st.firstRender) + ' ms; region labels: ' + regLines.slice(0, 4).join(' | ') });
+      // 2. zoom levels, codes and names
+      for (const names of [false, true]) {
+        setNames(names); await frame();
+        for (const i of [0, 1, 2, 3]) {
+          levSeg.children[i].click(); await frame(); draw();
+          const q = layer();
+          check(st.level === i && q.n > 0 && clean(q) && levSeg.children[i].getAttribute('aria-pressed') === 'true', (names ? 'names, ' : '') + 'level ' + i + ': ' + say(q));
+          if (i === 0) check(q.n === REG.length, 'regions named ' + q.n + ' of ' + REG.length);
+          if (!names || i < 2) steps.push({ did: (names ? 'with model names, ' : '') + 'went to the level "' + CA.LEVELS[i].name + '"', saw: 'zoom ' + st.view.k.toFixed(1) + ', ' + say(q) });
+        }
+      }
+      setNames(false); levSeg.children[0].click(); await frame();
+      // 3. drag a box with the pointer
+      const v = st.view, a = CL[codeToId.get('6a') != null ? codeToId.get('6a') : 0].anchor, half = 0.05;
+      const p0 = [CA.sx(v, a[0] - half), CA.sy(v, a[1] - half)], p1 = [CA.sx(v, a[0] + half), CA.sy(v, a[1] + half)];
+      selectCluster(MT.meet, true); await frame(); // start from the Cluster tab: the drag must bring the box summary up by itself
+      pointerOn(canvas, 'pointerdown', p0[0], p0[1]); pointerOn(canvas, 'pointermove', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+      await frame();
+      const nMid = countIn(st.box, st.win), tabMid = st.tab, totMid = $('ca-total') ? $('ca-total').textContent : '';
+      check(st.drag && tabMid === 'box' && totMid === int(nMid), 'mid-drag the panel shows ' + tabMid + ' ' + totMid + ', expected box ' + nMid);
+      pointerOn(canvas, 'pointermove', p1[0], p1[1]); await frame();
+      const nMid2 = countIn(st.box, st.win), totMid2 = $('ca-total') ? $('ca-total').textContent : '';
+      check(totMid2 === int(nMid2) && nMid2 > nMid, 'the box summary does not follow the drag: ' + totMid2 + ', expected ' + nMid2);
+      pointerOn(canvas, 'pointerup', p1[0], p1[1]);
+      await frame();
+      const n1 = countIn(st.box, st.win);
+      check(st.tab === 'box' && n1 > 0 && $('ca-total') && $('ca-total').textContent === int(n1), 'dragged box shows ' + ($('ca-total') || {}).textContent + ', expected ' + n1);
+      check(linkedAll($('ca-box-items')), 'box item rows are not all linked');
+      const terms1 = $('ca-terms') ? $('ca-terms').children.length : 0, lift1 = [...document.querySelectorAll('#ca-lift button')].map((b) => b.textContent);
+      check($('ca-box-sum').querySelector('svg.ca-tl2'), 'the box has no small timeline');
+      steps.push({ did: 'dragged a box around the label of 6a, starting on the Cluster tab', saw: 'mid-drag the Box tab showed ' + totMid + ', then ' + totMid2 + ' items as it grew; on release ' + n1 + ' items; ' + terms1 + ' phrases that set it apart; over-represented: ' + lift1.slice(0, 3).join(' | ') + '; its own small timeline' });
+      // pan mode, space-drag, Ctrl-wheel and a plain wheel
+      levSeg.children[1].click(); await frame();
+      const boxKey = st.box.join(','), c0 = st.view.cx;
+      modeSeg.querySelector('[data-mode="pan"]').click();
+      pointerOn(canvas, 'pointerdown', 300, 200); pointerOn(canvas, 'pointermove', 360, 240); pointerOn(canvas, 'pointerup', 360, 240); await frame();
+      const panMoved = st.view.cx !== c0 && st.box.join(',') === boxKey;
+      modeSeg.querySelector('[data-mode="box"]').click();
+      const c1 = st.view.cx;
+      mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+      pointerOn(canvas, 'pointerdown', 300, 200); pointerOn(canvas, 'pointermove', 250, 170); pointerOn(canvas, 'pointerup', 250, 170);
+      mapEl.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true })); await frame();
+      const spaceMoved = st.view.cx !== c1 && st.box.join(',') === boxKey;
+      const k0 = st.view.k, cr0 = canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -200, ctrlKey: true, clientX: cr0.left + 300, clientY: cr0.top + 200, bubbles: true, cancelable: true }));
+      const kCtrl = st.view.k;
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -200, clientX: cr0.left + 300, clientY: cr0.top + 200, bubbles: true, cancelable: true }));
+      const kPlain = st.view.k, hinted = !$('ca-hint').hidden;
+      check(panMoved && spaceMoved && kCtrl > k0 && kPlain === kCtrl && hinted, 'pan ' + panMoved + ', space-drag ' + spaceMoved + ', ctrl-wheel ' + k0.toFixed(2) + ' to ' + kCtrl.toFixed(2) + ', plain wheel ' + kPlain.toFixed(2) + ' hint ' + hinted);
+      steps.push({ did: 'dragged in Pan mode, Space-dragged, then Ctrl-wheeled and plain-wheeled the map', saw: 'both drags panned and left the box alone; Ctrl-wheel zoomed ' + k0.toFixed(2) + ' to ' + kCtrl.toFixed(2) + '; a plain wheel did not zoom and showed the hint' });
+      levSeg.children[0].click(); await frame();
+      // 4. light up each kind through the picker
+      const viaPicker = async (q, kind) => {
+        find.focus(); find.value = q; find.dispatchEvent(new Event('input', { bubbles: true })); await frame();
+        const k = shown.findIndex((e) => e.kind === kind);
+        if (!check(k >= 0, 'picker found no ' + kind + ' for "' + q + '"')) return;
+        moveActive(k - active);
+        find.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await frame();
+        const lm = litMembers(st.lit), n = litCount(st.lit), m = st.lit[0];
+        check(st.lit && lm && n > 0 && 'rcksp'.includes(m), 'picker lit ' + st.lit + ' with ' + n + ' items');
+        {
+          setTab('box'); await frame();
+          const inB = st.stats.works.filter((v) => CA.dotLit(M, lm, v)).length;
+          check($('ca-litnote') && $('ca-litnote').textContent.includes(int(inB) + ' of its'), 'box note for ' + st.lit + ' does not say ' + inB);
+          const listed = [...document.querySelectorAll('#ca-box-items .ca-list-head .num')].reduce((s, e) => s + +e.textContent.replace(/,/g, ''), 0);
+          const expect = st.stats.inside.filter((i) => CA.dotLit(M, lm, i)).length;
+          check(listed === expect, 'box lists for ' + st.lit + ': ' + listed + ', expected ' + expect);
+        }
+        if (m === 'k' || m === 'p') { setTab('lit'); await frame(); check($('ca-lit-time') && $('ca-lit-time').querySelector('svg.ca-chart'), 'lit ' + kind + ' shows no timeline'); }
+        steps.push({ did: 'typed "' + q + '" in Light up and chose the ' + kind.toLowerCase(), saw: litInfo(st.lit).name + ': ' + int(n) + ' items lit' + (m === 'k' || m === 'p' ? ', its timeline in the panel' : '') });
+      };
+      // browse: an empty field lists every region, cluster, current and source under kind headings
+      find.focus(); find.value = ''; find.dispatchEvent(new Event('input', { bubbles: true })); await frame();
+      const kinds = {}; for (const e of shown) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+      const heads = opts.querySelectorAll('.ca-opt-h').length;
+      check(kinds.Region === REG.length && kinds.Cluster === K && kinds.Current === CUR.length && kinds.Source === GR.length && heads === 5, 'browse list: ' + JSON.stringify(kinds) + ', ' + heads + ' headings');
+      find.value = 'agents'; find.dispatchEvent(new Event('input', { bubbles: true })); await frame();
+      const phr = shown.filter((e) => e.kind === 'Phrase');
+      check(phr.length > 1 && phr[0].n >= phr[1].n, 'typed phrases are not ranked by size: ' + phr.slice(0, 3).map((e) => e.label() + ' ' + e.n).join(', '));
+      mapEl.focus(); await frame();
+      check(opts.hidden, 'the list stays open after focus leaves the picker');
+      steps.push({ did: 'focused Light up with nothing typed, typed "agents", then moved focus to the map', saw: 'the list held ' + Object.entries(kinds).map(([k, n]) => n + ' ' + k.toLowerCase() + 's').join(', ') + ' under ' + heads + ' headings; "agents" led its phrases with ' + phr[0].label() + ' (' + phr[0].n + '); the list closed when focus left' });
+      mapEl.blur();
+      await viaPicker('agents', 'Region');
+      await viaPicker('6a', 'Cluster');
+      await viaPicker('mental health', 'Current');
+      await viaPicker('uist', 'Source');
+      await viaPicker('vibe coding', 'Phrase');
+      // 5. window presets, timed (the box tab open, so its total must follow)
+      setTab('box'); await frame();
+      for (const b of [...preSeg.children]) {
+        const t = await timeWindow(() => b.click());
+        timings['window ' + b.textContent] = t;
+        check(st.win.join('.') === b.dataset.w && t.all < 100, 'preset ' + b.textContent + ': window ' + st.win.join('.') + ', ' + JSON.stringify(t));
+        const ok = st.stats ? $('ca-total') == null || st.tab !== 'box' || $('ca-total').textContent === int(countIn(st.box, st.win)) : true;
+        check(ok, 'box total does not follow the window ' + b.textContent);
+      }
+      steps.push({ did: 'clicked every window preset, timing the handler, the next painted frame and the frame with the panel and small maps caught up', saw: Object.entries(timings).filter(([k]) => k.startsWith('window')).map(([k, v]) => k.slice(7) + ' ' + v.handler + '/' + v.map + '/' + v.all + ' ms').join(', ') });
+      // 6. brush on the timeline
+      const r = tl.getBoundingClientRect(), cw = (r.width || tlGeom.W) / NM;
+      pointerOn(tl, 'pointerdown', cw * 3.5, 30); pointerOn(tl, 'pointermove', cw * 6.5, 30); pointerOn(tl, 'pointermove', cw * 8.5, 30); pointerOn(tl, 'pointerup', cw * 8.5, 30);
+      await frame();
+      check(st.win[0] === 3 && st.win[1] === 8, 'brush set ' + st.win.join('.') + ', expected 3.8');
+      const fadeDots = (() => { let f = 0; for (const i of ORDER) if (!CA.dotInW(M, i, st.win)) f++; return f; })();
+      steps.push({ did: 'brushed Apr to Sep 2025 on the timeline', saw: 'window ' + winText(st.win) + '; ' + int(fadeDots) + ' dots fade, none hidden or moved' });
+      // 7. play three steps
+      playMs = 40; st.playSteps = 0;
+      $('ca-play').click();
+      const w0 = st.win.slice();
+      for (let k = 0; k < 60 && st.playSteps < 3; k++) await wait(20);
+      $('ca-play').click();
+      check(st.playSteps >= 3 && !st.playing && st.win[1] - st.win[0] === 2, 'play stepped ' + st.playSteps + ' times, window ' + st.win.join('.'));
+      steps.push({ did: 'pressed Play, then Pause after three steps', saw: 'window went from [' + winText(w0) + '] to [' + winText(st.win) + ']' });
+      playMs = 1100;
+      // 8. every shade mode
+      for (const [mode, extra] of [['none', {}], ['rb', {}], ['ab', { a: 'chi', b: 'aie' }], ['ch', { ch: 'research' }]]) {
+        selShade.value = mode; selShade.dispatchEvent(new Event('change', { bubbles: true }));
+        if (extra.a) { selA.value = extra.a; selA.dispatchEvent(new Event('change', { bubbles: true })); selB.value = extra.b; selB.dispatchEvent(new Event('change', { bubbles: true })); }
+        await frame();
+        const cmp = shadeCmp();
+        check(st.shade.mode === mode && (mode === 'none' ? !cmp : cmp && cmp.lr.length === K), 'shade ' + mode + ' did not compute');
+        if (mode === 'ch') check(st.win[0] > 0 && /rising/.test($('ca-key').textContent), 'change key: ' + $('ca-key').textContent.slice(0, 80));
+        if (mode !== 'none') { setTab('cluster'); await frame(); check($('ca-cmp') && /of/.test($('ca-cmp').textContent), 'cluster panel has no comparison for ' + mode); }
+        steps.push({ did: 'set Shade to "' + selShade.selectedOptions[0].textContent + '"', saw: $('ca-key').textContent.slice(0, 110) });
+      }
+      // a side with no items in the window: no ratio and no wash, said plainly (UIST papers sit in Sep 2025 and Nov 2026 only)
+      const ev = (el) => el.dispatchEvent(new Event('change', { bubbles: true }));
+      selShade.value = 'ab'; ev(selShade); selA.value = 'uist'; ev(selA); selB.value = 'aie'; ev(selB);
+      setWindow([3, 5]); selectCluster(codeToId.get('11a'), true); setTab('cluster'); await frame();
+      const ce = shadeCmp(), keyE = $('ca-key').textContent, cmpE = $('ca-cmp') ? $('ca-cmp').textContent : '';
+      check(ce && ce.empty === 'A' && /^No UIST/.test(keyE) && !$('ca-key').querySelector('.ca-scale'), 'empty side: the key reads "' + keyE.slice(0, 90) + '"');
+      check(/nothing to compare/.test(cmpE) && !/times/.test(cmpE), 'empty side: the panel reads "' + cmpE.slice(0, 120) + '"');
+      steps.push({ did: 'shaded UIST main papers against AI Engineer talks in Apr 2025 to Jun 2025, a window with no UIST paper, and opened 11a', saw: 'key "' + keyE.slice(0, 150) + '"; panel "' + cmpE.slice(0, 120) + '"' });
+      selShade.value = 'ch'; ev(selShade); selC.value = 'uist'; ev(selC); setWindow([6, 11]); await frame();
+      const ce2 = shadeCmp(), keyE2 = $('ca-key').textContent;
+      check(ce2 && ce2.empty === 'B' && /^No UIST/.test(keyE2), 'empty base: the key reads "' + keyE2.slice(0, 90) + '"');
+      steps.push({ did: 'set Change on UIST main papers for Jul 2025 to Dec 2025, whose base months hold no UIST paper', saw: 'key "' + keyE2.slice(0, 150) + '"' });
+      selC.value = 'research'; ev(selC);
+      // change with a window that starts in Jan 2025: no months before, said plainly
+      setWindow([0, 5]); await frame();
+      check(!shadeCmp() && /No months before/.test($('ca-key').textContent), 'change at the start does not say there are no months before');
+      selShade.value = 'rb'; selShade.dispatchEvent(new Event('change', { bubbles: true })); setWindow([0, LASTM]); await frame();
+      // 9. the panel timeline: a cluster, its chart, a hover with n of N
+      selectCluster(codeToId.get('10a'), true); await frame();
+      const chart = $('ca-cl-time') && $('ca-cl-time').querySelector('svg.ca-chart');
+      if (check(chart && chart.__hits && chart.__hits.length >= SER.length, 'cluster chart has ' + (chart && chart.__hits ? chart.__hits.length : 0) + ' points')) {
+        const h = chart.__hits.find((x) => /CHI 2026/.test(x.text)) || chart.__hits[0], cr = chart.getBoundingClientRect(), scl = (cr.width || 340) / 340;
+        chart.dispatchEvent(new (window.PointerEvent || MouseEvent)('pointermove', { bubbles: true, clientX: cr.left + h.cx * scl, clientY: cr.top + h.cy * scl }));
+        const tip = document.querySelector('.atlas-tip');
+        check(tip && !tip.hidden && / of /.test(tip.textContent), 'chart hover shows no n of N');
+        const tipChart = tip ? tip.textContent : '';
+        chart.dispatchEvent(new (window.PointerEvent || MouseEvent)('pointerleave', { bubbles: true }));
+        // a phrase line: shares per quarter, n of N on hover
+        const sp = $('ca-cl-ph').querySelector('svg'), sr = sp.getBoundingClientRect();
+        sp.dispatchEvent(new (window.PointerEvent || MouseEvent)('pointermove', { bubbles: true, clientX: sr.left + sr.width * 0.55, clientY: sr.top + 5 }));
+        const tip2 = document.querySelector('.atlas-tip'), q = sp.__q;
+        check(tip2 && / of /.test(tip2.textContent) && q && q.n.every((n, k) => n <= q.N[k]), 'phrase line hover shows no n of N');
+        steps.push({ did: 'opened 10a, hovered its timeline and a phrase line', saw: chart.__hits.length + ' points; tooltip "' + tipChart + '"; ' + $('ca-cl-ph').querySelectorAll('svg').length + ' phrase lines; phrase hover "' + (tip2 ? tip2.textContent : '') + '"' });
+        sp.dispatchEvent(new (window.PointerEvent || MouseEvent)('pointerleave', { bubbles: true }));
+      }
+      // 10. small maps both ways
+      setStrip('source'); await frame();
+      check(dishes.length === D.dishes.length, 'small maps by source: ' + dishes.length);
+      const dU = dishes.find((d) => d.key === 'uist');
+      dU.btn.click(); await frame();
+      check(st.lit === 's:uist' && dU.btn.getAttribute('aria-pressed') === 'true', 'UIST small map did not light UIST');
+      const boxTxt = dU.boxLine.textContent, note = $('ca-strip-note');
+      check(note && !note.hidden && /UIST/.test(note.textContent) && note.querySelector('button'), 'no note by the strip says what the click lit');
+      const noteTxt = note ? note.querySelector('span').textContent : '';
+      setStrip('quarter'); await frame();
+      check(dishes.length === 16, 'small maps by quarter: ' + dishes.length);
+      const dq = dishes.find((d) => d.side === 'research' && d.q === 4);
+      dq.btn.click(); await frame();
+      check(st.win[0] === 12 && st.win[1] === 14 && dq.btn.getAttribute('aria-pressed') === 'true', 'quarter map did not set the window: ' + st.win.join('.'));
+      steps.push({ did: 'clicked the UIST small map, then switched to quarters and clicked research 2026 Q1', saw: 'UIST lit (' + boxTxt + '); the strip said "' + noteTxt + '"; window ' + winText(st.win) + ', research 2026 Q1 reads "' + dq.nLine.textContent + ', ' + dq.boxLine.textContent + '"' });
+      setStrip('source'); setWindow([0, LASTM]); setLit(''); await frame();
+      // 11. the item card: click a dot that is a venue paper with a preprint
+      const vi = ORDER.find((i) => M.TWON[i] >= 0 && CA.inBox(M.X[i], M.Y[i], [0.05, 0.05, 0.95, 0.95]));
+      levSeg.children[0].click(); await frame();
+      st.view = CA.fitBox(st.view, [M.X[vi] - 0.01, M.Y[vi] - 0.01, M.X[vi] + 0.01, M.Y[vi] + 0.01], BOUNDS); draw(); await frame();
+      const dx = CA.sx(st.view, M.X[vi]), dy = CA.sy(st.view, M.Y[vi]);
+      const hit = hitAt(dx, dy);
+      pointerOn(canvas, 'pointerdown', dx, dy); pointerOn(canvas, 'pointerup', dx, dy); await frame();
+      const card = $('ca-card'), cardLinks = card ? [...card.querySelectorAll('a')].map((x) => x.getAttribute('href')) : [];
+      check(hit && st.picked >= 0 && card && cardLinks.includes(urlOf(st.picked)), 'dot click did not pin a card with its link');
+      if (st.picked === vi) check(cardLinks.includes(urlOf(M.TWON[vi])), 'card has no preprint link');
+      steps.push({ did: 'zoomed to and clicked the dot of ' + M.ID[vi], saw: 'card for ' + (st.picked >= 0 ? M.ID[st.picked] : 'none') + ' with ' + cardLinks.length + ' links (' + cardLinks.slice(0, 2).join(', ') + '); ' + ($('ca-card-ph') ? $('ca-card-ph').children.length : 0) + ' phrases' });
+      $('ca-card-close').click(); await frame();
+      // 12. the address round trip
+      setWindow([LASTM - 5, LASTM]); setLit('p:' + VOC.findIndex((x) => x[0] === 'vibe coding')); setShade({ mode: 'ab', a: 'chi', b: 'news' }); setBox([0.3, 0.3, 0.42, 0.44]); selectCluster(codeToId.get('2c'), true); setNames(true); setTab('lit');
+      st.view = CA.fitBox(st.view, [0.3, 0.3, 0.42, 0.44], BOUNDS);
+      const h1 = stateHash(), want = { sel: st.sel, win: st.win.join('.'), lit: st.lit, shade: JSON.stringify(st.shade), box: st.box.join(','), k: st.view.k.toFixed(3), names: st.names, tab: st.tab };
+      setWindow([0, LASTM]); setShade({ mode: 'rb' }); setBox(MT.box); selectCluster(MT.meet, true); applyHash('#'); await frame();
+      check(stateHash() !== h1, 'reset did not change the view');
+      applyHash(h1); await frame();
+      const got = { sel: st.sel, win: st.win.join('.'), lit: st.lit, shade: JSON.stringify(st.shade), box: st.box ? st.box.join(',') : '', k: st.view.k.toFixed(3), names: st.names, tab: st.tab };
+      check(JSON.stringify(got) === JSON.stringify(want) && stateHash() === h1, 'hash round trip: ' + JSON.stringify(got) + ' vs ' + JSON.stringify(want));
+      steps.push({ did: 'wrote the view to the address, reset it, read it back', saw: h1 });
+      setNames(false);
+      // 13. keyboard
+      mapEl.focus();
+      const key = (k) => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      key('0'); await frame();
+      check(st.view.k === 1, 'key 0 did not fit');
+      key('+'); key('+'); await frame();
+      const kk = st.view.k;
+      key('b'); await frame();
+      check(kk > 2 && st.stats && $('ca-total') && $('ca-total').textContent === int(countIn(st.box, st.win)), 'key b: box does not show its count');
+      key('Enter'); await frame();
+      check(st.picked >= 0 && $('ca-card'), 'Enter picked nothing');
+      const wk = st.win.slice(); key(','); await frame();
+      check(st.win[0] === wk[0] - 1, 'comma did not move the window back');
+      key('.'); await frame();
+      check(st.win.join('.') === wk.join('.'), 'full stop did not move the window on');
+      key('0'); await frame(); key(']'); key(']'); await frame();
+      const kl = kbLabel();
+      if (check(kl && kl.c.kind === 'r', '] did not focus a region name')) { key('Enter'); await frame(); check(st.lit === 'r:' + kl.c.id, 'Enter did not light the region'); key('Escape'); await frame(); check(st.lit === '', 'Escape did not unlight'); }
+      steps.push({ did: 'pressed 0, +, +, B, Enter, comma, full stop, ], ], Enter and Escape on the map', saw: 'zoom ' + kk.toFixed(2) + ', a box, a pinned item, the window moved and back, a region lit and let go' });
+      // 14. one more window change, timed while a box, a lit set and the change shade are on
+      setLit('k:2'); setShade({ mode: 'ch', ch: 'research' }); setTab('box'); await afterPaint();
+      const tw = await timeWindow(() => setWindow([LASTM - 2, LASTM]));
+      timings.windowBusy = tw;
+      check(tw.all < 100 && $('ca-total').textContent === int(countIn(st.box, st.win)), 'busy window change: ' + JSON.stringify(tw));
+      steps.push({ did: 'changed the window with a box, a lit current and the change shade on', saw: 'handler ' + tw.handler + ' ms, map painted by ' + tw.map + ' ms, panel and small maps by ' + tw.all + ' ms' });
+      // Clear the box: focus lands on the button that brings it back
+      $('ca-clearbox').click(); await frame();
+      const fo = document.activeElement && document.activeElement.id;
+      check(!st.box && fo === 'ca-restore', 'after Clear, focus is on ' + fo);
+      $('ca-restore').click(); await frame();
+      check(st.box && st.box.join(',') === MT.box.join(','), 'the starting box did not come back');
+      steps.push({ did: 'pressed Clear in the box summary, then the button that took focus', saw: 'focus on "' + ($('ca-clearbox') ? 'Bring back the starting box' : '') + '"; the starting box came back' });
+    } catch (e) { errors.push(String(e && e.stack || e)); }
+    // restore the start
+    stopPlay(); playMs = 1100; mapEl.blur(); Atlas.tip.hide(); st.kbFocus = false; st.kbLab = null; st.picked = -1;
+    applyHash(startHash); await frame();
+    return { ok: errors.length === 0, steps, errors, timings };
+  };
+})();
+</script>

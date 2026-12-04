@@ -1,0 +1,1136 @@
+<title>Read This First</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+{{FONTS}}
+<style>
+/*{{ATLAS_CSS}}*/
+/* Read This First. Layout: the reader's weights sit in a sticky column on the left (the stance); the conversation,
+   its four role picks and the ranked list fill the right. The signal bars in the list are the one loud thing.
+   Each signal keeps one colour: the lens it belongs to for the three attention signals, the model violet for the
+   model's picks, two quiet greys for date and wording (Central lighter, with a solid top edge). */
+:root {
+  --sig-watched: var(--talk);
+  --sig-cited: var(--research);
+  --sig-discussed: var(--news);
+  --sig-pick: var(--model);
+  --sig-recent: var(--muted);
+  --sig-central: color-mix(in oklab, var(--muted) 45%, var(--surface-2));
+  --sig-central-edge: var(--muted);
+  --rt-well: var(--surface-2);
+  --rt-cell: 44px;
+  --rt-gap: 4px;
+  --rt-strip: calc(6 * var(--rt-cell) + 5 * var(--rt-gap));
+  --rt-cols: 46px var(--rt-strip) 12px minmax(0, 1fr) 112px;
+}
+
+/* ---------- stage: weights left, conversation and list right ----------
+   DOM order is conversation, picks, weights, list: the order a keyboard or a phone reader meets them.
+   On wide screens the weights move into a sticky left column that spans all three rows; the last row is
+   flexible, so a tall weights column grows the list's row, never the conversation's. */
+.rt-stage { display: grid; grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: var(--gap-4) var(--gap-6); align-items: start; }
+.rt-stage > .rt-side { grid-column: 1; grid-row: 1 / span 3; }
+.rt-stage > .rt-conv { grid-column: 2; grid-row: 1; }
+.rt-stage > .rt-roles { grid-column: 2; grid-row: 2; }
+.rt-stage > .rt-listwrap { grid-column: 2; grid-row: 3; }
+.rt-stage > * { min-width: 0; }
+
+/* ---------- the weights ---------- */
+.rt-side { position: sticky; top: max(var(--gap-3), env(safe-area-inset-top, 0px)); max-height: calc(100vh - 2 * var(--gap-3)); overflow-y: auto;
+  overscroll-behavior: contain; padding: var(--gap-3) var(--gap-4) var(--gap-4); display: grid; gap: var(--gap-3); }
+.rt-side-head { display: grid; gap: 2px; }
+.rt-side-head h2 { font-size: var(--t-lg); }
+.rt-side-sub { font-size: var(--t-xs); color: var(--ink-2); }
+.rt-weights { display: grid; gap: 7px; margin: 0; padding: 0; border: 0; }
+.rt-w { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; }
+.rt-w label { font-weight: 600; font-size: var(--t-sm); display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.rt-sw { width: 10px; height: 10px; border-radius: 2px; flex: none; background: var(--c); }
+.rt-sw.is-pick { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+.rt-w output { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink); white-space: nowrap; }
+.rt-w output .rt-def { color: var(--muted); }
+/* the sliders draw from tokens (not accent-color), so all six tracks match in both themes; --fill is set by the script */
+.rt-w input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 1px 0 0; height: 18px; cursor: pointer; background: transparent;
+  -webkit-appearance: none; appearance: none; --fill: 50%; }
+.rt-w input[type="range"]:focus { outline: none; }
+.rt-w input[type="range"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.rt-w input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--c) 0 var(--fill), var(--rule-strong) var(--fill) 100%); }
+.rt-w input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+  background: var(--c); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--rule-strong); }
+.rt-w input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule-strong); }
+.rt-w input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--c); }
+.rt-w input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--rule-strong); }
+.rt-sw.is-central { box-shadow: inset 0 2px 0 var(--sig-central-edge); }
+.rt-w .rt-what { grid-column: 1 / -1; font-size: var(--t-xs); color: var(--muted); line-height: 1.3; }
+.rt-w.is-off label { color: var(--muted); }
+.rt-presets { display: grid; gap: 6px; }
+.rt-presets-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-presets .chip { padding: 2px 9px; }
+.rt-readout { font-size: var(--t-xs); color: var(--ink-2); display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: var(--gap-3); }
+.rt-readout b { color: var(--ink); font-weight: 600; }
+.rt-readout-picks .rt-sw, .rt-why td .rt-sw { display: inline-block; margin-right: 7px; }
+.rt-readout .btn { justify-self: start; padding: 3px 10px; font-size: var(--t-xs); }
+.rt-readout .btn[disabled] { opacity: .45; cursor: default; }
+.rt-mix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; font-size: var(--t-xs); color: var(--ink-2); }
+.rt-mix-title { grid-column: 1 / -1; }
+.rt-mix-row { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; max-width: 210px; }
+.rt-sq { width: 100%; aspect-ratio: 1; border-radius: 1px; border: 0; padding: 0; cursor: pointer; background: var(--muted); }
+.rt-sq:focus-visible { outline-offset: 1px; }
+.rt-sq[data-lens="talk"] { background: var(--talk); }
+.rt-sq[data-lens="research"] { background: var(--research); }
+.rt-sq[data-lens="news"] { background: var(--news); }
+.rt-mix-n { grid-column: 2; color: var(--muted); }
+
+/* ---------- the conversation ---------- */
+.rt-conv { display: grid; gap: 6px; min-width: 0; }
+.rt-conv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.rt-conv-top .rt-cur { flex: 1 1 440px; min-width: 0; width: auto; }
+.rt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rt-conv-nav { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); color: var(--muted); }
+.rt-conv-nav .btn { padding: 2px 8px; font-size: var(--t-sm); line-height: 1.3; }
+.rt-cur { font-family: var(--font-display); font-weight: 650; font-size: var(--t-lg); line-height: 1.2; letter-spacing: -0.01em; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 4px 34px 6px 10px; max-width: 100%; width: 100%;
+  appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%; background-size: 6px 6px; background-repeat: no-repeat; }
+.rt-cur:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* the conversation's question, the model tag and the counts run as one wrapping paragraph */
+.rt-conv-about { color: var(--ink-2); line-height: 1.55; }
+.rt-conv-about .model-tag { vertical-align: 1px; margin-inline: 2px 6px; }
+.rt-conv-counts { font-size: var(--t-sm); }
+.rt-conv-counts .num { color: var(--ink); }
+.rt-theme { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: var(--t-sm); color: var(--ink-2); }
+.rt-theme select { max-width: min(100%, 200px); min-width: 0; flex: 0 1 auto; }
+
+/* ---------- the four role picks ---------- */
+.rt-roles { padding: var(--gap-3); display: grid; gap: var(--gap-2); }
+.rt-roles-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.rt-roles-head h2 { font-size: var(--t-lg); }
+.rt-roles-note { font-size: var(--t-xs); color: var(--muted); max-width: 92ch; }
+.rt-roles-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--gap-3) var(--gap-4); }
+.rt-role.item { border-top: 0; padding: 0; align-content: start; grid-template-rows: auto; }
+.rt-role + .rt-role { border-left: 1px solid var(--rule); padding-left: var(--gap-4); }
+.rt-role-name { grid-column: 1 / -1; font-size: var(--t-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.rt-role .item-title { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rt-role .item-abstract { font-size: var(--t-xs); line-height: 1.4; color: var(--ink-2); margin-top: 3px; }
+.rt-role.is-empty { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+.rt-role.is-empty p:last-child { font-size: var(--t-sm); color: var(--muted); }
+.rt-now { color: var(--ink); font-weight: 500; white-space: nowrap; }
+.rt-role .item-meta > span:empty { display: none; }
+
+/* ---------- the ranked list ---------- */
+.rt-listwrap { display: grid; gap: 0; min-width: 0; }
+.rt-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--gap-4); padding-bottom: var(--gap-2); }
+.rt-list-head h2 { font-size: var(--t-lg); }
+.rt-list-sub { font-size: var(--t-xs); color: var(--ink-2); }
+.rt-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-left: auto; }
+.rt-list-tools .seg { flex-wrap: wrap; }
+.rt-list-tools .seg button[disabled] { color: var(--muted); cursor: default; }
+.rt-colhead { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--bg); display: grid; grid-template-columns: var(--rt-cols);
+  column-gap: 12px; align-items: end; padding: 6px 0 6px; border-bottom: 1px solid var(--rule-strong); font-size: 11px; color: var(--ink-2); }
+.rt-colhead > span { min-width: 0; }
+.rt-colhead .rt-ch-item { grid-column: 3 / span 2; min-width: 0; }
+.rt-ch-sigs { display: flex; gap: var(--rt-gap); align-items: flex-end; }
+.rt-ch-sig { width: var(--rt-cell); flex: none; display: grid; justify-items: center; text-align: center; line-height: 1.15; }
+.rt-ch-sig .lab { white-space: nowrap; font-weight: 600; color: var(--ink); font-size: 10.5px; letter-spacing: -0.01em; }
+.rt-ch-sig .wt { font-family: var(--font-mono); color: var(--muted); }
+.rt-ch-sig.is-off .lab { color: var(--muted); font-weight: 400; }
+.rt-ch-sig .tick { width: 14px; height: 2px; border-radius: 1px; background: var(--c); margin-top: 6px; }
+/* the model's column wears the model-tag diamond, so the list says whose pick it is */
+.rt-ch-sig[data-k="pick"] .tick { width: 6px; height: 6px; margin-top: 2px; transform: rotate(45deg); }
+.rt-ch-sig.is-off .tick { background: var(--rule-strong); }
+.rt-colhead .rt-ch-item { align-self: end; }
+.rt-key-sm { display: none; padding-bottom: var(--gap-2); }
+.rt-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 11px; color: var(--ink-2); line-height: 1.3; }
+.rt-key > span { display: inline-flex; align-items: center; gap: 5px; }
+.rt-key svg { display: block; flex: none; }
+
+.rt-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.rt-list .item.rt-row { grid-template-columns: var(--rt-cols); column-gap: 12px; row-gap: 2px; align-items: start; padding: 10px 0; position: relative; background: var(--bg); }
+.rt-row > .lens-dot { grid-column: 3; grid-row: 1; margin-top: 7px; }
+.rt-row > .item-title { grid-column: 4; grid-row: 1; overflow-wrap: anywhere; }
+.rt-row > .item-meta { grid-column: 4; grid-row: 2; }
+.rt-rank { grid-column: 1; grid-row: 1 / span 2; display: grid; justify-items: end; gap: 1px; padding-top: 1px; }
+.rt-rank-n { font-family: var(--font-mono); font-size: var(--t-md); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rt-move { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.rt-move:empty { display: none; }
+.rt-strip { grid-column: 2; grid-row: 1 / span 2; width: var(--rt-strip); border-radius: 3px; cursor: pointer; padding-top: 2px; }
+.rt-strip svg { display: block; overflow: visible; }
+.rt-strip:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.rt-row.is-open .rt-strip { outline: 1px solid var(--rule-strong); outline-offset: 3px; }
+.rt-score { grid-column: 5; grid-row: 1 / span 2; display: grid; gap: 3px; justify-items: start; padding-top: 1px; }
+.rt-score-n { font-family: var(--font-mono); font-size: var(--t-md); font-weight: 600; color: var(--ink); }
+.rt-score-n small { font-weight: 400; color: var(--muted); font-size: 11px; }
+.rt-score svg { display: block; }
+.rt-row.is-seen > .item-title { color: var(--ink-2); }
+.rt-seen-tag { color: var(--ink-2); border: 1px solid var(--rule-strong); border-radius: 3px; padding: 0 5px; }
+.rt-twin { color: var(--muted); }
+
+/* signal marks: every colour from tokens, so both themes follow */
+.rt-svg .well { fill: var(--rt-well); stroke: var(--rule); stroke-width: 1; }
+.rt-svg .miss { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 2.4; }
+.rt-svg .na { stroke: var(--rule-strong); stroke-width: 1; }
+.rt-svg .s-watched { fill: var(--sig-watched); }
+.rt-svg .s-cited { fill: var(--sig-cited); }
+.rt-svg .s-discussed { fill: var(--sig-discussed); }
+.rt-svg .s-pick { fill: var(--sig-pick); }
+.rt-svg .s-recent { fill: var(--sig-recent); }
+.rt-svg .s-central { fill: var(--sig-central); }
+.rt-svg .cap-central { stroke: var(--sig-central-edge); stroke-width: 1.5; }
+.rt-svg .small { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+.rt-svg .track { fill: var(--rt-well); }
+.rt-svg .hot { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.rt-list[data-off~="watched"] .c-watched, .rt-list[data-off~="cited"] .c-cited, .rt-list[data-off~="discussed"] .c-discussed,
+.rt-list[data-off~="pick"] .c-pick, .rt-list[data-off~="recent"] .c-recent, .rt-list[data-off~="central"] .c-central { opacity: .22; }
+
+/* why an item ranks where it does */
+.rt-why { grid-column: 2 / -1; grid-row: 3; margin-top: 8px; padding: var(--gap-3) var(--gap-4); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius);
+  font-size: var(--t-sm); color: var(--ink-2); display: grid; gap: var(--gap-2); min-width: 0; }
+.rt-why-scroll { overflow-x: auto; }
+.rt-why table { border-collapse: collapse; width: 100%; min-width: 560px; }
+.rt-why th { text-align: left; font-size: var(--t-xs); font-weight: 600; color: var(--muted); padding: 0 10px 4px 0; border-bottom: 1px solid var(--rule); }
+.rt-why td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.rt-why td.num, .rt-why th.num { text-align: right; white-space: nowrap; }
+.rt-why td:first-child { white-space: nowrap; color: var(--ink); font-weight: 500; }
+.rt-why tr.is-off td { color: var(--muted); }
+.rt-why-sum { color: var(--ink); }
+
+.rt-more { justify-self: start; margin-top: var(--gap-3); }
+.rt-empty { padding: var(--gap-4) 0; color: var(--muted); font-size: var(--t-sm); }
+.rt-outside { margin-top: var(--gap-5); display: grid; gap: 4px; }
+.rt-outside h3 { font-family: var(--font-body); font-size: var(--t-sm); font-weight: 600; letter-spacing: 0; }
+.rt-outside p { font-size: var(--t-xs); color: var(--muted); max-width: var(--measure); }
+
+/* ---------- foot ---------- */
+.atlas-foot dl { margin: var(--gap-2) 0 0; display: grid; gap: 6px; }
+.atlas-foot dt { font-weight: 600; color: var(--ink); }
+.atlas-foot dd { margin: 0; }
+
+@media (max-width: 980px) {
+  /* one column in DOM order: conversation, picks, weights, list */
+  .rt-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--gap-5); }
+  .rt-stage > .rt-side, .rt-stage > .rt-conv, .rt-stage > .rt-roles, .rt-stage > .rt-listwrap { grid-column: 1; grid-row: auto; }
+  .rt-side { position: static; max-height: none; }
+  .rt-weights { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); column-gap: var(--gap-5); }
+}
+@media (max-width: 760px) {
+  /* the signal strip gets its own full-width row and scales down with the screen (viewBox), never wider than 284px */
+  :root { --rt-cols: 40px 12px minmax(0, 1fr); }
+  .rt-colhead { grid-template-columns: minmax(0, 1fr); }
+  .rt-colhead > .rt-ch-rank, .rt-colhead .rt-ch-item, .rt-colhead .rt-ch-score { display: none; }
+  .rt-ch-sigs { width: 100%; max-width: var(--rt-strip); }
+  .rt-ch-sig { flex: 1 1 0; min-width: 0; width: auto; }
+  .rt-ch-sig .lab { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .rt-key-sm { display: block; }
+  .rt-row > .lens-dot { grid-column: 2; }
+  .rt-row > .item-title, .rt-row > .item-meta { grid-column: 3; }
+  .rt-strip { grid-column: 1 / -1; grid-row: 3; margin-top: 6px; width: 100%; max-width: var(--rt-strip); }
+  .rt-strip svg { width: 100%; height: auto; }
+  .rt-score { grid-column: 1 / -1; grid-row: 4; grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
+  .rt-why { grid-column: 1 / -1; grid-row: 5; }
+  .rt-role + .rt-role { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: var(--gap-3); }
+}
+</style>
+<div class="wrap">
+  <nav class="atlas-bar"><a class="atlas-brand" href="{{ATLAS_HOME}}">AI canon atlas</a>
+    <span class="atlas-nn">Proposal 04 of 9</span><span class="spacer"></span>
+    <span class="lens-key"><span class="lens-dot" data-lens="talk"></span>Talks</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="research"></span>Research</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="news"></span>News</span></nav>
+  <header class="atlas-head"><h1>Read This First</h1>
+    <p class="atlas-question">On one conversation, what should I read or watch first, and why does each item rank where it does?</p>
+    <p class="atlas-lede">Four picks by fixed rules open each conversation. Below, every item is ranked by six signals you weight; click an item's bars to see why it ranks there.</p></header>
+  <main class="rt-stage">
+    <section class="rt-conv" aria-label="Conversation">
+      <div class="rt-conv-top"><label class="rt-sr" for="rt-cur">Conversation</label><select class="rt-cur" id="rt-cur"></select>
+        <span class="rt-theme"><label for="rt-themesel">Theme</label><select class="input" id="rt-themesel"></select></span>
+        <span class="rt-conv-nav"><button class="btn" type="button" id="rt-prev" aria-label="Previous conversation" title="Previous conversation">&larr;</button><span id="rt-pos" class="num"></span><button class="btn" type="button" id="rt-next" aria-label="Next conversation" title="Next conversation">&rarr;</button></span></div>
+      <p class="rt-conv-about"><span class="rt-conv-line" id="rt-line"></span> <span class="model-tag">grouped by a model</span> <span class="rt-conv-counts" id="rt-counts"></span></p>
+    </section>
+    <section class="rt-roles panel" aria-labelledby="rt-roles-h">
+      <div class="rt-roles-head"><h2 id="rt-roles-h">Start with these four</h2><p class="rt-roles-note" id="rt-roles-note"></p></div>
+      <ol class="rt-roles-grid" id="rt-roles"></ol>
+    </section>
+    <aside class="rt-side panel" aria-labelledby="rt-side-h">
+      <div class="rt-side-head"><h2 id="rt-side-h">Your weights</h2><p class="rt-side-sub">One way to rank, not the best.</p></div>
+      <fieldset class="rt-weights" id="rt-weights"><legend class="eyebrow" hidden>Weights</legend></fieldset>
+      <div class="rt-presets"><span class="eyebrow">Try a stance</span><div class="rt-presets-row" id="rt-presets" role="group" aria-label="Stances"></div></div>
+      <div class="rt-readout" id="rt-readout" aria-live="polite"></div>
+      <div class="rt-mix" id="rt-mix"></div>
+    </aside>
+    <section class="rt-listwrap" aria-labelledby="rt-list-h">
+      <div class="rt-list-head"><h2 id="rt-list-h">Ranked by your weights</h2><span class="rt-list-sub" id="rt-list-sub"></span>
+        <div class="rt-list-tools"><div class="seg" id="rt-lens" role="group" aria-label="Show which kind"></div>
+          <button class="chip" type="button" id="rt-hide" aria-pressed="false"></button></div></div>
+      <div class="rt-key-sm" id="rt-key-sm"></div>
+      <div class="rt-colhead" id="rt-colhead"></div>
+      <ol class="rt-list" id="rt-list" aria-label="Items ranked by the weights"></ol>
+      <button class="btn rt-more" type="button" id="rt-more"></button>
+      <div class="rt-outside" id="rt-outside"></div>
+    </section>
+  </main>
+  <footer class="atlas-foot">
+    <section><h2>How this was made</h2><div id="rt-how"></div></section>
+    <section><h2>What this cannot show</h2><div id="rt-cannot"></div></section>
+    <section><h2>Inspired by</h2>
+      <p><a href="https://truth-and-beauty.net/projects/oecd-better-life-index" target="_blank" rel="noopener">OECD Better Life Index</a> by Moritz Stefaner with Raureif and Dominikus Baur: readers set a weight per topic and the set re-ranks live, with the weights visible in each item's glyph. Here each row's bars and the score bar show the weights at work.</p>
+      <p><a href="https://web.archive.org/web/20261128221859/https://arena.ai/leaderboard" target="_blank" rel="noopener">Arena leaderboard</a> (Internet Archive copy, 28 Nov 2026): a few picks named by the job they do for the reader before the ranked table. Here: the four role picks.</p>
+      <p><a href="https://www.cs.ubc.ca/group/infovis/software/PaperQuest" target="_blank" rel="noopener">PaperQuest</a> by Antoine Ponsard, Francisco Escalona and Tamara Munzner: show only what the next reading decision needs, with a compact glyph that sets one kind of impact beside another.</p>
+      <p><a href="https://openreader.semanticscholar.org/CiteSee" target="_blank" rel="noopener">CiteSee</a> by Joseph Chee Chang and colleagues (AI2): personal marks on items you have already opened. Here they are kept in your browser only.</p>
+    </section>
+  </footer>
+</div>
+<script>/*{{ATLAS_JS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DATA, Atlas = window.Atlas, F = D.meta.facts;
+  const SIG = D.meta.signals, KEYS = SIG.map((s) => s.key);
+  const DEFW = D.meta.default_weight, MAXW = D.meta.max_weight, SMALL = D.meta.small_group;
+
+  /* ==== PURE START: no DOM below this line until PURE END; tested in node against data.json ==== */
+  const RT = (() => {
+    /* which kinds of item each attention signal applies to */
+    const APPLIES = { watched: ['talk'], cited: ['paper', 'preprint'], discussed: ['hn', 'letter'] };
+    function signal(o, key) {
+      if (APPLIES[key]) {
+        if (!APPLIES[key].includes(o.k)) return { v: 0, state: 'na' };
+        return o.a == null ? { v: 0, state: 'missing' } : { v: o.a, state: 'ok' };
+      }
+      if (key === 'pick') return { v: o.pk ? 1 : 0, state: 'ok' };
+      if (key === 'recent') return { v: o.r, state: 'ok' };
+      if (key === 'central') return o.ce == null ? { v: 0, state: 'missing' } : { v: o.ce, state: 'ok' };
+      throw new Error('unknown signal ' + key);
+    }
+    const wsum = (w) => KEYS.reduce((s, k) => s + w[k], 0);
+    /* score = sum of weight x value over the six signals / sum of weights; a missing or not-applying signal counts 0 */
+    function score(o, w) {
+      const W = wsum(w);
+      if (!W) return 0;
+      let t = 0;
+      for (const k of KEYS) t += w[k] * signal(o, k).v;
+      return Math.round((t / W) * 1e9) / 1e9;
+    }
+    function parts(o, w) {
+      const W = wsum(w);
+      return KEYS.map((k) => { const s = signal(o, k); return { key: k, v: s.v, state: s.state, w: w[k], add: W ? (w[k] * s.v) / W : 0 }; });
+    }
+    const idNum = (id) => +String(id).slice(1);
+    const LENS_ORDER = { talks: 0, research: 1, news: 2 };
+    /* ties: the more central item first, then the newer, then talks, papers, news, then the lower id */
+    function rank(pool, w) {
+      const sc = new Map(pool.map((o) => [o.id, score(o, w)]));
+      const order = pool.slice().sort((a, b) => (sc.get(b.id) - sc.get(a.id)) || ((b.ce == null ? -1 : b.ce) - (a.ce == null ? -1 : a.ce))
+        || (b.r - a.r) || (LENS_ORDER[a.l] - LENS_ORDER[b.l]) || (idNum(a.id) - idNum(b.id)));
+      return { order, score: sc, pos: new Map(order.map((o, i) => [o.id, i + 1])) };
+    }
+    /* the four role picks: fixed rules, independent of the weights */
+    function rolePicks(pool) {
+      const talks = pool.filter((o) => o.k === 'talk'), withViews = talks.filter((o) => o.a != null);
+      const papers = pool.filter((o) => o.k === 'paper'), hn = pool.filter((o) => o.k === 'hn'), pre = pool.filter((o) => o.k === 'preprint');
+      const best = (arr, raw) => arr.slice().sort((a, b) => (b.a - a.a) || (raw(b) - raw(a)) || (idNum(a.id) - idNum(b.id)))[0] || null;
+      let newest = null, ties = 0;
+      if (pre.length) {
+        const d = pre.reduce((m, o) => (o.d > m ? o.d : m), '');
+        const same = pre.filter((o) => o.d === d);
+        ties = same.length;
+        newest = same.sort((a, b) => ((b.ce == null ? -1 : b.ce) - (a.ce == null ? -1 : a.ce)) || (idNum(a.id) - idNum(b.id)))[0];
+      }
+      return {
+        watched: { item: best(withViews, (o) => o.v), n: talks.length, nWith: withViews.length },
+        cited: { item: best(papers, (o) => o.c), n: papers.length },
+        discussed: { item: best(hn, (o) => o.p), n: hn.length },
+        newest: { item: newest, n: pre.length, ties },
+      };
+    }
+    function ordinal(n) {
+      const s = n % 100, t = n % 10;
+      return n + (s >= 11 && s <= 13 ? 'th' : t === 1 ? 'st' : t === 2 ? 'nd' : t === 3 ? 'rd' : 'th');
+    }
+    /* "top 3%": the share of the group at or above this rank, rounded up, at least 1 */
+    const topPct = (rankFromTop, n) => Math.max(1, Math.ceil((100 * rankFromTop) / n));
+    function mix(order, n) {
+      const out = { talks: 0, research: 0, news: 0 };
+      for (const o of order.slice(0, n)) out[o.l]++;
+      return out;
+    }
+    const sameWeights = (a, b) => KEYS.every((k) => a[k] === b[k]);
+    return { APPLIES, signal, wsum, score, parts, rank, rolePicks, ordinal, topPct, mix, sameWeights, idNum };
+  })();
+  /* ==== PURE END ==== */
+
+  /* ---------------- data ---------------- */
+  const ITEMS = D.items, BYID = new Map(ITEMS.map((o) => [o.id, o]));
+  const CUR = D.currents, GROUPS = D.groups, THEMES = D.themes;
+  const BYCUR = CUR.map(() => []);
+  for (const o of ITEMS) BYCUR[o.cu].push(o);
+  const CEN_N = CUR.map((c, i) => { const n = { talks: 0, research: 0, news: 0 }; for (const o of BYCUR[i]) if (o.ce != null) n[o.l]++; return n; });
+  const DEFAULTS = Object.fromEntries(KEYS.map((k) => [k, DEFW]));
+  const PRESETS = [
+    { id: 'even', label: 'Even', title: 'Every signal counts the same (the default)', w: DEFAULTS },
+    { id: 'attention', label: 'Attention', title: 'Only views, cites and points, each ranked in its own group', w: { watched: 4, cited: 4, discussed: 4, pick: 0, recent: 0, central: 0 } },
+    { id: 'picks', label: 'Model picks', title: "The model's picks first, then closeness in wording", w: { watched: 0, cited: 0, discussed: 0, pick: 4, recent: 0, central: 1 } },
+    { id: 'newest', label: 'Newest', title: 'The newest of each kind first, then closeness in wording', w: { watched: 0, cited: 0, discussed: 0, pick: 0, recent: 4, central: 1 } },
+  ];
+  const SIGCOL = { watched: '--sig-watched', cited: '--sig-cited', discussed: '--sig-discussed', pick: '--sig-pick', recent: '--sig-recent', central: '--sig-central' };
+  const SIGNAME = Object.fromEntries(SIG.map((s) => [s.key, s.label]));
+  const KIND_PL = { talk: 'talks', paper: 'venue papers', preprint: 'arXiv preprints', hn: 'Hacker News stories', letter: 'newsletter posts' };
+  const LENS_ONE = { talks: 'talk', research: 'paper', news: 'news item' };
+  const LENS_PL = { talks: 'talks', research: 'papers', news: 'news items' };
+  const int = (n) => Atlas.fmt.int(n);
+  const plural = (n, one, many) => int(n) + ' ' + (n === 1 ? one : many);
+  const asItem = (o) => ({ id: o.id, lens: o.l, clean_title: o.t, url: o.u, date: o.d, source_label: o.s,
+    views: o.v != null ? o.v : null, cites: o.c != null ? o.c : null, hn_points: o.p != null ? o.p : null });
+
+  /* ---------------- state ---------------- */
+  const st = { cur: D.meta.open_on, theme: '', lens: 'all', k: 25, hideSeen: false, w: { ...DEFAULTS }, open: new Set(), pool: [], R: null, R0: null, roles: null };
+  try {
+    const m = /^#c(\d{1,2})$/.exec(location.hash || '');
+    if (m && +m[1] < CUR.length) st.cur = +m[1];
+  } catch (e) { /* hash is a convenience */ }
+
+  /* seen marks: kept in this browser only, the page works without them */
+  const SEEN_KEY = 'atlas-seen';
+  const seen = new Set();
+  try { const raw = localStorage.getItem(SEEN_KEY); if (raw) for (const id of JSON.parse(raw)) seen.add(String(id)); } catch (e) { /* storage blocked */ }
+  const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) { /* storage blocked */ } };
+
+  const $ = (id) => document.getElementById(id);
+  const el = Atlas.el;
+
+  /* ---------------- words for one signal of one item ---------------- */
+  function valueText(o, key) {
+    const s = RT.signal(o, key);
+    if (s.state === 'na') return 'does not apply';
+    if (s.state === 'missing') return key === 'central' ? 'not placed' : 'no count';
+    if (key === 'pick') return s.v ? 'yes' : 'no';
+    return String(Math.round(s.v * 100));
+  }
+  /* "The", "4th", "Tied 12th": the rank from the top inside the item's group */
+  const nth = (o) => (o.ar === 1 ? (o.at ? 'Tied' : 'The') : `${o.at ? 'Tied ' : ''}${RT.ordinal(o.ar)}`);
+  function whyText(o, key) {
+    const t = whyBase(o, key);
+    if (!isSmall(o, key)) return t;
+    const g = GROUPS[o.g];
+    return `${t} A small group: with ${int(g.n_with)}, one place moves the value by about ${Math.round(100 / g.n_with)} points.`;
+  }
+  function whyBase(o, key) {
+    const s = RT.signal(o, key), g = o.g != null ? GROUPS[o.g] : null;
+    if (s.state === 'na') return `Does not apply: ${KIND_PL[o.k]} have no ${key === 'watched' ? 'view counts' : key === 'cited' ? 'citation counts' : 'Hacker News points'}.`;
+    if (key === 'watched') {
+      if (s.state === 'missing') return (g.n_with ? `No view count. ${int(g.n_all - g.n_with)} of ${int(g.n_all)} ${g.label} talks have none` : `No view count. None of the ${int(g.n_all)} ${g.label} talks has one`) + ', so this counts 0.';
+      return `${nth(o)} most watched of ${int(g.n_with)} ${g.label} talks with a view count: ${Atlas.fmt.k(o.v)} views.`;
+    }
+    if (key === 'cited') {
+      if (s.state === 'missing') return `No citation count: the ${int(F.preprints)} arXiv preprints have none here, so this counts 0.`;
+      if (o.c === 0) return (o.at ? `No citations yet, like ${int(o.at - 1)} other ${g.label} papers (${int(o.at)} of ${int(g.n_with)} have none). Tied papers share the middle rank, so this is ${valueText(o, key)}, not 0.`
+        : `No citations yet, the only one of ${int(g.n_with)} ${g.label} papers without any.`);
+      return `${nth(o)} most cited of ${int(g.n_with)} ${g.label} papers: ${plural(o.c, 'citation', 'citations')}${o.at ? `, the same as ${int(o.at - 1)} others` : ''}.`;
+    }
+    if (key === 'discussed') {
+      if (s.state === 'missing') return 'No points: only Hacker News stories have them, not newsletter posts. This counts 0.';
+      return `${o.at ? 'Tied ' : ''}${RT.ordinal(o.ar)} of ${int(g.n_with)} Hacker News stories by points: ${int(o.p)} points.`;
+    }
+    if (key === 'pick') {
+      if (!o.pk) return 'The model did not name it for this conversation.';
+      return o.pk === 3 ? 'The model named it as a key item and cited it in its text.' : o.pk === 1 ? 'The model named it as a key item.' : 'The model cited it in its text.';
+    }
+    if (key === 'recent') return `Dated ${Atlas.fmt.month(o.d)}: percentile ${Math.round(o.r * 100)} by date among all ${int(F.n_lens[o.l])} ${LENS_PL[o.l]}.`;
+    if (key === 'central') {
+      if (s.state === 'missing') return 'No words left to place it by wording (a very short title), so this counts 0.';
+      return `${RT.ordinal(o.cr)} closest in wording to this conversation's centre, of ${int(CEN_N[o.cu][o.l])} ${LENS_PL[o.l]} in it.`;
+    }
+    return '';
+  }
+
+  /* ---------------- the weights column ---------------- */
+  const swClass = (k) => 'rt-sw' + (k === 'pick' ? ' is-pick' : k === 'central' ? ' is-central' : '');
+  const weightsBox = $('rt-weights');
+  const sliders = {};
+  for (const s of SIG) {
+    const id = 'rt-w-' + s.key;
+    const input = el('input', { type: 'range', id, min: 0, max: MAXW, step: 1, value: st.w[s.key], dataset: { sig: s.key }, 'aria-describedby': id + '-what' });
+    const out = el('output', { for: id });
+    const row = el('div', { class: 'rt-w', dataset: { k: s.key }, style: { '--c': `var(${SIGCOL[s.key]})` } },
+      el('label', { for: id }, el('span', { class: swClass(s.key) }), s.label),
+      out, input, el('span', { class: 'rt-what', id: id + '-what', text: s.what }));
+    input.addEventListener('input', () => { st.w[s.key] = +input.value; onWeights(); });
+    sliders[s.key] = { input, out, row };
+    weightsBox.append(row);
+  }
+  const presetBox = $('rt-presets');
+  for (const p of PRESETS) presetBox.append(el('button', { class: 'chip', type: 'button', title: p.title, dataset: { preset: p.id }, 'aria-pressed': 'false', text: p.label,
+    onclick: () => { st.w = { ...p.w }; for (const k of KEYS) sliders[k].input.value = st.w[k]; onWeights(); } }));
+
+  function paintWeights() {
+    for (const k of KEYS) {
+      const { input, out, row } = sliders[k];
+      const w = st.w[k];
+      if (+input.value !== w) input.value = w;
+      input.style.setProperty('--fill', `${(100 * w) / MAXW}%`);
+      out.replaceChildren(...[w ? '×' + w : 'off', w !== DEFW ? el('span', { class: 'rt-def', text: ' (default ' + DEFW + ')' }) : null].filter(Boolean));
+      row.classList.toggle('is-off', !w);
+      input.setAttribute('aria-valuetext', w ? `weight ${w} of ${MAXW}` : 'off');
+    }
+    for (const b of presetBox.children) { const p = PRESETS.find((x) => x.id === b.dataset.preset); b.setAttribute('aria-pressed', String(RT.sameWeights(p.w, st.w))); }
+  }
+
+  /* how much the model's picks drive the order now: they are a sixth of every score with even weights */
+  function picksLine() {
+    const n = Math.min(10, st.R.order.length);
+    const inTop = st.R.order.slice(0, n).filter((o) => o.pk).length;
+    const all = st.pool.filter((o) => o.pk).length;
+    const scope = st.theme ? 'in this theme' : 'in this conversation';
+    if (!all) return `The model picked none of the items ${scope}.`;
+    return `${inTop ? int(inTop) : 'None'} of the top ${n} ${inTop === 1 ? 'is a model pick' : 'are model picks'}; the model picked ${plural(all, 'item', 'items')} ${scope}.`;
+  }
+  function renderReadout() {
+    const R = st.R, R0 = st.R0, top = R.order[0];
+    const box = $('rt-readout');
+    if (!top) { box.replaceChildren(); return; }
+    const p = PRESETS.find((x) => RT.sameWeights(x.w, st.w));
+    const was = R0.pos.get(top.id);
+    const W = RT.wsum(st.w);
+    box.replaceChildren(
+      el('p', null, 'Top of the list: ', el('b', { text: top.t }), ` (${top.id}), score ${Math.round(R.score.get(top.id) * 100)}. ` +
+        (was === 1 ? 'Also 1st with even weights.' : `With even weights it ranks ${RT.ordinal(was)}.`)),
+      el('p', { class: 'rt-readout-picks' }, el('span', { class: swClass('pick'), style: { '--c': 'var(--sig-pick)' } }), picksLine()),
+      el('p', { text: (p ? `Weights: ${p.label}${p.id === 'even' ? ', the default' : ''}.` : 'Weights: your own mix.') + (W ? '' : ' All six are off, so the list falls back to closeness in wording.') }),
+      el('button', { class: 'btn', type: 'button', id: 'rt-reset', disabled: RT.sameWeights(st.w, DEFAULTS), text: 'Reset to even weights',
+        onclick: () => { st.w = { ...DEFAULTS }; onWeights(); } }));
+  }
+
+  /* each strip of 20 squares is one tab stop; arrow keys, Home and End move inside it (roving tabindex) */
+  const mixAt = { now: 0, even: 0 };
+  function onMixKey(e) {
+    const sq = e.target.closest && e.target.closest('.rt-sq');
+    if (!sq) return;
+    const box = sq.parentNode, all = [...box.children], i = all.indexOf(sq);
+    const j = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (j == null) return;
+    e.preventDefault();
+    const k = Math.max(0, Math.min(all.length - 1, j));
+    all[i].setAttribute('tabindex', '-1'); all[k].setAttribute('tabindex', '0'); all[k].focus();
+    mixAt[box.dataset.which] = k;
+  }
+  function renderMix() {
+    const N = Math.min(20, st.pool.length);
+    const row = (R, which, label) => {
+      const at = Math.min(mixAt[which], N - 1);
+      return el('div', { class: 'rt-mix-row', role: 'toolbar', 'aria-label': label, dataset: { which }, onkeydown: onMixKey },
+        ...R.order.slice(0, N).map((o, i) => el('button', { type: 'button', class: 'rt-sq', tabindex: i === at ? '0' : '-1', dataset: { lens: Atlas.lensKey(o.l), id: o.id },
+          title: `${RT.ordinal(i + 1)}: ${o.t}`, 'aria-label': `${RT.ordinal(i + 1)}: ${o.t} (${LENS_ONE[o.l]})`,
+          onfocus: () => { mixAt[which] = i; }, onclick: () => reveal(o.id) })));
+    };
+    const words = (m) => [m.talks && plural(m.talks, 'talk', 'talks'), m.research && plural(m.research, 'paper', 'papers'), m.news && plural(m.news, 'news item', 'news items')].filter(Boolean).join(', ');
+    $('rt-mix').replaceChildren(
+      el('span', { class: 'rt-mix-title eyebrow', text: `The top ${N} by kind` }),
+      el('span', { text: 'Now' }), row(st.R, 'now', `The top ${N} now; arrow keys move, Enter goes to the item`), el('span', { class: 'rt-mix-n', text: words(RT.mix(st.R.order, N)) }),
+      el('span', { text: 'Even' }), row(st.R0, 'even', `The top ${N} with even weights; arrow keys move, Enter goes to the item`), el('span', { class: 'rt-mix-n', text: words(RT.mix(st.R0.order, N)) }));
+  }
+
+  /* ---------------- the conversation ---------------- */
+  const curSel = $('rt-cur');
+  CUR.forEach((c, i) => curSel.append(el('option', { value: i, text: c.name })));
+  curSel.addEventListener('change', () => setCurrent(+curSel.value));
+  $('rt-prev').addEventListener('click', () => setCurrent((st.cur + CUR.length - 1) % CUR.length));
+  $('rt-next').addEventListener('click', () => setCurrent((st.cur + 1) % CUR.length));
+  const themeSel = $('rt-themesel');
+  themeSel.addEventListener('change', () => { st.theme = themeSel.value; st.open.clear(); st.k = 25; setPool(); });
+
+  function renderConv() {
+    const c = CUR[st.cur];
+    curSel.value = String(st.cur);
+    $('rt-pos').textContent = `${st.cur + 1} of ${CUR.length}`;
+    $('rt-line').textContent = c.line;
+    const nk = c.n_kind;
+    const bits = [];
+    const sub = (pairs) => { const has = pairs.filter(([n]) => n); return has.length > 1 ? ` (${has.map(([n, w]) => `${int(n)} ${w}`).join(', ')})` : has.length ? ` (all ${has[0][2]})` : ''; };
+    if (c.n_lens.talks) bits.push(plural(c.n_lens.talks, 'talk', 'talks'));
+    if (c.n_lens.research) bits.push(plural(c.n_lens.research, 'paper', 'papers') + sub([[nk.paper, 'venue', 'venue papers'], [nk.preprint, 'arXiv', 'arXiv']]));
+    if (c.n_lens.news) bits.push(plural(c.n_lens.news, 'news item', 'news items') + sub([[nk.hn, 'Hacker News', 'Hacker News'], [nk.letter, nk.letter === 1 ? 'newsletter post' : 'newsletter posts', 'newsletter posts']]));
+    $('rt-counts').replaceChildren(el('span', { class: 'num', text: int(c.n) }), ` items: ${bits.join(', ')}`);
+    themeSel.replaceChildren(el('option', { value: '', text: `All ${c.themes.length} themes` }),
+      ...['talks', 'research', 'news'].map((L) => {
+        const keys = c.themes.filter((k) => THEMES[k].lens === L);
+        if (!keys.length) return null;
+        return el('optgroup', { label: { talks: 'Talks', research: 'Papers', news: 'News' }[L] },
+          ...keys.map((k) => el('option', { value: k, text: `${THEMES[k].name} (${int(THEMES[k].n)})` })));
+      }).filter(Boolean));
+    themeSel.value = st.theme;
+  }
+
+  /* ---------------- the four role picks ---------------- */
+  const ROLES = [
+    { key: 'watched', name: 'Most watched talk', lens: 'talks' },
+    { key: 'cited', name: 'Most cited paper', lens: 'research' },
+    { key: 'discussed', name: 'Most discussed story', lens: 'news' },
+    { key: 'newest', name: 'Newest preprint', lens: 'research' },
+  ];
+  function roleReason(key, pick) {
+    const o = pick.item, g = o.g != null ? GROUPS[o.g] : null;
+    const lead = `${o.at ? 'Tied ' : ''}${RT.ordinal(o.ar)} of ${int(g ? g.n_with : 0)}`;
+    const top = o.ar > 1 ? `, top ${RT.topPct(o.ar, g.n_with)}%` : '';
+    if (key === 'watched') return `${lead} ${g.label} talks by views (${Atlas.fmt.k(o.v)})${top}.`;
+    if (key === 'cited') return `${lead} ${g.label} papers by cites (${int(o.c)})${top}.`;
+    if (key === 'discussed') return `${lead} Hacker News stories by points (${int(o.p)})${top}, ${Atlas.fmt.month(o.d)}.`;
+    return `Posted ${Atlas.fmt.month(o.d)}, the newest of ${plural(pick.n, 'preprint', 'preprints')} here` +
+      (pick.ties > 1 ? `; ${int(pick.ties)} share that date, this one is closest in wording.` : '.');
+  }
+  function roleEmpty(key, pick) {
+    const scope = st.theme ? 'in this theme' : 'in this conversation';
+    if (key === 'watched') return pick.n ? `None of the ${plural(pick.n, 'talk', 'talks')} ${scope} has a view count.` : `No talks ${scope}.`;
+    if (key === 'cited') return `No venue papers ${scope}.`;
+    if (key === 'discussed') return `No Hacker News stories ${scope}.`;
+    return `No arXiv preprints ${scope}.`;
+  }
+  function renderRoles() {
+    const P = st.roles;
+    $('rt-roles-note').textContent = 'Fixed rules, the same whatever your weights: best rank in its own group, or newest.';
+    $('rt-roles').replaceChildren(...ROLES.map((r) => {
+      const pick = P[r.key];
+      const name = el('p', { class: 'rt-role-name', text: r.name });
+      if (!pick.item) return el('li', { class: 'rt-role item is-empty' }, name, el('p', { text: roleEmpty(r.key, pick) }));
+      const o = pick.item;
+      const now = st.R.pos.get(o.id);
+      const li = Atlas.itemRow({ id: o.id, lens: o.l, clean_title: o.t, url: o.u }, { abstract: roleReason(r.key, pick),
+        extra: o.sp || o.o ? el('span', { text: [o.sp, o.o].filter(Boolean).join(', ') }) : null });
+      /* where the fixed rule's pick sits in the weighted list, at the end of its reason */
+      li.querySelector('.item-abstract').append(' ', el('span', { class: 'rt-now', text: `Now ${RT.ordinal(now)} below.` }));
+      li.classList.add('rt-role');
+      li.dataset.role = r.key;
+      li.querySelector('.item-title').title = o.t;
+      li.prepend(name);
+      markSeenRow(li, o.id);
+      return li;
+    }));
+  }
+
+  /* ---------------- the ranked list ---------------- */
+  const listEl = $('rt-list');
+  const CELL = 44, GAP = 4, SH = 28, SW = 6 * CELL + 5 * GAP, BARW = 100, BARH = 8;
+  const rowCache = new Map();
+
+  function stripSvg(o) {
+    const s = Atlas.svg('svg', { width: SW, height: SH, viewBox: `0 0 ${SW} ${SH}`, class: 'rt-svg', 'aria-hidden': 'true' });
+    KEYS.forEach((k, i) => {
+      const x = i * (CELL + GAP), sg = RT.signal(o, k);
+      const g = Atlas.svg('g', { class: 'c-' + k });
+      if (sg.state === 'na') g.append(Atlas.svg('line', { x1: x + 8, x2: x + CELL - 8, y1: SH - 0.5, y2: SH - 0.5, class: 'na' }));
+      else if (sg.state === 'missing') g.append(Atlas.svg('rect', { x: x + 0.6, y: 0.6, width: CELL - 1.2, height: SH - 1.2, rx: 2, class: 'miss' }));
+      else {
+        g.append(Atlas.svg('rect', { x: x + 0.5, y: 0.5, width: CELL - 1, height: SH - 1, rx: 2, class: 'well' }));
+        const h = sg.v * SH;
+        if (h > 0) g.append(Atlas.svg('rect', { x, y: SH - Math.max(1, h), width: CELL, height: Math.max(1, h), rx: 1.5, class: 's-' + k }));
+        if (h > 0 && k === 'central') { const y = SH - Math.max(1, h) + 0.75; g.append(Atlas.svg('line', { x1: x + 0.5, x2: x + CELL - 0.5, y1: y, y2: y, class: 'cap-central' })); }
+        if (isSmall(o, k)) g.append(Atlas.svg('path', { d: `M${x + CELL - 8} 1.5 H${x + CELL - 1.5} V8`, class: 'small' }));
+      }
+      s.append(g);
+    });
+    return s;
+  }
+  /* a rank group with few items: its percentile moves in big steps, so the cell gets a corner mark */
+  const isSmall = (o, k) => RT.APPLIES[k] && RT.signal(o, k).state === 'ok' && o.g != null && GROUPS[o.g].n_with < SMALL;
+  function scoreSvg(o) {
+    const s = Atlas.svg('svg', { width: BARW, height: BARH, viewBox: `0 0 ${BARW} ${BARH}`, class: 'rt-svg', 'aria-hidden': 'true' });
+    s.append(Atlas.svg('rect', { x: 0, y: 0, width: BARW, height: BARH, rx: 2, class: 'track' }));
+    let x = 0;
+    for (const p of RT.parts(o, st.w)) {
+      const w = p.add * BARW;
+      if (w <= 0) continue;
+      s.append(Atlas.svg('rect', { x, y: 0, width: Math.max(0.8, w - 1.5), height: BARH, class: 's-' + p.key }));
+      x += w;
+    }
+    return s;
+  }
+  function stripLabel(o, pos) {
+    return `Why it ranks ${RT.ordinal(pos)}: ` + KEYS.map((k) => `${SIGNAME[k]} ${valueText(o, k)}`).join(', ') + `. Score ${Math.round(st.R.score.get(o.id) * 100)}. Press Enter for the sum, Up or Down for the next item.`;
+  }
+  function makeRow(o) {
+    const extra = [];
+    if (o.sp || o.o) extra.push(el('span', { text: [o.sp, o.o].filter(Boolean).join(', ') }));
+    if (o.tw) extra.push(el('span', { class: 'rt-twin', text: `also listed as ${o.tw} (${o.tws})` }));
+    const li = Atlas.itemRow(asItem(o), { extra: extra.length ? extra : null });
+    li.classList.add('rt-row');
+    const rank = el('div', { class: 'rt-rank' }, el('span', { class: 'rt-rank-n' }), el('span', { class: 'rt-move' }));
+    const strip = el('div', { class: 'rt-strip', role: 'button', tabindex: '0', 'aria-expanded': 'false' }, stripSvg(o));
+    const sc = el('div', { class: 'rt-score' }, el('span', { class: 'rt-score-n' }), el('span', { class: 'rt-score-bar' }));
+    li.prepend(rank, strip);
+    li.append(sc);
+    return li;
+  }
+  function moveText(now, was) {
+    if (now === was) return ['', ''];
+    const d = was - now;
+    return [d > 0 ? '▲' + d : '▼' + -d, d > 0 ? `up ${d} from even weights` : `down ${-d} from even weights`];
+  }
+  function updateRow(li, o) {
+    const pos = st.R.pos.get(o.id), was = st.R0.pos.get(o.id);
+    li.querySelector('.rt-rank-n').textContent = int(pos);
+    const [mv, mvLabel] = moveText(pos, was);
+    const m = li.querySelector('.rt-move');
+    m.textContent = mv; if (mvLabel) m.setAttribute('aria-label', mvLabel); else m.removeAttribute('aria-label');
+    m.title = mvLabel;
+    const scv = Math.round(st.R.score.get(o.id) * 100);
+    li.querySelector('.rt-score-n').replaceChildren(String(scv), el('small', { text: ' of 100' }));
+    li.querySelector('.rt-score-bar').replaceChildren(scoreSvg(o));
+    const strip = li.querySelector('.rt-strip');
+    strip.setAttribute('aria-label', stripLabel(o, pos));
+    const open = st.open.has(o.id);
+    strip.setAttribute('aria-expanded', String(open));
+    li.classList.toggle('is-open', open);
+    const old = li.querySelector('.rt-why');
+    if (old) old.remove();
+    if (open) li.append(whyPanel(o, pos));
+    markSeenRow(li, o.id);
+  }
+  function whyPanel(o, pos) {
+    const W = RT.wsum(st.w);
+    const P = RT.parts(o, st.w);
+    const rows = P.map((p) => el('tr', { class: p.w ? null : 'is-off' },
+      el('td', null, el('span', { class: swClass(p.key), style: { '--c': `var(${SIGCOL[p.key]})` } }), SIGNAME[p.key]),
+      el('td', { class: 'num mono', text: valueText(o, p.key) }),
+      el('td', { class: 'num mono', text: p.w ? '×' + p.w : 'off' }),
+      el('td', { class: 'num mono', text: (p.add * 100).toFixed(1) }),
+      el('td', { text: whyText(o, p.key) })));
+    const scv = Math.round(st.R.score.get(o.id) * 100);
+    const sum = W
+      ? `Score ${scv} of 100: each value (0 to 100) times its weight, added up and divided by the sum of the weights (${W}). It ranks ${RT.ordinal(pos)} of ${int(st.pool.length)}${RT.ordinal(pos) === RT.ordinal(st.R0.pos.get(o.id)) ? '' : `; with even weights ${RT.ordinal(st.R0.pos.get(o.id))}`}. Ties go to the item closer in wording.`
+      : 'All weights are off, so every score is 0 and the list falls back to closeness in wording.';
+    return el('div', { class: 'rt-why', id: 'rt-why-' + o.id },
+      el('div', { class: 'rt-why-scroll' }, el('table', null,
+        el('thead', null, el('tr', null, el('th', { text: 'Signal' }), el('th', { class: 'num', text: 'Value' }), el('th', { class: 'num', text: 'Weight' }), el('th', { class: 'num', text: 'Adds' }), el('th', { text: 'Why this value' }))),
+        el('tbody', null, ...rows))),
+      el('p', { class: 'rt-why-sum', text: sum }));
+  }
+  function rowFor(o) {
+    let li = rowCache.get(o.id);
+    if (!li) { li = makeRow(o); rowCache.set(o.id, li); }
+    return li;
+  }
+  const passes = (o) => (st.lens === 'all' || o.l === st.lens) && !(st.hideSeen && seen.has(o.id));
+  const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+  function renderList(animate) {
+    const order = st.R.order.filter(passes);
+    const visible = order.slice(0, st.k);
+    const doAnim = animate && !reduceMotion() && typeof Element !== 'undefined' && Element.prototype.animate;
+    const first = new Map();
+    if (doAnim) {
+      for (const li of listEl.children) first.set(li.dataset.id, li.getBoundingClientRect().top);
+      for (const li of listEl.children) if (li.getAnimations) li.getAnimations().forEach((a) => a.cancel());
+    }
+    const rows = visible.map((o) => { const li = rowFor(o); updateRow(li, o); return li; });
+    listEl.replaceChildren(...rows);
+    listEl.dataset.off = KEYS.filter((k) => !st.w[k]).join(' ');
+    if (!rows.length) listEl.append(el('li', { class: 'rt-empty', text: st.hideSeen ? 'Every item here is marked as opened. Show opened items again with the button above.' : 'No items of this kind here.' }));
+    if (doAnim) {
+      for (const li of rows) {
+        const was = first.get(li.dataset.id), now = li.getBoundingClientRect().top;
+        if (was == null) li.animate([{ opacity: 0.35, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+        else if (Math.abs(was - now) > 0.5) li.animate([{ transform: `translateY(${was - now}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      }
+    }
+    const left = order.length - visible.length;
+    const more = $('rt-more');
+    more.hidden = left <= 0;
+    more.textContent = `Show ${int(Math.min(25, left))} more of ${int(left)}`;
+    const shown = st.lens === 'all' ? '' : ` Showing ${LENS_PL[st.lens]} only; ranks are across all ${int(st.pool.length)}.`;
+    $('rt-list-sub').textContent = `${int(st.pool.length)} items${st.theme ? ' in this theme' : ''}.${shown}`;
+    renderColHead();
+    renderLensSeg();
+    renderHide();
+  }
+
+  function renderKey() {
+    const sw = (draw) => { const s = Atlas.svg('svg', { width: 18, height: 14, viewBox: '0 0 18 14', class: 'rt-svg', 'aria-hidden': 'true' }); draw(s); return s; };
+    const well = () => Atlas.svg('rect', { x: 0.5, y: 0.5, width: 17, height: 13, rx: 2, class: 'well' });
+    return el('span', { class: 'rt-key' },
+      el('span', null, sw((s) => { s.append(well(), Atlas.svg('rect', { x: 0, y: 5, width: 18, height: 9, rx: 1.5, class: 's-recent' })); }),
+        'Bar: rank in its group, 0 to 100'),
+      el('span', null, sw((s) => { s.append(Atlas.svg('rect', { x: 0.6, y: 0.6, width: 16.8, height: 12.8, rx: 2, class: 'miss' })); }), 'Dotted: no count, counts 0'),
+      el('span', null, sw((s) => { s.append(Atlas.svg('line', { x1: 3, x2: 15, y1: 13.5, y2: 13.5, class: 'na' })); }), 'Hairline: does not apply'),
+      el('span', null, sw((s) => { s.append(well(), Atlas.svg('path', { d: 'M10 1.5 H16.5 V8', class: 'small' })); }), `Corner: group under ${SMALL}`),
+      el('span', null, sw((s) => { s.append(well(), Atlas.svg('rect', { x: 0, y: 0, width: 18, height: 14, rx: 1.5, class: 's-pick' })); }), 'Violet: picked by a model for this conversation'),
+      el('span', { text: 'Click bars for the sum' }));
+  }
+  const KEY = renderKey();
+  $('rt-key-sm').append(renderKey());
+  function renderColHead() {
+    const sigs = el('span', { class: 'rt-ch-sigs' }, ...SIG.map((s) => el('span', { class: 'rt-ch-sig' + (st.w[s.key] ? '' : ' is-off'), dataset: { k: s.key }, style: { '--c': `var(${SIGCOL[s.key]})` } },
+      el('span', { class: 'lab', text: s.key === 'pick' ? 'Model' : s.label }),
+      el('span', { class: 'wt', text: st.w[s.key] ? '×' + st.w[s.key] : 'off' }),
+      el('span', { class: 'tick' }))));
+    sigs.setAttribute('aria-hidden', 'true');
+    $('rt-colhead').replaceChildren(el('span', { class: 'rt-ch-rank', style: { textAlign: 'right' }, 'aria-hidden': 'true', text: 'Rank' }), sigs,
+      el('span', { class: 'rt-ch-item' }, KEY),
+      el('span', { class: 'rt-ch-score', 'aria-hidden': 'true', text: 'Score' }));
+  }
+  function renderLensSeg() {
+    const c = st.pool;
+    const n = { all: c.length, talks: 0, research: 0, news: 0 };
+    for (const o of c) n[o.l]++;
+    const box = $('rt-lens');
+    box.replaceChildren(...[['all', 'All'], ['talks', 'Talks'], ['research', 'Papers'], ['news', 'News']].map(([k, lab]) =>
+      el('button', { type: 'button', dataset: { lens: k }, 'aria-pressed': String(st.lens === k), disabled: !n[k] && k !== 'all', text: `${lab} ${int(n[k])}`,
+        onclick: () => { st.lens = k; st.k = 25; renderList(false); } })));
+  }
+  function renderHide() {
+    const n = st.pool.filter((o) => seen.has(o.id)).length;
+    const b = $('rt-hide');
+    b.textContent = `Hide opened (${int(n)})`;
+    b.setAttribute('aria-pressed', String(st.hideSeen));
+    b.title = 'Items you opened from this page are marked. The marks stay in this browser only.';
+  }
+  $('rt-hide').addEventListener('click', () => { st.hideSeen = !st.hideSeen; renderList(false); });
+  $('rt-more').addEventListener('click', () => { st.k += 25; renderList(false); });
+
+  function markSeenRow(li, id) {
+    const on = seen.has(id);
+    li.classList.toggle('is-seen', on);
+    const meta = li.querySelector('.item-meta');
+    let tag = meta && meta.querySelector('.rt-seen-tag');
+    if (on && meta && !tag) meta.append(el('span', { class: 'rt-seen-tag', text: 'Opened' }));
+    if (!on && tag) tag.remove();
+  }
+  /* opening an item's link marks it as seen (CiteSee); the link itself works as usual */
+  function onOpen(e) {
+    const a = e.target.closest && e.target.closest('a.item-title');
+    if (!a) return;
+    const li = a.closest('[data-id]');
+    if (!li) return;
+    const id = li.dataset.id;
+    if (seen.has(id)) return;
+    seen.add(id); saveSeen();
+    for (const n of document.querySelectorAll(`[data-id="${id}"]`)) markSeenRow(n, id);
+    renderHide();
+  }
+  document.addEventListener('click', onOpen);
+  document.addEventListener('auxclick', onOpen);
+
+  /* hover gives the value first; focus gives the same for all six */
+  function tipCell(o, key) {
+    const p = RT.parts(o, st.w).find((x) => x.key === key);
+    const v = valueText(o, key);
+    const head = p.state === 'ok' ? (key === 'pick' ? (o.pk ? 'Picked by a model' : 'Not picked by the model') : `${SIGNAME[key]}: ${v} of 100`) : `${SIGNAME[key]}: ${v}`;
+    return [el('div', { class: 'tip-value', text: head }), el('div', { text: whyText(o, key) }),
+      el('div', { class: 'tip-sub', text: p.w ? `Weight ×${p.w}: adds ${(p.add * 100).toFixed(1)} to the score.` : 'Weight off: adds nothing now.' })];
+  }
+  function tipAll(o) {
+    return [el('div', { class: 'tip-value', text: `Score ${Math.round(st.R.score.get(o.id) * 100)} of 100, rank ${int(st.R.pos.get(o.id))}` }),
+      ...KEYS.map((k) => el('div', { text: `${SIGNAME[k]}: ${valueText(o, k)}${st.w[k] ? '' : ' (off)'}` })),
+      el('div', { class: 'tip-sub', text: 'Enter shows the sum.' })];
+  }
+  const itemOf = (node) => { const li = node && node.closest && node.closest('.rt-row'); return li ? BYID.get(li.dataset.id) : null; };
+  let hotRect = null;
+  function clearHot() { if (hotRect) { hotRect.remove(); hotRect = null; } }
+  listEl.addEventListener('pointermove', (e) => {
+    const strip = e.target.closest && e.target.closest('.rt-strip');
+    const scoreBox = e.target.closest && e.target.closest('.rt-score');
+    if (!strip && !scoreBox) { clearHot(); Atlas.tip.hide(); return; }
+    const o = itemOf(e.target);
+    if (!o) return;
+    if (scoreBox) { clearHot(); Atlas.tip.show(tipAll(o), e.clientX, e.clientY); return; }
+    /* the strip scales with the screen (viewBox), so the cell comes from the drawn width, not a fixed pitch */
+    const r = strip.querySelector('svg').getBoundingClientRect();
+    const i = Math.max(0, Math.min(5, Math.floor(((e.clientX - r.left) / (r.width || SW)) * 6)));
+    const key = KEYS[i];
+    clearHot();
+    hotRect = Atlas.svg('rect', { x: i * (CELL + GAP) - 1.5, y: -1.5, width: CELL + 3, height: SH + 3, rx: 3, class: 'hot' });
+    strip.querySelector('svg').append(hotRect);
+    Atlas.tip.show(tipCell(o, key), e.clientX, e.clientY);
+  });
+  listEl.addEventListener('pointerleave', () => { clearHot(); Atlas.tip.hide(); });
+  function toggleWhy(o) {
+    if (st.open.has(o.id)) st.open.delete(o.id); else st.open.add(o.id);
+    const li = rowCache.get(o.id);
+    if (li) updateRow(li, o);
+  }
+  listEl.addEventListener('click', (e) => {
+    const strip = e.target.closest && e.target.closest('.rt-strip');
+    if (strip) { const o = itemOf(strip); if (o) toggleWhy(o); }
+  });
+  listEl.addEventListener('keydown', (e) => {
+    const strip = e.target.closest && e.target.closest('.rt-strip');
+    if (!strip) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const o = itemOf(strip); if (o) { toggleWhy(o); strip.focus({ preventScroll: true }); } }
+    else if (e.key === 'Escape') Atlas.tip.hide();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      /* Up and Down move between the rows' bars, one row at a time */
+      const all = [...listEl.querySelectorAll('.rt-strip')], i = all.indexOf(strip);
+      const next = all[i + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (!next) return;
+      e.preventDefault();
+      next.focus({ preventScroll: true });
+      if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  listEl.addEventListener('focusin', (e) => {
+    const strip = e.target.closest && e.target.closest('.rt-strip');
+    if (!strip) return;
+    const o = itemOf(strip), r = strip.getBoundingClientRect();
+    if (o) Atlas.tip.show(tipAll(o), r.right, r.top);
+  });
+  listEl.addEventListener('focusout', () => Atlas.tip.hide());
+
+  /* a square in the top 20 leads to its row */
+  function reveal(id) {
+    const o = BYID.get(id);
+    if (!o) return;
+    if (st.lens !== 'all' && o.l !== st.lens) st.lens = 'all';
+    if (st.hideSeen && seen.has(id)) st.hideSeen = false;
+    const idx = st.R.order.filter(passes).findIndex((x) => x.id === id);
+    if (idx >= st.k) st.k = Math.ceil((idx + 1) / 25) * 25;
+    renderList(false);
+    const li = rowCache.get(id);
+    if (!li) return;
+    const strip = li.querySelector('.rt-strip');
+    li.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+    strip.focus({ preventScroll: true });
+  }
+
+  /* items the model picked for this conversation but grouped in another one */
+  function renderOutside() {
+    const c = CUR[st.cur], box = $('rt-outside');
+    if (!c.picks_out.length) { box.replaceChildren(); return; }
+    box.replaceChildren(
+      el('h3', { text: `The model also picked ${plural(c.picks_out.length, 'item', 'items')} for this conversation that it grouped elsewhere` }),
+      el('p', { text: 'They are not ranked here, because their themes sit in another conversation (or in none).' }),
+      el('ul', { class: 'items' }, ...c.picks_out.map((o) => {
+        const li = Atlas.itemRow({ id: o.id, lens: o.l, clean_title: o.t, url: o.u, date: o.d, source_label: o.s },
+          { extra: el('span', { text: o.home != null ? `grouped in: ${CUR[o.home].name}` : 'in no conversation' }) });
+        markSeenRow(li, o.id);
+        return li;
+      })));
+  }
+
+  /* ---------------- flow ---------------- */
+  function setCurrent(i, quiet) {
+    st.cur = i; st.theme = ''; st.lens = 'all'; st.k = 25; st.open.clear();
+    if (!quiet) try { history.replaceState(null, '', '#c' + i); } catch (e) { /* hash is a convenience */ }
+    renderConv();
+    renderOutside();
+    setPool();
+  }
+  function setPool() {
+    st.pool = st.theme ? BYCUR[st.cur].filter((o) => o.th === st.theme) : BYCUR[st.cur];
+    st.R0 = RT.rank(st.pool, DEFAULTS);
+    st.roles = RT.rolePicks(st.pool);
+    st.R = RT.rank(st.pool, st.w);
+    if (!st.pool.some((o) => o.l === st.lens)) st.lens = 'all';
+    renderAllRanked(false);
+  }
+  function renderAllRanked(animate) {
+    paintWeights();
+    renderRoles();
+    renderList(animate);
+    renderReadout();
+    renderMix();
+  }
+  let raf = 0;
+  function onWeights() {
+    st.R = RT.rank(st.pool, st.w);
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => renderAllRanked(true));
+  }
+
+  /* ---------------- foot: every number from data.json ---------------- */
+  function renderFoot() {
+    const p = (...k) => el('p', null, ...k);
+    const code = (t) => el('code', { text: t });
+    const yr = F.cites_median;
+    $('rt-how').replaceChildren(
+      p('Each of the ', int(F.n_conversations), ' conversations is a current the model grouped from its themes; ', int(F.n_in_conversations), ' of the ', int(F.n_items),
+        ' items sit in one. Every item gets six signals, each a rank inside its own group, so views are never set against cites:'),
+      el('dl', null,
+        el('dt', { text: 'Watched' }), el('dd', { text: `YouTube views, as a mid-rank percentile among the talks of the same conference and year (online sessions count with their event). ${int(F.talks_with_views)} of ${int(F.n_lens.talks)} talks have a count.` }),
+        el('dt', { text: 'Cited' }), el('dd', { text: `OpenAlex citations, as a percentile among the papers of the same venue and year. ${int(F.venue_papers)} venue papers have a count; ${int(F.preprints)} arXiv preprints have none.` }),
+        el('dt', { text: 'Discussed' }), el('dd', { text: `Hacker News points, as a percentile among all ${int(F.hn)} HN stories. Newsletter posts have no points.` }),
+        el('dt', { text: 'Model pick' }), el('dd', { text: `1 when the model named the item as a key item of its conversation or cited its id in the conversation's text (currents.json), else 0. The model picked ${int(F.picks_total)} items in all; ${int(F.picks_in_home)} sit in the conversation that picked them. With even weights this is a sixth of every score, so the picks crowd the top; the readout beside the weights says by how much.` }),
+        el('dt', { text: 'Recent' }), el('dd', { text: 'The date, as a percentile among all items of the same kind: talks against talks, papers against papers, news against news.' }),
+        el('dt', { text: 'Central' }), el('dd', { text: `Cosine to the conversation's centre in a TF-IDF and ${int(F.space_dims)}-dimension SVD space of talk titles (speaker and event names removed), paper titles with their abstracts, and news titles with their post text where there is one. Each kind's average is removed (the space behind data/derived/layout.json). Shown as a percentile among the conversation's items of the same kind.` })),
+      p('A mid-rank percentile is (items below + half of the items tied) divided by the items in the group, so tied items share a value. Score = the sum of each value times its weight, divided by the sum of the weights. A signal that is missing or does not apply counts 0. Ties go to the item closer in wording, then the newer one.'),
+      ...[smallGroupsLine(p)].filter(Boolean),
+      p('Files: ', code('data/derived/items.json'), ', ', code('data/derived/abstracts.json'), ', ', code('data/derived/news_text.json'), ', ', code('data/currents.json'), ', ', code('data/themes-*.json'),
+        ', and the raw ', code('data/*.jsonl'), ' for the checks and the second word space below. Script: ', code('proposals/04-read-this-first/build.py'),
+        ', which computes every rank and percentile and imports the text space from ', code('scripts/space.py'), '. The page only weights and adds them.'));
+    const rp = F.recent_preprints, alt = F.central_alt;
+    $('rt-cannot').replaceChildren(
+      p('Quality or correctness. A high rank means attention, recency, the model’s choice or typical wording under your weights, not that an item is right or good.'),
+      p('What a talk said. Talks are known by their titles only, so a talk’s closeness in wording rests on its title, a paper’s on its title and abstract, a news item’s on its title and post text.'),
+      p('Items outside the chosen conversation. ', int(F.n_outside), ' items sit in no conversation, among them all ', int(F.bluesky), ' Bluesky posts. Picks the model grouped elsewhere are listed under the ranking but not ranked.'),
+      p('Attention free of age and platform. Older items had longer to collect views and cites. Of ', int(F.cites_n['2025']), ' venue papers from 2025 the median has ', int(yr['2025']), ' cites; of ', int(F.cites_n['2026']),
+        ' from 2026 the median has ', int(yr['2026']), ', and ', int(F.cites_zero['2026']), ' have none. Ranking within a conference or a venue and year removes most of that between groups, not inside one.'),
+      p('Fair odds for items without a count. ', int(F.talks_without_views), ' talks have no view count (', int(F.wf25_talks - F.wf25_with_views), ' of them World’s Fair 2025), arXiv preprints have no cites and newsletters no points. They score 0 on that signal, and the dotted bars show it. In a venue and year where most papers have 0 cites, a paper with 0 sits near the middle, because ties share a rank.'),
+      p('Recent on equal terms for papers. The ', int(F.preprints), ' arXiv preprints are all dated ', Atlas.fmt.month(rp.date_min), ' to ', Atlas.fmt.month(rp.date_max), ', so they score ',
+        String(Math.round(rp.min * 100)), ' to ', String(Math.round(rp.max * 100)), ' on Recent, and only ', int(F.venue_as_new_as_oldest_preprint), ' of the ', int(F.venue_papers),
+        ' venue papers are as new as the oldest preprint. Recent, and the Newest stance, favour preprints.'),
+      p('One fixed meaning of closeness. Central depends on the word space chosen. A second, plainer TF-IDF space (the raw titles and text, English stop words, its own SVD) orders items similarly but not the same: a rank correlation of ',
+        alt.median.toFixed(2), ' at the median and ', alt.min.toFixed(2), ' at the lowest, over the ', int(alt.pools), ' groups of one conversation and one kind with ', int(alt.min_n), ' or more items.'),
+      p('One right order. Adding a view rank to a cite rank is a choice, and the weights are yours.'));
+  }
+  /* the rank groups too small for a smooth percentile, named with their n */
+  function smallGroupsLine(p) {
+    const sg = F.small_groups;
+    if (!sg.length) return null;
+    const noun = { talk: 'talks', paper: 'papers', hn: 'stories' };
+    const steps = sg.map((g) => Math.round(100 / g.n_with)), lo = Math.min(...steps), hi = Math.max(...steps);
+    return p(`A rank group with fewer than ${SMALL} items with a count gets a corner mark on its bars: `,
+      sg.map((g) => `${g.label} (${int(g.n_with)} ${noun[g.kind]})`).join(' and '),
+      `. There one place moves the value by about ${lo === hi ? lo : `${lo} to ${hi}`} points.`);
+  }
+
+  /* ---------------- start ---------------- */
+  renderFoot();
+  setCurrent(st.cur, true);
+  window.addEventListener('hashchange', () => {
+    const m = /^#c(\d{1,2})$/.exec(location.hash || '');
+    if (m && +m[1] < CUR.length && +m[1] !== st.cur) setCurrent(+m[1], true);
+  });
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renderAllRanked(false)); } catch (e) { /* colours follow the tokens anyway */ }
+
+  /* ---------------- self test: drives the page the way a reader does ---------------- */
+  const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  window.atlasSelfTest = async () => {
+    const steps = [], errors = [];
+    const check = (cond, msg) => { if (!cond) errors.push(msg); };
+    const start = { cur: st.cur, w: { ...st.w }, seen: new Set(seen), hide: st.hideSeen, theme: st.theme, lens: st.lens };
+    const rowsNow = () => [...listEl.querySelectorAll('.rt-row')];
+    const idsNow = () => rowsNow().map((li) => li.dataset.id);
+    /* an independent sort to check the page's order */
+    const expected = (w) => {
+      const sc = (o) => {
+        const att = { talk: 'watched', paper: 'cited', preprint: 'cited', hn: 'discussed', letter: 'discussed' }[o.k];
+        const v = { watched: 0, cited: 0, discussed: 0, pick: o.pk ? 1 : 0, recent: o.r, central: o.ce == null ? 0 : o.ce };
+        if (o.a != null) v[att] = o.a;
+        const W = KEYS.reduce((s, k) => s + w[k], 0);
+        return W ? KEYS.reduce((s, k) => s + w[k] * v[k], 0) / W : 0;
+      };
+      return st.pool.slice().sort((a, b) => (sc(b) - sc(a)) || ((b.ce == null ? -1 : b.ce) - (a.ce == null ? -1 : a.ce)) || (b.r - a.r) || a.id.localeCompare(b.id));
+    };
+    const sameTop = (w, n) => {
+      const a = idsNow().slice(0, n), b = expected(w).slice(0, n).map((o) => o.id);
+      const sc = (id) => Math.round(RT.score(BYID.get(id), w) * 1e6);
+      return a.every((id, i) => id === b[i] || sc(id) === sc(b[i]));
+    };
+    try {
+      // 0. start from the opening conversation, chosen the way a reader does
+      if (st.cur !== D.meta.open_on || st.theme || st.lens !== 'all' || !RT.sameWeights(st.w, DEFAULTS)) {
+        st.w = { ...DEFAULTS };
+        curSel.value = String(D.meta.open_on); curSel.dispatchEvent(new Event('change', { bubbles: true })); await frame();
+        steps.push({ did: 'picked the opening conversation in the select', saw: CUR[st.cur].name });
+      }
+      // 1. at rest
+      const rows = rowsNow();
+      const linked = rows.filter((li) => { const a = li.querySelector('a.item-title'); return a && /^https?:\/\//.test(a.href) && a.target === '_blank'; }).length;
+      const cells = rows.filter((li) => li.querySelectorAll('.rt-strip svg > g').length === 6).length;
+      const roles = document.querySelectorAll('#rt-roles .rt-role:not(.is-empty)').length;
+      check(rows.length > 0 && linked === rows.length && cells === rows.length, `rows ${rows.length}, linked ${linked}, six signals ${cells}`);
+      check(roles === 4, `opening conversation fills ${roles} of 4 roles`);
+      check(sameTop(st.w, rows.length), 'default order differs from an independent sort');
+      const headLab = [...document.querySelectorAll('#rt-colhead .rt-ch-sig .lab')].map((x) => x.textContent);
+      check(headLab.includes('Model') && !headLab.includes('Picked'), `column head labels ${headLab.join('/')}`);
+      const nPk = expected(st.w).slice(0, 10).filter((x) => x.pk).length;
+      const picksP = document.querySelector('#rt-readout .rt-readout-picks');
+      check(picksP && picksP.textContent.startsWith(`${nPk || 'None'} of the top 10`), `readout picks line reads "${picksP && picksP.textContent}", expected ${nPk}`);
+      steps.push({ did: 'read the page at rest', saw: `${CUR[st.cur].name}: ${roles} role picks, ${rows.length} of ${st.pool.length} rows shown, each with 6 signal cells and a source link; top ${idsNow().slice(0, 3).join(', ')}; column head ${headLab.join('/')}; readout: ${picksP && picksP.textContent}` });
+      // 2. move a weight with a real input event
+      const before = idsNow().slice(0, 5).join(',');
+      const s = sliders.watched.input;
+      s.value = String(MAXW); s.dispatchEvent(new Event('input', { bubbles: true })); await frame(); await frame();
+      const after = idsNow().slice(0, 5).join(',');
+      const moved = listEl.querySelectorAll('.rt-move:not(:empty)').length;
+      check(st.w.watched === MAXW && sameTop(st.w, 25), 'order after Watched x4 differs from an independent sort');
+      check(after !== before && moved > 0, `Watched x4 did not change the order (${before} -> ${after})`);
+      check(/×4/.test(document.querySelector('.rt-ch-sig').textContent), 'column head does not show weight 4');
+      steps.push({ did: 'moved Watched to 4', saw: `top 5 ${before} became ${after}; ${moved} rows show a move from even weights; readout: ${$('rt-readout').querySelector('p').textContent.slice(0, 90)}` });
+      // 3. a stance preset
+      presetBox.querySelector('[data-preset="attention"]').click(); await frame(); await frame();
+      const pressed = presetBox.querySelector('[aria-pressed="true"]');
+      check(pressed && pressed.dataset.preset === 'attention' && sliders.pick.input.value === '0' && sameTop(st.w, 25), 'Attention preset did not apply');
+      check(listEl.dataset.off.split(' ').includes('pick'), 'switched-off column not marked');
+      steps.push({ did: 'clicked the stance Attention', saw: `weights ${KEYS.map((k) => st.w[k]).join('/')}; off: ${listEl.dataset.off}; top ${idsNow().slice(0, 3).join(', ')}; mix ${$('rt-mix').querySelectorAll('.rt-mix-n')[0].textContent}` });
+      // 4. keyboard: Enter on a row's bars opens the sum
+      const strip = listEl.querySelector('.rt-strip');
+      const o = itemOf(strip);
+      strip.focus(); strip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await frame();
+      const why = listEl.querySelector('.rt-why');
+      const adds = why ? [...why.querySelectorAll('tbody tr')].map((tr) => +tr.children[3].textContent) : [];
+      const total = adds.reduce((a, b) => a + b, 0);
+      check(why && adds.length === 6 && Math.abs(total - RT.score(o, st.w) * 100) < 0.35, `why panel: ${adds.length} rows adding to ${total.toFixed(1)}`);
+      check(strip.getAttribute('aria-expanded') === 'true', 'bars not marked expanded');
+      steps.push({ did: `pressed Enter on the bars of ${o.id}`, saw: `sum table with ${adds.length} signals adding to ${total.toFixed(1)}, score ${Math.round(RT.score(o, st.w) * 100)}` });
+      strip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await frame();
+      check(!listEl.querySelector('.rt-why'), 'second Enter did not close the sum');
+      // 4b. keyboard paths: Down moves to the next row's bars; a top-20 strip is one tab stop with arrow keys inside
+      const strips = [...listEl.querySelectorAll('.rt-strip')];
+      strips[0].focus(); strips[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await frame();
+      check(document.activeElement === strips[1], 'Down on the first bars did not move to the second row');
+      const sqs = [...$('rt-mix').querySelector('.rt-mix-row').children];
+      const stops = () => sqs.filter((b) => b.getAttribute('tabindex') === '0').length;
+      const stops0 = stops();
+      const sq0 = sqs.find((b) => b.getAttribute('tabindex') === '0');
+      sq0.focus(); sq0.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await frame();
+      const at = sqs.indexOf(document.activeElement);
+      check(stops0 === 1 && stops() === 1 && at === 1 && sqs[1].getAttribute('tabindex') === '0', `top-20 strip: ${stops0} tab stops, arrow moved to square ${at + 1}`);
+      steps.push({ did: 'pressed Down on the first row\'s bars, then Home and Right in the top-20 strip', saw: `focus went to the bars of row 2 (${itemOf(strips[1]).id}); the strip has ${stops0} tab stop and focus moved to square ${at + 1}` });
+      Atlas.tip.hide();
+      // 5. hover gives the value first (the cell comes from the drawn width, so this works at any width)
+      const r = strip.querySelector('svg').getBoundingClientRect();
+      strip.querySelector('svg').dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: r.left + (r.width * 4.5) / 6, clientY: r.top + 10 }));
+      const tipNode = document.querySelector('.atlas-tip');
+      const tipText = tipNode && !tipNode.hidden ? tipNode.textContent : '';
+      check(/^Recent: \d+ of 100/.test(tipText), `hover tip reads "${tipText.slice(0, 60)}"`);
+      steps.push({ did: 'hovered the Recent bar', saw: tipText.slice(0, 120) });
+      listEl.dispatchEvent(new MouseEvent('pointerleave')); Atlas.tip.hide();
+      // 6. reset
+      $('rt-reset').click(); await frame(); await frame();
+      check(RT.sameWeights(st.w, DEFAULTS) && !listEl.querySelectorAll('.rt-move:not(:empty)').length, 'reset did not restore even weights');
+      steps.push({ did: 'clicked Reset to even weights', saw: `weights ${KEYS.map((k) => st.w[k]).join('/')}, no move marks` });
+      // 7. lens filter
+      $('rt-lens').querySelector('[data-lens="research"]').click(); await frame();
+      const lensRows = rowsNow();
+      check(lensRows.length > 0 && lensRows.every((li) => BYID.get(li.dataset.id).l === 'research'), 'Papers filter shows other kinds');
+      steps.push({ did: 'clicked Papers', saw: `${lensRows.length} rows, all papers, first rank ${lensRows[0].querySelector('.rt-rank-n').textContent}` });
+      $('rt-lens').querySelector('[data-lens="all"]').click(); await frame();
+      // 8. show more
+      const n0 = rowsNow().length;
+      $('rt-more').click(); await frame();
+      check(rowsNow().length > n0, 'show more did not add rows');
+      steps.push({ did: 'clicked show more', saw: `${n0} rows became ${rowsNow().length}` });
+      // 9. a theme
+      const opt = themeSel.querySelector('option[value]:not([value=""])');
+      themeSel.value = opt.value; themeSel.dispatchEvent(new Event('change', { bubbles: true })); await frame();
+      const inTheme = BYCUR[st.cur].filter((x) => x.th === opt.value).length;
+      check(st.pool.length === inTheme && rowsNow().every((li) => BYID.get(li.dataset.id).th === opt.value), 'theme filter wrong');
+      steps.push({ did: `narrowed to the theme ${THEMES[opt.value].name.slice(0, 50)}`, saw: `${st.pool.length} items ranked, ${document.querySelectorAll('#rt-roles .rt-role:not(.is-empty)').length} role picks filled` });
+      // 10. another conversation: no talks there, so the talk role is empty
+      const noTalk = CUR.findIndex((c) => !c.n_lens.talks);
+      curSel.value = String(noTalk); curSel.dispatchEvent(new Event('change', { bubbles: true })); await frame();
+      const emptyRole = document.querySelector('#rt-roles .rt-role.is-empty');
+      check(st.cur === noTalk && emptyRole && /No talks/.test(emptyRole.textContent) && sameTop(st.w, 25), `conversation ${noTalk} did not load cleanly`);
+      steps.push({ did: `picked the conversation ${CUR[noTalk].name}`, saw: `${st.pool.length} items, talk role says "${emptyRole && emptyRole.lastChild.textContent}"` });
+      // 11. opening an item marks it as seen (navigation blocked for the test)
+      const block = (e) => { if (e.target.closest && e.target.closest('a')) e.preventDefault(); };
+      window.addEventListener('click', block, true);
+      const a = listEl.querySelector('.rt-row a.item-title'), sid = a.closest('.rt-row').dataset.id, hadIt = seen.has(sid);
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      window.removeEventListener('click', block, true);
+      await frame();
+      check(seen.has(sid) && a.closest('.rt-row').classList.contains('is-seen'), 'opening an item did not mark it');
+      steps.push({ did: `opened ${sid} (navigation blocked in the test)`, saw: `row marked Opened; ${$('rt-hide').textContent}${hadIt ? ' (it was already marked)' : ''}` });
+    } catch (e) { errors.push(String((e && e.stack) || e)); }
+    // restore
+    mixAt.now = 0; mixAt.even = 0;
+    seen.clear(); for (const id of start.seen) seen.add(id); saveSeen();
+    st.w = { ...start.w }; st.hideSeen = start.hide;
+    rowCache.forEach((li, id) => markSeenRow(li, id));
+    setCurrent(start.cur, true);
+    if (start.theme) { st.theme = start.theme; themeSel.value = start.theme; setPool(); }
+    if (start.lens !== st.lens) { st.lens = start.lens; renderList(false); }
+    Atlas.tip.hide();
+    await frame();
+    return { steps, ok: errors.length === 0, errors };
+  };
+})();
+</script>

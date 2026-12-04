@@ -1,0 +1,172 @@
+/* AI canon atlas: the shared visual system for all nine proposals and the site.
+   Layout concept: a quiet reading plane; the visualization is the one loud thing on each page.
+   Lens colours (from the brief, validated as dataviz categorical slots 1-3 in both modes):
+   talks blue, research orange, news aqua. Text never wears a lens colour; a dot or mark beside it does. */
+:root {
+  --bg: #f6f6f3;          /* page plane, a hair warm so the blue and aqua marks sit on it calmly */
+  --surface: #fdfdfb;     /* panels, cards, chart surface */
+  --surface-2: #efefeb;   /* hover wash, inset wells */
+  --ink: #111213;         /* primary text */
+  --ink-2: #4b4c50;       /* secondary text */
+  --muted: #7f8086;       /* axis labels, captions, ids */
+  --rule: #e2e1dc;        /* hairlines, gridlines */
+  --rule-strong: #c4c3bc; /* baselines, input borders */
+  --focus: #2a78d6;
+  --talk: #2a78d6;
+  --research: #eb6834;
+  --news: #1baf7a;
+  --yc: #c03f8f;
+  --pod: #7db3f5;          /* podcasts (1 Dec 2026): talks hue family, lighter; always shown with a ring mark and its name */           /* Y Combinator companies (added 1 Dec 2026, validated with the three lens colours) */
+  --model: #6250d6;       /* marks things a model made (themes, currents): violet, slot 7, used sparingly */
+  --talk-wash: color-mix(in oklab, var(--talk) 12%, var(--surface));
+  --research-wash: color-mix(in oklab, var(--research) 12%, var(--surface));
+  --news-wash: color-mix(in oklab, var(--news) 12%, var(--surface));
+  --yc-wash: color-mix(in oklab, var(--yc) 12%, var(--surface));
+  --model-wash: color-mix(in oklab, var(--model) 10%, var(--surface));
+  --shadow: 0 1px 2px rgba(17, 18, 19, .06), 0 6px 24px rgba(17, 18, 19, .06);
+
+  --font-display: "Bricolage Grotesque", "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* type scale (1.2 minor third from 15px body) */
+  --t-xs: 0.75rem;   /* 12 */
+  --t-sm: 0.8125rem; /* 13 */
+  --t-md: 0.9375rem; /* 15 body */
+  --t-lg: 1.125rem;  /* 18 */
+  --t-xl: 1.5rem;    /* 24 */
+  --t-2xl: 2.25rem;  /* 36 */
+  --t-3xl: 3rem;     /* 48 */
+
+  --gap-1: 4px; --gap-2: 8px; --gap-3: 12px; --gap-4: 16px; --gap-5: 24px; --gap-6: 32px; --gap-7: 48px; --gap-8: 72px;
+  --radius: 6px;
+  --measure: 66ch;
+  --page-max: 1240px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1011; --surface: #18191a; --surface-2: #222325;
+    --ink: #eeeeea; --ink-2: #bfc0ba; --muted: #8b8c87;
+    --rule: #2a2b2d; --rule-strong: #3c3d3f; --focus: #3987e5;
+    --talk: #3987e5; --research: #d95926; --news: #199e70; --yc: #d65aa6; --pod: #93bff7; --model: #9085e9;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 28px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1011; --surface: #18191a; --surface-2: #222325;
+  --ink: #eeeeea; --ink-2: #bfc0ba; --muted: #8b8c87;
+  --rule: #2a2b2d; --rule-strong: #3c3d3f; --focus: #3987e5;
+  --talk: #3987e5; --research: #d95926; --news: #199e70; --yc: #d65aa6; --pod: #93bff7; --model: #9085e9;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 28px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--t-md); line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 var(--gap-8);
+}
+a { color: inherit; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: var(--page-max); margin-inline: auto; }
+
+/* ---------- page head: the same on all nine ---------- */
+.atlas-bar {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gap-2) var(--gap-4);
+  padding-block: var(--gap-4); border-bottom: 1px solid var(--rule);
+  font-size: var(--t-sm); color: var(--ink-2);
+}
+.atlas-brand { font-family: var(--font-display); font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.005em; }
+.atlas-brand::before { content: ""; display: inline-block; width: 18px; height: 10px; margin-right: 8px; vertical-align: 1px;
+  background: linear-gradient(90deg, var(--talk) 0 33%, var(--research) 33% 66%, var(--news) 66% 100%); border-radius: 2px; }
+.atlas-nn { font-family: var(--font-mono); color: var(--muted); }
+.atlas-bar .spacer { flex: 1; }
+.atlas-head { padding-block: var(--gap-6) var(--gap-5); display: grid; gap: var(--gap-3); }
+.atlas-head h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, var(--t-3xl)); line-height: 1.05; }
+.atlas-question { font-family: var(--font-display); font-size: clamp(1.15rem, 1rem + .6vw, var(--t-xl)); font-weight: 500; line-height: 1.3; color: var(--ink-2); max-width: 46ch; }
+.atlas-lede { max-width: var(--measure); color: var(--ink-2); }
+
+/* ---------- labels and chips ---------- */
+.eyebrow { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.lens-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; vertical-align: 0; }
+.lens-dot[data-lens="talk"] { background: var(--talk); }
+.lens-dot[data-lens="research"] { background: var(--research); }
+.lens-dot[data-lens="news"] { background: var(--news); }
+.lens-dot[data-lens="yc"] { background: var(--yc); }
+.lens-dot[data-lens="pod"] { background: var(--pod); box-shadow: inset 0 0 0 2px var(--talk); }
+.lens-key { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: var(--t-sm); }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--rule-strong);
+  border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sm); cursor: pointer;
+}
+.chip:hover { background: var(--surface-2); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip[aria-pressed="true"] .lens-dot { box-shadow: 0 0 0 2px var(--bg); }
+.model-tag {
+  display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-xs); color: var(--ink-2);
+  padding: 1px 7px; border-radius: 3px; background: var(--model-wash); border: 1px dashed color-mix(in oklab, var(--model) 45%, transparent);
+  white-space: nowrap;
+}
+.model-tag::before { content: ""; width: 6px; height: 6px; border-radius: 1px; background: var(--model); transform: rotate(45deg); }
+
+/* ---------- controls ---------- */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-3); padding-block: var(--gap-3); }
+.input, select.input {
+  font: inherit; font-size: var(--t-sm); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 6px 10px; min-width: 0;
+}
+.input:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.btn { font: inherit; font-size: var(--t-sm); padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--rule-strong);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { background: var(--surface-2); }
+.seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--radius); overflow: hidden; }
+.seg button { font: inherit; font-size: var(--t-sm); padding: 5px 12px; border: 0; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule-strong); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* ---------- items: every item leads to its source ---------- */
+.items { list-style: none; margin: 0; padding: 0; display: grid; }
+.item { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.item:first-child { border-top: 0; }
+.item .lens-dot { margin-top: 7px; }
+.item-title { font-weight: 500; line-height: 1.35; color: var(--ink); text-decoration: none; }
+.item-title:hover { text-decoration: underline; text-decoration-color: currentColor; }
+.item-title::after { content: " \2197"; color: var(--muted); font-size: .85em; }
+.item-meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--t-xs); color: var(--muted); }
+.item-meta .mono { color: var(--muted); }
+.item-abstract { grid-column: 2; font-size: var(--t-sm); color: var(--ink-2); max-width: var(--measure); }
+
+/* ---------- panels ---------- */
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); }
+.panel-pad { padding: var(--gap-4); }
+
+/* ---------- tooltip (one per page, built by Atlas.tip) ---------- */
+.atlas-tip {
+  position: fixed; z-index: 50; pointer-events: none; max-width: 340px; padding: 8px 10px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  box-shadow: var(--shadow); font-size: var(--t-sm); line-height: 1.35;
+}
+.atlas-tip .tip-value { font-family: var(--font-mono); font-weight: 600; }
+.atlas-tip .tip-sub { color: var(--muted); font-size: var(--t-xs); }
+
+/* ---------- foot: how it was made, what it cannot show, what inspired it ---------- */
+.atlas-foot { margin-top: var(--gap-8); padding-top: var(--gap-5); border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--gap-5) var(--gap-6);
+  font-size: var(--t-sm); color: var(--ink-2); }
+.atlas-foot h2 { font-size: var(--t-sm); font-family: var(--font-body); font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: var(--gap-2); }
+.atlas-foot p + p, .atlas-foot ul { margin-top: var(--gap-2); }
+.atlas-foot ul { padding-left: 1.1em; }
+.atlas-foot code { font-family: var(--font-mono); font-size: .95em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

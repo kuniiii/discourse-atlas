@@ -1,0 +1,548 @@
+<title>Core and Fringe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+{{FONTS}}
+<style>
+/*{{ATLAS_CSS}}*/
+:root {
+  --cf-fill: color-mix(in oklab, var(--ink) 9%, var(--surface));
+  --cf-fill-near: var(--surface);
+  --cf-zone: color-mix(in oklab, var(--ink) 3%, var(--bg));
+}
+.cf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: var(--gap-5); align-items: start; }
+@media (max-width: 980px) { .cf { grid-template-columns: minmax(0, 1fr); } }
+.cf-chart { min-width: 0; }
+.cf-rule { font-size: var(--t-sm); color: var(--ink-2); max-width: 72ch; }
+.cf-rule b { color: var(--ink); font-weight: 600; }
+.cf-caveat { font-size: var(--t-xs); color: var(--muted); max-width: 80ch; margin-top: var(--gap-1); }
+.cf-svgwrap { margin-top: var(--gap-3); }
+#rings { display: block; width: 100%; max-width: 780px; height: auto; margin-inline: auto; touch-action: manipulation; }
+#rings:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 8px; }
+#rings .zone { fill: var(--cf-zone); stroke: var(--rule); stroke-width: 1; }
+#rings .zone-core { fill: color-mix(in oklab, var(--ink) 5%, var(--bg)); }
+#rings .ring-label { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+#rings .ring-sub { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+#rings .cl { cursor: pointer; }
+#rings .cl .body { fill: var(--cf-fill); stroke: var(--bg); stroke-width: 2; }
+#rings .cl[data-near="1"] .body { fill: var(--cf-fill-near); stroke: var(--rule-strong); stroke-width: 1; }
+#rings .cl:hover .body { stroke: var(--ink-2); stroke-width: 1.5; }
+#rings .cl[data-lit="1"] .body { fill: color-mix(in oklab, var(--research) calc(var(--lit, .3) * 100%), var(--surface)); }
+#rings .cl[data-touched="1"] .body { stroke: var(--ink); stroke-width: 2; }
+#rings .cl[data-picked="1"] .body { fill: var(--ink); stroke: var(--ink); }
+#rings .cl .mix { fill: none; stroke-width: 3.5; }
+#rings .cl .moved { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 3 3; }
+#rings .cl .badge { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#rings .cl[data-picked="1"] .badge { fill: var(--bg); }
+#rings .focus-ring { fill: none; stroke: var(--focus); stroke-width: 2; pointer-events: none; }
+#rings .lab { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink-2); paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+#rings .lab.in { font-size: 10.5px; fill: var(--ink); }
+#rings .lab.strong { fill: var(--ink); font-weight: 600; }
+#rings .lab.onink { fill: var(--bg); stroke: var(--ink); }
+.cf-legend { display: flex; flex-wrap: wrap; gap: var(--gap-2) var(--gap-4); align-items: center; font-size: var(--t-xs); color: var(--ink-2); margin-top: var(--gap-2); }
+.cf-legend svg { vertical-align: middle; }
+.cf-panel { padding: var(--gap-4); display: grid; gap: var(--gap-3); position: sticky; top: var(--gap-3); max-height: calc(100vh - 24px); overflow: auto; }
+.cf-panel h2 { font-size: var(--t-xl); }
+.cf-panel h3 { font-size: var(--t-lg); }
+.cf-hint { font-size: var(--t-sm); color: var(--ink-2); }
+.cf-search { position: relative; }
+.cf-search .input { width: 100%; }
+#sugg { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: var(--shadow); max-height: 300px; overflow: auto; }
+#sugg li { display: flex; justify-content: space-between; gap: var(--gap-3); padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: var(--t-sm); }
+#sugg li[aria-selected="true"], #sugg li:hover { background: var(--surface-2); }
+#sugg li .n { font-family: var(--font-mono); color: var(--muted); font-size: var(--t-xs); white-space: nowrap; }
+#sugg li .head { color: var(--muted); font-size: var(--t-xs); }
+.cf-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cf-chips .chip { cursor: default; }
+.cf-chips .chip button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0 0 0 4px; font-size: var(--t-sm); line-height: 1; }
+.cf-chips .kind { font-size: var(--t-xs); opacity: .7; }
+.cf-sum { font-size: var(--t-sm); color: var(--ink-2); }
+.cf-sum .num { color: var(--ink); }
+.cf-why { grid-column: 2; font-size: var(--t-xs); color: var(--ink-2); display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.cf-why .lens-dot { margin-top: 0; flex: none; width: 7px; height: 7px; }
+.cf-why a { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cf-empty { font-size: var(--t-sm); color: var(--ink-2); padding: var(--gap-3) 0; }
+.cf-foot-note { font-size: var(--t-xs); color: var(--muted); }
+.cf-why .twin { color: var(--muted); }
+</style>
+<div class="wrap">
+  <nav class="atlas-bar"><a class="atlas-brand" href="{{ATLAS_HOME}}">AI canon atlas</a>
+    <span class="atlas-nn">Sketch D of 4</span><span class="spacer"></span>
+    <span class="lens-key"><span class="lens-dot" data-lens="talk"></span>Talks</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="research"></span>Research</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="news"></span>Hacker News</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="yc"></span>YC companies</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="pod"></span>Podcasts</span></nav>
+  <header class="atlas-head"><h1>Core and Fringe</h1>
+    <p class="atlas-question">What does everyone carry, and what does only one side carry?</p>
+    <p class="atlas-lede">The 64 clusters of the map, sorted into rings. The centre holds what builders and researchers both carry; the middle ring is mostly builders, the outer ring mostly research. Pick what you build, and the panel lists the research papers nearest to it that builders hardly touch.</p></header>
+  <main class="cf">
+    <section class="cf-chart" aria-label="Clusters in rings">
+      <p class="cf-rule" id="rule"></p>
+      <p class="cf-caveat" id="caveat"></p>
+      <div class="cf-svgwrap"><svg id="rings" role="application" tabindex="0" aria-label="64 clusters in three rings. Arrow keys move between clusters, Enter picks one."></svg></div>
+      <div class="cf-legend" id="legend"></div>
+    </section>
+    <aside class="cf-panel panel" aria-label="Pick what you build">
+      <h2>Pick what you build</h2>
+      <p class="cf-hint">Click circles, or search a phrase. Each pick adds its builder items: talks, YC companies, podcasts and Hacker News stories.</p>
+      <div class="cf-search">
+        <input class="input" id="q" type="search" autocomplete="off" placeholder="Search a phrase, for example coding agent" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+        <ul id="sugg" role="listbox" hidden></ul>
+      </div>
+      <div class="cf-chips" id="chips"></div>
+      <p class="cf-sum" id="sum"></p>
+      <h3 id="listhead">Your fringe</h3>
+      <ol class="items" id="list"></ol>
+      <button class="btn" id="more" type="button">Show 10 more</button>
+      <p class="cf-foot-note" id="method"></p>
+    </aside>
+  </main>
+  <footer class="atlas-foot">
+    <section><h2>How this was made</h2>
+      <p><code>sketches/e-core-fringe/build.py</code> reads <code>corpus/items.jsonl</code>, <code>map.json</code> (the 64 clusters, found by code: UMAP 10D and Ward linkage), <code>work/names-map.json</code> (names by a model), <code>phrases.json</code>, <code>item_phrases.json</code> and the map's own embedding (bge-base on one line per item, centred per source).</p>
+      <p id="how-rings"></p>
+      <p id="how-fringe"></p>
+    </section>
+    <section><h2>What this cannot show</h2>
+      <p id="cannot-when"></p>
+      <p>Why a paper is near. Nearness is similarity of one line of text (a title, a one-liner) in one embedding space. It finds shared wording, not shared ideas, and a near paper can still be off topic.</p>
+      <p id="cannot-mix"></p>
+    </section>
+    <section><h2>Inspired by</h2>
+      <ul>
+        <li><a href="https://www.cs.ubc.ca/group/infovis/software/PaperQuest" target="_blank" rel="noopener">PaperQuest</a> (Ponsard, Escalona, Munzner): a Fringe of papers recomputed from what you picked.</li>
+        <li><a href="https://sciencemap.eto.tech/" target="_blank" rel="noopener">Map of Science</a> (ETO, CSET): clusters as circles placed by a 2D map.</li>
+      </ul>
+    </section>
+  </footer>
+</div>
+<script>/*{{ATLAS_JS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+(function () {
+  const D = window.DATA, A = window.Atlas, { el, svg, fmt } = A;
+  const T = D.totals, RULE = D.rule;
+  const C = D.clusters, byId = new Map(C.map(c => [c.id, c]));
+  const BL = D.builders, FR = D.fringe, NB = D.nbr, PH = D.phrases;
+  const SIZE = D.size, CX = SIZE / 2, CY = SIZE / 2;
+  const LENS_ORDER = ['talk', 'pod', 'news', 'yc', 'venue', 'arxiv'];
+  const LNAME = { talk: 'Talks', pod: 'Podcasts', news: 'Hacker News', yc: 'YC', venue: 'Venue papers', arxiv: 'arXiv', research: 'Papers' };
+  const MIXCOL = { talk: 'var(--talk)', pod: 'var(--pod)', news: 'var(--news)', yc: 'var(--yc)', venue: 'var(--research)',
+    arxiv: 'color-mix(in oklab, var(--research) 50%, var(--surface))' };
+  const BW = T.bw, SW = T.stream_w, ST = T.streams, Y = T.years;
+  const nonTwinArxiv = ST.arxiv - T.twins;
+  const ZNAME = { core: 'Carried by both', builders: 'Mostly builders', research: 'Mostly research' };
+  const PAGE = 10;
+
+  /* clusters per builder item, for "touched" marks */
+  const clusterBuilders = new Map();
+  BL.forEach((b, i) => { if (!clusterBuilders.has(b[6])) clusterBuilders.set(b[6], []); clusterBuilders.get(b[6]).push(i); });
+
+  /* ---------- words computed from the data ---------- */
+  const zc = { core: 0, builders: 0, research: 0 };
+  C.forEach(c => zc[c.zone]++);
+  const nearN = C.filter(c => c.near).length;
+  const movedN = C.filter(c => c.moved).length;
+  document.getElementById('rule').replaceChildren(
+    'Each side is counted against its own size (', el('span', { class: 'num', text: fmt.int(T.B) }), ' builder items, ',
+    el('span', { class: 'num', text: fmt.int(T.R) }), ' papers, with arXiv and Hacker News capped). ',
+    el('b', { text: `A cluster sits in the centre when each side carries it at least ${RULE.lo === 0.5 ? 'half' : RULE.lo} as often as the other` }),
+    `; the middle ring holds clusters papers carry at under half the builder rate, the outer ring those builders carry at under half the paper rate (${zc.core} in the centre, ${zc.builders} in the middle, ${zc.research} outside).`);
+  document.getElementById('caveat').textContent =
+    `Builders pool talks (${fmt.int(ST.talk)}), YC companies (${fmt.int(ST.yc)}), podcasts (${fmt.int(ST.pod)}) and Hacker News (${fmt.int(ST.news)} stories, counted as ${fmt.int(SW.news)}). ` +
+    `Research pools venue papers (${fmt.int(ST.venue)}) and arXiv cs.HC (${fmt.int(nonTwinArxiv)} preprints counted as ${fmt.int(SW.arxiv)}; the ${fmt.int(T.twins)} preprints of a venue paper count once, as that paper). ` +
+    `So stream size does not decide the ring. Pale circles sit near a line: ${nearN} clusters whose counts could put them in the next ring. Dashed: ${movedN} clusters that changed ring from 2025 to 2026 beyond chance.`;
+  document.getElementById('how-rings').textContent =
+    `Rings: for each cluster, the paper rate r / ${fmt.int(T.R)} over the builder rate b / ${fmt.int(T.B)}, both counted with the corpus's pool weight ` +
+    `(an arXiv paper ${(SW.arxiv / nonTwinArxiv).toFixed(2)}, a Hacker News story ${BW.news.toFixed(2)}, a preprint of a venue paper 0, every other item 1). Centre from ${RULE.lo} to ${RULE.hi}, middle ring below ${RULE.lo}, outer ring above ${RULE.hi}. ` +
+    `Pale: the 90% interval of that ratio (Poisson counts with the weights' own variance, plus 0.5 each) crosses ${RULE.lo} or ${RULE.hi}. ` +
+    `By year (in each tooltip): the same ratio within 2025 and within 2026 (to 30 Nov), with each side's mix of sources held at its whole-window mix, shown only where the cluster has ${T.min_year_items} or more items that year; ` +
+    `dashed when the ring differs and the two years differ beyond chance (90%). Angle: the cluster's direction from the centre of the 2D map; ` +
+    `inside its ring a cluster sits further out the more one-sided it is; a collision pass keeps circles apart (the largest turn from the map angle is ${Math.round(Math.max(...C.map(c => Math.abs(c.drift))))} degrees). Circle area: weighted items.`;
+  document.getElementById('how-fringe').textContent =
+    `Fringe: the ${fmt.int(D.check.fringe_papers)} research papers in outer-ring clusters, venue papers and arXiv preprints alike; a preprint of a venue paper is left out and its venue paper shown, with the preprint link. ` +
+    `For each of the ${fmt.int(BL.length)} builder items, its ${RULE.k} nearest fringe papers by cosine, kept at ${RULE.floor} or above ` +
+    `(${fmt.pct(RULE.above, 2)} of all builder and paper pairs reach it; ${fmt.int(RULE.with_link)} builder items have at least one such paper, and ${fmt.int(FR.length)} papers are reached by any). ` +
+    `A paper's score is the sum of those similarities over your picked items, a Hacker News story counting ${BW.news.toFixed(2)} like everywhere else.`;
+  document.getElementById('cannot-mix').textContent =
+    `Whose words. Builders are one pooled side, so a cluster that only YC carries lands in the same ring as one only talks carry; the ring around each circle shows the mix, and each tooltip gives the cluster's share of every source on its own. ` +
+    `Hacker News holds only the stories the about-AI flag catches. On titles it catches about ${fmt.pct(T.hn_recall)} of them (an audit estimate with a band around it, not a count), and the misses are mostly essays whose AI angle sits in the linked article, so essay-like clusters may be thinner on the news side than they are. ` +
+    `Papers without AI count (${fmt.int(T.not_ai.research || 0)}, UIST, taken whole), as do ${fmt.int(T.not_ai.talk || 0)} design talks without AI.`;
+  document.getElementById('cannot-when').textContent =
+    `When, finely. The rings pool 2025 and 2026, and the tooltips split them by year only. Finer steps would show sampling, not change: venue papers arrive once a year, talks in conference bursts, YC in batches, ` +
+    `podcasts are capped per quarter, and 2026 ends on 30 Nov. arXiv and Hacker News are the two even streams.`;
+  document.getElementById('method').textContent =
+    `Nearness is a model's embedding of one line of text, so read the list as leads, not as a verdict.`;
+
+  /* ---------- the rings ---------- */
+  const root = document.getElementById('rings');
+  root.setAttribute('viewBox', `0 0 ${SIZE} ${SIZE}`);
+  const B = D.bands;
+  const gZones = svg('g'), gCl = svg('g'), gLab = svg('g'), gTop = svg('g');
+  root.append(gZones, gCl, gLab, gTop);
+  const edge1 = (B.core[1] + B.builders[0]) / 2, edge2 = (B.builders[1] + B.research[0]) / 2, edge3 = B.research[1] + 6;
+  gZones.append(svg('circle', { class: 'zone', cx: CX, cy: CY, r: edge3 }));
+  gZones.append(svg('circle', { class: 'zone', cx: CX, cy: CY, r: edge2 }));
+  gZones.append(svg('circle', { class: 'zone zone-core', cx: CX, cy: CY, r: edge1 }));
+  for (const [z, p] of Object.entries(D.ring_labels)) {
+    gZones.append(svg('text', { class: 'ring-label', x: p.x, y: p.y - 2, 'text-anchor': 'middle', text: ZNAME[z] }));
+    gZones.append(svg('text', { class: 'ring-sub', x: p.x, y: p.y + 11, 'text-anchor': 'middle', text: `${zc[z]} clusters` }));
+  }
+
+  function arc(cx, cy, r, a0, a1) {
+    const p0 = [cx + r * Math.sin(a0), cy - r * Math.cos(a0)], p1 = [cx + r * Math.sin(a1), cy - r * Math.cos(a1)];
+    return `M${p0[0].toFixed(1)},${p0[1].toFixed(1)}A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p1[0].toFixed(1)},${p1[1].toFixed(1)}`;
+  }
+  const nodes = new Map();
+  for (const c of C) {
+    const g = svg('g', { class: 'cl', dataset: { id: c.id, near: c.near ? 1 : 0, zone: c.zone, moved: c.moved ? 1 : 0 } });
+    g.append(svg('circle', { class: 'body', cx: c.x, cy: c.y, r: c.rad }));
+    const mr = c.rad + 4; let a = 0; const gap = 0.05;
+    for (const l of LENS_ORDER) {
+      const v = c.mix[l] || 0; if (!v) continue;
+      const span = v / c.nw * Math.PI * 2;
+      const a0 = a + (span > gap * 2 ? gap / 2 : 0), a1 = a + span - (span > gap * 2 ? gap / 2 : 0);
+      if (span >= Math.PI * 2 - 1e-6) g.append(svg('circle', { class: 'mix', cx: c.x, cy: c.y, r: mr, stroke: MIXCOL[l] }));
+      else g.append(svg('path', { class: 'mix', d: arc(c.x, c.y, mr, a0, a1), stroke: MIXCOL[l] }));
+      a += span;
+    }
+    if (c.moved) g.append(svg('circle', { class: 'moved', cx: c.x, cy: c.y, r: c.rad + 8 }));
+    const badge = svg('text', { class: 'badge', x: c.x, y: c.y });
+    g.append(badge);
+    g.addEventListener('mousemove', (e) => A.tip.show(tipFor(c), e.clientX, e.clientY));
+    g.addEventListener('mouseleave', () => A.tip.hide());
+    g.addEventListener('click', () => togglePick({ t: 'c', id: c.id }));
+    gCl.append(g);
+    nodes.set(c.id, { g, badge });
+  }
+  const focusRing = svg('circle', { class: 'focus-ring', r: 0, cx: -99, cy: -99 });
+  gTop.append(focusRing);
+
+  const shortName = (s) => (s.length <= 40 ? s : s.split(', ')[0]);
+  const ratioText = (x) => (x == null ? 'no builder item' : x >= 1 ? `papers ${x.toFixed(1)}×` : `builders ${(1 / x).toFixed(1)}×`);
+  function rateLine(c) {
+    if (c.r === 0) return `Only builders: no paper, ${fmt.int(c.b)} builder items`;
+    if (c.b === 0) return `Only research: ${fmt.int(c.r)} papers, no builder item`;
+    return c.ratio >= 1 ? `Papers carry it at ${c.ratio.toFixed(1)}× the builder rate` : `Builders carry it at ${(1 / c.ratio).toFixed(1)}× the paper rate`;
+  }
+  function yearLine(c) {
+    const part = (y) => { const v = c.years[y];
+      return v.n < T.min_year_items ? `${y} too few items (${v.n})` : `${y} ${ratioText(v.ratio)} (90%: ${v.lo.toFixed(2)} to ${v.hi.toFixed(2)}), ${ZNAME[v.zone].toLowerCase()}`; };
+    return `By year, paper rate over builder rate: ${part('2025')}; ${part('2026')} (to 30 Nov).` + (c.moved ? ' Changed ring beyond chance.' : '');
+  }
+  function tipFor(c) {
+    const raw = LENS_ORDER.filter(l => c.raw[l]).map(l => `${LNAME[l]} ${fmt.int(c.raw[l])}`).join(', ');
+    const own = LENS_ORDER.filter(l => SW[l]).map(l => `${LNAME[l]} ${fmt.pct((c.mix[l] || 0) / SW[l], 1)}`).join(', ');
+    const picked = picks.some(p => p.t === 'c' && p.id === c.id);
+    return [
+      el('div', { class: 'tip-value', text: rateLine(c) }),
+      el('div', { style: { fontWeight: 600, marginTop: '2px' }, text: c.name }),
+      el('div', { text: `${fmt.pct(c.b / T.B, 1)} of the builder side, ${fmt.pct(c.r / T.R, 1)} of the research side (weighted)` }),
+      el('div', { class: 'tip-sub', text: `${ZNAME[c.zone]}. Items: ${raw}${c.twins ? ` (and ${c.twins} preprints of its venue papers)` : ''}.` }),
+      el('div', { class: 'tip-sub', text: `Share of each source in it: ${own}.` }),
+      el('div', { class: 'tip-sub', text: yearLine(c) }),
+      c.phrases.length ? el('div', { class: 'tip-sub', text: `Phrases that set it apart: ${c.phrases.slice(0, 5).join(', ')}` }) : null,
+      c.near ? el('div', { class: 'tip-sub', text: `Near a line: with counts this small the ratio could be ${c.lo.toFixed(2)} to ${c.hi.toFixed(2)} (90% interval).` }) : null,
+      reach.has(c.id) ? el('div', { class: 'tip-sub', text: `${reach.get(c.id)} fringe papers near your picks sit here.` }) : null,
+      el('div', { class: 'tip-sub', text: picked ? 'Picked. Click to remove.' : 'Click to pick.' }),
+    ];
+  }
+
+  /* legend */
+  const lg = document.getElementById('legend');
+  const sw = (fill, stroke) => { const s = svg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true' }); s.append(svg('circle', { cx: 8, cy: 8, r: 6, style: { fill, stroke, strokeWidth: 1 } })); return s; };
+  const mixSw = () => { const s = svg('svg', { width: 18, height: 18, viewBox: '0 0 18 18', 'aria-hidden': 'true' });
+    s.append(svg('circle', { cx: 9, cy: 9, r: 5, style: { fill: 'var(--cf-fill)' } }));
+    s.append(svg('path', { d: arc(9, 9, 7.5, 0, 2.2), style: { fill: 'none', stroke: 'var(--talk)', strokeWidth: 2.5 } }));
+    s.append(svg('path', { d: arc(9, 9, 7.5, 2.4, 4.0), style: { fill: 'none', stroke: 'var(--yc)', strokeWidth: 2.5 } }));
+    s.append(svg('path', { d: arc(9, 9, 7.5, 4.2, 6.1), style: { fill: 'none', stroke: 'var(--research)', strokeWidth: 2.5 } })); return s; };
+  lg.append(
+    el('span', {}, mixSw(), ' outer ring: source mix (pale orange: arXiv)'),
+    el('span', { text: `Area: items, arXiv and Hacker News capped at ${fmt.int(T.cap)} each` }),
+    el('span', {}, (() => { const s = svg('svg', { width: 18, height: 18, viewBox: '0 0 18 18', 'aria-hidden': 'true' }); s.append(svg('circle', { cx: 9, cy: 9, r: 7, style: { fill: 'none', stroke: 'var(--ink-2)', strokeWidth: 1.25, strokeDasharray: '3 3' } })); return s; })(), ' changed ring, 2025 to 2026'),
+    el('span', {}, sw('var(--cf-fill-near)', 'var(--rule-strong)'), ' pale: near a line'),
+    el('span', {}, sw('var(--ink)', 'var(--ink)'), ' picked'),
+    el('span', {}, sw('color-mix(in oklab, var(--research) 45%, var(--surface))', 'none'), ' holds your fringe (number: papers)'),
+    el('span', { class: 'model-tag', text: 'clusters found by code, named by a model' }));
+
+  /* ---------- picks and the fringe ---------- */
+  let picks = [], reach = new Map(), shown = PAGE, ranked = [];
+  const pickKey = (p) => p.t + ':' + (p.t === 'c' ? p.id : p.i);
+  function togglePick(p) {
+    const k = pickKey(p), at = picks.findIndex(q => pickKey(q) === k);
+    if (at >= 0) picks.splice(at, 1); else picks.push(p);
+    shown = PAGE; update();
+  }
+  function pickedItems() {
+    const s = new Set();
+    for (const p of picks) for (const i of (p.t === 'c' ? (clusterBuilders.get(p.id) || []) : PH[p.i][2])) s.add(i);
+    return s;
+  }
+  function compute(items) {
+    const score = new Map(), votes = new Map(), best = new Map();
+    for (const i of items) {
+      const nb = NB[i];
+      for (let t = 0; t < nb.length; t += 2) {
+        const j = nb[t], s = BW[BL[i][1]] * nb[t + 1] / 100;
+        score.set(j, (score.get(j) || 0) + s); votes.set(j, (votes.get(j) || 0) + 1);
+        const b = best.get(j); if (!b || s > b[1]) best.set(j, [i, s]);
+      }
+    }
+    return [...score.keys()].map(j => ({ j, s: score.get(j), v: votes.get(j), best: best.get(j) }))
+      .sort((a, b) => b.s - a.s || b.v - a.v || (FR[a.j][0] < FR[b.j][0] ? -1 : 1));
+  }
+
+  function update() {
+    const items = pickedItems();
+    ranked = compute(items);
+    reach = new Map();
+    for (const r of ranked) { const c = FR[r.j][5]; reach.set(c, (reach.get(c) || 0) + 1); }
+    const maxReach = Math.max(1, ...reach.values());
+    const touched = new Set([...items].map(i => BL[i][6]));
+    for (const c of C) {
+      const n = nodes.get(c.id);
+      const picked = picks.some(p => p.t === 'c' && p.id === c.id);
+      n.g.dataset.picked = picked ? 1 : 0;
+      n.g.dataset.touched = !picked && touched.has(c.id) ? 1 : 0;
+      const rc = reach.get(c.id) || 0;
+      n.g.dataset.lit = rc ? 1 : 0;
+      n.g.style.setProperty('--lit', (0.15 + 0.5 * rc / maxReach).toFixed(2));
+      n.badge.textContent = rc ? String(rc) : '';
+      n.g.setAttribute('aria-label', `${c.name}. ${ZNAME[c.zone]}. ${rateLine(c)}.`);
+    }
+    drawLabels();
+    renderChips(items);
+    renderList(items);
+  }
+
+  function renderChips(items) {
+    const box = document.getElementById('chips');
+    box.replaceChildren(...picks.map(p => {
+      const name = p.t === 'c' ? shortName(byId.get(p.id).name) : PH[p.i][0];
+      const n = p.t === 'c' ? (clusterBuilders.get(p.id) || []).length : PH[p.i][2].length;
+      return el('span', { class: 'chip', dataset: { pick: pickKey(p) } },
+        el('span', { class: 'kind', text: p.t === 'c' ? 'cluster' : 'phrase' }), name,
+        el('span', { class: 'mono', style: { color: 'var(--muted)', fontSize: 'var(--t-xs)' }, text: fmt.int(n) }),
+        el('button', { type: 'button', 'aria-label': 'Remove ' + name, text: '×', onclick: () => togglePick(p) }));
+    }), picks.length ? el('button', { class: 'btn', type: 'button', id: 'clear', text: 'Clear', onclick: () => { picks = []; shown = PAGE; update(); } }) : null);
+    const mix = {};
+    for (const i of items) mix[BL[i][1]] = (mix[BL[i][1]] || 0) + 1;
+    const linked = [...items].filter(i => NB[i].length).length;
+    const sum = document.getElementById('sum');
+    if (!items.size) { sum.textContent = 'Nothing picked yet.'; return; }
+    sum.replaceChildren('Your picks hold ', el('span', { class: 'num', text: fmt.int(items.size) }), ' builder items (',
+      ['talk', 'yc', 'pod', 'news'].filter(l => mix[l]).map(l => `${LNAME[l]} ${fmt.int(mix[l])}`).join(', '), mix.news ? `; a story counts ${BW.news.toFixed(2)}` : '', '). ',
+      el('span', { class: 'num', text: fmt.int(linked) }), ` of them have a fringe paper at similarity ${RULE.floor} or above, reaching `,
+      el('span', { class: 'num', text: fmt.int(ranked.length) }), ` papers in ${reach.size} outer-ring clusters.`);
+  }
+
+  function renderList(items) {
+    const list = document.getElementById('list'), more = document.getElementById('more');
+    document.getElementById('listhead').textContent = ranked.length ? `Your fringe: top ${Math.min(shown, ranked.length)} of ${fmt.int(ranked.length)} papers` : 'Your fringe';
+    if (!ranked.length) {
+      list.replaceChildren(el('li', { class: 'cf-empty', text: items.size ? `None of these builder items has a fringe paper at similarity ${RULE.floor} or above.` : 'Pick a cluster or a phrase to see the papers nearest to it.' }));
+      more.hidden = true; return;
+    }
+    list.replaceChildren(...ranked.slice(0, shown).map(r => {
+      const f = FR[r.j], c = byId.get(f[5]), b = BL[r.best[0]];
+      const row = A.itemRow({ id: f[0], lens: 'research', title: f[1], url: f[2], date: f[3], source_label: f[4], cites: f[6] }, {
+        extra: el('span', { text: `near ${r.v} of your ${fmt.int(items.size)} items` }),
+      });
+      row.append(el('div', { class: 'cf-why' }, el('span', { text: 'In' }), el('span', { style: { color: 'var(--ink)' }, text: shortName(c.name) }),
+        f[8] ? el('a', { class: 'twin', href: f[8], target: '_blank', rel: 'noopener', text: 'also on arXiv' }) : null));
+      row.append(el('div', { class: 'cf-why' }, el('span', { text: 'Nearest pick' }), el('span', { class: 'lens-dot', dataset: { lens: b[1] }, title: A.lensName(b[1]) }),
+        el('a', { href: b[3], target: '_blank', rel: 'noopener', title: b[2], text: b[2] }), el('span', { class: 'mono', text: r.best[1].toFixed(2) })));
+      return row;
+    }));
+    more.hidden = shown >= ranked.length;
+  }
+  document.getElementById('more').addEventListener('click', () => { shown += PAGE; renderList(pickedItems()); });
+
+  /* labels: picked and lit first, then by size; up to two lines; inside a large circle when it fits and the circle
+     carries no number, else beside it; any label that would hit another label (or, outside, another circle) is skipped */
+  function wrapWords(s, max) {
+    const L = [''];
+    for (const w of s.split(' ')) { const cur = L[L.length - 1]; if (!cur) L[L.length - 1] = w; else if ((cur + ' ' + w).length <= max) L[L.length - 1] = cur + ' ' + w; else L.push(w); }
+    return L;
+  }
+  function labelLines(name, max, n) {
+    let L = wrapWords(name, max); if (L.length <= n) return L;
+    L = wrapWords(name.split(', ')[0], max); if (L.length <= n) return L;
+    L = L.slice(0, n); L[n - 1] += '\u2026'; return L;
+  }
+  const LH = 12.5;
+  function drawLabels() {
+    gLab.replaceChildren();
+    /* the ring names are placed first, so no cluster label covers them */
+    const placed = Object.values(D.ring_labels).map(p => ({ x: p.x - 64, y: p.y - 14, w: 128, h: 30 }));
+    const wt = (c) => { const d = nodes.get(c.id).g.dataset; return (d.picked === '1' ? 2e6 : 0) + (d.lit === '1' ? 1e3 * (reach.get(c.id) || 0) : 0) + c.n; };
+    const order = [...C].sort((a, b) => wt(b) - wt(a));
+    const hitsCircle = (bx, c0) => C.some(c => {
+      if (c === c0) return false;
+      const nx = Math.max(bx.x, Math.min(c.x, bx.x + bx.w)), ny = Math.max(bx.y, Math.min(c.y, bx.y + bx.h));
+      return Math.hypot(nx - c.x, ny - c.y) < c.rad + 5;
+    });
+    const hitsLabel = (bx) => placed.some(p => bx.x < p.x + p.w + 4 && p.x < bx.x + bx.w + 4 && bx.y < p.y + p.h + 2 && p.y < bx.y + bx.h + 2);
+    for (const c of order) {
+      const d = nodes.get(c.id).g.dataset;
+      const core = c.zone === 'core';
+      const lines = core ? labelLines(c.name, 15, 3) : labelLines(c.name, 21, 2);
+      const t = svg('text', { class: 'lab' + (core ? ' in' : '') + (d.picked === '1' || d.lit === '1' ? ' strong' : '') });
+      const spans = lines.map(line => { const ts = svg('tspan', { text: line }); t.append(ts); return ts; });
+      gLab.append(t);
+      const lh = core ? 11.5 : LH;
+      const w = Math.max(...spans.map(ts => (ts.getComputedTextLength ? ts.getComputedTextLength() : ts.textContent.length * 6.3))), h = lines.length * lh;
+      const dx = c.x - CX, dy = c.y - CY, out = Math.hypot(dx, dy) > 30;
+      const inside = { x: c.x - w / 2, y: c.y - h / 2, inside: true };
+      const cands = [
+        { x: c.x - w / 2, y: c.y + c.rad + 7 }, { x: c.x - w / 2, y: c.y - c.rad - 7 - h },
+        { x: c.x + c.rad + 8, y: c.y - h / 2 }, { x: c.x - c.rad - 8 - w, y: c.y - h / 2 },
+      ];
+      if (out && dy < 0) cands.unshift(cands.splice(1, 1)[0]);
+      if (out && Math.abs(dx) > Math.abs(dy)) cands.unshift(cands.splice(dx > 0 ? 2 : 3, 1)[0]);
+      /* inside: always tried first in the centre (a label may run over a neighbour there, its halo keeps both legible);
+         in the rings only when it fits the circle */
+      if (d.lit !== '1' && (core || (c.rad >= 18 && w <= 2 * c.rad + 14))) cands.unshift(inside);
+      let ok = cands.find(b => b.x > 2 && b.x + w < SIZE - 2 && b.y > 2 && b.y + h < SIZE - 2 &&
+        !hitsLabel({ ...b, w, h }) && (b.inside ? (core || w <= 2 * c.rad - 6 || !hitsCircle({ x: b.x + 8, y: b.y, w: Math.max(0, w - 16), h }, c)) : !hitsCircle({ ...b, w, h }, c)));
+      /* a picked cluster always keeps its name: it may then run over a neighbouring circle */
+      const okk = ok || (d.picked === '1' ? cands.concat([{ x: c.x - w / 2, y: c.y + c.rad + 22 }, { x: c.x - w / 2, y: c.y - c.rad - 22 - h }])
+        .find(b => b.x > 2 && b.x + w < SIZE - 2 && b.y > 2 && b.y + h < SIZE - 2 && !hitsLabel({ ...b, w, h })) : null);
+      if (!okk) { t.remove(); continue; }
+      ok = okk;
+      spans.forEach((ts, k) => { ts.setAttribute('x', (ok.x + (w - (ts.getComputedTextLength ? ts.getComputedTextLength() : w)) / 2).toFixed(1)); ts.setAttribute('y', (ok.y + (k + 1) * lh - 3).toFixed(1)); });
+      if (ok.inside && d.picked === '1') t.classList.add('onink');
+      placed.push({ ...ok, w, h });
+    }
+  }
+
+  /* ---------- phrase search ---------- */
+  const q = document.getElementById('q'), sugg = document.getElementById('sugg');
+  let sel = -1, matches = [];
+  function suggest() {
+    const s = q.value.trim().toLowerCase();
+    if (s.length < 2) { sugg.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
+    matches = [];
+    for (let i = 0; i < PH.length && matches.length < 400; i++) { const t = PH[i][0].toLowerCase(); const at = t.indexOf(s); if (at >= 0) matches.push([i, at === 0 ? 0 : (/\s/.test(t[at - 1]) ? 1 : 2)]); }
+    matches.sort((a, b) => a[1] - b[1] || PH[b[0]][2].length - PH[a[0]][2].length);
+    matches = matches.slice(0, 9).map(m => m[0]);
+    sel = matches.length ? 0 : -1;
+    sugg.replaceChildren(...(matches.length ? matches.map((i, k) => el('li', { role: 'option', id: 'opt' + k, 'aria-selected': k === sel ? 'true' : 'false', dataset: { i },
+      onmousedown: (e) => { e.preventDefault(); choose(i); } },
+      el('span', {}, PH[i][0], PH[i][1] ? el('span', { class: 'head', text: '  under ' + PH[i][1] }) : null),
+      el('span', { class: 'n', text: `${PH[i][2].length} builder items` }))) : [el('li', { text: 'No phrase with a weighted count of 3 or more builder items matches.' })]));
+    sugg.hidden = false; q.setAttribute('aria-expanded', 'true');
+  }
+  function choose(i) {
+    if (!picks.some(p => p.t === 'p' && p.i === i)) togglePick({ t: 'p', i });
+    q.value = ''; sugg.hidden = true; q.setAttribute('aria-expanded', 'false');
+  }
+  q.addEventListener('input', suggest);
+  q.addEventListener('keydown', (e) => {
+    if (sugg.hidden || !matches.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
+      [...sugg.children].forEach((li, k) => li.setAttribute('aria-selected', k === sel ? 'true' : 'false'));
+      q.setAttribute('aria-activedescendant', 'opt' + sel);
+    } else if (e.key === 'Enter') { e.preventDefault(); if (sel >= 0) choose(matches[sel]); }
+    else if (e.key === 'Escape') { sugg.hidden = true; }
+  });
+  q.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; q.setAttribute('aria-expanded', 'false'); }, 120));
+
+  /* ---------- keyboard on the rings ---------- */
+  const ZO = { core: 0, builders: 1, research: 2 };
+  const kOrder = [...C].sort((a, b) => ZO[a.zone] - ZO[b.zone] || b.ang - a.ang);
+  let kf = -1;
+  function focusCluster(k) {
+    kf = (k + kOrder.length) % kOrder.length; const c = kOrder[kf];
+    focusRing.setAttribute('cx', c.x); focusRing.setAttribute('cy', c.y); focusRing.setAttribute('r', c.rad + 8);
+    const r = nodes.get(c.id).g.getBoundingClientRect();
+    A.tip.show(tipFor(c), r.right, r.top);
+  }
+  root.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown'].includes(e.key)) { e.preventDefault(); focusCluster(kf + 1); }
+    else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); focusCluster(kf - 1); }
+    else if ((e.key === 'Enter' || e.key === ' ') && kf >= 0) { e.preventDefault(); togglePick({ t: 'c', id: kOrder[kf].id }); focusCluster(kf); }
+    else if (e.key === 'Escape') { A.tip.hide(); }
+  });
+  root.addEventListener('focus', () => { if (kf < 0) focusCluster(0); else focusCluster(kf); });
+  root.addEventListener('blur', () => { A.tip.hide(); focusRing.setAttribute('r', 0); });
+
+  /* start with a pick made */
+  picks = D.start.clusters.map(id => ({ t: 'c', id }));
+  update();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLabels);
+
+  /* ---------- self-test: drives the real controls ---------- */
+  const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  window.atlasSelfTest = async () => {
+    const steps = [], errors = [];
+    const listCount = () => document.querySelectorAll('#list li.item').length;
+    const firstTitle = () => (document.querySelector('#list li.item .item-title') || {}).textContent || '';
+    const head = () => document.getElementById('listhead').textContent;
+    try {
+      const startPicks = picks.map(p => ({ ...p }));
+      steps.push({ did: 'loaded', saw: `${C.length} circles, ${document.querySelectorAll('#rings .lab').length} labels, ${listCount()} papers listed; ${head()}` });
+      if (document.querySelectorAll('#rings .cl').length !== C.length) errors.push('circle count');
+      if (!listCount()) errors.push('no papers on load');
+      const links = [...document.querySelectorAll('#list a[href]')].filter(a => /^https?:/.test(a.href)).length;
+      steps.push({ did: 'checked list links', saw: `${links} source links in the list` });
+      /* the rings and marks agree with the data (final corpus: 9 centre, 29 middle, 26 outer, 3 moved, 7 near a line) */
+      const zDom = { core: 0, builders: 0, research: 0 };
+      document.querySelectorAll('#rings .cl').forEach(g => zDom[g.dataset.zone]++);
+      const movedDom = document.querySelectorAll('#rings .cl .moved').length, nearDom = document.querySelectorAll('#rings .cl[data-near="1"]').length;
+      steps.push({ did: 'counted rings and marks', saw: `centre ${zDom.core}, middle ${zDom.builders}, outer ${zDom.research}; ${movedDom} dashed, ${nearDom} pale` });
+      if (zDom.core !== zc.core || zDom.builders !== zc.builders || zDom.research !== zc.research) errors.push('ring counts differ from the data');
+      if (movedDom !== movedN || nearDom !== nearN) errors.push('dashed or pale marks differ from the data');
+      if (zc.core + zc.builders + zc.research !== 64) errors.push('not 64 clusters');
+      /* the list never shows a preprint whose venue paper is in the corpus, and every row names its venue */
+      const rows = [...document.querySelectorAll('#list li.item')];
+      const venues = rows.map(li => li.querySelector('.item-meta span:nth-child(2)').textContent);
+      steps.push({ did: 'read the venues of the listed papers', saw: venues.join(', ') });
+      if (venues.some(v => !v)) errors.push('a listed paper has no venue');
+      if (picks.length === 1 && picks[0].id !== 17) errors.push('start pick is not cluster 17');
+      const t0 = firstTitle();
+      /* click a second cluster */
+      const g12 = document.querySelector('#rings .cl[data-id="14"]');
+      g12.dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame();
+      const t1 = firstTitle();
+      steps.push({ did: 'clicked cluster 14', saw: `${picks.length} picks, picked mark ${g12.dataset.picked}, ${head()}, first paper ${t1 === t0 ? 'unchanged' : 'changed'}` });
+      if (g12.dataset.picked !== '1' || picks.length !== 2) errors.push('cluster click did not pick');
+      /* search a phrase and choose it */
+      q.focus(); q.value = 'harness engineering'; q.dispatchEvent(new Event('input', { bubbles: true })); await frame();
+      const opt = sugg.querySelector('li[role="option"]');
+      if (!opt) errors.push('no suggestion for harness engineering');
+      else { opt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); await frame(); }
+      const hasPhrase = picks.some(p => p.t === 'p');
+      steps.push({ did: 'searched "harness engineering" and chose it', saw: `${picks.length} picks (${hasPhrase ? 'phrase added' : 'no phrase'}), ${document.querySelectorAll('#chips .chip').length} chips, ${head()}` });
+      if (!hasPhrase) errors.push('phrase not picked');
+      /* more */
+      const more = document.getElementById('more'), before = listCount();
+      if (!more.hidden) { more.dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame(); }
+      steps.push({ did: 'clicked Show 10 more', saw: `${before} then ${listCount()} papers` });
+      /* keyboard: focus the rings, arrow, enter */
+      root.focus(); await frame();
+      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await frame();
+      const kc = kOrder[kf]; const was = picks.length;
+      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await frame();
+      steps.push({ did: `keyboard: arrow to "${kc.name}", Enter`, saw: `picks ${was} then ${picks.length}` });
+      if (picks.length === was) errors.push('Enter did not toggle a pick');
+      root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await frame();
+      root.blur();
+      /* remove the phrase chip with its button */
+      const chipBtn = [...document.querySelectorAll('#chips .chip')].find(ch => ch.dataset.pick.startsWith('p:'));
+      if (chipBtn) { chipBtn.querySelector('button').dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame(); }
+      steps.push({ did: 'removed the phrase chip', saw: `${picks.length} picks` });
+      /* clear, then restore the start */
+      const clear = document.getElementById('clear');
+      if (clear) { clear.dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame(); }
+      steps.push({ did: 'clicked Clear', saw: `${picks.length} picks, list says "${(document.querySelector('#list li') || {}).textContent || ''}"` });
+      if (picks.length) errors.push('clear failed');
+      for (const p of startPicks) { const g = document.querySelector(`#rings .cl[data-id="${p.id}"]`); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame(); }
+      steps.push({ did: 'clicked the start cluster again', saw: `${picks.length} pick, first paper ${firstTitle() === t0 ? 'same as on load' : 'differs from load'}` });
+      if (firstTitle() !== t0) errors.push('start state not restored');
+      A.tip.hide();
+    } catch (e) { errors.push(String(e && e.message || e)); }
+    return { ok: errors.length === 0, steps, errors };
+  };
+})();
+</script>

@@ -1,0 +1,31 @@
+# environments and installs
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.wrangler/
+.DS_Store
+*.sync-conflict-*
+# secrets never live here, but just in case
+.env
+.env.*
+*.key
+# large derived data: rebuilt by the pipeline, not versioned
+*.npy
+*.npz
+*.parquet
+*.sqlite
+*.db
+research/**/cache/
+research/rich-space/emb/
+corpus/work/
+corpus/raw/
+corpus/cache/
+# check runs and screenshots made by the loops
+atlas-v3/checks/runs/
+# fetched raw text and model outputs: big, rebuilt or re-fetched by the pipeline (kept on disk, synced by Syncthing)
+research/hn-text/
+research/talk-abstracts/raw/
+jev-compass/work/
+corpus/table/
+research/map-stability/**/out/

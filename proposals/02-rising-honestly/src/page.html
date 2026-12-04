@@ -1,0 +1,1518 @@
+<title>Rising, Honestly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+{{FONTS}}
+<style>
+/*{{ATLAS_CSS}}*/
+/* Rising, Honestly. Layout: two slope charts side by side are the one loud thing (talks, venue papers),
+   colour only on lines a test says moved; the items behind the selected line below them; then the model's
+   claim cards and every theme ranked. Grey is the default state of a theme here: within noise. */
+:root {
+  --rh-flat: color-mix(in oklab, var(--muted) 62%, var(--surface));      /* a theme within noise */
+  --rh-flat-soft: color-mix(in oklab, var(--muted) 26%, var(--surface)); /* its interval */
+  --rh-hatch: color-mix(in oklab, var(--ink) 30%, var(--surface));       /* "not grouped here" */
+  --rh-warn: color-mix(in oklab, var(--ink) 6%, var(--surface));         /* the trap banner */
+}
+
+/* ---------- stage: legend, the two charts ---------- */
+.rh-stage { display: grid; gap: var(--gap-2); }
+.rh-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-4); }
+.rh-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap-4); font-size: var(--t-xs); color: var(--ink-2); min-width: 0; }
+.rh-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rh-legend svg { display: block; flex: none; }
+.rh-status { margin-left: auto; min-width: 0; display: grid; justify-items: end; font-size: var(--t-xs); color: var(--ink-2); text-align: right; }
+.rh-chance .num { color: var(--ink); }
+.rh-listed { font-size: var(--t-xs); color: var(--ink-2); text-align: right; white-space: nowrap; max-width: 100%; overflow: hidden; }
+/* a long name gives way (the button's title has it whole), so the toolbar keeps one row and the charts do not move */
+.rh-listed b { color: var(--ink); font-weight: 600; display: inline-block; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.rh-trap-btn { display: inline-flex; align-items: center; gap: 8px; }
+.rh-trap-btn::before { content: ""; width: 26px; height: 14px; border-radius: 7px; background: var(--rule-strong); box-shadow: inset -12px 0 0 2px var(--surface); flex: none; }
+.rh-trap-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.rh-trap-btn[aria-pressed="true"]::before { background: var(--bg); box-shadow: inset 12px 0 0 2px var(--ink); }
+.rh-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--gap-4) var(--gap-5); }
+.rh-fig { margin: 0; padding: var(--gap-3) var(--gap-3) var(--gap-2); min-width: 0; display: grid; gap: 4px; align-content: start; }
+.rh-fig-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--gap-3); min-height: 32px; }
+.rh-fig-head h2 { font-size: var(--t-lg); display: inline-flex; align-items: center; gap: 8px; }
+.rh-fig-head .seg button:disabled { cursor: not-allowed; opacity: .55; }
+.rh-fixed { font-size: var(--t-sm); color: var(--muted); }
+.rh-fig-sub { font-size: var(--t-xs); color: var(--ink-2); min-height: 3em; max-width: 78ch; }
+.rh-plot { overflow-x: auto; overflow-y: hidden; }
+.rh-plot svg { display: block; touch-action: manipulation; }
+.rh-howto { font-size: var(--t-xs); color: var(--muted); max-width: 120ch; }
+
+/* chart marks: colours from tokens, so both themes follow */
+.rh-svg { font-family: var(--font-body); }
+.rh-svg .grid line { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.rh-svg .base { stroke: var(--rule-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.rh-svg .tick { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.rh-svg .colhead { font-family: var(--font-mono); font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+.rh-svg .colsub { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.rh-svg .ln { outline: none; cursor: pointer; }
+.rh-svg .ln .hit { stroke: transparent; stroke-width: 14; fill: none; pointer-events: stroke; }
+.rh-svg .ln .line { fill: none; stroke: var(--rh-flat); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rh-svg .ln .ci { stroke: var(--rh-flat-soft); stroke-width: 1; }
+.rh-svg .ln .cap { stroke: none; }
+.rh-svg .ln .dot { fill: var(--rh-flat); stroke: var(--surface); stroke-width: 1.5; }
+.rh-svg .ln .leader { stroke: var(--rule-strong); stroke-width: 1; fill: none; }
+.rh-svg .ln .name { font-size: 12px; fill: var(--ink-2); dominant-baseline: central; }
+.rh-svg .ln .name .vl { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); font-weight: 400; }
+.rh-svg .ln.other .name .nm { font-style: italic; fill: var(--muted); }
+.rh-svg .ln.mv .line { stroke-width: 2.25; }
+.rh-svg .ln.mv .name .nm { fill: var(--ink); font-weight: 600; }
+/* every interval stays faint at rest, so the movers' intervals do not merge into one bar; the hovered and the selected
+   line show theirs in lens colour, with caps, in the overlay */
+.rh-svg .l-talk.mv .line { stroke: var(--talk); }
+.rh-svg .l-talk.mv .dot { fill: var(--talk); }
+.rh-svg .l-research.mv .line { stroke: var(--research); }
+.rh-svg .l-research.mv .dot { fill: var(--research); }
+.rh-svg .ln.hot .name .nm, .rh-svg .ln.insel .name .nm { fill: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.rh-svg .ln.insel .name .nm { font-weight: 700; }
+.rh-svg .lval { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); text-anchor: end; dominant-baseline: central; }
+.rh-svg .lval.mv { fill: var(--ink); }
+.rh-svg .lval.sel, .rh-svg .ln.insel .name .vl { fill: var(--ink); font-weight: 600; }
+/* the caption: what the chart shows, in words, at the top of the name column */
+.rh-svg .note { font-size: 11px; font-weight: 500; fill: var(--ink); }
+.rh-svg .lleader { stroke: var(--rule-strong); stroke-width: 1; fill: none; }
+/* overlays on top: the selected and the hovered line, drawn again so no other line covers them */
+.rh-svg .ov { pointer-events: none; }
+.rh-svg .ov .halo { fill: none; stroke: var(--surface); stroke-width: 8.25; stroke-linecap: round; stroke-linejoin: round; }
+.rh-svg .ov .line { fill: none; stroke-width: 3.25; stroke-linecap: round; stroke-linejoin: round; stroke: var(--ink); }
+.rh-svg .ov .ci { stroke-width: 1.5; stroke: var(--ink); }
+.rh-svg .ov .dot { stroke: var(--surface); stroke-width: 1.5; fill: var(--ink); }
+.rh-svg .ov .l-talk.mv .line, .rh-svg .ov .l-talk.mv .ci { stroke: var(--talk); }
+.rh-svg .ov .l-talk.mv .dot { fill: var(--talk); }
+.rh-svg .ov .l-research.mv .line, .rh-svg .ov .l-research.mv .ci { stroke: var(--research); }
+.rh-svg .ov .l-research.mv .dot { fill: var(--research); }
+.rh-svg .ov .hotline .line { stroke-width: 2.75; }
+.rh-svg .ov .hotline:not(.mv) .line { stroke: var(--ink-2); }
+.rh-svg .ov .hotline:not(.mv) .dot { fill: var(--ink-2); }
+.rh-svg .focus-ring { fill: none; stroke: var(--focus); stroke-width: 2; pointer-events: none; }
+/* the trap */
+.rh-svg .ln.trap .line { stroke-width: 1.5; opacity: .7; }
+.rh-svg .ln.trap.l-talk .line { stroke: var(--talk); }
+.rh-svg .ln.trap.l-research .line { stroke: var(--research); }
+.rh-svg .ln.trap .dot { opacity: .85; }
+.rh-svg .ln.trap.l-talk .dot { fill: var(--talk); }
+.rh-svg .ln.trap.l-research .dot { fill: var(--research); }
+.rh-svg .warn rect.bg { fill: var(--rh-warn); stroke: var(--rule-strong); stroke-width: 1; }
+.rh-svg .warn rect.bar { fill: var(--ink); }
+.rh-svg .warn text { font-size: 12px; fill: var(--ink); }
+.rh-svg .warn .lead { font-weight: 700; }
+.rh-svg .tw rect.t { fill: var(--talk); }
+.rh-svg .tw rect.v { fill: var(--research); }
+.rh-svg .tw rect.a { fill: url(#rh-hatch-r); stroke: var(--research); stroke-width: 1; }
+.rh-svg .tw rect.hitm { fill: transparent; }
+.rh-svg .tw { outline: none; }
+.rh-svg .tw .twring { fill: none; stroke: var(--focus); stroke-width: 2; pointer-events: none; }
+.rh-svg .tw .twlab { font-size: 11px; fill: var(--ink-2); }
+.rh-svg .tw .twlab .b { font-weight: 600; fill: var(--ink); }
+.rh-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.rh-defs .hatch-r { stroke: var(--research); stroke-width: 1.2; }
+.rh-defs .hatch-n { stroke: var(--rh-hatch); stroke-width: 1; }
+
+/* ---------- the items behind the selected line ---------- */
+.rh-sel { margin-top: var(--gap-6); padding: var(--gap-4) var(--gap-5) var(--gap-5); display: grid; gap: var(--gap-4); scroll-margin-top: 12px; }
+.rh-sel-head { display: grid; gap: 6px; min-width: 0; }
+.rh-sel-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.rh-sel-top .btn { margin-left: auto; }
+.rh-sel-name { font-size: var(--t-xl); line-height: 1.2; max-width: 60ch; overflow-wrap: anywhere; outline: none; }
+.rh-sel-name .rest { font-family: var(--font-body); font-weight: 400; color: var(--ink-2); font-size: var(--t-lg); letter-spacing: 0; }
+.rh-sel-verdict { max-width: 90ch; }
+.rh-sel-verdict strong { font-weight: 600; }
+.rh-sel-ctx { font-size: var(--t-sm); color: var(--ink-2); max-width: 90ch; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rh-linkbtn { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+.rh-linkbtn:hover { text-decoration-color: currentColor; }
+.rh-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--gap-4) var(--gap-6); }
+.rh-year { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.rh-year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; border-bottom: 1px solid var(--rule-strong); padding-bottom: 6px; }
+.rh-year-head h3 { font-size: var(--t-lg); }
+.rh-year-head .num { font-size: var(--t-sm); color: var(--ink-2); }
+.rh-order { font-size: var(--t-xs); color: var(--muted); }
+.rh-list { max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
+.rh-list .item-title { overflow-wrap: anywhere; }
+.rh-empty { font-size: var(--t-sm); color: var(--muted); padding: 8px 0; }
+
+/* ---------- the model's claims ---------- */
+.rh-sec { margin-top: var(--gap-7); display: grid; gap: var(--gap-3); }
+.rh-sec-head { display: grid; gap: 6px; }
+.rh-sec-head h2 { font-size: var(--t-xl); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.rh-sec-sub { color: var(--ink-2); max-width: var(--measure); font-size: var(--t-sm); }
+.rh-score { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--t-sm); color: var(--ink-2); }
+.rh-score b { font-family: var(--font-display); font-size: var(--t-lg); color: var(--ink); font-weight: 650; margin-right: 4px; }
+.rh-cardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.rh-cardbar .chip:disabled { opacity: .45; cursor: default; }
+.rh-cardkey { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--t-xs); color: var(--ink-2); }
+.rh-cardkey > span { display: inline-flex; align-items: center; gap: 6px; }
+/* one row per current, on one shared x axis: name and the model's label, the result, the talks and the papers dumbbell */
+.rh-chead, .rh-crow { display: grid; grid-template-columns: minmax(0, 1.3fr) 7.5rem minmax(0, 1fr) minmax(0, 1fr); gap: 4px var(--gap-4); align-items: center; }
+.rh-chead { font-size: var(--t-xs); color: var(--muted); padding-bottom: 4px; border-bottom: 1px solid var(--rule-strong); align-items: end; }
+.rh-dbh { display: grid; gap: 2px; min-width: 0; }
+.rh-dbh > span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 600; }
+.rh-dbh svg { display: block; overflow: visible; }
+.rh-crow { padding: 8px 0 6px; border-bottom: 1px solid var(--rule); scroll-margin-top: 12px; }
+.rh-crow[hidden] { display: none; }
+.rh-cname { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.rh-cname h3 { font-size: var(--t-md); line-height: 1.3; }
+.rh-badge { display: inline-flex; align-items: center; font-size: var(--t-xs); padding: 1px 8px; border-radius: 3px; border: 1px solid var(--rule-strong); color: var(--ink-2); white-space: nowrap; }
+.rh-badge.res-confirmed { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.rh-badge.res-contradicted { border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); color: var(--ink); font-weight: 600; }
+.rh-badge.res-consistent { color: var(--ink); }
+.rh-badge.res-noise { border-color: var(--rule); }
+.rh-badge.res-untestable { color: var(--muted); font-style: italic; border-color: transparent; padding-left: 0; }
+.rh-cmore { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: var(--t-sm); min-width: 0; }
+.rh-measured { color: var(--ink); }
+.rh-why summary { cursor: pointer; color: var(--ink-2); }
+.rh-why[open] { flex-basis: 100%; }
+.rh-why-body { display: grid; gap: 4px; padding: 6px 0 4px 14px; max-width: var(--measure); color: var(--ink-2); }
+.rh-why blockquote { margin: 0; }
+.rh-why q { quotes: "\201C" "\201D"; }
+.rh-card-foot { font-size: var(--t-xs); color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.rh-db { min-width: 0; }
+.rh-db-lab { display: none; font-size: var(--t-xs); color: var(--ink-2); }
+.rh-db svg { display: block; overflow: visible; }
+.rh-db .row { cursor: pointer; outline: none; }
+.rh-db .row[aria-disabled="true"] { cursor: default; }
+.rh-db .row .hitr { fill: transparent; }
+.rh-db .row:not([aria-disabled="true"]):hover .hitr, .rh-db .row.on .hitr { fill: var(--surface-2); }
+.rh-db .row:focus-visible .hitr { stroke: var(--focus); stroke-width: 2; }
+.rh-db .rval { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ink-2); dominant-baseline: central; text-anchor: end; }
+.rh-db .mv .rval { fill: var(--ink); }
+.rh-db .wk { stroke-width: 1.5; stroke: var(--rh-flat); }
+.rh-db .d { stroke-width: 1.5; }
+.rh-db .d.y0 { fill: var(--surface); stroke: var(--rh-flat); }
+.rh-db .d.y1 { fill: var(--rh-flat); stroke: var(--surface); }
+.rh-db .mv.l-talk .wk, .rh-db .mv.l-talk .d.y0 { stroke: var(--talk); }
+.rh-db .mv.l-talk .d.y1 { fill: var(--talk); }
+.rh-db .mv.l-research .wk, .rh-db .mv.l-research .d.y0 { stroke: var(--research); }
+.rh-db .mv.l-research .d.y1 { fill: var(--research); }
+.rh-db .stub { fill: url(#rh-hatch-n); stroke: var(--rh-hatch); stroke-width: 1; }
+.rh-db .stubt { font-size: 11px; fill: var(--muted); font-style: italic; dominant-baseline: central; }
+.rh-db .gridl { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.rh-dbh .tk { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); text-anchor: middle; }
+
+/* ---------- every theme, ranked ---------- */
+.rh-rank > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; list-style: none; }
+.rh-rank > summary::-webkit-details-marker { display: none; }
+.rh-rank > summary h2 { font-size: var(--t-xl); }
+.rh-rank-body { display: grid; gap: var(--gap-3); margin-top: var(--gap-3); }
+.rh-rcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: var(--gap-4) var(--gap-6); align-items: start; }
+.rh-rcol { min-width: 0; display: grid; gap: 2px; }
+.rh-rcol-head { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--rule-strong); }
+.rh-rcol-head h3 { font-size: var(--t-lg); display: flex; align-items: center; gap: 8px; }
+.rh-rcol-sub { font-size: var(--t-xs); color: var(--muted); }
+.rh-rgroup { font-size: var(--t-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; padding: 10px 0 2px; }
+.rh-rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px 3.6em; gap: 4px 10px; align-items: center; border-top: 1px solid var(--rule); }
+.rh-rgroup + .rh-rrow { border-top: 0; }
+.rh-rrow button { font: inherit; font-size: var(--t-sm); color: var(--ink-2); background: none; border: 0; padding: 5px 0; text-align: left; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.rh-rrow.mv button { color: var(--ink); font-weight: 600; }
+.rh-rrow.other button { font-style: italic; color: var(--muted); }
+.rh-rrow button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rh-rrow button[aria-current="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; color: var(--ink); }
+.rh-rrow .num { font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
+.rh-rrow .zc { text-align: right; }
+.rh-chg { position: relative; height: 10px; }
+.rh-chg::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--rule-strong); }
+.rh-chg i { position: absolute; top: 2px; height: 6px; background: var(--rh-flat); border-radius: 1px; }
+.rh-rrow.mv.l-talk .rh-chg i { background: var(--talk); }
+.rh-rrow.mv.l-research .rh-chg i { background: var(--research); }
+
+/* ---------- foot ---------- */
+.atlas-foot details { margin-top: var(--gap-2); }
+.atlas-foot summary { cursor: pointer; color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .rh-chead { display: none; }
+  .rh-crow { grid-template-columns: minmax(0, 1fr) auto; }
+  .rh-crow .rh-db { grid-column: 1 / -1; }
+  .rh-db-lab { display: block; }
+}
+@media (max-width: 560px) {
+  .rh-rrow { grid-template-columns: minmax(0, 1fr) 56px 3.4em; }
+  .rh-rrow .sh { grid-column: 1; grid-row: 2; padding-bottom: 4px; }
+}
+@media (max-width: 720px) {
+  .rh-status { margin-left: 0; justify-items: start; text-align: left; }
+  .rh-listed { text-align: left; }
+  .rh-sel { padding: var(--gap-3); }
+}
+</style>
+<svg class="rh-defs" aria-hidden="true" focusable="false"><defs>
+  <pattern id="rh-hatch-r" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch-r" x1="0" y1="0" x2="0" y2="5"></line></pattern>
+  <pattern id="rh-hatch-n" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch-n" x1="0" y1="0" x2="0" y2="5"></line></pattern>
+</defs></svg>
+<div class="wrap">
+  <nav class="atlas-bar"><a class="atlas-brand" id="rh-home" href="{{ATLAS_HOME}}">AI canon atlas</a>
+    <span class="atlas-nn">Proposal 02 of 9</span><span class="spacer"></span>
+    <span class="lens-key"><span class="lens-dot" data-lens="talk"></span>Talks</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="research"></span>Research</span>
+    <span class="lens-key"><span class="lens-dot" data-lens="news"></span>News</span></nav>
+  <header class="atlas-head"><h1>Rising, Honestly</h1>
+    <p class="atlas-question">Which themes really gained or lost share from 2025 to 2026, measured like for like, and how often does the model’s “rising” label hold?</p>
+    <p class="atlas-lede" id="rh-lede">Each line is one theme’s share of talks or of venue papers in 2025 and in 2026. Colour marks the lines that moved beyond noise. Hover a line for both shares; click it for every item of both years.</p></header>
+  <main>
+    <section class="rh-stage" id="rh-stage" aria-label="Theme shares in 2025 and 2026">
+      <div class="rh-toolbar">
+        <div class="rh-legend" id="rh-legend"></div>
+        <div class="rh-status">
+          <p class="rh-chance" id="rh-chance"></p>
+          <button type="button" class="rh-linkbtn rh-listed" id="rh-listed" aria-controls="rh-sel"></button>
+        </div>
+        <button type="button" class="btn rh-trap-btn" id="rh-trap" aria-pressed="false">Show the trap</button>
+      </div>
+      <div class="rh-charts">
+        <figure class="rh-fig panel" id="rh-fig-talks">
+          <div class="rh-fig-head"><h2><span class="lens-dot" data-lens="talk"></span>Talks</h2>
+            <div class="seg" id="rh-seg" role="group" aria-label="Which talks to compare"></div></div>
+          <p class="rh-fig-sub" id="rh-sub-talks"></p>
+          <div class="rh-plot" id="rh-plot-talks"></div>
+        </figure>
+        <figure class="rh-fig panel" id="rh-fig-research">
+          <div class="rh-fig-head"><h2><span class="lens-dot" data-lens="research"></span>Papers</h2>
+            <span class="rh-fixed">Venue papers by year, arXiv out</span></div>
+          <p class="rh-fig-sub" id="rh-sub-research"></p>
+          <div class="rh-plot" id="rh-plot-research"></div>
+        </figure>
+      </div>
+      <p class="rh-howto" id="rh-howto"></p>
+    </section>
+
+    <section class="rh-sel panel" id="rh-sel" aria-label="The items behind the selected line"></section>
+
+    <section class="rh-sec" id="rh-claims" aria-labelledby="rh-claims-h">
+      <div class="rh-sec-head">
+        <h2 id="rh-claims-h">Does the model’s label hold? <span class="model-tag">currents and labels grouped by a model</span></h2>
+        <p class="rh-sec-sub" id="rh-claims-sub"></p>
+        <div class="rh-score" id="rh-score"></div>
+      </div>
+      <div class="rh-cardbar">
+        <div class="controls" id="rh-filters" role="group" aria-label="Show currents by result"></div>
+        <div class="rh-cardkey" id="rh-cardkey"></div>
+      </div>
+      <div>
+        <div class="rh-chead" aria-hidden="true">
+          <span>Current and the model’s label</span><span>Measured result</span>
+          <div class="rh-dbh" id="rh-dbh-talks"><span><span class="lens-dot" data-lens="talk"></span><span class="lab">Talks</span></span><div class="ax"></div></div>
+          <div class="rh-dbh" id="rh-dbh-research"><span><span class="lens-dot" data-lens="research"></span>Venue papers</span><div class="ax"></div></div>
+        </div>
+        <div class="rh-claims" id="rh-cards" role="list" aria-label="The model’s currents, one row each"></div>
+      </div>
+    </section>
+
+    <section class="rh-sec" aria-labelledby="rh-rank-h">
+      <details class="rh-rank" id="rh-rank">
+        <summary><h2 id="rh-rank-h">Every theme, ranked by its test</h2><span class="model-tag">themes grouped by a model</span><span class="btn" id="rh-rank-hint"></span></summary>
+        <div class="rh-rank-body">
+          <p class="rh-sec-sub" id="rh-rank-sub"></p>
+          <div class="rh-rcols" id="rh-rcols"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+  <footer class="atlas-foot">
+    <section><h2>How this was made</h2><div id="rh-how"></div></section>
+    <section><h2>What this cannot show</h2><div id="rh-cannot"></div></section>
+    <section><h2>Inspired by</h2>
+      <p><a href="https://eto.tech/blog/red-hot-topics-ai-research-insights-map-of-science" target="_blank" rel="noopener">Red-hot topics in AI research</a> and the <a href="https://sciencemap.eto.tech/" target="_blank" rel="noopener">Map of Science</a> by the Emerging Technology Observatory (CSET): growth measured as a cluster’s own share of recent work, not its raw count.</p>
+      <p><a href="https://truth-and-beauty.net/projects/state-of-neuroscience" target="_blank" rel="noopener">State of Neuroscience</a> by Moritz Stefaner: trends as change in share, and a few findings computed by code above the picture.</p>
+      <p><a href="https://www.stateof.ai/predictions" target="_blank" rel="noopener">State of AI predictions</a> by Air Street Capital: each claim as a card with a verdict and a short reason, filterable by verdict.</p>
+      <p><a href="https://archive.datastori.es/episode/134" target="_blank" rel="noopener">Data Stories 134</a>, Moritz Stefaner and Enrico Bertini with Jessica Hullman and Matthew Kay: show the uncertainty itself, not an asterisk.</p>
+    </section>
+  </footer>
+</div>
+<script>/*{{ATLAS_JS}}*/</script>
+<script>/*{{DATA}}*/</script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DATA, Atlas = window.Atlas, M = D.meta;
+
+  /* ==== PURE START: no DOM below this line until PURE END; tested in node against data.json ==== */
+  const RH = (() => {
+    const int = (n) => Math.round(n).toLocaleString('en-US');
+    const share = (k, n) => (100 * k / n).toFixed(1) + '%';
+    const pctv = (x) => (100 * x).toFixed(1) + '%';
+    const MINUS = '−';
+    /* z as text, never on the wrong side of the 2.0 line after rounding */
+    function zText(z, v) {
+      const a = Math.abs(z);
+      let s = a.toFixed(1);
+      if (v === 'flat' && +s >= 2) s = a.toFixed(2);
+      if (+s === 0) return '0.0';
+      return (z < 0 ? MINUS : '') + s;
+    }
+    /* a change in percentage points; no sign when it rounds to zero */
+    function pointsText(d) {
+      const t = Math.abs(d * 100).toFixed(1);
+      return (t === '0.0' ? '' : d >= 0 ? '+' : MINUS) + t + ' points';
+    }
+    const VERB = { up: 'Rose beyond noise', down: 'Fell beyond noise', flat: 'Within noise' };
+    const VERB_S = { up: 'rose', down: 'fell', flat: 'flat' };
+    /* place labels at their targets inside [lo, hi], in target order. Label i takes heights[i] px (the gap for one line,
+       more for a name wrapped to two); the first line of each is returned, and its middle sits on its target where the
+       others allow. Blocks of touching labels centre on the mean of their targets (least squares) and merge until
+       nothing overlaps. Without heights every label takes the gap. Returns positions in input order. */
+    function dodge(targets, gap, lo, hi, heights) {
+      const h = heights || targets.map(() => gap);
+      const mid = (i) => (h[i] - gap) / 2; // from the first line to the middle of label i
+      const order = targets.map((t, i) => i).sort((a, b) => targets[a] - targets[b] || a - b);
+      const place = (b) => {
+        let o = 0, sum = 0;
+        b.off = b.idx.map((i) => { const at = o; sum += targets[i] - mid(i) - at; o += h[i]; return at; });
+        b.len = o;
+        const last = b.idx[b.idx.length - 1], span = b.off[b.off.length - 1] + h[last] - gap; // first line to last line
+        b.start = Math.max(lo, Math.min(sum / b.idx.length, hi - span));
+      };
+      const blocks = order.map((i) => { const b = { idx: [i] }; place(b); return b; });
+      let merged = true;
+      while (merged) {
+        merged = false;
+        for (let j = 0; j + 1 < blocks.length; j++) {
+          const a = blocks[j], b = blocks[j + 1];
+          if (a.start + a.len > b.start + 1e-6) {
+            const m = { idx: a.idx.concat(b.idx) };
+            place(m); blocks.splice(j, 2, m); merged = true; break;
+          }
+        }
+      }
+      const out = new Array(targets.length);
+      for (const b of blocks) b.idx.forEach((i, r) => { out[i] = b.start + b.off[r]; });
+      return out;
+    }
+    const niceMax = (m, step) => Math.max(step, Math.ceil(m / step - 1e-9) * step);
+    /* the slope chart: two columns, a name column on the right. line: the second line of a wrapped name.
+       Below `phone` px of chart width the gutter and the slope narrow so the names keep some room. */
+    const SLOPE = { top: 42, bottom: 10, x0: 74, valW: 46, line: 13, phone: 480 };
+    const gapFor = (H, n) => Math.max(13, Math.min(16, H / (n + 1)));
+    function slopeX(W) {
+      const phone = W < SLOPE.phone;
+      const x0 = phone ? 46 : SLOPE.x0;
+      const S = phone ? 90 : Math.max(120, Math.min(170, Math.round(W * 0.24)));
+      const x1 = x0 + S, xName = x1 + 25;
+      return { phone, x0, x1, xName, nameW: Math.max(80, W - xName - 2) };
+    }
+    /* opt.lines: 1 or 2 per name; opt.lo: where the names may start (below the chart's caption) */
+    function slopeGeom(W, H, rows, yMax, opt = {}) {
+      const X = slopeX(W);
+      const y = (v) => SLOPE.top + H - (v / yMax) * H;
+      const ya = rows.map((r) => y(r.a)), yb = rows.map((r) => y(r.b));
+      const lines = opt.lines || rows.map(() => 1);
+      const lo = Math.max(SLOPE.top + 6, opt.lo || 0), hi = SLOPE.top + H;
+      const extra = lines.reduce((s, n) => s + (n - 1) * SLOPE.line, 0);
+      const gap = Math.max(13, Math.min(16, (hi - lo - extra) / Math.max(1, rows.length - 1)));
+      const nameY = dodge(yb, gap, lo, hi, lines.map((n) => gap + (n - 1) * SLOPE.line));
+      const nameC = nameY.map((p, i) => p + (lines[i] - 1) * SLOPE.line / 2); // the middle of each name: its leader ends here
+      const low = Math.max(hi, ...nameY.map((p, i) => p + (lines[i] - 1) * SLOPE.line)); // names never clip: the chart grows
+      return { ...X, W, H, y, ya, yb, gap, lines, lo, nameY, nameC, total: low + SLOPE.bottom };
+    }
+    function leftLabels(g, idx) { // values at the 2025 end for the lines that show them
+      const pos = dodge(idx.map((i) => g.ya[i]), 14, SLOPE.top + 4, SLOPE.top + g.H);
+      return idx.map((i, j) => ({ i, y: pos[j] }));
+    }
+    /* the trap: four half-years, raw counts; a banner above the plot and a strip of months below it.
+       The plot keeps the height H of the slope chart, so the trap view is taller than the honest one. */
+    function trapGeom(W, H, counts, bannerH, stripH) {
+      const S = Math.max(170, Math.min(240, Math.round(W * 0.38)));
+      const x0 = SLOPE.x0, xs = [0, 1, 2, 3].map((k) => x0 + k * S / 3), xName = xs[3] + 25;
+      const top = SLOPE.top + bannerH + 10;
+      const mx = Math.max(...counts.flat());
+      const step = mx > 120 ? 40 : mx > 60 ? 20 : 10;
+      const yMax = niceMax(mx * 1.04, step);
+      const y = (v) => top + H - (v / yMax) * H;
+      const gap = gapFor(H, counts.length);
+      const nameY = dodge(counts.map((c) => y(c[3])), gap, top + 6, top + H);
+      const stripTop = top + H + 16;
+      return { W, xs, xName, gap, nameW: Math.max(60, W - xName - 2), top, H, y, yMax, step, nameY, stripTop, stripH, total: stripTop + stripH + SLOPE.bottom };
+    }
+    /* greedy word wrap with a measure function */
+    function wrap(text, width, measure) {
+      const words = text.split(' '), lines = [];
+      let cur = '';
+      for (const w of words) {
+        const t = cur ? cur + ' ' + w : w;
+        if (!cur || measure(t) <= width) cur = t; else { lines.push(cur); cur = w; }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+    function truncate(text, width, measure) {
+      if (measure(text) <= width) return text;
+      let lo = 0, hi = text.length;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (measure(text.slice(0, mid).trimEnd() + '…') <= width) lo = mid; else hi = mid - 1; }
+      return text.slice(0, lo).trimEnd() + '…';
+    }
+    /* a chart name in one line, or two when it is long (the rest of a third line is cut); two = false cuts at once (phones) */
+    function nameLines(text, width, measure, two) {
+      if (measure(text) <= width) return [text];
+      if (!two) return [truncate(text, width, measure)];
+      const ls = wrap(text, width, measure);
+      const first = measure(ls[0]) <= width ? ls[0] : truncate(ls[0], width, measure);
+      if (ls.length === 1) return [first];
+      const rest = ls.slice(1).join(' ');
+      return [first, measure(rest) <= width ? rest : truncate(rest, width, measure)];
+    }
+    /* the model's label against the measured verdicts: same rule as build.py. Within noise is absence of evidence,
+       so it never counts against a rising label, and "consistent" is the most a flat result says for a steady one. */
+    function outcome(label, verdicts) {
+      const vs = verdicts.filter(Boolean), up = vs.includes('up'), down = vs.includes('down');
+      const measured = up && down ? 'mixed' : up ? 'up' : down ? 'down' : 'flat';
+      const res = label === 'rising' ? ({ up: 'confirmed', flat: 'noise' }[measured] || 'contradicted')
+        : label === 'steady' ? (measured === 'flat' ? 'consistent' : 'contradicted') : 'untestable';
+      return { measured, res };
+    }
+    const overlap = (a, b, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    return { int, share, pctv, zText, pointsText, VERB, VERB_S, dodge, niceMax, SLOPE, gapFor, slopeX, slopeGeom, leftLabels, trapGeom, wrap, truncate, nameLines, outcome, overlap, MINUS };
+  })();
+  /* ==== PURE END ==== */
+
+  /* ---------------- data ---------------- */
+  const $ = (id) => document.getElementById(id);
+  const S = (t, a) => Atlas.svg(t, a);
+  const E = Atlas.el;
+  const COMPS = D.comparisons;
+  const TH = D.themes;
+  const thByKey = new Map(TH.map((t) => [t.key, t]));
+  const CUR = D.currents;
+  const ITEMS = D.items.map(([id, title, url, date, src, sig, ti]) => {
+    const lens = id[0] === 'T' ? 'talks' : 'research';
+    const it = { id, lens, clean_title: title, url, date, source_label: src, ti };
+    if (lens === 'talks') it.views = sig; else it.cites = sig;
+    return it;
+  });
+  const LK = { talks: 'talk', research: 'research' };
+  const LENS_TH = { talks: TH.filter((t) => t.lens === 'talks'), research: TH.filter((t) => t.lens === 'research') };
+  const LENS_WORD = { talks: 'talks', research: 'papers' };
+  const restOf = (t) => (t.name.length > t.short.length ? t.name.slice(t.short.length).replace(/^\s*[:?]?\s*/, '') : '');
+  const shortOf = (t) => (t.other ? 'Other (no topic)' : t.short);
+  const yearUnit = (C, y) => `${M.years[y]} ${C.unit}`;
+  const lensComp = (lens) => (lens === 'talks' ? COMPS[st.comp] : COMPS.venue);
+  const rowOf = (C, key) => C.themes.find((r) => r.key === key);
+
+  /* ---------------- state ---------------- */
+  const topRiser = COMPS.talks.themes.reduce((b, r) => (r.z > b.z ? r : b));
+  const START = { comp: 'talks', trap: false, sel: { kind: 'theme', key: topRiser.key }, filter: 'all' };
+  const st = { comp: START.comp, trap: START.trap, sel: { ...START.sel }, filter: START.filter, hot: null, focus: { talks: null, research: null }, charts: {} };
+  try {
+    const h = (location.hash || '').slice(1);
+    if (h === 'wf') st.comp = 'wf';
+    if (h === 'trap') st.trap = true;
+  } catch (e) { /* the hash is a convenience */ }
+
+  /* ---------------- text measure ---------------- */
+  const ctx = document.createElement('canvas').getContext('2d');
+  const FONTS = {
+    name: '400 12px "IBM Plex Sans", system-ui, sans-serif',
+    nameB: '600 12px "IBM Plex Sans", system-ui, sans-serif',
+    warn: '400 12px "IBM Plex Sans", system-ui, sans-serif',
+    warnB: '700 12px "IBM Plex Sans", system-ui, sans-serif',
+    val: '400 11px "IBM Plex Mono", ui-monospace, monospace',
+    colsub: '400 11px "IBM Plex Mono", ui-monospace, monospace',
+    tick: '400 10.5px "IBM Plex Mono", ui-monospace, monospace',
+    note: '500 11px "IBM Plex Sans", system-ui, sans-serif',
+  };
+  const measure = (text, f) => { ctx.font = FONTS[f]; return Math.ceil(ctx.measureText(text).width) + 1; };
+
+  /* ---------------- words the page repeats ---------------- */
+  const nWords = (C) => `${RH.int(C.n[0])} in ${M.years[0]} and ${RH.int(C.n[1])} in ${M.years[1]}`;
+  const nWordsUnit = (C) => `${RH.int(C.n[0])} ${C.unit} in ${M.years[0]}, ${RH.int(C.n[1])} in ${M.years[1]}`;
+  function shareLine(C, r, y) { return `${RH.share(r.k[y], C.n[y])} of ${yearUnit(C, y)} (${RH.int(r.k[y])} of ${RH.int(C.n[y])})`; }
+  function ciLine(r) { return `${M.ci_pct}% intervals ${RH.pctv(r.ci[0][0])} to ${RH.pctv(r.ci[0][1])} and ${RH.pctv(r.ci[1][0])} to ${RH.pctv(r.ci[1][1])}`; }
+  const movers = (C) => C.themes.filter((r) => r.v !== 'flat').length;
+  const nearestOf = (C) => C.themes.reduce((b, r) => (Math.abs(r.z) > Math.abs(b.z) ? r : b)); // the largest |z|
+  const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  const TALKS_WORDS = { talks: 'with all talks', wf: 'with World’s Fair talks only' };
+  /* "Other" is the model's leftover group; when it moves, its label says so rather than read like a topic */
+  const otherNote = (r) => `the model’s leftover group ${r.v === 'down' ? 'shrank' : 'grew'}`;
+  const nameOf = (th, r) => (th.other && r && r.v !== 'flat' ? `Other: ${otherNote(r)}` : shortOf(th));
+
+  /* ---------------- head, legend, notes ---------------- */
+  function renderLede() {
+    const T = COMPS[st.comp], V = COMPS.venue, chk = D.checks[st.comp], n = (k) => chk.tally[k] || 0;
+    const rising = CUR.map((c, i) => i).filter((i) => CUR[i].label === 'rising');
+    const confirmed = rising.filter((i) => chk.rows[i].res === 'confirmed').map((i) => `“${CUR[i].name}”`);
+    const mixed = rising.some((i) => chk.rows[i].measured === 'mixed');
+    const vm = V.up + V.down, noise = n('rising|noise');
+    $('rh-lede').textContent = `Measured like for like ${TALKS_WORDS[st.comp]}, ${T.up} talk themes gained share from ${M.years[0]} to ${M.years[1]} and ${T.down} lost it; ` +
+      `among venue papers, ${vm === 0 ? 'none' : vm} of ${V.themes.length} moved beyond noise. Of the ${rising.length} currents a model labels rising, ` +
+      `${confirmed.length} ${confirmed.length === 1 ? 'shows' : 'show'} a rise beyond noise${confirmed.length ? ` (${andList(confirmed)})` : ''}, ` +
+      `${n('rising|contradicted')} ${mixed ? 'a fall or a mixed result' : 'a fall'}, and ${noise} ${noise === 1 ? 'stays' : 'stay'} within noise. Click a line for its items.`;
+  }
+  function lineSwatch(cls) {
+    const s = S('svg', { width: 26, height: 12, 'aria-hidden': 'true' });
+    const ln = (x1, y1, x2, y2, col, w) => S('line', { x1, y1, x2, y2, style: `stroke: var(${col}); stroke-width: ${w}px; stroke-linecap: round` });
+    if (cls === 'ci') { s.append(ln(13, 1, 13, 11, '--ink-2', 1.5), ln(9.5, 1, 16.5, 1, '--ink-2', 1.5), ln(9.5, 11, 16.5, 11, '--ink-2', 1.5)); return s; }
+    const col = cls === 'talk' ? '--talk' : cls === 'research' ? '--research' : '--rh-flat';
+    s.append(cls === 'flat' ? ln(3, 6, 23, 6, col, 1.5) : ln(3, 10, 23, 2, col, 2.25));
+    return s;
+  }
+  function renderLegend() {
+    const L = $('rh-legend');
+    if (st.trap) {
+      L.replaceChildren(
+        E('span', null, lineSwatch('talk'), lineSwatch('research'), 'raw count per half-year, the naive way'),
+        E('span', { class: 'model-tag', text: 'themes grouped by a model' }));
+      return;
+    }
+    L.replaceChildren(
+      E('span', null, lineSwatch('talk'), lineSwatch('research'), `moved beyond noise, |z| \u2265 ${M.thresh.toFixed(0)}`),
+      E('span', null, lineSwatch('flat'), 'within noise'),
+      E('span', null, lineSwatch('ci'), `${M.ci_pct}% interval`),
+      E('span', { class: 'model-tag', text: 'themes grouped by a model' }));
+  }
+  function renderChance() {
+    const tests = COMPS[st.comp].themes.length + COMPS.venue.themes.length;
+    const exp = tests * M.p_chance, passed = movers(COMPS[st.comp]) + movers(COMPS.venue);
+    $('rh-chance').replaceChildren(E('span', { class: 'num', text: String(tests) }), ' tests: by chance about ', E('span', { class: 'num', text: String(Math.round(exp)) }),
+      ' would pass; ', E('span', { class: 'num', text: String(passed) }), ' did.');
+    $('rh-chance').hidden = st.trap;
+  }
+  function renderSubs() {
+    const C = COMPS[st.comp], V = COMPS.venue, TP = D.trap;
+    if (st.trap) {
+      $('rh-sub-talks').textContent = `Raw count of talks per half-year: ${TP.talks.n.map(RH.int).join(', ')}. All talks; the switch does not apply here.`;
+      $('rh-sub-research').textContent = `Raw count of papers per half-year, arXiv in: ${TP.research.n.map(RH.int).join(', ')}. ${RH.int(M.arxiv_n)} of the last are arXiv preprints.`;
+      return;
+    }
+    $('rh-sub-talks').textContent = st.comp === 'talks'
+      ? `Share of all talks: ${nWords(C)}. Each year has a different set of conferences, so World’s Fair only compares one event with itself.`
+      : `Share of World’s Fair talks only: ${nWords(C)}. One event against itself, to check that no single conference tilts the picture.`;
+    $('rh-sub-research').textContent = `Share of venue papers (${M.venues.join(', ')}): ${nWords(V)}. arXiv is left out: it covers only ${Atlas.fmt.month(M.arxiv_dates[0])} to ${Atlas.fmt.month(M.arxiv_dates[1])}.`;
+  }
+  function renderHowto() {
+    const tests = COMPS[st.comp].themes.length + COMPS.venue.themes.length, exp = tests * M.p_chance;
+    $('rh-howto').textContent = st.trap
+      ? `This is the wrong way to read the data, shown so you can see why. Each line is a theme’s raw count per half-year, with arXiv preprints in. The strip under each chart counts items per month. Turn the trap off to see shares again.`
+      : `Each line runs from a theme’s share in ${M.years[0]} to its share in ${M.years[1]}, with a ${M.ci_pct}% interval at each end, faint until you hover or select the line. A line is coloured when a two-proportion test gives |z| of ${M.thresh.toFixed(0)} or more. ` +
+        `With ${tests} tests, about ${Math.round(exp)} (${exp.toFixed(1)}) would pass by chance alone, so any single coloured line could still be noise. Names are the model’s, cut at the colon; hover for the full name. Both charts share one scale.`;
+  }
+  /* the open selection, named in the first screen; a click goes to its lists */
+  function selSummary() {
+    const s = st.sel;
+    if (s.kind === 'theme') { const th = thByKey.get(s.key), C = lensComp(th.lens); return { title: shortOf(th), k: rowOf(C, s.key).k, unit: C.unit }; }
+    const C = lensComp(s.lens), r = C.currents[s.i];
+    return { title: CUR[s.i].name, k: r ? r.k : [0, 0], unit: C.unit };
+  }
+  function renderListed() {
+    const { title, k, unit } = selSummary();
+    $('rh-listed').replaceChildren('Listed below: ', E('b', { text: title }), `, ${RH.int(k[0])} + ${RH.int(k[1])} ${unit} \u2193`);
+    $('rh-listed').title = `Go to the lists: ${title}, ${RH.int(k[0])} ${unit} in ${M.years[0]} and ${RH.int(k[1])} in ${M.years[1]}`;
+  }
+  $('rh-listed').addEventListener('click', () => {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('rh-sel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    const h = $('rh-sel').querySelector('.rh-sel-name');
+    if (h) h.focus({ preventScroll: true });
+  });
+
+  /* ---------------- the comparison switch and the trap ---------------- */
+  const seg = $('rh-seg');
+  for (const id of ['talks', 'wf']) {
+    seg.append(E('button', { type: 'button', 'aria-pressed': String(st.comp === id), dataset: { comp: id }, text: COMPS[id].label, onclick: () => setComp(id) }));
+  }
+  function setComp(id) {
+    if (id === st.comp || st.trap) return;
+    st.comp = id;
+    for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.comp === id));
+    try { history.replaceState(null, '', id === 'wf' ? '#wf' : location.pathname + location.search); } catch (e) { /* hash is a convenience */ }
+    renderAll();
+  }
+  const trapBtn = $('rh-trap');
+  trapBtn.addEventListener('click', () => setTrap(!st.trap));
+  function setTrap(on) {
+    st.trap = on;
+    trapBtn.setAttribute('aria-pressed', String(on));
+    trapBtn.textContent = on ? 'Hide the trap' : 'Show the trap';
+    for (const b of seg.children) { b.disabled = on; b.title = on ? 'The trap uses all talks' : ''; }
+    renderLegend(); renderChance(); renderSubs(); renderHowto(); renderCharts();
+  }
+
+  /* ---------------- the charts ---------------- */
+  function plotHeight() {
+    const r = $('rh-plot-talks').getBoundingClientRect();
+    const top = r.top + (window.scrollY || 0);
+    return Math.max(300, Math.min(440, Math.round((window.innerHeight || 900) - top - RH.SLOPE.top - RH.SLOPE.bottom - 22)));
+  }
+  function sharedYMax() {
+    let m = 0;
+    for (const C of [COMPS[st.comp], COMPS.venue]) for (const r of C.themes) m = Math.max(m, r.ci[0][1], r.ci[1][1]);
+    return RH.niceMax(m, 0.02);
+  }
+  const LENSES = ['talks', 'research'];
+  function renderCharts() {
+    const H = plotHeight(), yMax = sharedYMax(), Ws = {};
+    for (const lens of LENSES) Ws[lens] = Math.max(340, $('rh-plot-' + lens).clientWidth || 584);
+    let lines = 0;
+    if (st.trap) for (const lens of LENSES) lines = Math.max(lines, trapLines(lens, Ws[lens]).length);
+    for (const lens of LENSES) renderChart(lens, Ws[lens], H, yMax, 12 + lines * 16);
+    paintSel();
+  }
+  function rowsFor(lens) {
+    const C = lensComp(lens);
+    return C.themes.map((r, i) => ({ i, key: r.key, th: thByKey.get(r.key), a: r.k[0] / C.n[0], b: r.k[1] / C.n[1], r }));
+  }
+  function renderChart(lens, W, H, yMax, bannerH) {
+    const box = $('rh-plot-' + lens);
+    const ch = { lens, W, marks: new Map(), order: [] };
+    st.charts[lens] = ch;
+    const svg = S('svg', { class: 'rh-svg', role: 'group' });
+    ch.svg = svg;
+    if (st.trap) drawTrap(ch, svg, H, bannerH); else drawSlope(ch, svg, H, yMax);
+    box.replaceChildren(svg);
+    wireChart(ch);
+  }
+  /* the trap's warning, written inside the plot */
+  const TRAP_LEAD = 'The trap.';
+  function trapText(lens) {
+    const TP = D.trap[lens], P = M.periods, nT = TP.counts.length;
+    const peakP = lens === 'talks' ? P[2] : P[3], peakN = TP.peak[peakP] || 0;
+    const T = COMPS.talks, V = COMPS.venue, vm = V.up + V.down;
+    return lens === 'talks'
+      ? `Raw counts follow the conference calendar: ${TP.n.map(RH.int).join(', ')} talks per half-year. So ${peakN === nT ? 'all ' + nT : peakN + ' of ' + nT} themes peak in ${peakP}. Measured as shares of all talks, ${T.up} rose and ${T.down} fell.`
+      : `${RH.int(TP.arxiv[3])} arXiv preprints arrive in ${P[3]} only, so ${peakN} of ${nT} themes peak there. Measured as shares of venue papers, ${vm === 0 ? 'none' : vm} moved.`;
+  }
+  function trapLines(lens, W) {
+    const body = trapText(lens), textW = W - 28, leadW = measure(TRAP_LEAD + ' ', 'warnB');
+    const first = RH.wrap(body, textW - leadW, (s) => measure(s, 'warn'))[0];
+    const rest = body.slice(first.length).trim();
+    return [first].concat(rest ? RH.wrap(rest, textW, (s) => measure(s, 'warn')) : []);
+  }
+  function ciMarks(g, x, lo, hi) {
+    g.append(S('line', { class: 'ci', x1: x, y1: lo, x2: x, y2: hi }));
+    g.append(S('line', { class: 'ci cap', x1: x - 3, y1: lo, x2: x + 3, y2: lo }), S('line', { class: 'ci cap', x1: x - 3, y1: hi, x2: x + 3, y2: hi }));
+  }
+  /* the chart's finding in plain words, written inside the plot */
+  function chartNote(C) {
+    const flat = C.themes.length - C.up - C.down;
+    if (C.up + C.down) return `${C.up} rose and ${C.down} fell beyond noise (coloured); ${flat} within noise (grey).`;
+    const r = nearestOf(C), th = thByKey.get(r.key);
+    return `None of ${C.themes.length} moved beyond noise. Nearest to it: ${shortOf(th)}, ${RH.share(r.k[0], C.n[0])} to ${RH.share(r.k[1], C.n[1])} ` +
+      `(${RH.int(r.k[0])} of ${RH.int(C.n[0])}, ${RH.int(r.k[1])} of ${RH.int(C.n[1])}), z ${RH.zText(r.z, r.v)}.`;
+  }
+  function drawSlope(ch, svg, H, yMax) {
+    const C = lensComp(ch.lens), rows = rowsFor(ch.lens), X = RH.slopeX(ch.W);
+    // with no mover, the line nearest to moving keeps its values at both ends, so the chart has numbers at rest
+    const nearest = movers(C) ? null : nearestOf(C).key;
+    // names in one line, or two where a long one does not fit (cut only at phone widths); room kept for the values
+    const labs = rows.map(({ r, th }) => {
+      const mv = r.v !== 'flat', keep = mv || r.key === nearest, f = mv ? 'nameB' : 'name';
+      const lines = RH.nameLines(nameOf(th, r), X.nameW - (keep ? RH.SLOPE.valW : 0), (s) => measure(s, f), !X.phone);
+      return { lines, keep, w: lines.map((l) => measure(l, f)) };
+    });
+    // the caption sits at the top of the name column, beside the column heads; the names start below it
+    const note = chartNote(C), subW = measure(`${RH.int(C.n[1])} ${LENS_WORD[ch.lens]}`, 'colsub');
+    const capX = Math.max(X.xName, Math.round(X.x1 + subW / 2 + 10));
+    const capLines = RH.wrap(note, ch.W - capX - 2, (s) => measure(s, 'note')), capY = (j) => 14 + j * 13;
+    const G = RH.slopeGeom(ch.W, H, rows, yMax, { lines: labs.map((l) => l.lines.length), lo: capY(capLines.length - 1) + 12 });
+    ch.G = G; ch.rows = rows; ch.C = C; ch.nearest = nearest;
+    svg.setAttribute('width', ch.W); svg.setAttribute('height', G.total); svg.setAttribute('viewBox', `0 0 ${ch.W} ${G.total}`);
+    svg.setAttribute('aria-label', `${ch.lens === 'talks' ? 'Talks' : 'Venue papers'}: share of each theme in ${M.years[0]} and ${M.years[1]}. ${note} Use the arrow keys to move between themes, Enter to open one.`);
+    // grid and ticks: one scale, shared by both charts
+    const grid = S('g', { class: 'grid' });
+    const step = yMax > 0.12 ? 0.04 : 0.02;
+    ch.ticks = [];
+    for (let v = 0; v <= yMax + 1e-9; v += step) {
+      const yy = Math.round(G.y(v)) + 0.5, label = Math.round(v * 100) + '%';
+      grid.append(S('line', { x1: G.x0, x2: G.x1, y1: yy, y2: yy }));
+      const t = S('text', { class: 'tick', x: 0, y: yy + 3.5, text: label }); svg.append(t);
+      ch.ticks.push({ t, y: yy, w: measure(label, 'tick') });
+    }
+    svg.append(grid);
+    svg.append(S('line', { class: 'base', x1: G.x0, x2: G.x0, y1: RH.SLOPE.top, y2: RH.SLOPE.top + H }), S('line', { class: 'base', x1: G.x1, x2: G.x1, y1: RH.SLOPE.top, y2: RH.SLOPE.top + H }));
+    [[G.x0, 0], [G.x1, 1]].forEach(([x, y]) => {
+      svg.append(S('text', { class: 'colhead', x, y: 14, text: M.years[y] }), S('text', { class: 'colsub', x, y: 29, text: `${RH.int(C.n[y])} ${LENS_WORD[ch.lens]}` }));
+    });
+    const noteT = S('text', { class: 'note', x: capX, y: capY(0) });
+    capLines.forEach((ln, j) => noteT.append(S('tspan', { x: capX, y: capY(j), text: ln })));
+    svg.append(noteT);
+    ch.note = noteT;
+    const lines = S('g', { class: 'lines' });
+    const order = rows.slice().sort((p, q) => (p.r.v !== 'flat') - (q.r.v !== 'flat') || p.i - q.i);
+    for (const row of order) {
+      const { i, r, th } = row, lab = labs[i];
+      const mv = r.v !== 'flat';
+      const g = S('g', { class: `ln l-${LK[ch.lens]}${mv ? ' mv' : ''}${th.other ? ' other' : ''}`, tabindex: '-1', role: 'button', dataset: { key: r.key } });
+      const d = `M${G.x0},${G.ya[i]}L${G.x1},${G.yb[i]}`;
+      g.append(S('path', { class: 'hit', d }));
+      ciMarks(g, G.x0, G.y(r.ci[0][0]), G.y(r.ci[0][1]));
+      ciMarks(g, G.x1, G.y(r.ci[1][0]), G.y(r.ci[1][1]));
+      g.append(S('path', { class: 'line', d }));
+      g.append(S('circle', { class: 'dot', cx: G.x0, cy: G.ya[i], r: 3.5 }), S('circle', { class: 'dot', cx: G.x1, cy: G.yb[i], r: 3.5 }));
+      g.append(S('path', { class: 'leader', d: `M${G.x1 + 5},${G.yb[i]}L${G.x1 + 21},${G.nameC[i]}` }));
+      const t = S('text', { class: 'name', x: G.xName, y: G.nameY[i] });
+      lab.lines.forEach((ln, j) => t.append(S('tspan', j ? { class: 'nm', x: G.xName, dy: RH.SLOPE.line, text: ln } : { class: 'nm', text: ln })));
+      const vl = S('tspan', { class: 'vl', dx: 6 });
+      t.append(vl);
+      g.append(t);
+      g.setAttribute('aria-label', `${th.name}${th.other && mv ? ', ' + otherNote(r) : ''}. ${RH.VERB[r.v]}: ${shareLine(C, r, 0)} to ${shareLine(C, r, 1)}, z ${RH.zText(r.z, r.v)}.`);
+      lines.append(g);
+      ch.marks.set(r.key, { g, row, vl, labW: lab.w[lab.w.length - 1], maxW: Math.max(...lab.w), lines: lab.lines.length, keep: lab.keep });
+    }
+    svg.append(lines);
+    ch.lvals = S('g', { class: 'lvals' });
+    ch.ov = S('g', { class: 'ov' });
+    ch.focusRing = S('rect', { class: 'focus-ring', x: -50, y: -50, width: 0, height: 0, rx: 3 });
+    svg.append(ch.lvals, ch.ov, ch.focusRing);
+    ch.order = rows.slice().sort((p, q) => G.nameY[p.i] - G.nameY[q.i]).map((p) => p.key);
+  }
+  function drawTrap(ch, svg, H, bannerH) {
+    const lens = ch.lens, TP = D.trap[lens], keys = lensComp(lens).themes.map((r) => r.key);
+    const W = ch.W, P = M.periods;
+    const nLabel = lens === 'talks' ? 'talks' : 'papers';
+    const wl = trapLines(lens, W), body = trapText(lens), lead = TRAP_LEAD;
+    const stripH = 58;
+    const G = RH.trapGeom(W, H, TP.counts, bannerH, stripH);
+    const total = G.total;
+    ch.G = G; ch.trapRows = keys.map((k, i) => ({ i, key: k, th: thByKey.get(k), c: TP.counts[i] }));
+    svg.setAttribute('width', W); svg.setAttribute('height', total); svg.setAttribute('viewBox', `0 0 ${W} ${total}`);
+    svg.setAttribute('aria-label', `The trap: raw count of ${nLabel} per half-year for each theme. ${lead} ${body}`);
+    // column heads
+    G.xs.forEach((x, k) => {
+      const a = S('text', { class: 'colhead', x, y: 14 }); a.textContent = P[k];
+      const b = S('text', { class: 'colsub', x, y: 29 }); b.textContent = RH.int(TP.n[k]);
+      svg.append(a, b);
+    });
+    // banner
+    const wg = S('g', { class: 'warn' });
+    const by = RH.SLOPE.top;
+    wg.append(S('rect', { class: 'bg', x: 0.5, y: by + 0.5, width: W - 1, height: bannerH, rx: 4 }), S('rect', { class: 'bar', x: 0.5, y: by + 0.5, width: 3, height: bannerH }));
+    wl.forEach((ln, j) => {
+      const t = S('text', { x: 14, y: by + 18 + j * 16 });
+      if (j === 0) { const l = S('tspan', { class: 'lead' }); l.textContent = lead + ' '; t.append(l); }
+      const s = S('tspan'); s.textContent = ln; t.append(s);
+      wg.append(t);
+    });
+    svg.append(wg);
+    // grid
+    const grid = S('g', { class: 'grid' });
+    for (let v = 0; v <= G.yMax + 1e-9; v += G.step) {
+      const yy = Math.round(G.y(v)) + 0.5;
+      grid.append(S('line', { x1: G.xs[0], x2: G.xs[3], y1: yy, y2: yy }));
+      const t = S('text', { class: 'tick', x: 0, y: yy + 3.5 }); t.textContent = RH.int(v); svg.append(t);
+    }
+    svg.append(grid);
+    const lg = S('g', { class: 'lines' });
+    for (const row of ch.trapRows) {
+      const g = S('g', { class: `ln trap l-${LK[lens]}${row.th.other ? ' other' : ''}`, tabindex: '-1', role: 'button', dataset: { key: row.key } });
+      const pts = row.c.map((v, k) => [G.xs[k], G.y(v)]);
+      const d = 'M' + pts.map((p) => p.join(',')).join('L');
+      g.append(S('path', { class: 'hit', d }), S('path', { class: 'line', d }));
+      pts.forEach(([x, y]) => g.append(S('circle', { class: 'dot', cx: x, cy: y, r: 2.75 })));
+      g.append(S('path', { class: 'leader', d: `M${G.xs[3] + 5},${pts[3][1]}L${G.xs[3] + 21},${G.nameY[row.i]}` }));
+      const t = S('text', { class: 'name', x: G.xName, y: G.nameY[row.i] });
+      const nm = S('tspan', { class: 'nm' }); nm.textContent = RH.truncate(shortOf(row.th), G.nameW, (s) => measure(s, 'name'));
+      t.append(nm); g.append(t);
+      g.setAttribute('aria-label', `${row.th.name}. Raw counts per half-year: ${row.c.map((v, k) => P[k] + ' ' + v).join(', ')}.`);
+      lg.append(g);
+      const w = measure(nm.textContent, 'name');
+      ch.marks.set(row.key, { g, row, labW: w, maxW: w, lines: 1 });
+    }
+    svg.append(lg);
+    // sampling towers: items per month
+    // one tab stop: Left and Right step through the months, with the same tooltip as hover
+    const months = M.months, x0 = RH.SLOPE.x0, x1 = W - 4, bw = (x1 - x0) / months.length;
+    const tw = S('g', { class: 'tw', tabindex: '0', role: 'slider', 'aria-label': `${nLabel === 'talks' ? 'Talks' : 'Papers'} per month, ${Atlas.fmt.month(months[0])} to ${Atlas.fmt.month(months[months.length - 1])}. Left and Right arrows step through the months.`,
+      'aria-valuemin': 0, 'aria-valuemax': months.length - 1, 'aria-valuenow': 0, 'aria-valuetext': towerText(lens, 0) });
+    const ty = G.stripTop, barTop = ty + 16, barH = G.stripH - 30;
+    const series = lens === 'talks' ? [D.tower.talks] : [D.tower.venue, D.tower.arxiv];
+    const mx = Math.max(...months.map((m, k) => series.reduce((s, a) => s + a[k], 0)));
+    const lab = S('text', { class: 'twlab', x: 0, y: ty + 6 });
+    const b1 = S('tspan', { class: 'b' }); b1.textContent = lens === 'talks' ? 'Talks per month: ' : 'Papers per month: ';
+    const b2 = S('tspan');
+    b2.textContent = lens === 'talks'
+      ? `items in ${M.talk_months[0]} of ${M.talk_months[1]} months, at conference dates only`
+      : `arXiv (hatched) only from ${Atlas.fmt.month(M.arxiv_dates[0])} to ${Atlas.fmt.month(M.arxiv_dates[1])}`;
+    lab.append(b1, b2); tw.append(lab);
+    ch.towers = [];
+    months.forEach((m, k) => {
+      let yb = barTop + barH;
+      const x = x0 + k * bw + 1, w = Math.max(1, bw - 2);
+      series.forEach((a, si) => {
+        const h = a[k] ? Math.max(1.5, (a[k] / mx) * barH) : 0;
+        if (h) { tw.append(S('rect', { class: lens === 'talks' ? 't' : si === 0 ? 'v' : 'a', x, y: yb - h, width: w, height: h })); yb -= h; }
+      });
+      const hit = S('rect', { class: 'hitm', x: x0 + k * bw, y: barTop - 4, width: bw, height: barH + 8, dataset: { m: String(k) } });
+      tw.append(hit); ch.towers.push(hit);
+    });
+    tw.append(S('line', { class: 'base', x1: x0, x2: x1, y1: barTop + barH + 0.5, y2: barTop + barH + 0.5 }));
+    [0, 12, months.length - 1].forEach((k) => {
+      const t = S('text', { class: 'tick', x: x0 + k * bw + bw / 2, y: barTop + barH + 12, 'text-anchor': k === months.length - 1 ? 'end' : k === 0 ? 'start' : 'middle' });
+      t.textContent = Atlas.fmt.month(months[k]); tw.append(t);
+    });
+    ch.twRing = S('rect', { class: 'twring', x: -50, y: -50, width: 0, height: 0, rx: 2 });
+    tw.append(ch.twRing);
+    ch.tw = tw; ch.twK = 0;
+    svg.append(tw);
+    ch.ov = S('g', { class: 'ov' });
+    ch.focusRing = S('rect', { class: 'focus-ring', x: -50, y: -50, width: 0, height: 0, rx: 3 });
+    ch.lvals = S('g');
+    svg.append(ch.lvals, ch.ov, ch.focusRing);
+    ch.order = ch.trapRows.slice().sort((p, q) => G.nameY[p.i] - G.nameY[q.i]).map((p) => p.key);
+  }
+
+  /* ---------------- selection paint: classes, values at the ends, overlays ---------------- */
+  function selKeys(lens) {
+    const s = st.sel;
+    if (s.kind === 'theme') return thByKey.get(s.key).lens === lens ? [s.key] : [];
+    return s.lens === lens ? CUR[s.i].themes[lens] : [];
+  }
+  function overlayCopy(ch, key, cls) {
+    const mk = ch.marks.get(key);
+    if (!mk) return null;
+    const g = S('g', { class: mk.g.getAttribute('class').replace(/\b(ln|hot|insel|other)\b/g, '').trim() + ' ' + cls });
+    // the selected line sits on a halo of the surface colour, so it stands apart from the other movers
+    if (cls === 'selline') for (const n of mk.g.querySelectorAll('path.line')) g.append(S('path', { class: 'halo', d: n.getAttribute('d') }));
+    for (const n of mk.g.querySelectorAll('path.line, circle.dot, line.ci')) g.append(n.cloneNode(false));
+    return g;
+  }
+  function paintSel() {
+    for (const lens of ['talks', 'research']) {
+      const ch = st.charts[lens];
+      if (!ch) continue;
+      const keys = new Set(selKeys(lens));
+      ch.ov.replaceChildren();
+      for (const [k, mk] of ch.marks) {
+        mk.g.classList.toggle('insel', keys.has(k));
+        mk.g.classList.toggle('hot', st.hot === k);
+      }
+      for (const k of keys) { const o = overlayCopy(ch, k, 'selline'); if (o) ch.ov.append(o); }
+      if (st.hot && ch.marks.has(st.hot) && !keys.has(st.hot)) { const o = overlayCopy(ch, st.hot, 'hotline'); if (o) ch.ov.append(o); }
+      if (!st.trap) {
+        // values at both ends: the lines that moved, the selected ones, and in a chart with no mover the nearest to moving
+        const show = ch.rows.filter((p) => p.r.v !== 'flat' || keys.has(p.key) || p.key === ch.nearest).map((p) => p.i);
+        ch.lvals.replaceChildren();
+        const placed = RH.leftLabels(ch.G, show);
+        for (const { i, y } of placed) {
+          const p = ch.rows[i];
+          ch.lvals.append(S('text', { class: 'lval' + (p.r.v !== 'flat' ? ' mv' : '') + (keys.has(p.key) ? ' sel' : ''), x: ch.G.x0 - 12, y, text: RH.share(p.r.k[0], ch.C.n[0]) }),
+            S('path', { class: 'lleader', d: `M${ch.G.x0 - 10},${y}L${ch.G.x0 - 5},${ch.G.ya[i]}` }));
+        }
+        // a tick label gives way where a value label reaches it (only in the narrow gutter of phone widths)
+        for (const tk of ch.ticks) {
+          const hit = placed.some(({ i, y }) => Math.abs(y - tk.y) < 11 && tk.w + 3 > ch.G.x0 - 12 - measure(RH.share(ch.rows[i].r.k[0], ch.C.n[0]), 'val'));
+          tk.t.setAttribute('visibility', hit ? 'hidden' : 'visible');
+        }
+        // a selected line within noise shows its 2026 value only where its name leaves room (the panel always has it)
+        for (const p of ch.rows) {
+          const mk = ch.marks.get(p.key), fits = mk.keep || mk.labW + RH.SLOPE.valW <= ch.G.nameW;
+          mk.vl.textContent = show.includes(p.i) && fits ? RH.share(p.r.k[1], ch.C.n[1]) : '';
+        }
+      }
+      rovingReset(ch);
+    }
+    markRanked();
+  }
+
+  /* ---------------- hover, focus, click on the charts ---------------- */
+  function tipTheme(lens, key) {
+    const th = thByKey.get(key);
+    if (st.trap) {
+      const c = D.trap[lens].counts[lensComp(lens).themes.findIndex((r) => r.key === key)];
+      return [E('div', { class: 'tip-value', text: c.map(RH.int).join(' → ') + (lens === 'talks' ? ' talks' : ' papers') }),
+        E('div', { text: `Raw counts per half-year, ${M.periods[0]} to ${M.periods[3]}` }),
+        E('div', { class: 'tip-sub', text: th.name }),
+        E('div', { class: 'tip-sub', text: 'Counts follow how many items each half-year has, not interest. Click for the like-for-like lists.' })];
+    }
+    const C = lensComp(lens), r = rowOf(C, key);
+    return [E('div', { class: 'tip-value', text: `${RH.share(r.k[0], C.n[0])} → ${RH.share(r.k[1], C.n[1])}` }),
+      E('div', { text: `${shareLine(C, r, 0)} to ${shareLine(C, r, 1)}` }),
+      E('div', { style: { fontWeight: 600, marginTop: '2px' }, text: `${RH.VERB[r.v]}: z ${RH.zText(r.z, r.v)}` }),
+      E('div', { class: 'tip-sub', text: th.name }),
+      th.other ? E('div', { class: 'tip-sub', text: `Other is the model’s leftover group: items it put in no named theme.${r.v !== 'flat' ? ' Here ' + otherNote(r) + ', which is not a topic moving.' : ''}` }) : null,
+      E('div', { class: 'tip-sub', text: ciLine(r) }),
+      E('div', { class: 'tip-sub', text: `Click for all ${RH.int(r.k[0] + r.k[1])} ${C.unit} of both years.` })];
+  }
+  const nameMid = (ch, i) => (ch.G.nameC || ch.G.nameY)[i];
+  function clientOf(ch, key) {
+    const mk = ch.marks.get(key), r = ch.svg.getBoundingClientRect();
+    return [r.left + ch.G.xName + Math.min(mk.maxW, 120), r.top + nameMid(ch, mk.row.i)];
+  }
+  function setHot(ch, key, evt) {
+    if (st.hot === key && !evt) return;
+    st.hot = key;
+    paintSel();
+    if (key && ch.marks.has(key)) {
+      const [x, y] = evt ? [evt.clientX, evt.clientY] : clientOf(ch, key);
+      Atlas.tip.show(tipTheme(ch.lens, key), x, y);
+    } else Atlas.tip.hide();
+  }
+  function wireChart(ch) {
+    const svg = ch.svg;
+    svg.addEventListener('pointermove', (e) => {
+      const g = e.target.closest && e.target.closest('.ln');
+      if (g) { setHotLite(ch, g.dataset.key, e); return; }
+      const tw = e.target.closest && e.target.closest('rect.hitm');
+      if (tw) { towerTip(ch, +tw.dataset.m, e); return; }
+      if (st.hot) { st.hot = null; paintSel(); }
+      Atlas.tip.hide();
+    });
+    svg.addEventListener('pointerleave', () => { if (st.hot) { st.hot = null; paintSel(); } Atlas.tip.hide(); });
+    svg.addEventListener('click', (e) => {
+      const g = e.target.closest && e.target.closest('.ln');
+      if (g) { select({ kind: 'theme', key: g.dataset.key }, { scroll: true, from: 'chart' }); }
+    });
+    svg.addEventListener('focusin', (e) => {
+      const g = e.target.closest && e.target.closest('.ln');
+      if (!g) return;
+      const key = g.dataset.key, mk = ch.marks.get(key), i = mk.row.i;
+      st.focus[ch.lens] = key;
+      const wide = Math.max(mk.maxW, mk.labW + (mk.vl && mk.vl.textContent ? 46 : 0));
+      Object.entries({ x: ch.G.xName - 4, y: ch.G.nameY[i] - 10, width: wide + 8, height: 20 + (mk.lines - 1) * RH.SLOPE.line }).forEach(([k, v]) => ch.focusRing.setAttribute(k, v));
+      setHot(ch, key);
+    });
+    svg.addEventListener('focusout', () => { ch.focusRing.setAttribute('x', -50); ch.focusRing.setAttribute('y', -50); st.hot = null; paintSel(); Atlas.tip.hide(); });
+    svg.addEventListener('keydown', (e) => {
+      const g = e.target.closest && e.target.closest('.ln');
+      if (!g) return;
+      const key = g.dataset.key;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select({ kind: 'theme', key }, { scroll: true, from: 'chart' }); return; }
+      if (e.key === 'Escape') { Atlas.tip.hide(); return; }
+      const o = ch.order, k = o.indexOf(key);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = o[Math.max(0, Math.min(o.length - 1, k + (e.key === 'ArrowDown' ? 1 : -1)))];
+        focusKey(ch, n);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const other = st.charts[ch.lens === 'talks' ? 'research' : 'talks'];
+        const y = nameMid(ch, ch.marks.get(key).row.i);
+        let best = null, bd = Infinity;
+        for (const kk of other.order) { const d = Math.abs(nameMid(other, other.marks.get(kk).row.i) - y); if (d < bd) { bd = d; best = kk; } }
+        if (best) focusKey(other, best);
+      }
+    });
+    if (ch.tw) wireTowers(ch);
+  }
+  /* the trap's monthly towers on the keyboard */
+  function towerText(lens, k) {
+    const m = Atlas.fmt.month(M.months[k]);
+    return lens === 'talks' ? `${m}: ${RH.int(D.tower.talks[k])} talks`
+      : `${m}: ${RH.int(D.tower.venue[k] + D.tower.arxiv[k])} papers, ${RH.int(D.tower.venue[k])} venue papers and ${RH.int(D.tower.arxiv[k])} arXiv preprints`;
+  }
+  function showTower(ch, k) {
+    ch.twK = k;
+    const hit = ch.towers[k], a = (n) => +hit.getAttribute(n);
+    Object.entries({ x: a('x') + 0.5, y: a('y'), width: Math.max(1, a('width') - 1), height: a('height') }).forEach(([n, v]) => ch.twRing.setAttribute(n, v));
+    ch.tw.setAttribute('aria-valuenow', k); ch.tw.setAttribute('aria-valuetext', towerText(ch.lens, k));
+    const r = ch.svg.getBoundingClientRect();
+    towerTip(ch, k, { clientX: r.left + a('x') + a('width') / 2, clientY: r.top + a('y') });
+  }
+  function wireTowers(ch) {
+    ch.tw.addEventListener('focusin', () => showTower(ch, ch.twK));
+    ch.tw.addEventListener('focusout', () => { ch.twRing.setAttribute('x', -50); ch.twRing.setAttribute('y', -50); Atlas.tip.hide(); });
+    ch.tw.addEventListener('keydown', (e) => {
+      const n = M.months.length, k = ch.twK;
+      const to = { ArrowRight: Math.min(n - 1, k + 1), ArrowLeft: Math.max(0, k - 1), Home: 0, End: n - 1 }[e.key];
+      if (to == null) return;
+      e.preventDefault(); showTower(ch, to);
+    });
+  }
+  let lastHotKey = null;
+  function setHotLite(ch, key, e) {
+    if (key !== lastHotKey || st.hot !== key) { lastHotKey = key; st.hot = key; paintSel(); }
+    Atlas.tip.show(tipTheme(ch.lens, key), e.clientX, e.clientY);
+  }
+  function towerTip(ch, k, e) {
+    const m = M.months[k];
+    const parts = ch.lens === 'talks'
+      ? [E('div', { class: 'tip-value', text: `${RH.int(D.tower.talks[k])} talks` }), E('div', { text: Atlas.fmt.month(m) })]
+      : [E('div', { class: 'tip-value', text: `${RH.int(D.tower.venue[k] + D.tower.arxiv[k])} papers` }), E('div', { text: `${Atlas.fmt.month(m)}: ${RH.int(D.tower.venue[k])} venue papers, ${RH.int(D.tower.arxiv[k])} arXiv preprints` })];
+    Atlas.tip.show(parts, e.clientX, e.clientY);
+  }
+  function focusKey(ch, key) {
+    const mk = ch.marks.get(key);
+    if (!mk) return;
+    for (const { g } of ch.marks.values()) g.setAttribute('tabindex', '-1');
+    mk.g.setAttribute('tabindex', '0');
+    st.focus[ch.lens] = key;
+    mk.g.focus({ preventScroll: true });
+  }
+  function rovingReset(ch) {
+    const sk = selKeys(ch.lens);
+    const id = ch.marks.has(st.focus[ch.lens]) ? st.focus[ch.lens] : sk.length && ch.marks.has(sk[0]) ? sk[0] : ch.order[0];
+    for (const [k, { g }] of ch.marks) g.setAttribute('tabindex', k === id ? '0' : '-1');
+  }
+
+  /* ---------------- select: a theme, or a current within one lens ---------------- */
+  function select(sel, opt = {}) {
+    st.sel = sel;
+    paintSel();
+    renderSel();
+    renderListed();
+    markCards();
+    if (opt.scroll) {
+      const box = $('rh-sel'), r = box.getBoundingClientRect(), vh = window.innerHeight || 900;
+      if (r.top > vh - 160 || r.top < 0) {
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      }
+    }
+  }
+
+  /* ---------------- the items behind the selection ---------------- */
+  function itemsList(C, idx, extraOf) {
+    const ul = E('ul', { class: 'items rh-list' });
+    if (!idx.length) return E('p', { class: 'rh-empty', text: `No ${C.unit} in this year.` });
+    for (const j of idx) {
+      const it = ITEMS[j];
+      ul.append(Atlas.itemRow(it, extraOf ? { extra: extraOf(it) } : {}));
+    }
+    return ul;
+  }
+  function orderNote(C) {
+    if (C.lens === 'talks') {
+      const nv = M.no_views[C.id];
+      return `Most viewed first. Talks without a view count come last, newest first: ${RH.int(nv)} of the ${RH.int(C.n[0] + C.n[1])} ${C.unit} have none, among them all ${RH.int(M.no_views_wf2025)} World’s Fair ${M.years[0]} talks.`;
+    }
+    return 'Most cited first. Citations favour older papers, so read the order within a year.';
+  }
+  function renderSel() {
+    const box = $('rh-sel'), s = st.sel;
+    const lens = s.kind === 'theme' ? thByKey.get(s.key).lens : s.lens;
+    const C = lensComp(lens);
+    let r, title, rest, eyebrow, ctxNodes = [], extraOf = null;
+    if (s.kind === 'theme') {
+      const th = thByKey.get(s.key);
+      r = rowOf(C, s.key);
+      title = shortOf(th); rest = th.other ? 'items the model put in no named theme' : restOf(th);
+      eyebrow = lens === 'talks' ? 'Talk theme' : 'Paper theme';
+      if (th.current != null) {
+        const cu = CUR[th.current];
+        ctxNodes.push(E('span', { text: `The model puts this theme in the current “${cu.name}” and labels that current ${cu.label}.` }),
+          E('button', { type: 'button', class: 'rh-linkbtn', text: 'See its card', onclick: () => gotoCard(th.current) }));
+      } else ctxNodes.push(E('span', { text: 'This theme is in no current.' }));
+      if (lens === 'research' && th.arxiv) ctxNodes.push(E('span', { text: `Left out: ${RH.int(th.arxiv)} arXiv preprints of this theme, ${Atlas.fmt.month(M.arxiv_dates[0])} to ${Atlas.fmt.month(M.arxiv_dates[1])}.` }));
+    } else {
+      const cu = CUR[s.i];
+      r = C.currents[s.i];
+      title = cu.name; rest = '';
+      eyebrow = `Current, ${lens === 'talks' ? 'talks' : 'venue papers'}`;
+      const keys = cu.themes[lens];
+      ctxNodes.push(E('span', { text: `The model labels it ${cu.label}. Its ${lens === 'talks' ? 'talk' : 'paper'} theme${keys.length > 1 ? 's' : ''}:` }));
+      for (const k of keys) ctxNodes.push(E('button', { type: 'button', class: 'chip', text: shortOf(thByKey.get(k)), onclick: () => select({ kind: 'theme', key: k }, { scroll: true }) }));
+      extraOf = (it) => E('span', { text: shortOf(LENS_TH[it.lens][it.ti]) });
+    }
+    const head = E('div', { class: 'rh-sel-head' },
+      E('div', { class: 'rh-sel-top' },
+        E('span', { class: 'eyebrow', style: { display: 'inline-flex', alignItems: 'center', gap: '7px' } }, E('span', { class: 'lens-dot', dataset: { lens: LK[lens] } }), `The items behind the line: ${eyebrow}`),
+        E('span', { class: 'model-tag', text: 'grouped by a model' }),
+        E('button', { type: 'button', class: 'btn', text: 'Back to the charts', onclick: backToCharts })),
+      E('h2', { class: 'rh-sel-name', tabindex: '-1' }, title, rest ? E('span', { class: 'rest', text: ': ' + rest }) : null),
+      r ? E('p', { class: 'rh-sel-verdict' }, E('strong', { text: RH.VERB[r.v] + '. ' }),
+        `${shareLine(C, r, 0)} to ${shareLine(C, r, 1)}; z ${RH.zText(r.z, r.v)}. ${ciLine(r)}.`) : null,
+      E('p', { class: 'rh-sel-ctx' }, ...ctxNodes));
+    const years = E('div', { class: 'rh-years' });
+    [0, 1].forEach((y) => {
+      const idx = r ? r.ids[y] : [];
+      years.append(E('div', { class: 'rh-year' },
+        E('div', { class: 'rh-year-head' }, E('h3', { text: M.years[y] }), E('span', { class: 'num', text: `${RH.int(idx.length)} of ${RH.int(C.n[y])} ${C.unit}` })),
+        E('p', { class: 'rh-order', text: orderNote(C) }),
+        itemsList(C, idx, extraOf)));
+    });
+    box.replaceChildren(head, years);
+  }
+  function backToCharts() {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('rh-stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    const lens = st.sel.kind === 'theme' ? thByKey.get(st.sel.key).lens : st.sel.lens;
+    const ch = st.charts[lens], k = selKeys(lens)[0];
+    if (ch && k) focusKey(ch, k);
+  }
+  function gotoCard(i) {
+    if (st.filter !== 'all') setFilter('all');
+    const card = document.getElementById('current-' + i);
+    if (!card) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    const row = card.querySelector('.row:not([aria-disabled="true"])');
+    if (row) row.focus({ preventScroll: true });
+  }
+
+  /* ---------------- the model's claims: one row per current ---------------- */
+  const RES_WORD = { confirmed: 'Confirmed', contradicted: 'Contradicted', noise: 'Within noise', consistent: 'Consistent', untestable: 'Cannot test' };
+  const FILTERS = [['all', 'All'], ['confirmed', 'Confirmed'], ['contradicted', 'Contradicted'], ['noise', 'Within noise'], ['consistent', 'Consistent'], ['untestable', 'Cannot test']];
+  const LINK_07 = '{{LINK_07}}';
+  function checksNow() { return D.checks[st.comp]; }
+  function renderClaimsHead() {
+    const chk = checksNow(), T = chk.tally, L = M.labels;
+    const n = (lab, res) => T[`${lab}|${res}`] || 0;
+    $('rh-claims-sub').replaceChildren(`A model grouped the themes into ${CUR.length} currents and labelled each one rising, steady or peaked, with a reason. ` +
+      `Each row sets that label beside the measured change in the current’s share of ${COMPS[st.comp].unit} and of venue papers, ${M.years[0]} against ${M.years[1]}. ` +
+      `A rising label is confirmed when a share rose beyond noise in a lens and fell in none, contradicted when a share fell, and within noise when nothing moved, which shows neither. ` +
+      `A steady label is consistent when nothing moved and contradicted when something did. Two yearly points cannot show a peak. ` +
+      `${M.why_with_counts === CUR.length ? 'All ' + CUR.length : M.why_with_counts + ' of the ' + CUR.length} reasons quote raw counts of items, the kind of number the trap view shows can mislead. Full prose for each current: `,
+      E('a', { href: LINK_07, target: '_blank', rel: 'noopener', text: '07 Reading With Receipts' }), '.');
+    $('rh-score').replaceChildren(
+      E('span', null, E('b', { text: `${n('rising', 'confirmed')} of ${L.rising}` }), `rising labels confirmed; ${n('rising', 'contradicted')} contradicted, ${n('rising', 'noise')} within noise`),
+      E('span', null, E('b', { text: `${n('steady', 'consistent')} of ${L.steady}` }), `steady labels consistent; ${n('steady', 'contradicted')} contradicted`),
+      E('span', null, E('b', { text: `${L.peaked}` }), `peaked label${L.peaked === 1 ? '' : 's'} cannot be tested`),
+      E('span', { style: { alignSelf: 'center' }, text: `Talks compared: ${st.comp === 'wf' ? 'World’s Fair talks only' : 'all talks'}.` }));
+    const counts = Object.fromEntries(FILTERS.map(([id]) => [id, 0]));
+    counts.all = CUR.length;
+    chk.rows.forEach((r) => { counts[r.res]++; });
+    $('rh-filters').replaceChildren(...FILTERS.map(([id, lab]) => E('button', { type: 'button', class: 'chip', 'aria-pressed': String(st.filter === id), dataset: { f: id },
+      disabled: id !== 'all' && !counts[id], onclick: () => setFilter(id) }, lab, E('span', { class: 'num', text: String(counts[id]) }))));
+  }
+  function renderCardKey() {
+    const dot = (fill) => { const s = S('svg', { width: 12, height: 12, 'aria-hidden': 'true' }); s.append(S('circle', { cx: 6, cy: 6, r: 4, style: `fill: var(${fill ? '--ink-2' : '--surface'}); stroke: var(--ink-2); stroke-width: 1.5px` })); return s; };
+    const stub = () => { const s = S('svg', { width: 22, height: 12, 'aria-hidden': 'true' }); s.append(S('rect', { x: 1, y: 2, width: 20, height: 8, style: 'fill: url(#rh-hatch-n); stroke: var(--rh-hatch)' })); return s; };
+    $('rh-cardkey').replaceChildren(E('span', null, dot(false), M.years[0]), E('span', null, dot(true), M.years[1]), E('span', null, lineSwatch('ci'), `${M.ci_pct}% interval`),
+      E('span', null, stub(), 'no theme of this lens in the current'));
+  }
+  function setFilter(id) {
+    const rows = checksNow().rows;
+    if (id !== 'all' && !rows.some((r) => r.res === id)) id = 'all'; // a result this comparison does not have
+    st.filter = id;
+    for (const b of $('rh-filters').children) b.setAttribute('aria-pressed', String(b.dataset.f === id));
+    for (const row of $('rh-cards').children) row.hidden = id !== 'all' && rows[+row.dataset.i].res !== id;
+  }
+  function measuredLine(i) {
+    const parts = [];
+    const tc = COMPS[st.comp].currents[i], vc = COMPS.venue.currents[i];
+    if (tc) parts.push(`${RH.VERB_S[tc.v]} in ${COMPS[st.comp].unit} (z ${RH.zText(tc.z, tc.v)})`);
+    if (vc) parts.push(`${RH.VERB_S[vc.v]} in venue papers (z ${RH.zText(vc.z, vc.v)})`);
+    return 'Measured: ' + parts.join(', ') + '.';
+  }
+  function renderCards() {
+    const box = $('rh-cards'), rows = checksNow().rows;
+    const lensLab = { talks: st.comp === 'wf' ? 'World’s Fair talks' : 'Talks', research: 'Venue papers' };
+    $('rh-dbh-talks').querySelector('.lab').textContent = lensLab.talks;
+    const order = CUR.map((c, i) => i).sort((a, b) => ['rising', 'steady', 'peaked'].indexOf(CUR[a].label) - ['rising', 'steady', 'peaked'].indexOf(CUR[b].label) || a - b);
+    const plural = (n, w) => `${n} ${w} theme${n === 1 ? '' : 's'}`;
+    box.replaceChildren(...order.map((i) => {
+      const cu = CUR[i], res = rows[i].res, nt = cu.n_themes;
+      const db = (lens) => E('div', { class: 'rh-db', dataset: { i: String(i), lens } }, E('span', { class: 'rh-db-lab', text: lensLab[lens] }), E('div', { class: 'dbp' }));
+      return E('article', { class: 'rh-crow', id: 'current-' + i, role: 'listitem', dataset: { i: String(i), res } },
+        E('div', { class: 'rh-cname' }, E('h3', { text: cu.name }), E('span', { class: 'model-tag', text: `Model: ${cu.label}` })),
+        E('div', { class: 'rh-cres' }, E('span', { class: 'rh-badge res-' + res, text: RES_WORD[res] })),
+        db('talks'), db('research'),
+        E('div', { class: 'rh-cmore' },
+          E('p', { class: 'rh-measured', text: measuredLine(i) }),
+          E('details', { class: 'rh-why' },
+            E('summary', null, E('span', { class: 'model-tag', text: 'the model’s reason' })),
+            E('div', { class: 'rh-why-body' },
+              E('blockquote', null, E('q', { text: cu.why })),
+              E('p', { text: `The model’s summary of the current: ${cu.line}` }),
+              E('p', { class: 'rh-card-foot' },
+                E('span', { text: `${plural(nt.talks, 'talk')}, ${plural(nt.research, 'paper')}, ${plural(nt.news, 'news')}` }),
+                nt.news ? E('span', { text: 'news not tested: no history' }) : null,
+                E('a', { href: LINK_07, target: '_blank', rel: 'noopener', text: 'Full prose: 07 Reading With Receipts' }))))));
+    }));
+    drawDumbbells();
+    setFilter(st.filter);
+    markCards();
+  }
+  function cardScaleMax() {
+    let m = 0;
+    for (const C of [COMPS[st.comp], COMPS.venue]) for (const r of C.currents) if (r) m = Math.max(m, r.ci[0][1], r.ci[1][1]);
+    return RH.niceMax(m, 0.1);
+  }
+  /* every dumbbell on one x axis, drawn once in the head of the table */
+  function drawDumbbells() {
+    const cells = [...document.querySelectorAll('#rh-cards .rh-db')];
+    if (!cells.length) return;
+    const vis = cells.find((h) => h.clientWidth > 0);
+    const W = Math.max(200, (vis && vis.clientWidth) || 300);
+    const xMax = cardScaleMax(), xL = 6, xR = W - 92;
+    const x = (v) => xL + (v / xMax) * (xR - xL);
+    const ticks = [];
+    for (let v = 0; v <= xMax + 1e-9; v += 0.1) ticks.push(v);
+    for (const lens of LENSES) {
+      const ax = S('svg', { width: W, height: 14, viewBox: `0 0 ${W} 14`, 'aria-hidden': 'true' });
+      for (const v of ticks) ax.append(S('text', { class: 'tk', x: x(v), y: 11, text: Math.round(v * 100) + '%' }));
+      $('rh-dbh-' + lens).querySelector('.ax').replaceChildren(ax);
+    }
+    const H = 30, cy = 15;
+    for (const h of cells) {
+      const i = +h.dataset.i, lens = h.dataset.lens, C = lens === 'talks' ? COMPS[st.comp] : COMPS.venue, r = C.currents[i];
+      const svg = S('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `${CUR[i].name}: share in ${M.years[0]} and ${M.years[1]}` });
+      for (const v of ticks) { const xx = Math.round(x(v)) + 0.5; svg.append(S('line', { class: 'gridl', x1: xx, x2: xx, y1: 2, y2: H - 2 })); }
+      // a row without a theme of this lens is not a tab stop: it opens nothing
+      const g = S('g', { class: `row l-${LK[lens]}${r && r.v !== 'flat' ? ' mv' : ''}`, tabindex: r ? '0' : '-1', role: 'button', dataset: { lens, i: String(i) } });
+      g.append(S('rect', { class: 'hitr', x: 0, y: 1, width: W, height: H - 2, rx: 3 }));
+      if (r) {
+        [0, 1].forEach((yy) => {
+          const y = cy + (yy ? 4 : -4);
+          g.append(S('line', { class: 'wk', x1: x(r.ci[yy][0]), x2: x(r.ci[yy][1]), y1: y, y2: y }));
+          g.append(S('circle', { class: 'd y' + yy, cx: x(r.k[yy] / C.n[yy]), cy: y, r: 3.75 }));
+        });
+        g.append(S('text', { class: 'rval', x: W - 2, y: cy, text: `${RH.share(r.k[0], C.n[0])} → ${RH.share(r.k[1], C.n[1])}` }));
+        g.setAttribute('aria-label', `${lens === 'talks' ? C.unit : 'venue papers'}: ${shareLine(C, r, 0)} to ${shareLine(C, r, 1)}, ${RH.VERB[r.v].toLowerCase()}, z ${RH.zText(r.z, r.v)}. Enter lists the items.`);
+      } else {
+        g.append(S('rect', { class: 'stub', x: xL, y: cy - 5, width: 54, height: 10 }), S('text', { class: 'stubt', x: xL + 60, y: cy, text: 'not grouped here' }));
+        g.setAttribute('aria-label', `${lens === 'talks' ? 'Talks' : 'Venue papers'}: the model put no theme of this lens in this current.`);
+        g.setAttribute('aria-disabled', 'true');
+      }
+      svg.append(g);
+      h.querySelector('.dbp').replaceChildren(svg);
+    }
+  }
+  function cardRowFrom(e) { return e.target.closest && e.target.closest('.rh-db .row'); }
+  const cardsBox = $('rh-cards');
+  cardsBox.addEventListener('click', (e) => {
+    const g = cardRowFrom(e);
+    if (!g || g.getAttribute('aria-disabled') === 'true') return;
+    select({ kind: 'current', i: +g.dataset.i, lens: g.dataset.lens }, { scroll: true });
+  });
+  cardsBox.addEventListener('keydown', (e) => {
+    const g = cardRowFrom(e);
+    if (!g || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    if (g.getAttribute('aria-disabled') !== 'true') select({ kind: 'current', i: +g.dataset.i, lens: g.dataset.lens }, { scroll: true });
+  });
+  cardsBox.addEventListener('pointermove', (e) => {
+    const g = cardRowFrom(e);
+    if (!g) { Atlas.tip.hide(); return; }
+    Atlas.tip.show(cardTip(+g.dataset.i, g.dataset.lens), e.clientX, e.clientY);
+  });
+  cardsBox.addEventListener('pointerleave', () => Atlas.tip.hide());
+  cardsBox.addEventListener('focusin', (e) => {
+    const g = cardRowFrom(e);
+    if (!g) return;
+    const b = g.getBoundingClientRect();
+    Atlas.tip.show(cardTip(+g.dataset.i, g.dataset.lens), b.left + b.width * 0.6, b.top + b.height / 2);
+  });
+  cardsBox.addEventListener('focusout', () => Atlas.tip.hide());
+  function cardTip(i, lens) {
+    const C = lens === 'talks' ? COMPS[st.comp] : COMPS.venue, r = C.currents[i];
+    if (!r) return [E('div', { class: 'tip-value', text: 'Not grouped here' }), E('div', { text: `The model put no ${lens === 'talks' ? 'talk' : 'paper'} theme in “${CUR[i].name}”, so there is no share to show. It is not a zero.` })];
+    return [E('div', { class: 'tip-value', text: `${RH.share(r.k[0], C.n[0])} → ${RH.share(r.k[1], C.n[1])}` }),
+      E('div', { text: `${shareLine(C, r, 0)} to ${shareLine(C, r, 1)}` }),
+      E('div', { style: { fontWeight: 600, marginTop: '2px' }, text: `${RH.VERB[r.v]}: z ${RH.zText(r.z, r.v)}` }),
+      E('div', { class: 'tip-sub', text: `${CUR[i].name}. ${ciLine(r)}. The share partly reflects how many themes the model put in this lens (${CUR[i].n_themes[lens]}).` }),
+      E('div', { class: 'tip-sub', text: `Click for all ${RH.int(r.k[0] + r.k[1])} items.` })];
+  }
+  function markCards() {
+    for (const g of document.querySelectorAll('.rh-db .row')) g.classList.toggle('on', st.sel.kind === 'current' && +g.dataset.i === st.sel.i && g.dataset.lens === st.sel.lens);
+  }
+
+  /* ---------------- every theme, ranked ---------------- */
+  function renderRanked() {
+    const T = COMPS[st.comp], V = COMPS.venue;
+    $('rh-rank-sub').textContent = `The table behind the two charts. Rows run from the largest rise to the largest fall by z. Shares are of ${T.unit} and of venue papers per year, with the count in brackets. The bar shows the change in percentage points.`;
+    let mx = 0;
+    for (const C of [T, V]) for (const r of C.themes) mx = Math.max(mx, Math.abs(r.k[1] / C.n[1] - r.k[0] / C.n[0]));
+    const col = (lens, C) => {
+      const rows = C.themes.slice().sort((a, b) => b.z - a.z);
+      const kids = [E('div', { class: 'rh-rcol-head' }, E('h3', null, E('span', { class: 'lens-dot', dataset: { lens: LK[lens] } }), lens === 'talks' ? (st.comp === 'wf' ? 'World’s Fair talks' : 'Talks') : 'Venue papers'),
+        E('p', { class: 'rh-rcol-sub', text: nWordsUnit(C) }))];
+      for (const v of ['up', 'flat', 'down']) {
+        const g = rows.filter((r) => r.v === v);
+        kids.push(E('div', { class: 'rh-rgroup', text: `${RH.VERB[v]}: ${g.length}` }));
+        for (const r of g) {
+          const th = thByKey.get(r.key), a = r.k[0] / C.n[0], b = r.k[1] / C.n[1], d = b - a;
+          const w = Math.abs(d) / mx * 50;
+          kids.push(E('div', { class: `rh-rrow l-${LK[lens]}${v !== 'flat' ? ' mv' : ''}${th.other ? ' other' : ''}` },
+            E('button', { type: 'button', dataset: { key: r.key }, title: th.name, text: shortOf(th), onclick: () => select({ kind: 'theme', key: r.key }, { scroll: true }) }),
+            E('span', { class: 'num sh', text: `${RH.share(r.k[0], C.n[0])} (${r.k[0]}) → ${RH.share(r.k[1], C.n[1])} (${r.k[1]})` }),
+            E('span', { class: 'rh-chg', title: RH.pointsText(d) },
+              E('i', { style: { left: (d >= 0 ? 50 : 50 - w) + '%', width: Math.max(w, 0.8) + '%' } })),
+            E('span', { class: 'num zc', text: 'z ' + RH.zText(r.z, r.v) })));
+        }
+      }
+      return E('div', { class: 'rh-rcol' }, ...kids);
+    };
+    $('rh-rcols').replaceChildren(col('talks', T), col('research', V));
+    rankHint();
+    markRanked();
+  }
+  /* the table is closed at first: the two charts show the same rows */
+  function rankHint() {
+    const n = COMPS[st.comp].themes.length + COMPS.venue.themes.length;
+    $('rh-rank-hint').textContent = $('rh-rank').open ? 'Hide the table' : `Show all ${n} themes as a table`;
+  }
+  $('rh-rank').addEventListener('toggle', rankHint);
+  function markRanked() {
+    const keys = st.sel.kind === 'theme' ? [st.sel.key] : CUR[st.sel.i].themes[st.sel.lens];
+    for (const b of document.querySelectorAll('.rh-rrow button')) b.setAttribute('aria-current', String(keys.includes(b.dataset.key)));
+  }
+
+  /* ---------------- foot: every number from data.json ---------------- */
+  function renderFoot() {
+    const p = (...k) => E('p', null, ...k), code = (t) => E('code', { text: t });
+    const T = COMPS.talks, W = COMPS.wf, V = COMPS.venue;
+    const ev = (id) => M.talk_events[id].map(([e, k]) => `${e} ${RH.int(k)}`).join(', ');
+    $('rh-how').replaceChildren(
+      p('Like for like, year on year. Talks: all ', RH.int(T.n[0] + T.n[1]), ' talks (', nWords(T), '; ', ev('talks'), '), or World’s Fair only (', nWords(W), '). Papers: venue papers only (', nWords(V),
+        '; ', M.venues.join(', '), '), so the ', RH.int(M.arxiv_n), ' arXiv preprints fall away, and with them the second copy of the ', RH.int(M.dups_venue_arxiv),
+        ' papers that exist as both preprint and venue paper (the venue copy stays).'),
+      p('A theme’s share is its items in that pool and year divided by all items of the pool and year. Intervals are Wilson ', M.ci_pct, '%. A change counts as beyond noise when a two-proportion z test with a pooled standard error gives |z| of ',
+        M.thresh.toFixed(0), ' or more; one test of a theme that did not change passes that line ', M.p_chance_pct.toFixed(1), '% of the time. The ', M.tests_shown, ' tests on the page would pass about ', M.expected_by_chance.toFixed(1), ' times by chance alone.'),
+      p('A current’s share is the items of all its themes in that lens. A rising label is confirmed by a rise beyond noise in a lens and a fall in none, contradicted by a fall, and otherwise within noise, which counts neither way; a steady label is consistent when nothing moved and contradicted when something did; peaked cannot be tested with two points.'),
+      p('The trap view uses raw counts per half-year with arXiv in (talks ', D.trap.talks.n.map(RH.int).join(', '), '; papers ', D.trap.research.n.map(RH.int).join(', '), ') and items per month.'),
+      p('Files: ', code('data/derived/items.json'), ', the theme files and ', code('data/currents.json'), '. Script: ', code('proposals/02-rising-honestly/build.py'),
+        '. It asserts every denominator, checks each test against ', code('data/derived/profile.json'), ' (', code('scripts/profile.py'), ', computed separately) and each half-year and month count against ',
+        code('data/derived/currents_index.json'), '. The page formats these counts; it computes no new ones.'),
+      p('Themes, currents, their names, labels and reasons were grouped and written by a model (Claude Opus, 30 Nov 2026). Theme names on the charts are cut at the colon, and a long one wraps to two lines.'));
+    // proceedings dates per venue and year, from build.py: a journal publishes through the year
+    const vd = M.venue_dates, few = vd.flatMap(([, n]) => n).filter((k) => k <= 2).length, many = vd.filter(([, n]) => n.some((k) => k > 2));
+    const fineText = `${few} of ${vd.length * M.years.length} venue-years carry one or two proceedings dates` +
+      (many.length ? '; ' + many.map(([v, n, j]) => `${v}${j ? ', a journal,' : ''} has ${n[0]} in ${M.years[0]} and ${n[1]} in ${M.years[1]}`).join('; ') : '');
+    $('rh-cannot').replaceChildren(
+      p('News. It covers only ', Atlas.fmt.month(M.news_dates[0]), ' to ', Atlas.fmt.month(M.news_dates[1]), ', so it has no year to compare with.'),
+      p('Anything finer than a year. Talks fall in ', M.talk_months[0], ' of ', M.talk_months[1], ' months, and ', fineText, '.'),
+      p('Why a theme moved. A shift in share can come from what each year’s programme committee chose, which talks were filmed, or how the model drew its themes.'),
+      p('Whether a flat small theme is truly flat. Its intervals are wide, so a real change could hide inside them. Flat means “not shown to move”, not “shown to stay”.'),
+      p('Whether two years of talks are comparable. ', M.years[0], ' and ', M.years[1], ' hold different conferences; World’s Fair only is the closest like for like, and it moves fewer themes.'),
+      p('What a talk said. Talks are known by their titles only. ', RH.int(M.no_views_wf2025), ' of ', RH.int(M.wf2025), ' World’s Fair ', M.years[0], ' talks have no view count, so lists put them last.'));
+  }
+
+  /* ---------------- render all ---------------- */
+  function renderAll() {
+    renderLede(); renderLegend(); renderChance(); renderSubs(); renderHowto();
+    renderCharts();
+    renderSel(); renderListed();
+    renderClaimsHead(); renderCardKey(); renderCards();
+    renderRanked();
+  }
+  renderFoot();
+  if (st.trap) { trapBtn.setAttribute('aria-pressed', 'true'); trapBtn.textContent = 'Hide the trap'; for (const b of seg.children) b.disabled = true; }
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderCharts(); drawDumbbells(); });
+  let rt = 0, lastW = $('rh-plot-talks').clientWidth, lastCW = 0;
+  const onResize = () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      const w = $('rh-plot-talks').clientWidth;
+      if (w !== lastW) { lastW = w; renderCharts(); }
+      const cw = (document.querySelector('.rh-db') || {}).clientWidth || 0;
+      if (cw !== lastCW) { lastCW = cw; drawDumbbells(); }
+    }, 120);
+  };
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(document.querySelector('.wrap')); else window.addEventListener('resize', onResize);
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { renderCharts(); drawDumbbells(); }); } catch (e) { /* older engines */ }
+
+  /* ---------------- self test: drives the page the way a reader does ---------------- */
+  const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const labelBoxes = (svg) => [...svg.querySelectorAll('.ln text.name, text.note')].map((t) => { const b = t.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
+  // text boxes include the font's leading; count a clash only when two boxes overlap by more than 2 px
+  const clashes = (bs) => { let c = 0; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (RH.overlap(bs[i], bs[j], -2)) c++; return c; };
+  const pointerAt = (el, type, x, y) => {
+    const Ev = window.PointerEvent || window.MouseEvent;
+    el.dispatchEvent(new Ev(type, { bubbles: true, clientX: x, clientY: y }));
+  };
+  function listCheck(want, what, errors) {
+    const lists = [...document.querySelectorAll('#rh-sel .rh-year')];
+    const got = lists.map((y) => y.querySelectorAll('.item').length);
+    const links = [...document.querySelectorAll('#rh-sel .item a.item-title')].filter((a) => /^https?:\/\//.test(a.getAttribute('href')) && a.target === '_blank').length;
+    if (got[0] !== want[0] || got[1] !== want[1]) errors.push(`${what}: lists ${got} vs ${want}`);
+    if (links !== want[0] + want[1]) errors.push(`${what}: ${links} source links for ${want[0] + want[1]} items`);
+    return `${got[0]} + ${got[1]} items listed, ${links} linked to their source`;
+  }
+  window.atlasSelfTest = async () => {
+    const steps = [], errors = [];
+    const check = (c, m) => { if (!c) errors.push(m); };
+    const start = { comp: st.comp, trap: st.trap, sel: { ...st.sel }, filter: st.filter, rank: $('rh-rank').open, y: window.scrollY || 0 };
+    try {
+      // begin from the honest view with all talks
+      if (st.trap) setTrap(false);
+      if (st.comp !== 'talks') setComp('talks');
+      await frame();
+      // 1. the charts at rest: colour only on movers, the finding in words inside the plot, values at rest, no name cut at 1280
+      const wide = (window.innerWidth || 0) >= 1200;
+      for (const lens of ['talks', 'research']) {
+        const ch = st.charts[lens], C = lensComp(lens);
+        const n = ch.svg.querySelectorAll('.ln').length, mv = ch.svg.querySelectorAll('.ln.mv').length, bs = labelBoxes(ch.svg);
+        const out = bs.filter((b) => b.x < 0 || b.x + b.w > ch.W + 0.5 || b.y < 0 || b.y + b.h > ch.G.total + 0.5).length;
+        const cut = [...ch.svg.querySelectorAll('.ln text.name .nm')].filter((t) => t.textContent.endsWith('…')).length;
+        const two = [...ch.svg.querySelectorAll('.ln text.name')].filter((t) => t.querySelectorAll('.nm').length === 2).length;
+        const note = ch.note ? [...ch.note.children].map((t) => t.textContent).join(' ') : '', vals = ch.lvals.querySelectorAll('.lval').length;
+        check(n === C.themes.length && mv === movers(C) && clashes(bs) === 0 && out === 0 && (!wide || cut === 0) && vals >= 1,
+          `${lens}: ${n} lines, ${mv} coloured, ${clashes(bs)} label overlaps, ${out} outside, ${cut} names cut, ${vals} values at the 2025 end`);
+        check(note === chartNote(C), `${lens}: caption reads “${note}”`);
+        steps.push({ did: `read the ${lens} chart at rest`, saw: `${n} lines, ${mv} coloured (data: ${movers(C)}), ${clashes(bs)} label overlaps, ${out} labels outside, ${cut} names cut (${two} on two lines), ${vals} values at the ${M.years[0]} end; caption “${note}”` });
+      }
+      // the open selection is named in the first screen, and its button goes to the lists
+      const lw = selSummary();
+      check($('rh-listed').textContent.includes(`${RH.int(lw.k[0])} + ${RH.int(lw.k[1])} ${lw.unit}`), `listed line: ${$('rh-listed').textContent}`);
+      $('rh-listed').click(); await frame();
+      check(document.activeElement === $('rh-sel').querySelector('.rh-sel-name'), 'the listed line did not move focus to the item panel');
+      steps.push({ did: 'read and clicked the line under the chance line', saw: `${$('rh-listed').textContent}; focus moved to the item panel` });
+      // 2. hover a coloured line: the tooltip leads with both shares
+      const chT = st.charts.talks, mover = chT.rows.find((p) => p.r.v !== 'flat');
+      const hit = chT.marks.get(mover.key).g.querySelector('.hit'), rb = chT.svg.getBoundingClientRect();
+      pointerAt(hit, 'pointermove', rb.left + (chT.G.x0 + chT.G.x1) / 2, rb.top + (chT.G.ya[mover.i] + chT.G.yb[mover.i]) / 2);
+      await frame();
+      const tipEl = document.querySelector('.atlas-tip');
+      const want = `${RH.share(mover.r.k[0], chT.C.n[0])} → ${RH.share(mover.r.k[1], chT.C.n[1])}`;
+      check(tipEl && !tipEl.hidden && tipEl.querySelector('.tip-value').textContent === want, `hover tip: ${tipEl && tipEl.textContent.slice(0, 60)}`);
+      steps.push({ did: `hovered the line of ${mover.th.short}`, saw: `tooltip opens with ${tipEl && tipEl.querySelector('.tip-value').textContent}` });
+      pointerAt(chT.svg, 'pointerleave', 0, 0); Atlas.tip.hide();
+      // 3. click a paper line: the panel lists every item of both years
+      const chR = st.charts.research, pr = chR.rows.slice().sort((a, b) => b.r.z - a.r.z)[0];
+      chR.marks.get(pr.key).g.querySelector('.line').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await frame();
+      check(st.sel.key === pr.key && $('rh-sel').querySelector('.rh-sel-name').textContent.startsWith(shortOf(pr.th)), 'click did not select the paper theme');
+      steps.push({ did: `clicked the paper line ${pr.th.short}`, saw: listCheck(pr.r.k, 'paper theme', errors) });
+      // 4. keyboard: arrow to the next line, Enter opens it
+      focusKey(chR, pr.key); await frame();
+      const from = document.activeElement.dataset.key;
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await frame();
+      const to = document.activeElement.dataset.key;
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await frame();
+      check(from !== to && st.sel.key === to && chR.focusRing.getAttribute('x') > 0, `keyboard: ${from} -> ${to}, selected ${st.sel.key}`);
+      steps.push({ did: 'pressed ArrowDown then Enter on the paper chart', saw: `focus moved from ${thByKey.get(from).short} to ${thByKey.get(to).short}, which opened with a focus ring` });
+      document.activeElement.blur && document.activeElement.blur();
+      // 5. switch to World's Fair only
+      select({ kind: 'theme', key: topRiser.key });
+      seg.querySelector('[data-comp="wf"]').click(); await frame();
+      const W = COMPS.wf, colsub = st.charts.talks.svg.querySelectorAll('.colsub');
+      check(seg.querySelector('[aria-pressed="true"]').dataset.comp === 'wf' && colsub[0].textContent.startsWith(RH.int(W.n[0])) && st.charts.talks.svg.querySelectorAll('.ln.mv').length === movers(W),
+        'World’s Fair switch did not redraw');
+      const lede = $('rh-lede').textContent, conf = D.checks.wf.tally['rising|confirmed'] || 0;
+      check(lede.includes(`${TALKS_WORDS.wf}, ${W.up} talk themes`) && lede.includes(`labels rising, ${conf} `) && $('rh-listed').textContent.includes(`${RH.int(rowOf(W, topRiser.key).k[0])} + ${RH.int(rowOf(W, topRiser.key).k[1])} ${W.unit}`),
+        `lede or listed line did not follow the switch: ${lede.slice(0, 80)}`);
+      steps.push({ did: 'switched talks to World’s Fair only', saw: `columns ${colsub[0].textContent} and ${colsub[1].textContent}, ${movers(W)} coloured lines, lede now “${lede.slice(0, 70)}…”; ${listCheck(rowOf(W, topRiser.key).k, 'wf theme', errors)}` });
+      seg.querySelector('[data-comp="talks"]').click(); await frame();
+      // 6. the trap
+      trapBtn.click(); await frame();
+      const banners = document.querySelectorAll('.rh-svg .warn').length, towers = st.charts.research.svg.querySelectorAll('.tw rect.hitm').length;
+      const heads = st.charts.talks.svg.querySelectorAll('.colhead').length;
+      const tb = labelBoxes(st.charts.research.svg);
+      check(banners === 2 && towers === M.months.length && heads === 4 && seg.querySelector('button').disabled && clashes(tb) === 0, `trap: banners ${banners}, towers ${towers}, heads ${heads}`);
+      steps.push({ did: 'turned on the trap', saw: `${banners} warnings inside the plots, ${heads} half-year columns, ${towers} monthly towers, ${clashes(tb)} label overlaps, switch disabled` });
+      // the monthly towers on the keyboard: one tab stop, End goes to the last month
+      const twR = st.charts.research.tw, last = M.months.length - 1;
+      twR.focus(); await frame();
+      twR.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); await frame();
+      const tipT = document.querySelector('.atlas-tip'), wantT = `${RH.int(D.tower.venue[last] + D.tower.arxiv[last])} papers`;
+      check(tipT && !tipT.hidden && tipT.querySelector('.tip-value').textContent === wantT && +twR.getAttribute('aria-valuenow') === last, `towers: ${tipT && tipT.textContent.slice(0, 60)}`);
+      steps.push({ did: 'tabbed to the paper towers and pressed End', saw: `tooltip: ${tipT && tipT.textContent}` });
+      twR.blur && twR.blur();
+      trapBtn.click(); await frame();
+      check(document.querySelectorAll('.rh-svg .warn').length === 0 && st.charts.talks.svg.querySelectorAll('.colhead').length === 2, 'trap did not turn off');
+      // 7. a dumbbell in the claims table lists the current's items; rows with no theme of a lens are no tab stop
+      const crows = document.querySelectorAll('.rh-crow').length, row = [...document.querySelectorAll('.rh-db .row')].find((g) => g.getAttribute('aria-disabled') !== 'true');
+      const stops = [...document.querySelectorAll('.rh-db .row[aria-disabled="true"]')].filter((g) => g.getAttribute('tabindex') !== '-1').length;
+      row.querySelector('.hitr').dispatchEvent(new MouseEvent('click', { bubbles: true })); await frame();
+      const ci = +row.dataset.i, cl = row.dataset.lens, cr = (cl === 'talks' ? COMPS[st.comp] : COMPS.venue).currents[ci];
+      check(crows === CUR.length && stops === 0 && st.sel.kind === 'current' && st.sel.i === ci, `claims: ${crows} rows, ${stops} empty rows as tab stops, selected ${st.sel.kind}`);
+      steps.push({ did: `clicked the ${cl} dumbbell of “${CUR[ci].name}” (${crows} rows, ${stops} empty rows as tab stops)`, saw: listCheck(cr.k, 'current', errors) });
+      // 8. filter the claims by result
+      const fb = $('rh-filters').querySelector('[data-f="confirmed"]');
+      fb.click(); await frame();
+      const shown = [...document.querySelectorAll('.rh-crow')].filter((c) => !c.hidden), wantShown = checksNow().rows.filter((r) => r.res === 'confirmed').length;
+      check(shown.length === wantShown && shown.every((c) => c.querySelector('.rh-badge').textContent === RES_WORD.confirmed), `filter confirmed: ${shown.length} rows vs ${wantShown}`);
+      steps.push({ did: 'filtered the claims to Confirmed', saw: `${shown.length} row${shown.length === 1 ? '' : 's'} shown: ${shown.map((c) => c.querySelector('h3').textContent).join(', ')}` });
+      $('rh-filters').querySelector('[data-f="all"]').click(); await frame();
+      // 9. the ranked list: open it, click a row
+      const rank = $('rh-rank');
+      rank.querySelector('summary').click(); await frame();
+      const opened = rank.open;
+      const rbtn = document.querySelectorAll('.rh-rrow button')[1];
+      rbtn.click(); await frame();
+      check(opened && st.sel.key === rbtn.dataset.key && rbtn.getAttribute('aria-current') === 'true', `ranked table: opened ${opened}, selected ${st.sel.key}`);
+      steps.push({ did: `opened the ranked table and clicked ${rbtn.textContent}`, saw: `selected, ${listCheck(rowOf(lensComp(thByKey.get(rbtn.dataset.key).lens), rbtn.dataset.key).k, 'ranked', errors)}` });
+    } catch (e) { errors.push(String(e && e.stack || e)); }
+    // restore the state the test found
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (st.trap !== start.trap) setTrap(start.trap);
+    if (st.comp !== start.comp) { if (st.trap) { st.trap = false; setComp(start.comp); setTrap(true); } else setComp(start.comp); }
+    st.hot = null; st.focus = { talks: null, research: null };
+    select(start.sel);
+    setFilter(start.filter);
+    $('rh-rank').open = start.rank;
+    Atlas.tip.hide();
+    window.scrollTo(0, start.y);
+    await frame();
+    return { steps, ok: errors.length === 0, errors };
+  };
+})();
+</script>

@@ -1,0 +1,128 @@
+{
+ "windows": [
+  [
+   0,
+   22
+  ],
+  [
+   17,
+   22
+  ]
+ ],
+ "boxes": [
+  [
+   0.4575,
+   0.4375,
+   0.5575,
+   0.5375
+  ],
+  [
+   0.2,
+   0.3,
+   0.35,
+   0.45
+  ],
+  [
+   0.6,
+   0.1,
+   0.8,
+   0.3
+  ]
+ ],
+ "change_windows": [
+  [
+   17,
+   22
+  ],
+  [
+   6,
+   11
+  ],
+  [
+   3,
+   5
+  ]
+ ],
+ "change_keys": [
+  "research",
+  "builders",
+  "arxiv",
+  "news",
+  "uist"
+ ],
+ "clusters": [
+  "10a",
+  "6a",
+  "2c",
+  "12b"
+ ],
+ "lit": [
+  "k:2",
+  "p:vibe coding",
+  "s:uist",
+  "r:3"
+ ],
+ "rank_ids": [
+  "T1",
+  "R792",
+  "H2",
+  "P174",
+  "P177"
+ ],
+ "verify": [
+  {
+   "label": "21-ct-12b-spot",
+   "open": "#in=0&pl=c12b&wc=spot&j=%7B%22ld%22%3A0.8%7D",
+   "do": "await atlasDo.clickWord('chain of thought')"
+  },
+  {
+   "label": "22-ct-12b-place",
+   "open": "#in=0&pl=c12b&j=%7B%22ld%22%3A0.8%7D",
+   "do": "await atlasDo.clickWord('chain of thought')"
+  },
+  {
+   "label": "23-tr-r11-spot",
+   "open": "#in=0&pl=r11&wc=spot&j=%7B%22ld%22%3A0.8%7D",
+   "do": "await atlasDo.clickWord('transparency', '11c')"
+  },
+  {
+   "label": "24-tr-r11-place",
+   "open": "#in=0&pl=r11&j=%7B%22ld%22%3A0.8%7D",
+   "do": "await atlasDo.clickWord('transparency', '11c')"
+  },
+  {
+   "label": "25-spot-100-eeg",
+   "open": "#in=0&wc=spot",
+   "do": "await atlasDo.clickWord('EEG')"
+  },
+  {
+   "label": "26-spot-227-students",
+   "open": "#in=0&wc=spot&pl=s0",
+   "do": "atlasDo.zoomFocus()"
+  },
+  {
+   "label": "27-collab-5a-whole",
+   "open": "#in=0&pl=s741"
+  },
+  {
+   "label": "28-hai-whole",
+   "open": "#in=0&pl=s107"
+  },
+  {
+   "label": "29-simulation-2b-zoomed",
+   "open": "#in=0&pl=s806",
+   "do": "atlasDo.zoomFocus()"
+  },
+  {
+   "label": "30-collab-5a-zoomed",
+   "open": "#in=0&pl=s741",
+   "do": "atlasDo.zoomFocus()"
+  },
+  {
+   "label": "31-collab-5a-pinned",
+   "open": "#in=0&pl=s741",
+   "do": "atlasDo.zoomFocus(); await new Promise((r) => setTimeout(r, 600)); atlasDo.clickDot()"
+  }
+ ],
+ "verify_note": "States the verify loop (verify.mjs) walks after its own: a word click under each of the jig's two models (wc=spot, wc=place), board 44's cases."
+}
