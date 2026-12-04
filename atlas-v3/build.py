@@ -952,6 +952,11 @@ def copy_compass():
     ids = set(data["items"]["id"])
     assert all(p[0] in vkeys for p in C["phrases"]), "a compass phrase is not in the page's vocabulary"
     assert all(w[0] in ids for w in C["works"]), "a compass work is not on the map"
+    # each work's region and cluster must be today's map (compass.json is assembled separately and can go stale when
+    # the map changes, as after fix_stranded.py): rerun `jev-compass/precompute.py local` and `assemble` (no Jev calls)
+    M = {m["id"]: (m["region"], m["cluster"]) for m in json.loads((ROOT / "corpus" / "map.json").read_text())["items"]}
+    stale = [w[0] for w in C["works"] if M.get(w[0]) != (w[5], w[6])]
+    assert not stale, f"compass.json is stale: {len(stale)} works have another region or cluster on corpus/map.json (e.g. {stale[:3]})"
     print(f"compass.js and compass.json copied ({len(C['phrases'])} phrases, {len(C['works'])} works, all on the map)")
 
 

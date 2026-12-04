@@ -12,13 +12,18 @@ For every one of the phrase map's 3,475 phrases, taken as the query:
   systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python -I jev-compass/precompute.py local
   ... precompute.py pilot [20]           the first Jev calls, on a fixed sample; prints cost per call and the extrapolation
   ... precompute.py run [--pool N]       every phrase not yet done; refuses to start if the extrapolation passes the cap
+  ... precompute.py stamp                adds the phrase key and pool hash to cached answers that lack them (once,
+                                         after checking that a new pools.json has the same pool lists as the old one)
   ... precompute.py assemble             writes jev-compass/compass.json from the local pools and the Jev cache
+
+Each cached answer records its phrase key and a short hash of the pool it was asked about. An answer whose key or pool
+no longer matches pools.json is ignored and asked again, so a new map or phrase list cannot reuse stale answers.
 
 Resumable: every answer is appended to work/jev-raw.jsonl as it arrives, and done phrases are skipped. The key is read
 from ~/.config/jev/env at run time and never written anywhere. Every call goes through polite (skill polite-fetch).
 Cost = input tokens x $0.042 per million (the price every Jev script in this project uses); output tokens are logged too.
 """
-import collections, json, math, os, re, sys, threading, time
+import collections, hashlib, json, math, os, re, shutil, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -101,16 +106,49 @@ def key():
     return re.search(r"^\s*(?:export\s+)?(?:JEV|TYPESAFE)_API_KEY\s*=\s*[\"']?([^\"'\s]+)", s, re.M).group(1)
 
 
-def done():
-    out = {}
+def pool_hash(P, k, n):
+    """Short hash of the first n pool phrases (by key) asked for phrase k: ties a cached answer to its question."""
+    keys = [P["keys"][c] for c in P["pool"][k][:n]]
+    return hashlib.sha1(json.dumps([P["keys"][k], keys]).encode()).hexdigest()[:12]
+
+
+def raw_rows():
     if os.path.exists(RAW):
         for l in open(RAW):
             try:
-                r = json.loads(l)
+                yield json.loads(l)
             except ValueError:
                 continue  # a half-written last line after a kill
-            out[r["k"]] = r
+
+
+def done(P):
+    """Cached answers that still match pools.json: same phrase key, same pool. Others are left out (asked again)."""
+    out, stale = {}, 0
+    for r in raw_rows():
+        k = r["k"]
+        if k < len(P["keys"]) and r.get("key") == P["keys"][k] and r.get("ph") == pool_hash(P, k, r["n"]):
+            out[k] = r
+        else:
+            stale += 1
+    if stale:
+        print(f"note: {stale} cached answers do not match pools.json (other phrase or pool, or no hash: see stamp)")
     return out
+
+
+def stamp(P):
+    """Add key and pool hash to rows without them, in place (the old file is kept as jev-raw.before-stamp.jsonl)."""
+    rows = list(raw_rows())
+    todo = [r for r in rows if "ph" not in r]
+    if not todo:
+        print("every cached answer has a pool hash already"); return
+    shutil.copy2(RAW, RAW[:-6] + ".before-stamp.jsonl")
+    for r in todo:
+        r["key"], r["ph"] = P["keys"][r["k"]], pool_hash(P, r["k"], r["n"])
+    with open(RAW + ".tmp", "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    os.replace(RAW + ".tmp", RAW)
+    print(f"stamped {len(todo)} of {len(rows)} cached answers with the pools.json made {P['made']}")
 
 
 def spent(D):
@@ -130,7 +168,7 @@ class Runner:
         self.polite, self.PH, self.P, self.n, self.cap = polite, PH, P, n, cap
         self.K = key()
         self.lock = threading.Lock()
-        self.D = done()
+        self.D = done(P)
         self.reserved = 0.0
         self.stop = None
         self.f = open(RAW, "a")
@@ -167,7 +205,7 @@ class Runner:
             a = A.get(f"t{i}") or {}
             pr = a.get("probabilities")
             p.append([round(pr.get(str(L), 0) * 1000) for L in range(3)] if pr else None)
-        rec = {"k": k, "n": len(p), "p": p, "tok": u.get("input_tokens") or 0, "out": u.get("output_tokens") or 0,
+        rec = {"k": k, "key": self.P["keys"][k], "ph": pool_hash(self.P, k, len(p)), "n": len(p), "p": p, "tok": u.get("input_tokens") or 0, "out": u.get("output_tokens") or 0,
                "ms": ms, "model": res.get("model"), "bytes": len(b), "t": time.strftime("%Y-%m-%d %H:%M:%S")}
         with self.lock:
             self.reserved -= est
@@ -226,7 +264,7 @@ def main():
     if cmd == "pilot":
         m = int(sys.argv[2]) if len(sys.argv) > 2 else 20
         stop = Runner(PH, P, 250, cap=0.25).go(pilot_sample(PH, m))
-        D = done()
+        D = done(P)
         report(D, "pilot")
         for n in (250, 200, 150):
             s, e, nr, tpb = extrapolate(PH, P, D, n)
@@ -235,17 +273,19 @@ def main():
             print(stop)
     elif cmd == "run":
         n = int(sys.argv[sys.argv.index("--pool") + 1]) if "--pool" in sys.argv else 250
-        D = done()
+        D = done(P)
         s, e, nr, _ = extrapolate(PH, P, D, n)
         print(f"pool {n}: spent ${s:.4f}, rest {nr} phrases about ${e:.4f}, total about ${s + e:.4f}, cap ${CAP}")
         if s + e > CAP:
             sys.exit("refusing to start: the extrapolation passes the cap; pass a smaller --pool")
         stop = Runner(PH, P, n, cap=CAP).go(range(len(PH)))
-        report(done(), "all")
+        report(done(P), "all")
         if stop:
             print(stop)
+    elif cmd == "stamp":
+        stamp(P)
     elif cmd == "assemble":
-        assemble(PH, P)
+        assemble(PH, P, allow_missing="--allow-missing" in sys.argv)
     else:
         print(__doc__)
 
@@ -259,8 +299,12 @@ def enc_id(k):
     return B64[k // 64] + B64[k % 64]
 
 
-def assemble(PH, P):
-    D = done()
+def assemble(PH, P, allow_missing=False):
+    D = done(P)
+    missing = len(PH) - len(D)
+    if missing and not allow_missing:
+        sys.exit(f"refusing to assemble: {missing} of {len(PH)} phrases have no matching Jev answer; run `run` "
+                 "(costs money) or pass --allow-missing to ship them without a compass ring")
     W = os.path.join(ROOT, "corpus", "work")
     names = json.load(open(os.path.join(LABELS, "names-map.json")))
     items = {}
