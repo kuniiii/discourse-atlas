@@ -68,6 +68,7 @@ async function openPage(state, exp) {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await send('Page.bringToFront');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__errs = []; addEventListener('error', (e) => window.__errs.push(String(e.message)));" });
   const hash = state === 'none' ? PETER.replace('&pl=r6', '') : PETER;
   await send('Page.navigate', { url: BASEURL + hash });
   for (let k = 0; k < 100; k++) { await sleep(200); try { if (await ev('!!(window.atlasState && window.atlasDo && window.atlasFrames)')) break; } catch (e) { /* loading */ } }
@@ -79,6 +80,7 @@ async function openPage(state, exp) {
   await ev('atlasDo.view && null');
   await sleep(1200);
   const info = await ev(`(() => { const s = atlasState(); const c = document.querySelector('canvas'); return { focus: s.focus, k: +s.view.k.toFixed(3), cw: c.width, ch: c.height, titles: (s.drawnKinds || []).join('') }; })()`);
+  info.errs = await ev('(window.__errs || []).join(" / ")');
   if (PROBE) info.probeIdle = r1(await ev('window.__probeIdle'));
   return { S, send, ev, targetId, info, spot };
 }
@@ -196,7 +198,7 @@ for (let rep = 1; rep <= REPS; rep++) for (const state of STATES) for (const exp
     try { r = await runOp(P, op); } catch (e) { r = { op, error: String(e).slice(0, 200) }; }
     const row = { rep, state, exp, ...P.info, spot: P.spot && P.spot.key, ...r };
     all.push(row);
-    console.log(`${state.padEnd(6)} ${exp.padEnd(9)} ${op.padEnd(5)} rep${rep}: med ${r.med} p95 ${r.p95} max ${r.max} >20 ${r.over20}% >50 ${r.over50} | js ${r.jsMed}/${r.jsP95} draws ${r.draws} ${JSON.stringify(r.kinds)} | per frame main ${r.mainPerFrame} gpu ${r.gpuPerFrame} viz ${r.vizPerFrame} (gpu busy ${r.gpuBusyPct}%) | probe ${r.gpuSyncMed}/${r.gpuSyncP95}/max ${r.gpuSyncMax} ${JSON.stringify(r.gpuSyncByKind)} | idle probe ${P.info.probeIdle} | focus ${P.info.focus} titles ${P.info.titles} k ${P.info.k} ${P.info.cw}x${P.info.ch}`);
+    console.log(`${state.padEnd(6)} ${exp.padEnd(9)} ${op.padEnd(5)} rep${rep}: med ${r.med} p95 ${r.p95} max ${r.max} >20 ${r.over20}% >50 ${r.over50} | js ${r.jsMed}/${r.jsP95} draws ${r.draws} ${JSON.stringify(r.kinds)} | per frame main ${r.mainPerFrame} gpu ${r.gpuPerFrame} viz ${r.vizPerFrame} (gpu busy ${r.gpuBusyPct}%) | probe ${r.gpuSyncMed}/${r.gpuSyncP95}/max ${r.gpuSyncMax} ${JSON.stringify(r.gpuSyncByKind)} | idle probe ${P.info.probeIdle} | errs ${P.info.errs || 0} | focus ${P.info.focus} titles ${P.info.titles} k ${P.info.k} ${P.info.cw}x${P.info.ch}`);
     if (r.seq) console.log(r.seq.map((f) => f.join(':')).join(' '));
     // put the view back for the next op: reload is cleaner
   }
