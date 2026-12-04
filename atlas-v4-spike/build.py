@@ -27,7 +27,7 @@ PULL = [
     "K_MIN", "VX", "VY", "WX", "WY", "clampV", "zoomAround", "panPx",
     "TG", "TBASE", "boxBlur", "blur3", "SMOOTH_R", "MS", "hasPath",
     "LG", "leanCache", "peakMemo", "onePeak", "leanLayer",
-    "TERMS", "TLV", "LV_N", "TRANK", "LV_BAND", "TLO", "TONE", "TSIZE", "TWT", "TCOL", "HALO", "termFS", "termText", "tw10", "termW10",
+    "TERMS", "TLV", "LV_N", "TRANK", "LV_BAND", "TLO", "TONE", "TSIZE", "TWT", "TCOL", "HALO", "termText", "tw10", "termW10",
     "BANDS", "REG_OFF", "MARK_OFF", "bandOf", "tplace", "regionShape", "placement",
     "JDEF", "J",
     "zoomT", "dotRad", "dotAlpha", "DOT_IN", "dotFade", "bilin", "groundT", "groundFrame", "groundRGB", "halo",

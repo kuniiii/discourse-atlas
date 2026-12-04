@@ -49,16 +49,15 @@ def sheet():
 
 def table(name):
     rows = json.loads((HERE / "perf" / name / "bench.json").read_text())[1:]
-    med = lambda xs: round(statistics.median([x for x in xs if x is not None]), 1) if any(x is not None for x in xs) else None
-    print(f"\nmedians over reps ({name}); ms per frame on the Mac (M4 Pro, Chrome 158 headless, 1800x1038 dpr 2)")
-    print("| state | op | GPU-incl med v3 / spike | GPU-incl p95 v3 / spike | worst frame v3 / spike | GPU process per frame v3 / spike | main thread per frame v3 / spike | frame after the gesture v3 / spike |")
+    tg = [t for t in ("v3", "v4", "v4c") if any(r["target"] == t for r in rows)]
+    med = lambda xs: round(statistics.median([x for x in xs if x is not None]), 1) if any(x is not None for x in xs) else "-"
+    print(f"\nmedians over reps ({name}); ms per frame on the Mac (M4 Pro, Chrome 158 headless, 1800x1038 dpr 2); columns " + " / ".join(tg))
+    print("| state | op | GPU-incl median | GPU-incl p95 | worst frame | GPU process per frame | main thread per frame | worst frame after the gesture |")
     print("|---|---|---|---|---|---|---|---|")
     for state in ("none", "region"):
         for op in ("pan", "zoom", "hover"):
-            g = {t: [r for r in rows if r["target"] == t and r["state"] == state and r["op"] == op and "error" not in r] for t in ("v3", "v4")}
-            if not g["v3"] or not g["v4"]:
-                continue
-            f = lambda k: " / ".join(str(med([r.get(k) for r in g[t]])) for t in ("v3", "v4"))
+            g = {t: [r for r in rows if r["target"] == t and r["state"] == state and r["op"] == op and "error" not in r] for t in tg}
+            f = lambda k: " / ".join(str(med([r.get(k) for r in g[t]])) for t in tg)
             print(f"| {'no focus' if state == 'none' else 'region open'} | {op} | {f('gpuInclMed')} | {f('gpuInclP95')} | {f('gpuInclMax')} | {f('gpuProcPerFrame')} | {f('mainPerFrame')} | {f('settleMax')} |")
 
 
