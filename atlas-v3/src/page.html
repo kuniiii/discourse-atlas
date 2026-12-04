@@ -2505,6 +2505,15 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
       }
       if (!moved) break;
     }
+    // whatever still overlaps after the push is left out, the other spots' titles first, then the focus's lowest ranks:
+    // a title never covers another, the tag or a name (the panel lists them all)
+    const order = labs.slice().sort((p, q) => (p.grp === 'focus' ? 0 : 1) - (q.grp === 'focus' ? 0 : 1) || p.k - q.k), kept = [];
+    for (const L of order) {
+      const B = boxOf(L);
+      if (fixed.some((F) => ov(B, F)) || kept.some((K) => ov(B, boxOf(K)))) { if (L.grp === 'focus') st.titlesSkipped.push(L.i); continue; }
+      kept.push(L);
+    }
+    labs.length = 0; labs.push(...kept);
     // leaders and rings first, then the plates and the text above everything
     c.globalAlpha = 1;
     for (const L of labs) {
@@ -2663,7 +2672,9 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   const insideRings = (rings, x, y) => { let odd = false; for (const R of rings) if (inRing(R, x, y)) odd = !odd; return odd; };
   /* the what's word is drawn as the focus's (ink, underlined) only where it sits in the focus: inside the outline, or
      for a what alone anywhere (each placed instance is where its works crowd) */
-  const wordInFocus = (j) => { const f = st.focus; if (!f.what || f.what.k !== 'p' || TERMS[j][0] !== f.what.t) return false; const G = focusGeom(f); return !G.stroke || insideRings(G.rings, TERMS[j][1], TERMS[j][2]); };
+  const wordInFocus = (j) => { const f = st.focus; if (!f.what || f.what.k !== 'p' || TERMS[j][0] !== f.what.t) return false; const G = focusGeom(f); if (G.stroke) return insideRings(G.rings, TERMS[j][1], TERMS[j][2]);
+    // no outline (a phrase alone): underline the word only where the focus has works now (a time window may leave a spot empty)
+    let k = 0; const x = TERMS[j][1], y = TERMS[j][2], need = Math.min(3, G.n); for (const i of G.works) if (Math.hypot(M.X[i] - x, M.Y[i] - y) < 0.03 && ++k >= need) return true; return false; };
 
   /* ---- the scene: one summary per frame; a trace entry when it differs from the last ---- */
   function sceneEnd(v, band, P, T, lean, nd, nfv, drawn, ul) {
@@ -2719,7 +2730,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     const lc = st.lastClick;
     if (lc) out.push('Click: the word “' + lc.word + '” (mark ' + lc.j + ', level ' + lc.level + ', radius ' + fmt1(100 * termR(lc.j)) + '%) with wc=' + lc.mode + ': ' + lc.rule + '. Before: ' + (lc.before === '|' ? 'nothing' : lc.before) + '; opened: ' + (lc.after === '|' ? 'nothing' : lc.after) + ', ' + fmtW(lc.n) + ' works' + (lc.after === focusKey(f) ? '.' : ' (the focus has changed since).'));
     if (f.where && f.where.k === 's' && sc.focus) out.push('Other spots: ' + (st.spotMarks || []).length + ' of ' + otherSpots(f.where).length + ' in view, dashed rings with the word and its count' + ((st.spotMarks || []).length ? ' (' + st.spotMarks.map((m) => m.n).join(', ') + ')' : '') + '.');
-    if (f.where && sc.focus && !sc.focus.drag) out.push('Titles: ' + (st.titles || []).length + ' in place of the panel’s first ' + Math.min(TITLE_N, panelWorks(f).length) + (st.titlesSkipped && st.titlesSkipped.length ? ', ' + st.titlesSkipped.length + ' out of view' : '') + ((st.titles || []).length ? ': ' + st.titles.map((t) => (t.grp === 'spot' ? 'other spot ' : '') + t.rank + ' “' + t.text + '” (' + (t.side < 0 ? 'left' : 'right') + ', leader ' + t.lead + ' px)').join('; ') : '') + '.');
+    if (f.where && sc.focus && !sc.focus.drag) out.push('Titles: ' + (st.titles || []).length + ' in place of the panel’s first ' + Math.min(TITLE_N, panelWorks(f).length) + (st.titlesSkipped && st.titlesSkipped.length ? ', ' + st.titlesSkipped.length + ' out of view or left out (no room)' : '') + ((st.titles || []).length ? ': ' + st.titles.map((t) => (t.grp === 'spot' ? 'other spot ' : '') + t.rank + ' “' + t.text + '” (' + (t.side < 0 ? 'left' : 'right') + ', leader ' + t.lead + ' px)').join('; ') : '') + '.');
     if (sc.rings) out.push('Compass marks: ' + sc.rings + ' (the what came from the compass).');
     if (st.hover) { const tipEl = document.querySelector('.atlas-tip'); out.push('Hover: ' + sc.hover + (tipEl && !tipEl.hidden ? ', card at ' + pt(tipEl.getBoundingClientRect().left, tipEl.getBoundingClientRect().top) : '') + '.'); }
     if (st.picked >= 0) out.push('Card: work ' + M.ID[st.picked] + ' pinned over the focus (Esc returns).');
@@ -4541,6 +4552,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
       J.marks ? sec('ca-guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, markSvg(m), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + val(m.text) + (val(m.n) ? ' · ' + val(m.n) : '') }))))) : null,
       sec('ca-how-h', 'How this map is made',
         P('Each item is placed by its full text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Embeddings: ', MT.model || MT.space, '. Layout: ', MT.layout, '.'),
+        MT.stranded ? P('The layout now and then strands a work far from its nearest works by text (Nvidia buying Hugging Face sat among EEG papers). A check finds them: a work more than ' + Math.round(100 * 0.15) + '% of the map’s width from the middle of its 15 nearest works by text (centred by source), with fewer than 20% of those in its region. ' + int(MT.stranded.moved) + ' of ' + int(MT.stranded.of) + ' works (' + fmt1(100 * MT.stranded.moved / MT.stranded.of) + '%) were moved to their neighbours and took their cluster. Code: ' + MT.stranded.script + '.') : null,
         P('Clusters by code: ', MT.clusters, '. The layout and the clusters were fitted on ', int(MT.fit_n), ' items (arXiv and Hacker News at ', int(MT.cap), ' each); the other ', int(MT.total - MT.fit_n), ' were placed on that map.'),
         P('Pooled sides count arXiv and Hacker News as ', int(MT.cap), ' items each (', W[2].toFixed(2), ' and ', W[3].toFixed(2), ' per item) and a preprint of a venue paper once, as its paper. The lean tint and the box finding use this rule.'),
         P('Time: each item sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. A paper and its preprint count once, at the first of the two dates.'),
@@ -4923,21 +4935,21 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     await frame();
     const bw = st.focus.where;
     ok('Shift-drag draws a box: the where, counted the long way, the camera unmoved', bw && bw.k === 'b' && fStats().n === countIn(bw.B, st.win) && Math.abs(st.view.k - 4) < 1e-9 && dragTreat === 'drag', bw && [fStats().n, countIn(bw.B, st.win), dragTreat]);
-    // 6. the story of board 41 under the defaults (narrow, card, dim, compare later): counts against data_v10.json
+    // 6. the story of board 41 (narrow, card, dim): counts against data_v10.json; 5 Dec 2026 after 388 stranded works moved (scripts/corpus/fix_stranded.py): region 1,327, designers 280, box 173 of 329
     st.selfTesting = true;
     try { await compassCore(); } catch (e) { /* reported below */ }
     ok('the compass loads (compass.js, compass.json)', !!core && core.data.phrases.length > 3000, core && core.data.phrases.length);
     setF('phr', 'narrow');   // board 41's story is told under narrow; replace (the default now) is step 7
     const S1 = await window.atlasStory(), sn = (k) => S1.find((s) => s.step.startsWith(k));
-    ok('story: whole map 16,057; the region 1,350', sn('01').n === 16057 && sn('02').n === 1350 && /^r0\|$/.test(sn('02').key), S1.map((s) => s.n).join(' '));
-    ok('story (narrow): “designers” in the region 273, the title one sentence', sn('03').n === 273 && sn('03').title === '“designers” in Design, creativity…' && !sn('03').ask, [sn('03').n, sn('03').title]);
-    ok('story: a box replaces the region (same kind), the phrase stays (other kind): 167 of the box’s 322', sn('04').n === 167 && sn('04').boxAlone === 322 && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
-    ok('story: Back undoes the box (273), Forward brings it back (167)', sn('05 ').n === 273 && sn('05b').n === 167, [sn('05 ').n, sn('05b').n]);
-    ok('story: a time lens filters every count, never the focus: 463, 155, 89 in Jun to Nov 2026', sn('06').region === 463 && sn('06').phrase === 155 && sn('06').n === 89 && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
+    ok('story: whole map 16,057; the region 1,327', sn('01').n === 16057 && sn('02').n === 1327 && /^r0\|$/.test(sn('02').key), S1.map((s) => s.n).join(' '));
+    ok('story (narrow): “designers” in the region 280, the title one sentence', sn('03').n === 280 && sn('03').title === '“designers” in Design, creativity…' && !sn('03').ask, [sn('03').n, sn('03').title]);
+    ok('story: a box replaces the region (same kind), the phrase stays (other kind): 173 of the box’s 329', sn('04').n === 173 && sn('04').boxAlone === 329 && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
+    ok('story: Back undoes the box (280), Forward brings it back (173)', sn('05 ').n === 280 && sn('05b').n === 173, [sn('05 ').n, sn('05b').n]);
+    ok('story: a time lens filters every count, never the focus: 464, 155, 95 in Jun to Nov 2026', sn('06').region === 464 && sn('06').phrase === 155 && sn('06').n === 95 && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
     ok('story: at most one focus treatment at every step, and one tag', S1.every((s) => s.treat.filter((t) => !t.startsWith('A:')).length <= 1) && S1.slice(1).every((s) => s.treat.length === 1), S1.map((s) => s.treat.join('+')).join(' '));
     // 7. the phrase switch: replace, then ask once
     setF('phr', 'replace'); const S2 = await window.atlasStory(), sr = (k) => S2.find((s) => s.step.startsWith(k));
-    ok('phrase switch, replace: the phrase on the whole map (535), “Only in” offered, then 273', sr('03 ').n === 535 && sr('03 ').offer && sr('03 ').key.startsWith('|') && sr('03c').n === 273 && sr('04').n === 167, S2.map((s) => s.step.slice(0, 3) + ' ' + s.n).join(', '));
+    ok('phrase switch, replace: the phrase on the whole map (535), “Only in” offered, then 280', sr('03 ').n === 535 && sr('03 ').offer && sr('03 ').key.startsWith('|') && sr('03c').n === 280 && sr('04').n === 173, S2.map((s) => s.step.slice(0, 3) + ' ' + s.n).join(', '));
     setF('phr', 'ask'); forgetAsk(); const S3 = await window.atlasStory(), sa = (k) => S3.find((s) => s.step.startsWith(k));
     const askedOnce = sa('03 ').ask && sa('03b') && sa('03b').n === 535 && askRule === 'replace';
     commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); setWhat({ k: 'p', t: VKEY.get(STORY.phrase), how: 'find' }); await frame();
@@ -4963,7 +4975,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     setLens('side', 'r'); const nR = fStats().n; setLens('side', 'all');
     setLens('src', 'chi'); const nC = fStats().n, chiChip = $('f-lenses').textContent; setLens('src', '');
     setWindow([NM - 6, LASTM]); const chip = document.querySelector('.lchip[data-lens="time"] .lv').textContent, strip = $('ca-win-text').textContent; setWindow([0, LASTM]);
-    ok('lenses: research only 850 of 1,350; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === 850 && nC > 0 && nC < 1350 && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
+    ok('lenses: research only 853 of 1,327; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === 853 && nC > 0 && nC < 1327 && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
     // 11. Back and Forward: the buttons, the keys and the browser's history all walk the focus
     commit({ where: null, what: null }, {}); activate({ kind: 'r', id: 3 }); setWhat({ k: 'p', t: T, how: 'find' }); await frame();
     const kA = focusKey(st.focus);
@@ -5189,7 +5201,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     ok('the trace holds inputs, state changes, frames and panel renders', ['input', 'state', 'draw', 'panel'].every((k) => hKinds.has(k)) && window.atlasTrace.count > 0, [...hKinds]);
     const hIv = window.atlasInv(), hG = focusGeom(st.focus);
     ok('Peter’s state: every invariant holds (tag on the piece with most works, 80% inside, the word only inside)', hIv.every((r) => r.pass !== false) && hIv.length >= 7, hIv.filter((r) => r.pass === false).map((r) => r.rule + ': ' + r.detail));
-    ok('the outline is where the works are: 90% of the 22 inside, the tag on the piece that holds most', hG.n === 22 && hG.share >= 0.8 && tagPiece(hG, st.scene.focus) === 0, [hG.n, hG.inside, hG.pieces.map((p) => p.n)]);
+    ok('the outline is where the works are: 90% of the 21 inside, the tag on the piece that holds most', hG.n === 21 && hG.share >= 0.8 && tagPiece(hG, st.scene.focus) === 0, [hG.n, hG.inside, hG.pieces.map((p) => p.n)]);
     ok('“visualizations” is not drawn as the focus’s word outside the outline', ulAll(st.scene).every((u) => insideRings(hG.rings, u.x, u.y)), ulAll(st.scene).length);
     const hWhy = window.atlasWhy();
     ok('atlasWhy names every layer and the rule behind it', ['Fog', 'Contours', 'Dots', 'Words', 'Region names', 'Focus', 'Outline', 'Tag', 'Focus dots'].every((h) => hWhy.some((l) => l.startsWith(h + ':'))), hWhy.length);

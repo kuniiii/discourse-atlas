@@ -851,7 +851,7 @@ def main():
         "meta": {
             "made": "atlas-v3/build.py from corpus/map.json, items.jsonl, phrases.json, item_phrases.json, currents.json, counts.json, work/names-map.json, work/names-currents.json",
             "space": m["meta"]["space"], "model": m["meta"].get("model", ""), "transform": m["meta"].get("transform", ""),
-            "layout": m["meta"]["layout"], "clusters": m["meta"]["clusters"],
+            "layout": m["meta"]["layout"], "clusters": m["meta"]["clusters"], "stranded": m["meta"].get("stranded"),
             "names_by": names.get("made_by", ""), "cnames_by": cnames.get("made_by", ""), "phrases_by": ph.get("made_by", ""), "currents_by": cur.get("made_by", ""),
             "grid": {"pad": PAD, "n": G, "sigma": SIGMA, "floor": FLOOR, "smooth": SMOOTH_MASK},
             "in_sea": in_sea, "inside_total": inside_total, "works": works, "total": TOTAL, "fit_n": fit_n,
