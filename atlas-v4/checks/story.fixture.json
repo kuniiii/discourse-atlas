@@ -1,13 +1,17 @@
 {
- "data": "cc2a1f71eab2",
- "made": "atlas.v1.json of 5 Dec 2026 (after 388 stranded works moved); counts read from the page by the self test of that day",
+ "data": "eeef7e33d368",
+ "made": "atlas.v1.json of 5 Dec 2026 (after names-fit renamed 11 places); counts read from the page on 5 Dec 2026, the same as the data before",
  "whole": 16057,
  "region": 1327,
  "narrow": 280,
  "title": "“designers” in Design, creativity…",
  "box": 173,
  "boxAlone": 329,
- "lens": [464, 155, 95],
+ "lens": [
+  464,
+  155,
+  95
+ ],
  "phrase": 535,
  "research": 853
 }

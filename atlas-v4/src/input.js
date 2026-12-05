@@ -202,7 +202,7 @@ function mapKey(e) {
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = (t && t.tagName) || '';
-  if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+  if (/INPUT|SELECT|TEXTAREA/.test(tag) && !(e.key === 'Escape' && t.type === 'checkbox')) return;   // Esc on the sources list's boxes closes it
   if (e.key === 'Escape') { trace('input', 'key Escape', tag === 'MAIN' ? 'on the map' : 'on ' + tag.toLowerCase()); escape(); tip.hide(); return; }
   if (tag === 'A' && (e.key === '[' || e.key === ']')) { e.preventDefault(); goHist(e.key === ']' ? 1 : -1); return; }
   if (tag === 'BUTTON' && t !== mapEl) return;

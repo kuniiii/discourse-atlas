@@ -52,7 +52,13 @@ function openPop(key) {
     E('div', { class: 'ph', text: 'OR' }), item('Recency: every month, newer weighs more', TM.tm === 'decay', () => setTM('tm', 'decay')), item('Quarters', TM.tm === 'q', () => setTM('tm', 'q'))];
   popEl.replaceChildren(...kids); popEl.hidden = false;
 }
-function closePop() { if (popEl.hidden) return false; popEl.hidden = true; popKey = ''; return true; }
+function closePop() {
+  if (popEl.hidden) return false;
+  const k = popKey, inside = popEl.contains(document.activeElement);
+  popEl.hidden = true; popKey = '';
+  if (inside) { const b = document.querySelector('.lchip[data-lens="' + k + '"] .lv'); if (b) b.focus({ preventScroll: true }); }   // the keyboard returns to its chip
+  return true;
+}
 document.addEventListener('pointerdown', (e) => { if (!popEl.hidden && !popEl.contains(e.target) && !(e.target.closest && e.target.closest('.lchip'))) closePop(); });
 $('fbar').addEventListener('click', (e) => { if (e.target === $('fbar') || e.target === $('f-chips')) findEl.focus(); });
 
