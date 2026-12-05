@@ -15,7 +15,7 @@
    "keyed_by": "group id",
    "publishable": true,
    "why": "model text about public items; no fetched text",
-   "sha256": "7f76aa7a87aa829abf6ab2de406e2094698f97cbd7b7cbcc4b9bcdb39caaf63e",
+   "sha256": "62d2f1f50412198501be238991c8690bd980c3913957a995c11eac9a2cc90d83",
    "input_sha256": {
     "corpus/work/naming-brief.json": "6b06ad0e5629b43e7eb1a1dd25857ad23c3a7d62d9f518576c93c3bfd8d5fa5c",
     "recorded": "2026-12-05, after the fact: the brief on disk then"
@@ -200,6 +200,19 @@
    "publishable": true,
    "why": "ids and keys only (keys are public URLs' ids)",
    "sha256": "efe87dd98bfb86482031d84f79fa639c5f6b2f0229d138ceb0f030b9a2bbbf57"
+  },
+  "name-fit.json": {
+   "what": "the names-fit check of 5 Dec 2026: every place's name scored against its own contents, before and after the 11 renames",
+   "source": "code: scripts/launch/name_fit.mjs; the renames were written in a session from its output",
+   "read_by": [
+    "scripts/launch/name_fit.mjs (writes it)",
+    "the morning report"
+   ],
+   "written_by": "scripts/launch/name_fit.mjs",
+   "keyed_by": "group id",
+   "publishable": true,
+   "why": "scores and model-written names about public items; no fetched text",
+   "sha256": "6f6f3ff9e69e532bd22b645fb93476a2202157a7819670c615096d94a1a88c98"
   }
  }
 }
