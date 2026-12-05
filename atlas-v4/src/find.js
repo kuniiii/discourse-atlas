@@ -109,7 +109,7 @@ function openList() {
   if (q !== lastQ) { workMore = WORK_ROWS; lastQ = q; }
   shownRows = search(q);
   let sentence = false;
-  if (q && core) {   // compass.js's typo-tolerant phrase matches join the phrase rows
+  if (q && core) {   // the compass's typo-tolerant phrase matches join the phrase rows
     const res = core.resolve(q), have = new Set(shownRows.filter((e) => e.kind === 'Phrase').map((e) => e.lit));
     cx.lastRes = res;
     let added = 0;
@@ -129,7 +129,7 @@ function openList() {
   const titleFirst = works.length && works[0].tier <= 1 && normQ(q).split(' ').length >= 2;
   if (titleFirst) shownRows.unshift(...shownW); else shownRows.push(...shownW);
   if (rest > 0) shownRows.splice(titleFirst ? shownW.length : shownRows.length, 0, { kind: 'Work', more: rest, n: 0, label: () => int(rest) + ' more ' + (rest === 1 ? 'work matches' : 'works match') + ': show ' + Math.min(WORK_ROWS, rest) + ' more' });
-  if (q) { const row = { kind: 'Compass', compass: true, q, n: 0, label: () => 'Ask the Jev compass: “' + q + '”' + (sentence ? ', live' : '') }; if ((sentence && !titleFirst) || !shownRows.length) shownRows.unshift(row); else shownRows.push(row); }
+  if (q && COMPASS) { const row = { kind: 'Compass', compass: true, q, n: 0, label: () => 'Ask the Jev compass: “' + q + '”' + (sentence ? ', live' : '') }; if ((sentence && !titleFirst) || !shownRows.length) shownRows.unshift(row); else shownRows.push(row); }
   active = shownRows.length ? 0 : -1;
   const rows = [];
   shownRows.forEach((e, i) => {
@@ -177,11 +177,10 @@ function choose(i) {
   if (kind === 'p') setWhat({ k: 'p', t: +v, how: 'find' });
 }
 findEl.addEventListener('input', openList);
-findEl.addEventListener('input', () => { clearTimeout(pauseT); pauseT = setTimeout(compassPause, 420); });
-findEl.addEventListener('focus', () => { compassCore().then(() => { if (!optsEl.hidden && document.activeElement === findEl) openList(); }).catch(() => {}); });
+if (COMPASS) findEl.addEventListener('input', () => { clearTimeout(pauseT); pauseT = setTimeout(compassPause, 420); });
+/* the compass (when the build has it) loads the first time the find field is used, and never before */
+if (COMPASS) findEl.addEventListener('focus', () => { compassCore().then(() => { if (!optsEl.hidden && document.activeElement === findEl) openList(); }).catch(() => {}); });
 findEl.addEventListener('focus', openList);
-/* the first sign of intent on the bar starts the compass download (on a phone or a slow link nothing loads it before) */
-for (const ev of ['pointerenter', 'touchstart']) $('fbar').addEventListener(ev, () => { if (!corePromise) compassCore().catch(() => {}); }, { passive: true, once: true });
 findEl.addEventListener('blur', () => setTimeout(closeList, 120));
 $('combo').addEventListener('focusout', (e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) closeList(); });
 findEl.addEventListener('keydown', (e) => {

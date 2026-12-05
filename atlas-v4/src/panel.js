@@ -5,7 +5,7 @@
    Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheetMin, relayout, timeOn, timeLabel, lensWords. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
-  t = ['focus', 'compass', 'about'].includes(t) ? t : 'focus';
+  t = ['focus', 'about'].concat(COMPASS ? ['compass'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   if (!quiet) { if (!st.panel) setPanelOpen(true); if (st.sheetMin) setSheetMin(false); renderPanel(); scheduleHash(); }
@@ -195,7 +195,7 @@ function renderFocus() {
     E('p', { class: 'small', text: 'Ranked within their own group (views within a talk event, citations within a venue and year, points on Hacker News); arXiv, YC and podcasts newest first. ' + (timeOn() ? winText(st.win) + '.' : 'All months.') }),
     works.length ? E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))) : E('p', { class: 'empty', text: 'None under these lenses.' }),
     works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
-  if (isEmpty(f)) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'OR ASK THE JEV COMPASS' }),
+  if (isEmpty(f) && COMPASS) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'OR ASK THE JEV COMPASS' }),
     E('p', { class: 'small', text: 'Type in the find field (⌘K): a phrase opens the compass on it, its rings show here and on the map. ' + liveLine() }),
     E('div', { class: 'cmp-ex' }, CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => askCompass(q) })))));
   return secs;

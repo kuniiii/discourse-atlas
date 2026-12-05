@@ -1,4 +1,4 @@
-/* jev.js: the Jev compass (jev-compass/compass.js and compass.json, next to index.html), unchanged. It loads the
+/* jev.js: the Jev compass (jev-compass/'s module and data, copied next to index.html by build.py --compass), unchanged. It loads the
    first time the find field is used. A precompute term is a phrase what (its rings show in the panel and on the map);
    a live reading (a sentence asked on Enter, read by a Cloudflare Worker with a daily cap) or a term narrowed by fixed
    chips (a source, venue, show or year named in the words) is a set of works. The Worker's URL comes from the build
@@ -8,7 +8,10 @@
    Exports: cx, compassCore, askCompass, hopTo, backTo, closeCompass, closeCompassQuiet, compassPause, compassOps,
    tipCompass, renderCompass, ringsSection, compassStatus, openCompassOn, cxCache, jevCompassHook, CMP_EX, tOfK, kOfT. */
 const cx = { on: false, status: 'idle', q: '', res: null, t: -1, k: -1, pin: null, label: '', chips: [], hint: '', showAll: false, showHidden: false, hoverK: -1, error: '', lastRes: null };
-const JEV_WORKER = BUILD.worker || '';
+/* BUILD.compass: the compass's files, or null when the build left it off (no tab, nothing loads, find stays on the
+   page); BUILD.worker: the Worker for live readings, '' unless the build was asked for them */
+const COMPASS = BUILD.compass || null;
+const JEV_WORKER = COMPASS ? BUILD.worker || '' : '';
 let liveOff = !JEV_WORKER;
 const liveOn = () => !liveOff;
 const LIVE_PAUSED = 'Live readings are paused here; this is the nearest phrase to your words.';
@@ -29,11 +32,12 @@ const CMP_CAP = [12, 20];
 const CMP_EX = ['multiplayer agents', 'interfaces for agentic development environments', 'agent memory', 'what hacker news thinks of vibe coding', 'CHI 2026 trust in AI'];
 let corePromise = null, core = null, KOF = null, askSeq = 0, pauseT = 0;
 function compassCore() {
+  if (!COMPASS) return Promise.reject(new Error('the compass is off in this build'));
   if (!corePromise) {
     if (!cx.on) cx.status = 'loading';
-    corePromise = import(new URL('compass.js', location.href).href).then(async (mod) => {
+    corePromise = import(new URL(COMPASS.js, location.href).href).then(async (mod) => {
       const c = mod.default;
-      await c.load(new URL('compass.json', location.href).href, { worker: JEV_WORKER });
+      await c.load(new URL(COMPASS.json, location.href).href, { worker: JEV_WORKER });
       KOF = new Map(c.data.phrases.map((p, k) => [p[0], k]));
       core = c;
       if (cx.status === 'loading') cx.status = 'idle';
@@ -47,7 +51,7 @@ function compassCore() {
 }
 const tOfK = (k) => (core && k != null && k >= 0 && VKEY.has(core.data.phrases[k][0]) ? VKEY.get(core.data.phrases[k][0]) : -1);
 const kOfT = (t) => (KOF && t >= 0 && KOF.has(VOC[t][0]) ? KOF.get(VOC[t][0]) : -1);
-/* a fixed chip filters the works: compass.js's keepWork rule, on the atlas's own fields */
+/* a fixed chip filters the works: the compass module's keepWork rule, on the atlas's own fields */
 const CMP_LENS = ['talks', 'research', 'news', 'yc', 'podcasts'];
 function keepItem(i, chips) {
   if (!chips || !chips.length) return true;
@@ -241,6 +245,7 @@ function compassStatus() {
 }
 /* the rings for a phrase what that came from the address or the trail (no flight, no new step) */
 function openCompassOn(t) {
+  if (!COMPASS) return;
   compassCore().then(() => {
     const wt = st.focus.what, k = kOfT(t);
     if (!wt || wt.k !== 'p' || wt.t !== t || k < 0) return;
@@ -252,6 +257,7 @@ function openCompassOn(t) {
 }
 /* the old contract, honoured if something outside sets window.JevCompass = { mount(slot, api), query(text, api) } */
 function jevCompassHook(text) {
+  if (!COMPASS) return;
   st.compassAsked = String(text || '');
   const C = window.JevCompass;
   if (C && typeof C.query === 'function') { try { C.query(st.compassAsked, window.atlasApi); } catch (e) { compassSlot.dataset.error = String(e && e.message || e); } }
