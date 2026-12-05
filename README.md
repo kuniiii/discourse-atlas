@@ -62,8 +62,8 @@ group no longer matches the members it was named on.
 checks the label hashes, and compares `data.json` with the golden copy (or, without it, with
 `pipeline/golden-hashes.json`). A full rebuild from freshly fetched sources will differ: stories gain points, papers get
 new versions, feeds change. Refitting the map on the same inputs gives byte-identical output on the machine it was
-measured on (`pipeline/determinism-refit.json`); the currents come out with the same groups, but tied phrases can be
-listed in another order.
+measured on (`pipeline/determinism-refit.json`), and so does rebuilding the currents (fixed tie-breaks; a test builds
+them under two hash seeds).
 
 ## Data: what is here and what is not
 

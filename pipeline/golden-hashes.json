@@ -22,7 +22,7 @@
    "copied": true
   },
   "corpus/currents.json": {
-   "sha256": "f7aaf4b445868fb073727011637c9e5cbe896ab97d1ae2d2dd8d808f0171e804",
+   "sha256": "698c8841f8246cc2b664f1f8c388164d2cfb6f28855cce255d16998af722b655",
    "bytes": 466330,
    "copied": true
   },
@@ -57,7 +57,7 @@
    "copied": true
   },
   "atlas-v3/data.json": {
-   "sha256": "d3fbebd6a723b3546c9a6ba0d7633d4dce2836016f731879ed90daccc07d9e58",
+   "sha256": "5f0eadc5851db3ae5280f3a6a6b31e179459d2837c1458190f2dd83acd241598",
    "bytes": 3644397,
    "copied": true
   }

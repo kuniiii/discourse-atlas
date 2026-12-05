@@ -10,6 +10,9 @@ step 4 changes items.jsonl on purpose).
   .venv/bin/python pipeline/parity.py --no-build   # compare the data.json on disk only
   .venv/bin/python pipeline/parity.py --twice      # build twice and say whether the two data.json are identical
   .venv/bin/python pipeline/parity.py --snapshot   # (re)write GOLDEN/hashes.json (and pipeline/golden-hashes.json) from the files on disk
+  .venv/bin/python pipeline/parity.py --accept corpus/currents.json atlas-v3/data.json
+                                                   # a deliberate golden update: copy only these files into GOLDEN and
+                                                   # record their new sha256 (say why in the commit message)
   .venv/bin/python pipeline/parity.py --refit      # refit the map and the currents twice in a scratch folder and report how
                                                    # far two runs agree (writes pipeline/determinism-refit.json; minutes)
 
@@ -74,6 +77,24 @@ def snapshot():
     (GOLDEN / "hashes.json").write_text(json.dumps(rec, indent=1) + "\n")
     shutil.copy2(GOLDEN / "hashes.json", HASHES)
     print(f"snapshot: {len(rec['files'])} files in {GOLDEN.relative_to(ROOT)}/hashes.json")
+
+
+def accept(rels):
+    """Take these files on disk as the new golden copy (a deliberate change); every other golden file stays."""
+    rec = json.loads((GOLDEN / "hashes.json").read_text())
+    for rel in rels:
+        if rel not in rec["files"]:
+            sys.exit(f"{rel} is not a golden file: one of {sorted(rec['files'])}")
+        src = ROOT / NOW.get(rel, rel)
+        old = rec["files"][rel]["sha256"]
+        size = src.stat().st_size
+        if size <= COPY_MAX:
+            (GOLDEN / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, GOLDEN / rel)
+        rec["files"][rel] = {"sha256": sha(src), "bytes": size, "copied": size <= COPY_MAX}
+        print(f"accepted {rel}: {old[:12]} -> {rec['files'][rel]['sha256'][:12]}")
+    (GOLDEN / "hashes.json").write_text(json.dumps(rec, indent=1) + "\n")
+    shutil.copy2(GOLDEN / "hashes.json", HASHES)
 
 
 def run(args, label, head=False):
@@ -218,6 +239,9 @@ def refit():
     res["note"] = "measured on one machine; nothing is claimed for other architectures or thread counts until measured there"
     (ROOT / "pipeline" / "determinism-refit.json").write_text(json.dumps(res, indent=1) + "\n")
     print(json.dumps(res, indent=1))
+    if not res["currents_run1_vs_run2"]["bytes_identical"]:   # build_currents.py has fixed tie-breaks: two runs must agree
+        print("REFIT FAILS: two currents builds on the same inputs gave different bytes")
+        return 1
     return 0
 
 
@@ -227,6 +251,8 @@ def main():
         snapshot(); return 0
     if "--refit" in a:
         return refit()
+    if "--accept" in a:
+        accept(sys.argv[sys.argv.index("--accept") + 1:]); return 0
     golden_data = GOLDEN / "atlas-v3" / "data.json"
     if "--twice" in a:
         if not build(): return 1
