@@ -1,7 +1,7 @@
 import csv, os, re, sys, json
-sys.path.insert(0, "/home/pk/worktrees/ai-canon-atlas-podcasts/scripts/net")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "net"))
 import polite
-D = "/home/pk/Development/ai-canon-atlas/research/podcasts-2026-12-05"
+D = os.path.dirname(os.path.abspath(__file__))
 C = os.path.join(D, "cache", "apple-pages"); os.makedirs(C, exist_ok=True)
 AG = "canon-atlas/0.4 (podcast research)"
 out = {}

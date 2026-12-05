@@ -1,7 +1,7 @@
 import os, sys, json, collections
-sys.path.insert(0, "/home/pk/worktrees/ai-canon-atlas-podcasts/scripts/net")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "net"))
 import polite
-C = "/home/pk/Development/ai-canon-atlas/research/podcasts-2026-12-05/cache/latent-space-archive"; os.makedirs(C, exist_ok=True)
+C = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "latent-space-archive"); os.makedirs(C, exist_ok=True)
 AG = "canon-atlas/0.4 (podcast research)"
 posts = []
 off = 0

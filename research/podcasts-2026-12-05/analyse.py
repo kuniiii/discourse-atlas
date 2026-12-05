@@ -1,9 +1,9 @@
 """Per candidate show: episodes in the window, and crossover with our conference speakers and UIST/S2 venue authors."""
 import csv, json, os, re, sys, statistics, collections, html
-sys.path.insert(0, "/home/pk/worktrees/ai-canon-atlas-podcasts/scripts/corpus")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "corpus"))
 from parse_podcasts import episodes
-D = "/home/pk/Development/ai-canon-atlas/research/podcasts-2026-12-05"
-WT = "/home/pk/worktrees/ai-canon-atlas-podcasts"
+D = os.path.dirname(os.path.abspath(__file__))
+WT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SP = os.path.join(WT, "corpus/raw/spoken")
 items = [json.loads(l) for l in open(os.path.join(WT, "corpus/items.jsonl"))]
 NAME_OK = re.compile(r"^[A-Z][a-zA-Z'’.-]+( [A-Z][a-zA-Z'’.-]+){1,3}$")
