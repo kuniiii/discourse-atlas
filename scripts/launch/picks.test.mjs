@@ -164,3 +164,26 @@ test('the page, live with the shipped per-work values, picks what the build pick
     assert.deepEqual(live.map((x) => x.id + ' ' + x.reason), PJ.places['c:' + c.id].picks.map((x) => x.id + ' ' + x.reason), 'c:' + c.id);
   }
 });
+
+test('picks.v1.json: the echoes (the start): recent work and older work on the other side, real links, the rule’s floors', async () => {
+  const { FRESH } = await import('./build_picks.mjs');
+  const F = PJ.fresh, M = A.M, idIndex = new Map(A.D.items.id.map((x, i) => [x, i]));
+  assert.ok(F && F.pairs.length >= F.rule.SHOW, 'fewer than ' + F.rule.SHOW + ' echoes');
+  assert.deepEqual(F.rule, FRESH);
+  assert.equal(F.to, A.D.meta.months[M.NM - 1]);
+  const research = (i) => M.L[i] === 1, seen = new Set();
+  let last = Infinity;
+  for (const p of F.pairs) {
+    const i = idIndex.get(p.now.id), j = idIndex.get(p.then.id);
+    assert.ok(i >= 0 && j >= 0, p.now.id + ' ' + p.then.id);
+    for (const [w, k] of [[p.now, i], [p.then, j]]) { assert.equal(w.url, A.urlOf(k)); assert.equal(w.title, A.D.items.t[k]); assert.ok(!M.TW[k]); assert.ok(!seen.has(w.id), w.id + ' in two pairs'); seen.add(w.id); }
+    assert.ok(M.MP[i] >= M.NM - F.rule.RECENT, p.now.id + ' is not recent');
+    assert.equal(M.MP[i] - M.MP[j], p.gap); assert.ok(p.gap >= F.rule.GAP);
+    assert.notEqual(research(i), research(j), 'a pair from one side');
+    assert.equal(p.dir, research(i) ? 'lag' : 'echo');
+    assert.ok(p.cos >= F.rule.PAIR_COS && p.tcos >= F.rule.TITLE_COS);
+    assert.ok(p.cos + p.tcos <= last + 2e-3, 'not ranked by the two cosines'); last = p.cos + p.tcos;
+    assert.equal(p.then.lead, (research(j) ? 'Research' : 'Builders') + ', ' + p.gap + ' months earlier:');
+    if (M.D.series[M.SE[j]].stream === 3) assert.match(p.then.what, /^[\d,]+ HN points$/);
+  }
+});

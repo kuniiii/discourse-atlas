@@ -1,14 +1,27 @@
 """The field list of the data release atlas-data-v1: one place that says what each file and column is, where it came
 from and whose rights it carries. build_release.py writes from it, release_scan.py checks against it, and
-build_data_page.py prints it. Nothing here is a licence decision: the project's own licence is PENDING until the
-maker picks one (see LICENCE_OPTIONS).
+build_data_page.py prints it. The licences were chosen on 5 Dec 2026 (LICENCE: data CC BY 4.0, code MIT); the options
+that were weighed stay in LICENCE_OPTIONS.
 """
 
 RELEASE = "atlas-data-v1"
 
+# Who made it and how to reach them: the Method page, CREDITS.md and the repo README say the same.
+MAKER = "Made by Peter Kun and his agent buddies."
+CONTACT = "peter@peterkun.com"
+AFFILIATION = "No affiliation with any source."
+# The chosen licences (id, name, url, one plain sentence). They cover what this project made; third-party fields keep theirs.
+LICENCE = {
+    "data": {"id": "CC-BY-4.0", "name": "Creative Commons Attribution 4.0", "url": "https://creativecommons.org/licenses/by/4.0/",
+             "plain": "You may copy, change and share the data, also for profit, as long as you credit the Discourse Atlas, "
+                      "link the licence and say what you changed."},
+    "code": {"id": "MIT", "name": "MIT", "url": "https://opensource.org/license/mit",
+             "plain": "You may use, copy, change and sell the code, as long as the copyright and licence notice stays with it."},
+}
+
 # Rights classes. Every column names exactly one.
 RIGHTS = {
-    "project": "Made by this project's code. Licence: pending the maker's choice (proposed CC BY 4.0).",
+    "project": "Made by this project's code. Licence: CC BY 4.0.",
     "project-model": "Written by a model (Claude, Anthropic) for this project, tagged as a model's. Licence as 'project'.",
     "jev-model": "A decision by a model (Jev 1.14.0, TypeSafe). TypeSafe assigns its output to the customer (MCA 4.2). "
                  "Only the decision ships, no probabilities.",

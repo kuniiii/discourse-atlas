@@ -25,6 +25,7 @@ The data is a separate file, atlas.v1.json ({"version": "atlas.v1", ...}), fetch
 file and switches its page steps off, so the data code lives in one place until the new pipeline writes atlas.v1.json.
 The compass files are copied from jev-compass/ (compass.js, compass.json), which owns them.
 """
+import math
 import base64, gzip, hashlib, importlib.util, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -134,7 +135,7 @@ def kfmt(n):
 
 
 def static_entry(d, pk):
-    """The start (entry.js's entryParts, entry a) as plain HTML, so the first paint has the findings and their links
+    """The start (entry.js's entryParts: the echoes, entry e, else the findings, entry a) as plain HTML, so the first paint has its links
     before the script and the data. The self test checks that the script renders the same words over it."""
     if not pk:
         return ""
@@ -166,6 +167,35 @@ def static_entry(d, pk):
         return f"{kfmt(x)} views, {g}"
     esc = lambda t: (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
     url = lambda i: d["url_prefixes"][it["p"][i]] + it["u"][i]
+    fresh = pk.get("fresh") or {}
+    pairs = [q for q in fresh.get("pairs", []) if q["now"]["id"] in idx and q["then"]["id"] in idx]
+    if pairs:   # the echoes (entry.js's echoParts, entry e, the default); the first SHOW on screen, the rest hidden
+        show = fresh["rule"]["SHOW"]
+        xs, ys = it["x"], it["y"]
+        r4 = lambda v: math.floor(min(1, max(0, v)) * 1e4 + 0.5) / 1e4   # Math.round, not round-half-even
+        def box(q):
+            i, j = idx[q["now"]["id"]], idx[q["then"]["id"]]
+            x0, x1 = min(xs[i], xs[j]) / 1e4, max(xs[i], xs[j]) / 1e4
+            y0, y1 = min(ys[i], ys[j]) / 1e4, max(ys[i], ys[j]) / 1e4
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            hw, hh = max(0.02, (x1 - x0) / 2 + 0.01), max(0.02, (y1 - y0) / 2 + 0.01)
+            return ",".join(str(math.floor(v * 1e4 + 0.5)) for v in (r4(cx - hw), r4(cy - hh), r4(cx + hw), r4(cy + hh)))
+        pin = ('<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/>'
+               '<path d="M6 0v2.4M6 9.6V12M0 6h2.4M9.6 6H12" stroke="currentColor" stroke-width="1.4"/></svg>')
+        kick = "ECHOES, " + month_name(fresh["from"])[:3].upper() + " TO " + month_name(fresh["to"]).upper()
+        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="eyebrow">{kick}</p>',
+               '<p class="small entry-lede">New works beside the nearest older work by text from the other side.</p><ol class="entry-echoes">']
+        for k, q in enumerate(pairs):
+            n, t = q["now"], q["then"]
+            out.append(f'<li class="echo"{" hidden" if k >= show else ""} data-dir="{q["dir"]}" data-now="{esc(n["id"])}" data-then="{esc(t["id"])}" title="Nearest by text: cosine {q["cos"]:.3f} by full text, {q["tcos"]:.3f} by title">'
+                       f'<span class="echo-now"><a class="item-title" href="{esc(n["url"])}" target="_blank" rel="noopener" title="{esc(n["title"])}">{esc(clip(n["title"], 120))}</a>'
+                       f'<span class="entry-why"> {esc(n["what"])}, {esc(n["month"])}</span></span>'
+                       f'<span class="echo-then"><span class="echo-lead">{esc(t["lead"])} </span><a class="item-title" href="{esc(t["url"])}" target="_blank" rel="noopener" title="{esc(t["title"])}">{esc(clip(t["title"], 120))}</a>'
+                       f'<span class="entry-why"> {esc(t["what"])} </span><a class="echo-map" href="#pl=b{box(q)}" title="Show the two on the map" aria-label="Show the two on the map">{pin}</a></span></li>')
+        more = len(pairs) - show
+        out.append('</ol><p class="sub entry-foot">' + (f'<button class="echo-more" type="button">{more} more</button>' if more > 0 else '')
+                   + f'Paired by text, not by hand; data from {month_name(fresh["start"])}.</p></section>')
+        return "".join(out)
     out = ['<section class="sec entry" id="entry" data-entry="a">']
     for F in pk["findings"]:
         places = [p for p in F["places"] if not re.match(r"Mixed\b", pk["places"][p["place"]]["name"], re.I)]

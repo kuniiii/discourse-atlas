@@ -162,8 +162,20 @@ window.atlasSelfTest = async function () {
     { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v, want = c && a ? [c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, a.w * v.s0] : null;
       const css = placePoster.css;
       ok('first paint: the poster sat exactly where the map drew its first frame, by its CSS alone and after poster.js (within 1.5 px)', want && css && [c.r, css].every((r) => Math.abs(r.left - want[0]) < 1.5 && Math.abs(r.top - want[1]) < 1.5 && Math.abs(r.width - want[2]) < 1.5), c && [Math.round(c.r.left), Math.round(c.r.top), Math.round(c.r.width), css && [Math.round(css.left), Math.round(css.top), Math.round(css.width)], want && want.map(Math.round)]); }
+    // the default start: the echoes, each a recent work and an older one on the other side, both real links, months apart
+    { const rows = [...document.querySelectorAll('#entry .echo')], shown = rows.filter((li) => !li.hidden), F = PK.fresh;
+      const sane = rows.every((li, k) => { const p = ECHOES[k], a = li.querySelectorAll('a.item-title'); return a.length === 2 && a[0].href === p.now.url && a[1].href === p.then.url && /^https?:/.test(a[0].href) && /^https?:/.test(a[1].href)
+        && M.MP[p.i] >= NM - F.rule.RECENT && M.MP[p.i] - M.MP[p.j] === p.gap && p.gap >= F.rule.GAP && (sideOf(p.i) === 0) !== (sideOf(p.j) === 0) && li.textContent.includes(p.gap + ' months earlier'); });
+      ok('the start: the echoes, ' + F.rule.SHOW + ' pairs on screen and the rest behind one button; each a recent work and the older work on the other side, both links, the gap in months as the data has it', st.entry === 'e' && shown.length === Math.min(F.rule.SHOW, ECHOES.length) && rows.length === ECHOES.length && sane, [shown.length, rows.length]);
+      const more = document.querySelector('#entry .echo-more'); if (more) more.click();
+      ok('“N more” shows every pair', [...document.querySelectorAll('#entry .echo')].every((li) => !li.hidden) && !document.querySelector('#entry .echo-more'));
+      document.querySelector('#entry .echo-map').click(); await frame2();
+      const p0 = ECHOES[0], f0 = st.focus.where, mk = whereMask(f0);
+      ok('a pair’s pin frames both works on the map (a box around the two)', f0 && f0.k === 'b' && mk[p0.i] && mk[p0.j], f0 && f0.B);
+      window.atlasDo.back(); await frame2(); }
+    st.entry = 'a'; commit({ where: null, what: null }, {}); await frame2();
     const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
-    ok('the start: three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
+    ok('the start a (#entry=a): three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
     const pl = document.querySelector('#entry .placelink'), key = pl.dataset.place; pl.click(); await frame2();
     const P = picksOf(st.focus), rows = [...document.querySelectorAll('#fx-picks-list .pick')], sec = $('fx-picks'), head = $('fx-head');
     ok('a place link opens the place: its picks come first, 3 to 5 with a reason each, as picks.v1.json has them, and the long list waits behind one button', focusKey(st.focus) === key[0] + key.slice(2) + '|' && rows.length >= 3 && rows.length <= 5 && rows.every((li, k) => li.querySelector('.pick-why').textContent === PK.places[key].picks[k].reason && li.dataset.id === PK.places[key].picks[k].id) && head.nextElementSibling === sec && !!$('fx-all') && !$('fx-items'), [key, rows.length]);
@@ -177,8 +189,8 @@ window.atlasSelfTest = async function () {
     setWindow([NM - 6, LASTM]); await frame2(); const b2 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join(); setWindow([0, LASTM]);
     ok('a box gets live picks by the same rule (picks.js), and they stay still when the window moves', b1.split(',').length >= 3 && b1 === b2, b1);
     st.entry = 'c'; commit({ where: null, what: null }, {}); await frame2();
-    const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-items'); st.entry = 'a'; renderPanel();
-    ok('the three starts for the comparison: a (findings), b (the whole map as before), c (six places by signal)', !!$('entry') && six === 6 && old, [six, old]);
+    const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-items'); st.entry = 'a'; renderPanel(); const fa = document.querySelectorAll('#entry .finding').length; st.entry = ENTRY_DEF; renderPanel();
+    ok('the four starts for the comparison: e (echoes, the default), a (findings), b (the whole map as before), c (six places by signal)', ENTRY_DEF === 'e' && !!$('entry') && $('entry').dataset.entry === 'e' && fa === 3 && six === 6 && old, [six, old, fa]);
     commit({ where: null, what: null }, { fromHist: true });
   }
   ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About (Sources only on a phone)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
