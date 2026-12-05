@@ -1,0 +1,242 @@
+[
+  {
+    "rule": "tailnet host",
+    "file": "scripts/corpus/leak_guard\\.py",
+    "context": "(*.ts.net)",
+    "hits": 1,
+    "why": "The leak guard's own note on what it looks for."
+  },
+  {
+    "rule": "tailnet host",
+    "file": "scripts/launch/check_method\\.py",
+    "context": "(\"ts.net\",",
+    "hits": 1,
+    "why": "The Method page check's list of strings the page must not hold."
+  },
+  {
+    "rule": "tailnet host",
+    "file": "scripts/launch/test_public_build\\.py",
+    "context": "box.tail1234.ts.net",
+    "hits": 1,
+    "why": "A made-up host in the test of the site scan."
+  },
+  {
+    "rule": "tailnet host",
+    "file": "tests/test_leak_guard\\.py",
+    "context": "\"box-1.tail00.\" + \"ts.net\"",
+    "hits": 1,
+    "why": "A made-up host in the test of the leak guard."
+  },
+  {
+    "rule": "tailnet host",
+    "file": "tests/test_leak_guard\\.py",
+    "context": "match=\"ts.net\"",
+    "hits": 1,
+    "why": "The pattern word the leak guard's test expects in the error."
+  },
+  {
+    "rule": "workers host",
+    "file": "atlas-v3/src/page\\.html|atlas-v4/build\\.py|jev-compass/(compass\\.js|notes\\.md|worker/checks/live_test\\.py)|scripts/launch/test_public_build\\.py",
+    "context": "canon-jev.example.workers.dev",
+    "hits": 8,
+    "why": "The placeholder the public copy carries where the compass Worker's address was. It is not a real host."
+  },
+  {
+    "rule": "workers host",
+    "file": "atlas-v4/build\\.py|scripts/launch/(check_method|report|scan|test_public_build)\\.py",
+    "context": "\"workers.dev\"",
+    "hits": 5,
+    "why": "The bare pattern word, in quotes, in a check's own rule or in its test."
+  },
+  {
+    "rule": "workers host",
+    "file": "scripts/launch/check_method\\.py",
+    "context": "(tailnet, workers.dev, Inter",
+    "hits": 1,
+    "why": "The Method page check's note on what it looks for."
+  },
+  {
+    "rule": "workers host",
+    "file": "research/podcasts-2026-12-05\\.md",
+    "context": "apple.dwarkesh-podcast.workers.dev/feed.rss",
+    "hits": 1,
+    "why": "A public podcast feed link in the podcast survey. It is someone else's public address, not this project's Worker."
+  },
+  {
+    "rule": "home path",
+    "file": "scripts/launch/scan\\.py",
+    "context": "(\"local-path\", r\"/home/pk",
+    "hits": 2,
+    "why": "The site scan's own home path rule."
+  },
+  {
+    "rule": "home path",
+    "file": "scripts/launch/test_public_build\\.py",
+    "context": "\"local-path\": \"/home/pk/Development\"",
+    "hits": 1,
+    "why": "A made-up path in the test of the site scan."
+  },
+  {
+    "rule": "Jev key path",
+    "file": "scripts/corpus/jev\\.py",
+    "hits": 2,
+    "why": "The default place of the key file. The line names the place, not the key; the key is read at run time."
+  },
+  {
+    "rule": "Jev key path",
+    "file": "attic/code/research/map-stability/(alternatives/A-codebook-jev/jev_run|codebook/v2/jev_v2)\\.py|research/jev-query/(probe_multiplayer|trial|trial_run1)\\.py",
+    "hits": 8,
+    "why": "Older research scripts read the key from the same default place. The lines name the place, not the key."
+  },
+  {
+    "rule": "Jev key path",
+    "file": "jev-compass/notes\\.md|research/map-stability/codebook/v2/notes\\.md",
+    "hits": 4,
+    "why": "Notes that say where the key file is kept and that the key is never written into the repo."
+  },
+  {
+    "rule": "Jev key path",
+    "file": "scripts/export_public\\.py|scripts/launch/(check_method|scan|test_public_build)\\.py",
+    "hits": 4,
+    "why": "The pattern itself, in a check's own rule or in its test."
+  },
+  {
+    "rule": "private tool path",
+    "file": "attic/code/research/map-stability/alternatives/A-codebook-jev/jev_run\\.py|research/(hn-bar/scripts/build_evidence|jev-query/(probe_multiplayer|trial|trial_run1)|references/(common|s2_gap_sample)|talk-abstracts/fetch)\\.py",
+    "hits": 8,
+    "why": "Older research scripts import the polite fetch helper from the maker's private tools folder. The line names the folder, nothing in it."
+  },
+  {
+    "rule": "private tool path",
+    "file": "scripts/export_public\\.py|scripts/launch/(check_method|scan|test_public_build)\\.py",
+    "hits": 6,
+    "why": "The pattern itself, in a check's own rule or in its test."
+  },
+  {
+    "rule": "google fonts or APIs",
+    "file": "method/(index|template)\\.html",
+    "hits": 4,
+    "why": "The Method page's source links Google Fonts. build_site.py swaps the link for the site's own font file, and scan.py fails the built site on a request to Google."
+  },
+  {
+    "rule": "google fonts or APIs",
+    "file": "scripts/launch/(build_data_page|data_checks_report)\\.py|scripts/launch/picks_preview\\.mjs",
+    "hits": 6,
+    "why": "Preview and review pages link Google Fonts. They are not the public site."
+  },
+  {
+    "rule": "google fonts or APIs",
+    "file": "scripts/launch/test_public_build\\.py",
+    "hits": 2,
+    "why": "A page fixture with the link, in the test that the build takes it out."
+  },
+  {
+    "rule": "google fonts or APIs",
+    "file": "scripts/lint_page\\.py",
+    "hits": 1,
+    "why": "The page lint's rule that a stylesheet may only come from this font host."
+  },
+  {
+    "rule": "google fonts or APIs",
+    "file": "scripts/net/polite\\.py",
+    "hits": 2,
+    "why": "The YouTube API's host names in the rate limiter's table of hosts."
+  },
+  {
+    "rule": "google fonts or APIs",
+    "file": "(atlas-v2|atlas-v3)/build\\.py|atlas-v4-spike/src/page\\.html|design/round-[24]/[a-z0-9_]+\\.py|proposals/10-fresh-entry/make\\.py|research/(hn-bar/scripts|podcast-segments)/build_page\\.py|scripts/assemble\\.py",
+    "hits": 30,
+    "why": "A Google Fonts link in an older page builder or a design board, kept as history. A public font service, not a secret."
+  },
+  {
+    "rule": "social feed",
+    "file": "atlas-v4/atlas\\.v1\\.json",
+    "context": "Discourse on Bluesky Across Trump",
+    "hits": 1,
+    "why": "The title of a public arXiv paper about the network, a work on the map."
+  },
+  {
+    "rule": "social feed",
+    "file": "scripts/export_public\\.py|scripts/launch/(report|scan|test_public_build)\\.py|scripts/launch/scan-waivers\\.json",
+    "hits": 14,
+    "why": "The site scan's own rule for the word, its waiver and its tests."
+  },
+  {
+    "rule": "social feed",
+    "file": "scripts/common\\.py|scripts/corpus/freeze_seed\\.py|tests/test_(select|sources)\\.py|areas/ai-discourse/area\\.yaml",
+    "hits": 16,
+    "why": "Code and tests that still know the old source kind by name, so older data reads the same."
+  },
+  {
+    "rule": "social feed",
+    "file": "areas/ai-discourse/labels/review-out-1\\.tsv",
+    "hits": 1,
+    "why": "One row of a label review whose words include the network's name."
+  },
+  {
+    "rule": "social feed",
+    "file": "corpus/README\\.md|atlas/review-rebuild\\.md",
+    "hits": 2,
+    "why": "Notes that say the posts of that source left the corpus, with counts."
+  },
+  {
+    "rule": "social feed",
+    "file": "attic/code/.*",
+    "hits": 142,
+    "why": "The first round's code, kept as history. It names the source it read; these lines hold no post and no account."
+  },
+  {
+    "rule": "social feed",
+    "file": "proposals/.*",
+    "hits": 130,
+    "why": "The first round's proposals and their reviews, kept as history. They count the posts of that source and name it."
+  },
+  {
+    "rule": "social feed",
+    "file": "research/.*",
+    "hits": 39,
+    "why": "Research notes from the first rounds. They count the posts of that source and say why it left."
+  },
+  {
+    "rule": "social feed",
+    "file": "site/.*",
+    "hits": 4,
+    "why": "The first round's small site. It names the source in its text."
+  },
+  {
+    "rule": "maker's name in a code note",
+    "file": "scripts/launch/.*",
+    "hits": 15,
+    "why": "Launch scripts that say a step waits for the maker's go, and the site scan's reasons. To reword in those files, not here."
+  },
+  {
+    "rule": "maker's name in a code note",
+    "file": "\\.gitignore",
+    "hits": 1,
+    "why": "One ignore-file comment names who decides."
+  },
+  {
+    "rule": "maker's name in a code note",
+    "file": "(atlas|atlas-v2|atlas-v3|atlas-v4-spike|jev-compass)/.*",
+    "hits": 29,
+    "why": "Notes and comments of the earlier versions, kept as history. They name the maker; his name is public."
+  },
+  {
+    "rule": "maker's name in a code note",
+    "file": "attic/.*",
+    "hits": 6,
+    "why": "Older code kept as history. Its comments name the maker; his name is public."
+  },
+  {
+    "rule": "maker's name in a code note",
+    "file": "design/.*",
+    "hits": 32,
+    "why": "Design notes and board builders, kept as history. They name the maker; his name is public."
+  },
+  {
+    "rule": "maker's name in a code note",
+    "file": "research/.*",
+    "hits": 34,
+    "why": "Research notes kept as history. They name the maker; his name is public."
+  }
+]

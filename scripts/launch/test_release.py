@@ -110,6 +110,37 @@ class Scan(unittest.TestCase):
             found = release_scan.scan_text(HERE, [HERE / "release_scan.py", HERE / "release_fields.py"])
         self.assertEqual(found, [])
 
+    def test_a_waiver_covers_its_number_of_hits_and_no_more(self):
+        w = [{"rule": "home path", "file": r"notes/.*\.md", "hits": 1, "why": "a fixture"}]
+        known, new, other = ("home path", "notes/a.md", 3, "x"), ("home path", "notes/b.md", 9, "x"), ("home path", "src/a.py", 1, "x")
+        self.assertEqual(release_scan.split_waived([known], w), ([], [(known, "a fixture")], []))
+        open_, waived, notes = release_scan.split_waived([known, new, other], w)
+        self.assertEqual((open_, waived), ([new, other], [(known, "a fixture")]))
+        self.assertIn("1 more found", notes[0])
+        self.assertIn("lower the number", release_scan.split_waived([], w)[2][0])
+
+    def test_a_host_waiver_covers_only_the_text_it_names(self):
+        w = [{"rule": "tailnet host", "file": r"a\.py", "context": "the bare word", "hits": 2, "why": "a fixture"}]
+        word, host = ("tailnet host", "a.py", 1, "# the bare word in a note"), ("tailnet host", "a.py", 2, "url = 'https://box.example'")
+        open_, waived, _ = release_scan.split_waived([word, host], w)
+        self.assertEqual((open_, [f for f, _ in waived]), ([host], [word]))
+
+    def test_waivers_that_are_refused(self):
+        ok = {"rule": "home path", "file": "a", "hits": 1, "why": "a fixture"}
+        for bad in ({**ok, "rule": "GitHub token"}, {**ok, "rule": "deny list (employer)"}, {**ok, "rule": "tailnet host"},
+                    {**ok, "rule": "no such rule"}, {**ok, "why": ""}, {**ok, "hits": 0}):
+            with tempfile.TemporaryDirectory() as d:
+                p = pathlib.Path(d) / "w.json"
+                p.write_text(json.dumps([bad]))
+                with self.assertRaises(SystemExit, msg=str(bad)):
+                    release_scan.load_waivers(p)
+
+    def test_the_real_waivers_parse_and_the_scan_does_not_read_them_as_hits(self):
+        ws = release_scan.load_waivers()
+        self.assertTrue(ws)
+        with DenyFile():
+            self.assertEqual(release_scan.scan_text(ROOT, [release_scan.WAIVERS]), [])
+
     def test_data_scan_clean_fixture(self):
         with DenyFile(), tempfile.TemporaryDirectory() as d:
             write_fixture(pathlib.Path(d))

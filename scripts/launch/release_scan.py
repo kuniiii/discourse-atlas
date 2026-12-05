@@ -3,12 +3,22 @@
 
   python3 scripts/launch/release_scan.py data release/atlas-data-v1     # CSVs against release_fields.py, plus the text scan
   python3 scripts/launch/release_scan.py text release/repo-dryrun        # every text file, line by line
-  add --json to print the findings as JSON; the exit code is 1 when anything is found
+  add --json to print the findings as JSON; the exit code is 1 when a finding is not waived or a waiver is too large
 
 The text scan looks for private hosts and paths, key patterns and the private deny list (employer names). The deny
 list lives outside the repo: $ATLAS_DENY_FILE or ~/.config/canon-atlas/deny.txt, one regex per line. Without it the
 scan fails, so a missing list can never pass for a clean scan. The patterns below are written so this file does not
 match itself.
+
+Waivers (text mode only): release-scan-waivers.json, next to this file, lists the hits that were looked at and stay,
+each with its rule, a pattern for the file's path, how many hits it covers and why. A waived hit is still counted and
+still in the JSON. One hit more than a waiver's number is a finding again, so the scan can gate a push: 0 on a tree
+where every hit is known, 1 on a new one. Every match counts, also two on one line. A waiver whose number is larger
+than the hits in the tree gives 1 as well: the room left in it would let a new hit pass, so lower the number when a
+hit goes. A key or a name on the deny list can never be waived, and a waiver for a private host has to give the text
+it is about. The numbers are for the copy that goes public (the kept files, with the private hosts already
+rewritten). Run the gate on that copy: on the private working tree the files that are left out and the hosts that
+are still real are findings, as they should be.
 """
 import csv, json, os, pathlib, re, sys
 
@@ -39,6 +49,11 @@ KEYS = {
     "private key block": r"-----BEGIN [A-Z ]*PRIVAT[E] KEY-----",
     "bearer literal": r"Bearer [A-Za-z0-9._~+/-]{24,}",
 }
+WAIVERS = HERE / "release-scan-waivers.json"
+WAIVERS_REL = WAIVERS.relative_to(HERE.parents[1]).as_posix()   # where the waiver file sits in a copy of the repo
+DENY_RULE = "deny list (employer)"
+NEVER_WAIVED = set(KEYS) | {DENY_RULE}                           # a credential or an off-limits name is fixed, not waived
+NEEDS_CONTEXT = {"tailnet host", "box name", "workers host"}     # a host waiver names its text: never a whole file
 TEXT_EXT = {".py", ".js", ".mjs", ".json", ".jsonl", ".md", ".html", ".css", ".csv", ".tsv", ".txt", ".yaml", ".yml",
             ".toml", ".sh", ".svg", ""}
 
@@ -55,7 +70,7 @@ def rules():
     r = [(k, re.compile(v, re.I)) for k, v in PRIVATE.items()] + [(k, re.compile(v)) for k, v in KEYS.items()]
     d = deny_patterns()
     if d is not None:
-        r.append(("deny list (employer)", d))
+        r.append((DENY_RULE, d))
     return r, d is not None
 
 
@@ -80,15 +95,68 @@ def scan_text(root, files=None):
             text = p.read_text(errors="replace")
         except OSError:
             continue
+        # the waiver file quotes the text it waives, so only the rules that are never waived read it
+        here = [r for r in rs if r[0] in NEVER_WAIVED] if p == root / WAIVERS_REL else rs
         for i, line in enumerate(text.splitlines(), 1):
-            for name, rx in rs:
-                m = rx.search(line)
-                if m:
+            for name, rx in here:
+                # a rule that can be waived counts every match: a second hit on a line that holds a waived one (a data
+                # file can be one long line) is then one hit more than the waiver's number. The others stop a line at one.
+                for m in (rx.finditer(line) if name in PRIVATE else filter(None, [rx.search(line)])):
                     ex = line[max(0, m.start() - 40):m.end() + 40].strip()
                     if name.startswith("deny") or name in KEYS:
                         ex = ex.replace(m.group(0), "*" * len(m.group(0)))
                     out.append((name, str(p.relative_to(root)), i, ex[:160]))
     return out
+
+
+def load_waivers(path=WAIVERS):
+    """The waivers, checked: a list of {rule, file, hits, why} with an optional context. A bad entry stops the scan."""
+    ws = json.loads(pathlib.Path(path).read_text()) if pathlib.Path(path).exists() else []
+    known = set(PRIVATE)
+    for n, w in enumerate(ws, 1):
+        miss = [k for k in ("rule", "file", "hits", "why") if not w.get(k)]
+        if miss:
+            sys.exit(f"waiver {n}: no {', '.join(miss)}")
+        if w["rule"] in NEVER_WAIVED:
+            sys.exit(f"waiver {n}: the rule \"{w['rule']}\" can never be waived")
+        if w["rule"] not in known:
+            sys.exit(f"waiver {n}: no rule is called \"{w['rule']}\"")
+        if w["rule"] in NEEDS_CONTEXT and not w.get("context"):
+            sys.exit(f"waiver {n}: a waiver for \"{w['rule']}\" has to give a context, the text it is about")
+        if not isinstance(w["hits"], int) or w["hits"] < 1:
+            sys.exit(f"waiver {n}: hits has to be a whole number, 1 or more")
+        re.compile(w["file"])
+    return ws
+
+
+def split_waived(found, waivers):
+    """(open, waived, notes). A waiver covers a finding of its rule in a file its pattern matches whole and, when it
+    gives a context, only where that text is in the excerpt (the 40 characters either side of the match). It covers
+    at most `hits` findings; the first waiver that fits takes the finding, so one with a context goes before a wider
+    one. waived is a list of (finding, why); notes say which waivers are too small or larger than the tree needs."""
+    used = [0] * len(waivers)
+    over = [0] * len(waivers)
+    open_, waived = [], []
+    for f in found:
+        rule, path, _, excerpt = f
+        fits = [k for k, w in enumerate(waivers) if w["rule"] == rule and re.fullmatch(w["file"], path)
+                and w.get("context", "") in excerpt]
+        k = next((k for k in fits if used[k] < waivers[k]["hits"]), None)
+        if k is None:
+            open_.append(f)
+            for j in fits[:1]:
+                over[j] += 1
+        else:
+            used[k] += 1
+            waived.append((f, waivers[k]["why"]))
+    notes = []
+    for k, w in enumerate(waivers):
+        name = f"\"{w['rule']}\" in {w['file']}" + (f" ({w['context']})" if w.get("context") else "")
+        if over[k]:
+            notes.append(f"more hits than the waiver allows: {name}: {w['hits']} waived, {over[k]} more found")
+        elif used[k] < w["hits"]:
+            notes.append(f"waiver larger than the tree needs: {name}: {used[k]} of {w['hits']} used, lower the number")
+    return open_, waived, notes
 
 
 def scan_data(root):
@@ -138,17 +206,30 @@ def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("data", "text"):
         print(__doc__)
         sys.exit(2)
-    found = scan_data(sys.argv[2]) if sys.argv[1] == "data" else scan_text(sys.argv[2])
+    if sys.argv[1] == "data":
+        found, waived, notes = scan_data(sys.argv[2]), [], []
+    else:
+        found, waived, notes = split_waived(scan_text(sys.argv[2]), load_waivers())
     if "--json" in sys.argv:
-        print(json.dumps([dict(zip(("rule", "path", "line", "excerpt"), f)) for f in found], indent=1, ensure_ascii=False))
+        keys = ("rule", "path", "line", "excerpt")
+        print(json.dumps([dict(zip(keys, f), waived=None) for f in found]
+                         + [dict(zip(keys, f), waived=why) for f, why in waived], indent=1, ensure_ascii=False))
+        for n in notes:
+            print(n, file=sys.stderr)
     else:
         by = {}
         for f in found:
             by.setdefault(f[0], []).append(f)
         for k, v in by.items():
             print(f"{k}: {len(v)} (first: {v[0][1]}:{v[0][2]} {v[0][3][:90]})")
-        print("clean" if not found else f"{len(found)} findings")
-    sys.exit(1 if found else 0)
+        for n in notes:
+            print(n)
+        if waived:
+            print(f"{len(waived)} known hits, waived in {WAIVERS.name}")
+        print(f"{len(found)} findings" if found else f"no finding, but waivers larger than the tree needs: {len(notes)}" if notes
+              else "clean")
+    # a waiver with room left would let a new hit pass, so it fails the gate like a finding does
+    sys.exit(1 if found or notes else 0)
 
 
 if __name__ == "__main__":
