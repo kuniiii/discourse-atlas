@@ -4,6 +4,7 @@
 #   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)
 #   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> page -> checks
 #   make page       only the page and its checks, from the committed corpus files (seconds)
+#   make test       the offline unit tests (seconds; `uv sync --frozen` installs pytest with the dev group)
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
 #
 # The phrase review and the names of regions, clusters and currents are a model's judgement, committed under
@@ -14,7 +15,7 @@ PY  ?= .venv/bin/python -I
 CAP ?= systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10
 SPACE = space-gemma-rich-full-coral0.3.npy
 
-.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check paid
+.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check paid test
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -60,6 +61,9 @@ page: check
 
 check:   # atlas-v3/build.py (with names_guard), recompute.py, the label hashes, then data.json against the golden copy
 	$(CAP) $(PY) pipeline/parity.py
+
+test:
+	$(PY) -m pytest
 
 paid:
 ifneq ($(ALLOW_PAID),1)

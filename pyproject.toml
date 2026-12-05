@@ -17,6 +17,7 @@ dependencies = [
   "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
   "contourpy==1.4.0",
   "pillow==13.0.0",
+  "pyyaml==6.0.4",
 ]
 
 [tool.uv]
@@ -101,3 +102,11 @@ constraint-dependencies = [
   "weasel==1.0.1",
   "wrapt==2.5.2",
 ]
+
+[dependency-groups]
+# the offline unit tests (`make test`); not needed to build
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
