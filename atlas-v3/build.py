@@ -557,8 +557,9 @@ def main():
         assert gcount["news"] == rows["news|Hacker News"]["n"] == lensc["news"]
         assert gcount["yc"] == lensc["yc"] == sum(v["n"] for k, v in rows.items() if k.startswith("yc|"))
         assert gcount["podcasts"] == lensc["podcasts"] == sum(v["n"] for k, v in rows.items() if k.startswith("podcasts|"))
-        for gk, show_name in (("pod_lenny", "Lenny's Podcast"), ("pod_howi", "How I AI"), ("pod_ls", "Latent Space"),
-                              ("pod_dive", "Dive Club"), ("pod_prag", "The Pragmatic Engineer")):
+        shows = [(g["key"], g["match"]["source_label"]) for g in PAGE["groups"] if g.get("og") == "Podcast shows"]
+        assert {s for _, s in shows} == {k.split("|", 1)[1] for k in rows if k.startswith("podcasts|")}, "a show without its group"
+        for gk, show_name in shows:   # area.yaml page.groups, optgroup "Podcast shows"
             assert gcount[gk] == rows[f"podcasts|{show_name}"]["n"], gk
         assert gcount["talks"] == lensc["talks"] == gcount["aie"] + gcount["config"] + gcount["hatch"]
         assert gcount["config"] == sum(v["n"] for k, v in rows.items() if k.startswith("talks|") and ("Config" in k or "Schema" in k))
@@ -575,7 +576,10 @@ def main():
         for gk, _, _, _, _ in GROUPS:
             if gk in LENSES:
                 assert gcount[gk] == lensc[gk], gk
-    assert abs(sum(gweight[g] for g in ("research", "builders")) - fit_n) < 1
+    # every item weighs 1 except the capped streams (their cap in all) and twins (0): the fitted items, plus the items
+    # placed on a frozen map after its fit (area.yaml map.fit_keys; the podcasts of 5 Dec 2026), which weigh 1 unfitted
+    placed_after = sum(1 for it in items.values() if not it["in_fit"] and wcode(it) == 1)
+    assert abs(sum(gweight[g] for g in ("research", "builders")) - (fit_n + placed_after)) < 1
     for gk, _, _, _, _ in GROUPS:  # every source the picker offers lights something
         assert gcount[gk] > 0, gk
 
@@ -1013,25 +1017,36 @@ def leak_check():
 
 def copy_compass():
     """The Jev compass (jev-compass/, 4 Dec 2026): compass.js and its precompute, compass.json, sit next to
-    index.html, so the page works from the shelf. The page loads them only when the find field is first used."""
+    index.html, so the page works from the shelf. The page loads them only when the find field is first used.
+    A compass made for another corpus (a phrase the page no longer has, a work no longer on the map, or a work now in
+    another region or cluster) is left out of the build, with a note: its rings come from paid Jev answers about the
+    phrase list of its day, so it cannot be remade for free (jev-compass/precompute.py run). Without the files the page
+    says "The compass could not load" in its Compass tab and the find field keeps the atlas's own rows (5 Dec 2026,
+    when the podcasts added on the data/podcasts branch changed the phrase list)."""
     src = ROOT / "jev-compass"
+    C = json.loads((src / "compass.json").read_text())
+    data = json.loads(OUT.read_text())
+    vkeys = {v[0] for v in data["vocab"]}
+    ids = set(data["items"]["id"])
+    M = {m["id"]: (m["region"], m["cluster"]) for m in json.loads((ROOT / "corpus" / "map.json").read_text())["items"]}
+    gone_p = [p[0] for p in C["phrases"] if p[0] not in vkeys]
+    gone_w = [w[0] for w in C["works"] if w[0] not in ids]
+    # each work's region and cluster must be today's map (compass.json is assembled separately and can go stale when
+    # the map changes, as after fix_stranded.py): rerun `jev-compass/precompute.py local` and `assemble` (no Jev calls)
+    stale = [w[0] for w in C["works"] if w[0] in ids and M.get(w[0]) != (w[5], w[6])]
+    if gone_p or gone_w or stale:
+        for name in ("compass.js", "compass.json"):
+            (HERE / name).unlink(missing_ok=True)
+        print("!" * 100 + f"\nNOTE: the compass is left out of this build: it was made for another corpus ({len(gone_p)} of its "
+              f"phrases are not on the page, e.g. {gone_p[:3]}; {len(gone_w)} of its works are not on the map; {len(stale)} sit "
+              "in another region or cluster). Remaking it calls Jev (jev-compass/precompute.py run, paid).\n" + "!" * 100)
+        return False
     for name in ("compass.js", "compass.json"):
         b = (src / name).read_bytes()
         assert b, name
         (HERE / name).write_bytes(b)
-    C = json.loads((HERE / "compass.json").read_text())
-    data = json.loads(OUT.read_text())
-    vkeys = {v[0] for v in data["vocab"]}
-    ids = set(data["items"]["id"])
-    assert all(p[0] in vkeys for p in C["phrases"]), "a compass phrase is not in the page's vocabulary"
-    assert all(w[0] in ids for w in C["works"]), "a compass work is not on the map"
-    # each work's region and cluster must be today's map (compass.json is assembled separately and can go stale when
-    # the map changes, as after fix_stranded.py): rerun `jev-compass/precompute.py local` and `assemble` (no Jev calls)
-    M = {m["id"]: (m["region"], m["cluster"]) for m in json.loads((ROOT / "corpus" / "map.json").read_text())["items"]}
-    stale = [w[0] for w in C["works"] if M.get(w[0]) != (w[5], w[6])]
-    assert not stale, f"compass.json is stale: {len(stale)} works have another region or cluster on corpus/map.json (e.g. {stale[:3]})"
     print(f"compass.js and compass.json copied ({len(C['phrases'])} phrases, {len(C['works'])} works, all on the map)")
-
+    return True
 
 if __name__ == "__main__":
     if "--page" in sys.argv:   # assemble the page from src/page.html and the data.json already built (no data rebuild)
