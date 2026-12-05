@@ -380,7 +380,7 @@ def main():
         else:
             r["ai"], r["ai_why"] = ai_flag(r["title"], r["text"])
     # About AI (maintainer decision, 1 Dec 2026): the word rule OR Jev's answer to "Is this item about AI?" (p >= 0.5), cached by
-    # id in work/jev-about-ai.json (scripts/corpus/jev_ai_test.py all). Each catches what the other misses: on the
+    # id in labels/jev-about-ai.json (scripts/corpus/jev_ai_test.py all). Each catches what the other misses: on the
     # 1,012 items the word rule called not AI, Jev agreed with three model checkers on 95%; where Jev alone said "not
     # AI" against the word rule it was right about half the time (it sees only 600 characters). See corpus/README.md.
     jp = os.path.join(LABELS, "jev-about-ai.json")

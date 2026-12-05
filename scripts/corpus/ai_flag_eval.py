@@ -8,7 +8,7 @@ Two gold sets, both a model's judgment:
   G2  the 1,012 items the word rule called not about AI before the clean-up, each judged by one of three Sonnet
       checkers (yes, no, unsure; unsure left out). Only the word rule's misses, so its recall here is 0 by design.
 Methods: the word rule (the `ai` flag before the clean-up, in work/items.before-ai-clean.jsonl); Jev asked "How
-central is AI?" (work/jev-labels.json, subject or component); Jev asked "Is this item about AI?" (work/jev-about-ai.json,
+central is AI?" (labels/jev-labels.json, subject or component); Jev asked "Is this item about AI?" (labels/jev-about-ai.json,
 p >= 0.5); and the rule now in use, word rule OR Jev direct.
 """
 import collections, json, os
