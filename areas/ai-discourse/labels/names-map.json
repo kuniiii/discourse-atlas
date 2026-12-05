@@ -31,9 +31,10 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "6": {
-   "name": "AI at work, money and business",
+   "name": "AI-native firms, startups and finance",
    "line": "Hacker News stories, YC companies, papers and AI Engineer talks on AI funding and finance, AI-native firms in sales, ERP, logistics and finance, startups and pricing, forward deployed engineering, AI teammates and meetings, and what AI does to jobs and hiring.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "AI at work, money and business"
   },
   "7": {
    "name": "Security, privacy and agent permissions",
@@ -73,9 +74,10 @@
  },
  "clusters": {
   "0": {
-   "name": "Energy, climate and agriculture",
+   "name": "Data center power, energy and climate",
    "line": "arXiv preprints, YC companies and Hacker News stories on the power and water use of data centers, energy and power plants, climate and sustainability, buildings, farming and weather.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "Energy, climate and agriculture"
   },
   "1": {
    "name": "Heritage, cities and critical design",
@@ -207,14 +209,16 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "27": {
-   "name": "Finance, funding and AI money",
+   "name": "AI funding, finance and trading",
    "line": "Hacker News stories on AI funding, valuations and spending, YC AI-native finance, accounting, trading and real estate startups, and AI Engineer talks on finance agents.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "Finance, funding and AI money"
   },
   "28": {
-   "name": "Supply chains, ERP and logistics",
+   "name": "Compute markets, ERP and supply chains",
    "line": "Hacker News stories, YC companies and AI Engineer talks on ERP, supply chains, procurement, freight and logistics, hotels and travel, and chips and inference capacity as a market.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "Supply chains, ERP and logistics"
   },
   "29": {
    "name": "Startups, sales and pricing",
@@ -232,9 +236,10 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "32": {
-   "name": "Jobs, hiring and AI at work",
+   "name": "Workplace AI, jobs and hiring",
    "line": "Hacker News stories and arXiv preprints, with venue papers and YC companies, on AI adoption at work, productivity, jobs and layoffs, hiring and recruiting, and AI-first policies.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "Jobs, hiring and AI at work"
   },
   "33": {
    "name": "Privacy and personal data",
@@ -277,9 +282,10 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "41": {
-   "name": "Mixed: prompting, intent and LLMs in HCI research",
+   "name": "Prompts, intent and LLMs in HCI",
    "line": "A small mixed group: venue papers and arXiv preprints on prompting and telling generative AI what you intend, responsible prompting and LLM use in HCI and NLP research, plus email, messaging and assistant startups.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: no name begins \"Mixed:\"; read again from its top phrases and central works)",
+   "was": "Mixed: prompting, intent and LLMs in HCI research"
   },
   "42": {
    "name": "AI governance, policy and auditing",
@@ -287,9 +293,10 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "43": {
-   "name": "AI, justice and social impact",
+   "name": "Surveillance, policing and AI justice",
    "line": "Hacker News stories, venue papers and arXiv preprints on surveillance and policing, copyright and AI content, feminist and participatory critiques, AI for social good and outside the West, and digital afterlives.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "AI, justice and social impact"
   },
   "44": {
    "name": "Open models and LLM inference",
@@ -297,9 +304,10 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "45": {
-   "name": "GPUs, chips and AI hardware",
+   "name": "GPUs, chips and fast inference",
    "line": "Mostly Hacker News stories on GPUs, chips, kernels and hardware, Gemini and Gemma releases and on-device models, plus AI Engineer talks and YC startups on making models run fast.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "GPUs, chips and AI hardware"
   },
   "46": {
    "name": "Data visualization and analysis",
@@ -332,14 +340,16 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "52": {
-   "name": "Mixed: big-picture AI and thin descriptions",
+   "name": "Evals, retrieval and AI lab startups",
    "line": "A grab bag of items with little text to place them by: AI Engineer track and keynote videos, YC companies with one-line or empty descriptions, model cards, and essays on superintelligence and the physical world.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "Mixed: big-picture AI and thin descriptions"
   },
   "53": {
-   "name": "AI futures, AGI and human-AI symbiosis",
+   "name": "AI futures, AGI and human cognition",
    "line": "Hacker News essays on AI progress, AGI and the end of scaling, arXiv preprints on human-AI symbiosis, agency and AI for science, and YC companies on AI for the physical world and autonomous labs.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "AI futures, AGI and human-AI symbiosis"
   },
   "54": {
    "name": "Benchmarks, evals and AGI",
@@ -372,9 +382,10 @@
    "named": "3 Dec 2026 (new, full-text map)"
   },
   "60": {
-   "name": "Programming with LLMs",
+   "name": "Coding agents, IDEs and code generation",
    "line": "Hacker News stories, with AI Engineer talks, papers and YC companies, on programming with LLMs: code generation, IDEs and coding assistants, programming languages and types, formal verification and agent protocols.",
-   "named": "3 Dec 2026 (new, full-text map)"
+   "named": "5 Dec 2026 (renamed: its name fit its contents at under a third, scripts/launch/name_fit.mjs)",
+   "was": "Programming with LLMs"
   },
   "61": {
    "name": "Claude Code, Codex and agent products",
@@ -392,5 +403,5 @@
    "named": "3 Dec 2026 (new, full-text map)"
   }
  },
- "made_by": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set, then a checker who sampled 15 or more items per group and corrected 15 of the 78 map names. 2 Dec 2026, after automatic YouTube chapters left the corpus: a group keeps the name of the old group whose items it matches at Jaccard 0.6 or more; the other 4 regions and 20 clusters were named again by Claude (Opus) from work/naming-brief.json, with a checker pass over 16 sampled items each (work/naming-run-2026-12-02-chapters.json). 2 Dec 2026, review fixes: 1 region renamed and 3 cluster lines corrected by Claude (Opus) where a review or the names check found them untrue (work/naming-run-2026-12-02-review.json). scripts/corpus/names_guard.py ties every name to the members it was checked on (work/names-members.json). 3 Dec 2026, after the switch to the full-text map (embeddinggemma-300m on each item's full text, each lens centred, then CORAL 0.3): a group keeps the name of the old group whose items it matches at Jaccard 0.6 or more (1 cluster did); the other 14 regions and 63 clusters were named again by Claude (Opus 5.5) from work/naming-brief.json, the central items and 8 to 22 seeded sample items per group, with no separate checker pass (work/naming-run-2026-12-03-fulltext.json)."
+ "made_by": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set, then a checker who sampled 15 or more items per group and corrected 15 of the 78 map names. 2 Dec 2026, after automatic YouTube chapters left the corpus: a group keeps the name of the old group whose items it matches at Jaccard 0.6 or more; the other 4 regions and 20 clusters were named again by Claude (Opus) from work/naming-brief.json, with a checker pass over 16 sampled items each (work/naming-run-2026-12-02-chapters.json). 2 Dec 2026, review fixes: 1 region renamed and 3 cluster lines corrected by Claude (Opus) where a review or the names check found them untrue (work/naming-run-2026-12-02-review.json). scripts/corpus/names_guard.py ties every name to the members it was checked on (work/names-members.json). 3 Dec 2026, after the switch to the full-text map (embeddinggemma-300m on each item's full text, each lens centred, then CORAL 0.3): a group keeps the name of the old group whose items it matches at Jaccard 0.6 or more (1 cluster did); the other 14 regions and 63 clusters were named again by Claude (Opus 5.5) from work/naming-brief.json, the central items and 8 to 22 seeded sample items per group, with no separate checker pass (work/naming-run-2026-12-03-fulltext.json). 5 Dec 2026, a checker pass by code (scripts/launch/name_fit.mjs): for every place, the share of its central third of works by text, of its picks and of its top 14 phrases that carry a word of its name; the 17 places under a third were read again from their top phrases and 16 central works across sources, and Claude (Opus 5.5) renamed 10 of them and kept 7 whose names say what those works are about; the one other name that began \"Mixed:\" was renamed the same way (\"was\" keeps each old name); names_guard.py ran on the result."
 }
