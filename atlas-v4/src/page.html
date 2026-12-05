@@ -497,6 +497,11 @@ body:not(.loading) .loading-note { display: none; }
 .errnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; max-width: min(460px, calc(100vw - 32px)); background: var(--white); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 10px 14px; font-size: 13px; line-height: 1.45; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .errnote { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 .errnote .btn { flex: none; }
+/* a phone's floor for the type a visitor reads: 13 px (the month ticks of the time strip, the chip's two-letter prefix and the map's credit stay small) */
+@media (max-width: 700px) {
+  .eyebrow, .model-tag, .item-meta, .fchip, .lchip, .srcl-row .n, .srcl-h .lab, .srcl-note, .opt .k, .opt .n, .opt-h, .opts .more, .where, .where .mono, .tstrip .ts-row, .tstrip .btn, .tstrip .seg button,
+  .pin-card .pin-meta, .tab .num, .small, .sub, .chip, .chip b, .entry-top, .pick .pick-why, .fx-kick, .fx-trail, .fx-sides .rw, .btn, .seg button, .sq.wide, .intro p, .intro button, .intro .howto { font-size: 13px; }
+}
 </style>
 </head>
 <body class="loading">

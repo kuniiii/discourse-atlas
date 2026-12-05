@@ -100,11 +100,13 @@ $('win-all').addEventListener('click', () => { stopPlay(); setWindow([0, LASTM])
 let brush = null;
 tlEl.addEventListener('pointerdown', (e) => { if (TM.tm !== 'win') return; stopPlay(); brush = { m0: tlMonth(e) }; try { tlEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
   /* a finger that lands on the strip changes nothing yet: a tap, or a drag that began here by chance, must not narrow the range */
-  if (e.pointerType === 'touch') { brush.x0 = e.clientX; brush.wait = true; return; }
+  if (e.pointerType === 'touch') { brush.x0 = e.clientX; brush.y0 = e.clientY; brush.wait = true; return; }
   setWindow([brush.m0, brush.m0]); });
 tlEl.addEventListener('pointermove', (e) => {
   const m = tlMonth(e);
-  if (brush && brush.wait) { if (Math.abs(e.clientX - brush.x0) < 6) return; brush.wait = false; }
+  if (brush && brush.wait) { const dx = Math.abs(e.clientX - brush.x0), dy = Math.abs(e.clientY - brush.y0);
+    if (dy >= 6 && dy > dx) { brush = null; return; }   // a finger heading up or down is on its way to the sheet's handle or the map: not a range
+    if (dx < 6) return; brush.wait = false; }
   if (brush) { if (st.win[0] !== Math.min(brush.m0, m) || st.win[1] !== Math.max(brush.m0, m)) setWindow([brush.m0, m]); return; }
   if (e.pointerType !== 'mouse') return;
   const parts = [0, 1, 2, 3, 4].map((l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);
