@@ -241,6 +241,15 @@ def facts(work, raw):
     put("names_kept", n(sum(1 for g in grp if g["kept"])), "corpus/work/naming-run-2026-12-03-fulltext.json")
     put("names_date", day_name(nr["date"]), "naming-run-2026-12-03-fulltext.json date")
     put("namer", nr["by"].split(",")[0], "naming-run-2026-12-03-fulltext.json by")
+    nf = load(os.path.join(ROOT, "areas", "ai-discourse", "labels", "name-fit.json"))   # the checker pass by code
+    nf_src = "areas/ai-discourse/labels/name-fit.json"
+    assert nf["checked"] == len(A["regions"]) + len(A["clusters"]), "the name-fit pass does not cover every place"
+    put("fit_date", day_name(nf["date"]), nf_src + " date")
+    put("fit_top", n(max(len(c["phrases"]) for c in A["clusters"])), a_json + " clusters[].phrases (the top phrases a name is checked against)")
+    put("fit_under", n(nf["under_cut"]), nf_src + " under_cut")
+    put("fit_renamed", n(nf["renamed_under_cut"]), nf_src + " renamed_under_cut")
+    put("fit_kept", n(nf["kept_under_cut"]), nf_src + " kept_under_cut")
+    put("fit_mixed", n(nf["renamed_mixed"]), nf_src + " renamed_mixed")
     put("currents", n(len(A["currents"])), a_json + " currents")
     put("phrases_vocab", n(len(A["vocab"])), a_json + " vocab")
 
