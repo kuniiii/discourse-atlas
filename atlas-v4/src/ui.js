@@ -1,5 +1,5 @@
 /* ui.js: DOM helpers. Every string from the data goes in through textContent, never innerHTML.
-   Exports: $, E, S, fmt, tip. */
+   Exports: $, E, S, fmt, tip, showErrorNote, errArmed. */
 const $ = (id) => document.getElementById(id);
 function E(tag, attrs, ...kids) {
   const n = document.createElement(tag);

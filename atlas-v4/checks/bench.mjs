@@ -1,5 +1,5 @@
-// v3 against v4 on Peter's Mac (the spike's bench, atlas-v4-spike/checks/bench.mjs, with v4 as its target): pan, zoom
-// and hover with no focus, a region open (Peter's state) and a spot open.
+// v3 against v4 on a laptop's Chrome (the spike's bench, atlas-v4-spike/checks/bench.mjs, with v4 as its target): pan, zoom
+// and hover with no focus, a region with a phrase open and a spot open.
 //   LAPTOP_BROWSER_NAME=v4build laptop-browser open about:blank   (port in ~/.local/state/laptop-browser.json)
 //   node atlas-v4/checks/bench.mjs --cdp PORT [--url BASE] [--v3-url URL] [--reps 3] [--targets v3,v4] [--states none,region,spot] [--ops pan,zoom,hover] [--name NAME]
 // The input and the GPU probe follow atlas-v3/checks/focus-bench.mjs (attempt 12, the diagnosis): input goes through
@@ -128,7 +128,7 @@ async function runOp(P, op) {
 
 const OUT = path.join(here, 'perf', NAME); fs.mkdirSync(OUT, { recursive: true });
 const all = [];
-// v3's view in Peter's state, and the spot's place (from v4's data, the same as v3's)
+// v3's view in the region state, and the spot's place (from v4's data, the same as v3's)
 { const P = await open('v3', 'region'); v3view = P.info.view; await P.close(); }
 { const P = await openTab(B, V4 + BUST + '#in=0', { W, H, DPR, ready: 'window.atlasReady' }); SPOTXY = await P.ev(`[atlasApi.data.terms[806][1].toFixed(4), atlasApi.data.terms[806][2].toFixed(4)]`); await P.close(); }
 const gl = await (async () => { const P = await openTab(B, 'about:blank', { W, H, DPR }); const r = await P.ev(`(() => { const c = document.createElement('canvas').getContext('webgl2'); const d = c.getExtension('WEBGL_debug_renderer_info'); return d ? c.getParameter(d.UNMASKED_RENDERER_WEBGL) : c.getParameter(c.RENDERER); })()`); await P.close(); return r; })();

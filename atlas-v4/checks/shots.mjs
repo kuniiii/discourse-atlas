@@ -1,6 +1,6 @@
-// The side-by-side pictures, v3 against v4, on Peter's Mac (laptop-browser, real screenshots with the DOM):
+// The side-by-side pictures, v3 against v4, in a Chrome over CDP (real screenshots with the DOM):
 //   node atlas-v4/checks/shots.mjs --cdp PORT [--url BASE] [--v3-url URL] [--only whole,peter] [--targets v3,v4]
-// States: the whole map; Peter's region state; a spot with its titles; the lens held with a hover card; a pinned card;
+// States: the whole map; a region with a phrase; a spot with its titles; the lens held with a hover card; a pinned card;
 // the phone (390 x 844, touch). Writes checks/shots/<target>-<state>.png; checks/sheet.py makes the contact sheet.
 import fs from 'node:fs';
 import path from 'node:path';

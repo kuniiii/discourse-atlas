@@ -1,4 +1,4 @@
-/* jig.js: the jig (left), how Peter tunes the map live: palette, lean tint and strength, dot size and growth,
+/* jig.js: the jig (left), a tuning panel for the map's look, live: palette, lean tint and strength, dot size and growth,
    smoothing, fog, contour lines, word density, region boxes, reading marks, time; the focus switches; presets; copy,
    link and reset. Each control maps onto the renderer: a texture to bake again (ground), a placement to redo (place),
    or only uniforms.
@@ -141,6 +141,6 @@ $('jig-link').addEventListener('click', () => {
   const done = () => { const b = $('jig-link'); b.textContent = 'copied'; setTimeout(() => { b.textContent = 'link'; }, 1200); };
   try { navigator.clipboard.writeText(location.href).then(done, done); } catch (e) { done(); }
 });
-/* the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on Peter's Mac); debug: Cmd+Shift+D (Ctrl elsewhere) */
+/* the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on a Mac); debug: Cmd+Shift+D (Ctrl elsewhere) */
 document.addEventListener('keydown', (e) => { if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
 document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); } });

@@ -1,4 +1,4 @@
-// The phone check on Peter's Mac (laptop-browser): v4 at 390 x 844, dpr 3, touch, with real touch input through
+// The phone check in a Chrome over CDP: v4 at 390 x 844, dpr 3, touch, with real touch input through
 // Chrome's pipeline (CDP Input.dispatchTouchEvent). Layout, a one-finger pan, a pinch, a tap that pins a dot's card,
 // the lens from its button (a tap moves it, a tap on a title pins), the panel's sheet (fold and open), a long press.
 //   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE]   ->  checks/phone.json, checks/shots/phone-*.png

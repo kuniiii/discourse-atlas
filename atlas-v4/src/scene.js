@@ -127,7 +127,7 @@ function otherSpotOps(v, wh, ops, drawn) {
     st.spotMarks.push({ j, n: o.ids.length, x, y, rp, head: { x: x - w / 2 - 3, y: ty - 9, w: w + 6, h: 18 } });
   }
 }
-/* titles in place, as callouts (Peter, 4 Dec 2026): with a place open, the panel's first TITLE_N works get their source
+/* titles in place, as callouts: with a place open, the panel's first TITLE_N works get their source
    and title next to their dots; with a spot open, each other spot in view gets its first work. Each group lays its
    labels in two columns, left and right of its works (a work left of the group's middle gets a label on the left), at
    the spot's ring or, for a wide place, beside each dot; a column keeps its dots' top-to-bottom order, pushed apart

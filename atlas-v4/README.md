@@ -1,0 +1,109 @@
+# AI Discourse Atlas, the map (atlas-v4)
+
+![The whole map: region names in boxes, phrases where their works crowd, the fog of density with its contours](screenshot.jpg)
+
+One page that places 16,057 papers, talks, Hacker News stories, YC companies and podcast episodes (Jan 2025 to
+Nov 2026) on a map by what they say: near means similar text. The words on the map are phrases found by code where
+their works crowd. Click a word, a region or a dot to open it; draw a box with Shift and drag; the strip at the bottom
+sets a window of months; ⌘K finds a place, a phrase or a work. Region and cluster names are a model's grouping and say
+so; every count on the page is computed from the data by the page's own code.
+
+The page is static: one HTML file with the script inline, a data file and two fonts. No npm, no bundler, no server code.
+
+## Run it
+
+```
+python3 build.py                 # writes index.html, index.test.html and _headers; copies the compass
+python3 -m http.server 8000      # in this folder, then open http://localhost:8000/
+```
+
+`build.py --public` builds with live Jev readings off, so the page sends nothing anywhere but its own host.
+`build.py --data` remakes `atlas.v1.json` from the corpus first (it imports `../atlas-v3/build.py`'s data code).
+
+## Files
+
+| file | what it is |
+|---|---|
+| `src/page.html` | markup and CSS; build.py puts the fonts block, the computed loading line and the script in it |
+| `src/*.js` | the modules (below), joined in order into one script |
+| `atlas.v1.json` | the data: `{"version": "atlas.v1", ...}`, fetched by the page |
+| `index.html` | the built page (kept in git, so the folder serves without a build) |
+| `index.test.html` | the built page plus `src/selftest.js`, for the checks (not in git) |
+| `_headers` | Content-Security-Policy with the inline script's hash, nosniff, a referrer policy (for a static host) |
+| `fonts/` | Schibsted Grotesk and Spline Sans Mono, woff2, OFL 1.1 (licences beside them) |
+| `compass.js`, `compass.json` | the Jev compass, copied from `../jev-compass/` by build.py (not in git) |
+| `checks/` | the checks (below) |
+| `HISTORY.md` | why v4 exists and the decisions behind it |
+
+## How the modules fit together
+
+There are no imports. build.py joins the modules **in the order of `MODULES`** into one `async` function, so they
+share one scope: each module sees every top-level name declared by the modules before it, and a name may be declared
+only once (build.py checks). A function can call a name declared later, because it runs after everything is loaded.
+`data.js` awaits the data, so everything after it can use it at once. A `BUILD` constant comes first:
+`{worker, test, data}` (the Jev Worker's URL or empty, whether this is the test page, a hash of the data).
+
+| module | what it holds |
+|---|---|
+| model.js | the data model and every number (pure, no DOM; tested in node) |
+| ui.js | DOM helpers (`E`, `S`, `fmt`, the tooltip) and the error note |
+| data.js | fetching atlas.v1.json; names, the words and their sizes, the grids, the dot order |
+| state.js | the state in one place (`st`, `J`, `FJ`, `TM`), the memo, what is dirty |
+| view.js | the view, the canvas size, flights, the glide |
+| geom.js | terrain, lean tint, rings, pieces, the outline of a set of works |
+| sprites.js | the sprite atlas on the GPU and every raster of text |
+| labels.js | label placement per zoom band, the per-frame layout, fades |
+| render.js | WebGL2: shaders, buffers, the frame |
+| focus.js | the focus (a where plus a what): keys, masks, counts, spots, word clicks |
+| scene.js | what the map draws over the words for the focus: treatment, dots, tag, titles |
+| cards.js | item rows, hover cards, the pinned card, the legend |
+| panel.js | the side panel: Focus, Compass and About tabs |
+| jev.js | the Jev compass (phrase rings, live readings when a Worker is set) |
+| find.js | the find bar: chips, lenses, ⌘K |
+| time.js | the time strip, play, quarters, decay |
+| jig.js | the jig, a tuning panel for the map's look (key `) |
+| lens.js | the lens (key L) |
+| input.js | pointer, touch, wheel, keys, the hit test |
+| debug.js | `atlasTrace`, `atlasWhy`, the invariants, the debug overlay (`?debug=1` or Cmd/Ctrl+Shift+D) |
+| address.js | Back and Forward, and the address (the view and the focus live in the URL hash) |
+| selftest.js | test page only: `atlasSelfTest` and the check hands (`atlasDo`, `atlasState`) |
+| main.js | start |
+
+### Short names
+
+| name | meaning |
+|---|---|
+| `D` | the data as loaded; `MT` its `meta` |
+| `CA` | the pure model functions (model.js) |
+| `M` | the decoded model: per-item columns `X`, `Y` (place), `C` (cluster), `L` (lens), `MO` (month), `TW` (a preprint folded into its paper), ... (each field is commented in model.js) |
+| `N`, `NM`, `LASTM` | items, months, the last month's index |
+| `IT` | the item columns as in the data (titles `t`, URLs `u`, sources `s`) |
+| `CL`, `REG`, `CUR`, `GR`, `VOC` | clusters, regions, currents, groups, the phrase vocabulary |
+| `TERMS`, `TN` | the words placed on the map: `[phrase, x, y, works, ...]`, and how many |
+| `ORDER` | the drawing order of the dots (a fixed shuffle; preprints left out) |
+| `st` | the page state: `view`, `focus {where, what}`, `win` (the window), `picked`, `hover`, `drag`, panels |
+| `J`, `FJ`, `TM` | the look (jig), the focus switches, the time mode |
+| `dirty` | what the next frame rebuilds (dots, ground, focus, place) |
+| `memo`, `remember` | derived values by key (a small LRU) |
+| `cx`, `core` | the compass state; the loaded compass |
+| `hist` | the trail for Back and Forward |
+| `LP` | the lens |
+| `gl`, `G` | the WebGL2 context; its programs and buffers |
+| `sprites`, `spritePages` | the sprite cache and its GPU pages |
+| `BUILD` | build constants (above) |
+
+## Checks
+
+| command | needs | what it checks |
+|---|---|---|
+| `python3 build.py` | Python 3, node | bundles; names declared once; `node --check`; no private hosts, no Google fonts, no Inter |
+| `node checks/windows.mjs` | node | how window counts treat a paper and its preprint (see the About tab) |
+| `node checks/pure.mjs` | node, `../atlas-v3/checks/cases.json` | prints the model's numbers for fixed cases |
+| `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected) |
+| `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
+| `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 31 states, each with its trace, invariants and a picture |
+| `node checks/phone.mjs --cdp PORT --url ...` | a Chrome with `--remote-debugging-port` | 390 x 844, touch: pan, pinch, tap, lens, sheet |
+
+`--url` can also come from `ATLAS_URL`. The self test's story counts live in `checks/story.fixture.json` with a hash
+of the data they belong to; after a data change the self test says the fixture is out of date instead of failing.
+Run results (`checks/runs/`, `checks/shots/`, `checks/*.json` results) stay out of git.

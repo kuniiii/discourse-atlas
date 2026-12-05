@@ -90,7 +90,7 @@ function pixCount(rgb, tol) {   // GPU pixels within tol of a colour, in the ope
   for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const o = 4 * ((h - 1 - y) * w + x); if (Math.abs(px[o] - rgb[0]) <= tol && Math.abs(px[o + 1] - rgb[1]) <= tol && Math.abs(px[o + 2] - rgb[2]) <= tol) n++; }
   return n;
 }
-/* the story of boards 37 to 41: the region "Design, creativity and generative images", "designers", the box that holds
+/* the story: the region "Design, creativity and generative images", "designers", the box that holds
    most of its designers, Back, Forward, a time lens */
 const STORY = { region: 0, phrase: 'designer', box: [0.545, 0.68, 0.645, 0.78] };
 const histWait = async () => { await wait(90); await frame2(); };

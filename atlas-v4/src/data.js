@@ -125,7 +125,7 @@ const TSIZE = TONE.map((t) => 5.5 + 13 * t);   // v3's size at zoom 1
 const TWT = TONE.map((t) => (t > 0.62 ? 600 : t > 0.3 ? 500 : 400));
 const TCOL = TONE.map((t) => mixc(hex3('#5A5446'), hex3('#1E1E2E'), Math.pow(t, 0.8)));
 const HALO = 6;
-/* label size, Peter's choice B (5 Dec 2026, a gentle ramp, as map apps do): a word's base size is the spike's (v3's at
+/* label size, a gentle ramp as map apps use: a word's base size is the spike's (v3's at
    zoom 2.25, set by its works), times a smooth factor of the zoom, k^0.162, about 1.4 times from zoom 1 to zoom 8 and
    no more after. Set every frame from the zoom; no word is ever a stretched picture. */
 const TBASE_FS = TSIZE.map((t) => Math.min(t * Math.pow(2.25, 0.3), t + 9));

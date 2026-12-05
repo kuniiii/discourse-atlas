@@ -1,4 +1,4 @@
-/* lens.js: the lens (Peter, 4 Dec 2026, after GUESS's lens): a circle at the pointer for a close look. The works
+/* lens.js: the lens: a circle at the pointer for a close look. The works
    inside it (in the window and under the lenses) are listed around it, the first by their own signal, in two columns
    left and right of the rim, each on a leader from its dot, in its dots' top-to-bottom order (excentric labels,
    Fekete and Plaisant 1999). Under the rim: how many works, the research and industry split, the clusters most of them
