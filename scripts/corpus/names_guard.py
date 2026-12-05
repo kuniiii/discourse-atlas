@@ -72,6 +72,11 @@ def check(strict=True):
     items = {json.loads(l)["id"]: json.loads(l) for l in open(C("items.jsonl"))}
     G, N = groups(), names()
     fp = json.load(open(os.path.join(LABELS, "names-members.json")))["groups"]
+    # map-group members are positional item ids: stop if an id now names another item than the one it was checked on
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import idkeys
+    idkeys.check([(i, items[i]["key"] if i in items else None) for g, v in sorted(fp.items()) if not g.startswith("current")
+                  for i in v], "labels/names-members.json")
     bad = []
     for k in sorted(set(G) ^ set(N)):
         bad.append(f"{k[0]} {k[1]}: " + ("no name" if k in G else "a name with no group"))
