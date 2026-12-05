@@ -17,7 +17,7 @@ import json, os, re, sys, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
-C = lambda *p: os.path.join(ROOT, "corpus", *p)
+C = lambda *p: paths.out(*p)   # the area's output folder (corpus/ for ai-discourse)
 LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 import sources  # noqa: E402  (item field matching)
 CFG = paths.config().get("names") or {}
