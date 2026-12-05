@@ -143,4 +143,4 @@ $('jig-link').addEventListener('click', () => {
 });
 /* the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on a Mac); debug: Cmd+Shift+D (Ctrl elsewhere) */
 document.addEventListener('keydown', (e) => { if (!BUILD.public && e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
-document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); } });
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); if (BUILD.public) setJigOpen(st.debug); } });   // the public build has no ` key: Cmd+Shift+D brings the jig with the debug view (Peter, 5 Dec 2026)
