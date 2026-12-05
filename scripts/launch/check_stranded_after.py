@@ -121,6 +121,7 @@ def main():
                 "neighbour_regions": [[r, c] for r, c in nbr],
                 "neighbours_moved_by_fix": int(sum(ids[j] in moved for j in NN[i])),
                 "fails_old_check": bool(fail_old[i]),
+                "in_top500": k in top,
                 "signal_rank": list(sr[k][1:]) if k in sr else None}
 
     mg = margin(far, same, D_FAR, SAME_MIN)
