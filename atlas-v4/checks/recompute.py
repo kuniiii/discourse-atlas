@@ -17,6 +17,8 @@ in three windows, research against builders in both windows, the timeline shares
 their phrase lines per quarter (shares of works), their source mix in five windows (rows and the pooled bar), the
 timeline under the map (works at first appearance) for everything and for four lit sets, the lit counts in five
 windows, a current's core phrase lines, the small maps by quarter, ranks, and the list order of three streams.
+The sources filter (v4): each source's works in both windows, and a two-source filter (CHI and UIST) on each box,
+with the sources taken from the corpus's fields rather than the page's reading of atlas.v1.json.
 A work is a venue paper with its arXiv preprint, or any other item: it counts once, at the first of its dates.
 Exit 1 on any difference.
 """
@@ -386,6 +388,33 @@ def main():
                                "s25": r9(ys["25"]), "s26": r9(ys["26"]), "phrase": phrase, "mainReg": main,
                                "bridge": [bridge[0], bridge[1], bridge[2], bridge[3], r9(bridge[4])] if bridge else None})
 
+    # ---- the sources filter: each source's works in a window, and a two-source filter (CHI and UIST) on each box ----
+    # The page reads its sources from atlas.v1.json (dishes, split by source name); here they come from the corpus
+    # fields: a talk by its event (source_group), a paper by its venue, a podcast by its show (source_label).
+    def unit_of(it):
+        l = it["lens"]
+        if l == "talks":
+            return "Figma Config talks" if it["source_group"] == "Figma Config" else it["source_group"]
+        if l == "podcasts":
+            return it["source_label"]
+        return {"news": "HN", "yc": "YC companies"}.get(l, it["source_group"])
+    units_of = lambda v: {unit_of(v["it"])} | ({unit_of(v["tw"]["it"])} if v["tw"] else set())
+    exp["src"] = {"units": [], "two": []}
+    for w in cases["windows"]:
+        cnt = collections.Counter()
+        for v in works:
+            if win_work(v, w):
+                for u in units_of(v):
+                    cnt[u] += 1
+        exp["src"]["units"].append({"w": w, "n": dict(cnt)})
+    two = [v for v in works if units_of(v) & {"CHI", "UIST"}]
+    for w in cases["windows"]:
+        for B in cases["boxes"]:
+            in_win = [v for v in two if win_work(v, w)]
+            box = [v for v in two if inb(v, B)]
+            n = [v for v in in_win if inb(v, B)]
+            exp["src"]["two"].append({"w": w, "B": B, "n": len(n), "r": sum(1 for v in n if v["lens"] == "research"), "nAll": len(box), "mapN": len(in_win)})
+
     # ---- node, on the page's pure block and data.json ----
     res = subprocess.run(["node", str(HERE / "pure.mjs")], capture_output=True, text=True, cwd=ROOT)
     if res.returncode:
@@ -428,10 +457,19 @@ def main():
                 if f in ("w", "B", "h", "code"):
                     continue
                 same(g[f], v, f"{name} {k} {f}")
+    for k, (g, e) in enumerate(zip(got["src"]["units"], exp["src"]["units"])):
+        same(sorted(u for u, v in g["n"].items() if v), sorted(e["n"]), f"sources {e['w']}: the names with works")
+        for u, v in e["n"].items():
+            same(g["n"].get(u), v, f"sources {e['w']}: {u}")
+    same(len(got["src"]["two"]), len(exp["src"]["two"]), "two-source cases")
+    for k, (g, e) in enumerate(zip(got["src"]["two"], exp["src"]["two"])):
+        for f in ("n", "r", "nAll", "mapN"):
+            same(g[f], e[f], f"CHI and UIST, box {k} {f}")
     summary = {
         "checks": n_checks, "fails": len(fails), "node_ms": got["ms"], "skipped (not on the v4 page)": skipped,
         "boxes": [f"{b['total']} works ({b['nItems']} items), lift {[l[0] for l in b['lift']][:4]}, phrases {[p[0] for p in b['phrases']][:4]}" for b in exp["boxes"]],
         "finding": [f"over {f['over']}, phrase {f['phrase'][0] if f['phrase'] else None}, 2025 {f['s25']:.4f} to 2026 {f['s26']:.4f}, bridge {f['bridge'][:3] if f['bridge'] else None}" for f in exp["finding"]],
+        "sources (CHI and UIST)": [f"{t['w']} box {t['B']}: {t['n']} works ({t['nAll']} all months), {t['mapN']} on the map" for t in exp["src"]["two"]],
         "change": [f"{c['key']} {c['w']} vs {c['base']}: lr range {min(c['lr']):.2f} to {max(c['lr']):.2f}" + (f", empty side {c['empty']}" if c["empty"] else "") for c in exp["change"]],
     }
     print(json.dumps(summary, indent=1))

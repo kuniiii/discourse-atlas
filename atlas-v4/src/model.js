@@ -256,6 +256,83 @@ const CA = (() => {
     }
     return f;
   }
+  /* ---------- the sources a visitor can filter to, read from the data (never listed by hand) ----------
+     Each of the data's dishes (a venue, arXiv, an event series, Hacker News, YC, the podcasts) is one source. A dish
+     whose items carry several source names (the year and "online" dropped) is split into them: AI Engineer talks into
+     World's Fair, Europe, NYC, ...; the podcasts into their shows. A dish named after one of its names stays one
+     source: "Figma Config talks" holds Config, Config India and Schema; "YC companies" holds its batches, which are
+     dates (the strip filters by date). A unit is a leaf; a split dish and a kind (the lens: papers, talks, ...) only
+     group units. A work is in a unit when its item, or the arXiv preprint sitting on it, is (as dotLit). */
+  const srcName = (s) => String(s).replace(/\s+online$/i, '').replace(/\s+(19|20)\d\d$/, '').trim();
+  const slugOf = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function sourceUnits(M) {
+    if (M.units) return M.units;
+    const D = M.D, IT = D.items, gl = new Map(D.groups.map((g) => [g.key, g.label])), dishes = [], units = [];
+    const dishOf = new Int16Array(D.sources.length).fill(-1), kindOf = new Int16Array(D.sources.length).fill(-1);
+    for (let i = 0; i < M.N; i++) {
+      const s = IT.s[i];
+      if (dishOf[s] >= 0) continue;
+      kindOf[s] = M.L[i];
+      for (let d = 0; d < D.dishes.length; d++) if (M.MASK[i] & (1 << M.gBit.get(D.dishes[d]))) { dishOf[s] = d; break; }
+    }
+    const taken = new Set(D.groups.map((g) => g.key));   // a show or an event never takes a group's key
+    D.dishes.forEach((key, d) => {
+      const srcs = []; for (let s = 0; s < D.sources.length; s++) if (dishOf[s] === d) srcs.push(s);
+      if (!srcs.length) return;
+      const label = gl.get(key) || key, names = [...new Set(srcs.map((s) => srcName(D.sources[s])))];
+      const words = new Set(label.toLowerCase().split(/[^a-z0-9&]+/).filter(Boolean));
+      const namedAfter = names.some((n) => words.has(n.toLowerCase().split(/\s+/)[0]));
+      const dish = { key, label, kind: kindOf[srcs[0]], split: names.length > 1 && !namedAfter, units: [] };
+      if (!dish.split) { dish.units.push(units.length); units.push({ key, label: names.length === 1 ? names[0] : label, dish: key, kind: dish.kind, srcs }); }
+      else for (const name of names) {
+        let k = slugOf(name); if (taken.has(k)) k = key + '-' + k; taken.add(k);
+        dish.units.push(units.length); units.push({ key: k, label: name, dish: key, kind: dish.kind, srcs: srcs.filter((s) => srcName(D.sources[s]) === name) });
+      }
+      dishes.push(dish);
+    });
+    const unitOfSrc = new Int16Array(D.sources.length).fill(-1);
+    units.forEach((u, k) => { for (const s of u.srcs) unitOfSrc[s] = k; });
+    const UI = new Int16Array(M.N);   // each item's unit
+    for (let i = 0; i < M.N; i++) UI[i] = unitOfSrc[IT.s[i]];
+    const n = new Float64Array(units.length);
+    for (let v = 0; v < M.N; v++) { if (M.TW[v]) continue; n[UI[v]]++; const t = M.TWON[v]; if (t >= 0 && UI[t] !== UI[v]) n[UI[t]]++; }
+    units.forEach((u, k) => { u.n = n[k]; });
+    // a split dish's units, biggest first
+    for (const d of dishes) if (d.split) d.units.sort((a, b) => units[b].n - units[a].n || a - b);
+    M.units = { units, dishes, UI, byKey: new Map(units.map((u, k) => [u.key, k])) };
+    return M.units;
+  }
+  /* the works in any of the units (indices), as a mask; null for none (no filter) */
+  function srcWorks(M, idx) {
+    if (!idx || !idx.length) return null;
+    const U = sourceUnits(M), on = new Uint8Array(U.units.length), f = new Uint8Array(M.N);
+    for (const k of idx) on[k] = 1;
+    for (let v = 0; v < M.N; v++) {
+      if (M.TW[v]) continue;
+      if (on[U.UI[v]] || (M.TWON[v] >= 0 && on[U.UI[M.TWON[v]]])) f[v] = 1;
+    }
+    return f;
+  }
+  /* works per unit in the window (mw: decay weights instead); a paper with an arXiv preprint counts under both */
+  function srcCounts(M, w, mw) {
+    const U = sourceUnits(M), n = new Float64Array(U.units.length);
+    for (let v = 0; v < M.N; v++) {
+      if (M.TW[v]) continue;
+      const a = mw ? mw[M.MP[v]] : dotInW(M, v, w) ? 1 : 0;
+      if (!a) continue;
+      n[U.UI[v]] += a; const t = M.TWON[v]; if (t >= 0 && U.UI[t] !== U.UI[v]) n[U.UI[t]] += a;
+    }
+    return n;
+  }
+  /* the units whose items all sit in a data group ('research', 'builders', 'venue', 'aie', 'podcasts', ...): an old
+     address's side or source lens, and the shortest way to write a set of units */
+  function unitsOfGroup(M, key) {
+    if (!M.gBit.has(key)) return [];
+    const U = sourceUnits(M), b = 1 << M.gBit.get(key), all = new Uint8Array(U.units.length).fill(1), any = new Uint8Array(U.units.length);
+    for (let i = 0; i < M.N; i++) { const u = U.UI[i]; if (M.MASK[i] & b) any[u] = 1; else all[u] = 0; }
+    const out = []; for (let k = 0; k < U.units.length; k++) if (all[k] && any[k]) out.push(k);
+    return out;
+  }
   /* a focus's counts under the lenses, and the whole map under the same lenses (the tick) */
   function focusCount(M, fm, w, mw, lm) {
     let n = 0, r = 0, nAll = 0, mapN = 0, mapR = 0;
@@ -319,6 +396,6 @@ const CA = (() => {
     return (sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.:;!?-]+$/, '') + '…';
   }
   return { inBox, normBox, b64u8, stemsOf, model, rankKey, byRank, inW, dotInW, groupSet, litSet, dotLit, workOf, worksOf, eachPh,
-    decayWeights, monthWorks, boxStats, distinctPhrases, FIND_MIN, BRIDGE_LIFT, boxFinding, whereItems, spotWorks, focusWorks, lensWorks,
+    decayWeights, monthWorks, boxStats, distinctPhrases, FIND_MIN, BRIDGE_LIFT, boxFinding, whereItems, spotWorks, focusWorks, lensWorks, sourceUnits, srcWorks, srcCounts, unitsOfGroup, slugOf,
     focusCount, nearestWorks, encodeHash, decodeHash, wrap, clip };
 })();

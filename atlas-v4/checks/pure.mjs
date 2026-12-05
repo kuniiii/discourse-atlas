@@ -1,5 +1,6 @@
 // Runs v4's model (atlas-v4/src/model.js, pure: no DOM) on atlas-v4/atlas.v1.json and prints what it computes for v3's
-// fixed cases (atlas-v3/checks/cases.json), the sections the v4 page shows. atlas-v4/checks/recompute.py compares.
+// fixed cases (atlas-v3/checks/cases.json), the sections the v4 page shows, and the sources filter's counts.
+// atlas-v4/checks/recompute.py compares.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +35,14 @@ for (const w of cases.windows) for (const B of cases.boxes) {
   out.finding.push({ w, B, boxShare: r9(F.boxShare), over: F.over ? [F.over.j, r9(F.over.ratio)] : null, under: F.under ? [F.under.j, r9(F.under.ratio)] : null,
     s25: r9(F.yr.s25), s26: r9(F.yr.s26), phrase: F.phrase ? [D.vocab[F.phrase.t][0], F.phrase.c, F.phrase.out, F.phrase.nb, F.phrase.nout] : null, mainReg: F.mainReg,
     bridge: F.bridge ? [D.vocab[F.bridge.t][0], F.bridge.r, F.bridge.n, F.bridge.tot, r9(F.bridge.lift)] : null });
+}
+// the sources filter: works per source in each window, and a two-source filter (CHI and UIST) on each box
+const U = CA.sourceUnits(M), two = CA.srcWorks(M, ['chi', 'uist'].map((k) => U.byKey.get(k)));
+out.src = { units: [], two: [] };
+for (const w of cases.windows) { const n = CA.srcCounts(M, w); out.src.units.push({ w, n: Object.fromEntries(U.units.map((u, k) => [u.label, n[k]])) }); }
+for (const w of cases.windows) for (const B of cases.boxes) {
+  const S = CA.focusCount(M, CA.focusWorks(M, CA.whereItems(M, { k: 'b', B }), null), w, null, two);
+  out.src.two.push({ w, B, n: S.n, r: S.r, nAll: S.nAll, mapN: S.mapN });
 }
 out.ms = Date.now() - t0;
 process.stdout.write(JSON.stringify(out));
