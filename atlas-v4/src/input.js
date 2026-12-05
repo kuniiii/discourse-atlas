@@ -224,6 +224,8 @@ document.addEventListener('keydown', (e) => {
 $('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show'; $('intro-x').setAttribute('aria-expanded', String(st.intro)); relayout(); });
 /* the Method link: the Method page when the public build has it (build_site.py sets METHOD_PAGE), else the About tab */
 const METHOD_PAGE = '';
+/* the maker line's Licences link: the Method page's licences and credits, in a build that has that page */
+if (METHOD_PAGE) { $('attrib-lic').href = METHOD_PAGE + '#rights'; $('attrib-more').hidden = false; }
 for (const b of document.querySelectorAll('.topbar nav.about button[data-about]')) b.addEventListener('click', () => {
   if (METHOD_PAGE) { location.href = METHOD_PAGE; return; }
   setPanelOpen(true); setTab('about');
