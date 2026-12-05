@@ -1,0 +1,10 @@
+# made by the checks and the build; kept on disk, never in git
+checks/runs/
+checks/shots/
+checks/selftest.json
+checks/phone.json
+index.test.html
+__pycache__/
+# copied from jev-compass/ by build.py, which owns them
+compass.js
+compass.json
