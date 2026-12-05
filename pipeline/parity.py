@@ -18,8 +18,7 @@ that the compass worker's fixed.json is what compass.json and the names give (je
 Without the golden folder (it holds fetched text and is not public), data.json is compared by sha256 with the committed
 pipeline/golden-hashes.json instead; a rebuild from freshly fetched sources will differ, since the sources move.
 
-Run heavy builds under the memory cap:
-  systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python pipeline/parity.py
+Run it inside the memory cap (README: Install), as `make check` does.
 
 Determinism (measured 5 Dec 2026): see GOLDEN/determinism.json. Floats are compared with a relative tolerance of
 FLOAT_TOL (0 means exact); everything else must be equal.

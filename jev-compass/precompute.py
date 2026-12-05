@@ -9,7 +9,7 @@ For every one of the phrase map's 3,475 phrases, taken as the query:
           trial (TERM_LEVELS in research/jev-query/trial.py).
   works   the embedding's nearest works to the phrase vector (works only, no preprint twins).
 
-  systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python -I jev-compass/precompute.py local
+  .venv/bin/python -I jev-compass/precompute.py local      (heavy: run it inside the memory cap, README)
   ... precompute.py pilot [20] --allow-paid      the first Jev calls, on a fixed sample; prints cost per call and the extrapolation
   ... precompute.py run [--pool N] --allow-paid  every phrase not yet done; refuses to start if the extrapolation passes the cap
   ... precompute.py stamp                adds the phrase key and pool hash to cached answers that lack them (once,
