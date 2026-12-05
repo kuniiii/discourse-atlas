@@ -5,7 +5,9 @@
    Exports: SLUGS, placeUrl, workUrl, keysReady, copyButton, openWorkKey. */
 const SLUGS = SLUG.places(D);
 const appBase = () => location.href.split('#')[0].replace(/[^/]*$/, '');
-const placeUrl = (k, id) => appBase() + 'p/' + SLUGS.byKey.get(k + ':' + id) + '/';
+const PLACE_PAGES = true;   // build_site.py sets false for a build without p/: a place's link is then its address on the map
+const placeUrl = (k, id) => (PLACE_PAGES ? appBase() + 'p/' + SLUGS.byKey.get(k + ':' + id) + '/'
+  : appBase() + '#pl=' + (k === 'r' ? 'r' + REG[id].code : 'c' + CL[id].code));
 let keysP = null, KEYS = null, KEY_INDEX = null;
 function keysReady() {
   if (!keysP) keysP = fetch('keys.v1.json').then((r) => (r.ok ? r.json() : null)).then((k) => {

@@ -17,7 +17,7 @@ const st = {
   view: null, picked: -1, pinAt: 0, tool: 'pan', drag: null, hover: null, win: [0, LASTM], playing: false, tab: 'focus',
   jig: false, panel: true, sheetMin: false, intro: true, gestured: false,
   focus: { where: null, what: null }, lens: { side: 'all', src: '' }, ask: null, offer: null, open: {},
-  debug: /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),
+  debug: !BUILD.public && /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),   // a launch build: Cmd+Shift+D only
   // what the last frame drew (for hit tests, atlasWhy and the invariants)
   drawn: [], titles: [], titlesSkipped: [], spotMarks: [], tagRect: null, fscene: null, treat: [], treatMax: 0, scene: null,
   dotsDrawn: 0, focusDrawn: 0, lastDrawMs: 0, noFade: false, selfTesting: false,

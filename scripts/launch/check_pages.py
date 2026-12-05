@@ -3,9 +3,12 @@
 title, description, canonical address, og and twitter tags; every card image is a 1200 x 630 PNG under 300 kB that
 exists; a place page lists its picks as links and opens the place on the map.
 
-  python3 scripts/launch/check_pages.py [SITE_DIR]     (default public-site/; exit 1 on a failure)
+  python3 scripts/launch/check_pages.py [SITE_DIR] [--launch]   (default public-site/; exit 1 on a failure)
+
+--launch also fails when the pages point at a .invalid address or robots.txt keeps a crawler from /, /p/ or /og/
+(X and LinkedIn then show no card).
 """
-import html.parser, json, pathlib, struct, sys
+import html.parser, json, pathlib, re, struct, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NEED = ["og:type", "og:site_name", "og:title", "og:description", "og:url", "og:image", "og:image:width", "og:image:height",
@@ -45,7 +48,9 @@ def png_size(b):
 
 
 def main():
-    site = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "public-site"
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    launch = "--launch" in sys.argv[1:]
+    site = pathlib.Path(args[0]) if args else ROOT / "public-site"
     PK = json.loads((ROOT / "atlas-v4" / "picks.v1.json").read_text())
     man = json.loads((site / "p" / "index.json").read_text())
     base = man["site"]
@@ -103,11 +108,17 @@ def main():
     for f in sorted((site / "og").glob("*.png")):
         if f.name not in images:
             fails.append(f"og/{f.name}: no page uses it")
+    if launch:
+        robots = (site / "robots.txt").read_text() if (site / "robots.txt").exists() else ""
+        if base.rstrip("/").endswith(".invalid"):
+            fails.append(f"the pages point at {base}: build_pages.mjs --site https://ADDRESS, then build_site.py --launch")
+        if re.search(r"(?im)^\s*Disallow:\s*/(p/|og/)?\s*$", robots):
+            fails.append("robots.txt keeps crawlers from / (or /p/, /og/): X and LinkedIn show no card")
     print(f"{pages} pages ({len(man['places'])} places and home), {len(images)} card images: "
           + ("all tags, images and links in place" if not fails else f"{len(fails)} failures"))
     for x in fails[:30]:
         print("  FAIL " + x)
-    if base.endswith(".invalid"):
+    if not launch and base.endswith(".invalid"):
         print(f"  note: the pages point at {base}; the address is Peter's call (build_pages.mjs --site)")
     return 1 if fails else 0
 

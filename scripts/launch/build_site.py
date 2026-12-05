@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The public build of the AI Discourse Atlas (advisor brief `public-build`, 5 Dec 2026). Nothing here deploys.
 
-  python3 scripts/launch/build_site.py [--v4 DIR] [--out DIR] [--review DIR] [--plugins DIR]
+  python3 scripts/launch/build_site.py [--v4 DIR] [--out DIR] [--review DIR] [--plugins DIR] [--launch [--keep-noindex]]
 
 Reads atlas-v4's built page (DIR/index.html, DIR/atlas.v1.json; the font block is taken from DIR/build.py, never edited)
 and writes a static folder from an allowlist:
@@ -18,6 +18,14 @@ Then it runs scan.py on the result. Clean: the folder lands at --out (default pu
 build fails (exit 1), --out is cleared, and the folder lands at <out>.rejected/ for review. --review DIR (default
 public-review/) gets a copy of the folder at DIR/site/ and a report page at DIR/index.html: every hit, the weight of a
 first visit, the file list. Hashes are sha256 of the content, 10 hex digits.
+
+--launch is the build for the real address (only on Peter's go). It needs --plugins with p/, og/, method/ and _redirects
+and a real --site in p/index.json (build_pages.mjs), and it stops otherwise. robots.txt then allows every crawler (X,
+LinkedIn, Slack and Facebook fetch the share cards only when robots.txt lets them), the robots noindex meta tags and the
+X-Robots-Tag header go (--keep-noindex keeps them, to stay out of search while the cards work), the Method page gets
+the home card's og tags, and the script ignores the jig, its settings, the start variants and ?debug=1 in an address.
+The launch gate then fails the build on any ".invalid" address, a "Disallow: /", a missing part or a Method page that
+still holds a placeholder (class="todo").
 """
 import argparse, base64, datetime, gzip, hashlib, importlib.util, json, pathlib, re, shutil, sys
 
@@ -47,6 +55,13 @@ REWRITES = [("fetch('atlas.v1.json'", "fetch('assets/{data}'", 1), ("fetch('pick
             ("fetch('keys.v1.json'", "fetch('assets/{keys}'", 1)]
 HEAD_REWRITES = [('href="atlas.v1.json"', 'href="assets/{data}"'), ('href="picks.v1.json"', 'href="assets/{picks}"')]
 METHOD_REWRITE = ("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/';")   # the Method link opens the Method page
+PAGES_REWRITE = ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;")   # no p/: a place's Copy link is its map address
+PUBLIC_REWRITE = ("const BUILD = {", 'const BUILD = {"public":true,')   # --launch: the address cannot open internal tools
+LAUNCH_NEEDS = ("p", "og", "method", "_redirects")
+ROBOTS_DRAFT = "# noindex until Peter's go (advisor brief public-build)\nUser-agent: *\nDisallow: /\n"
+ROBOTS_LAUNCH = ("# the share cards: X, LinkedIn, Facebook, Slack and Discord fetch a page's tags only when robots.txt allows it\n"
+                 "User-agent: Twitterbot\nAllow: /\n\nUser-agent: LinkedInBot\nAllow: /\n\nUser-agent: facebookexternalhit\nAllow: /\n\n"
+                 "User-agent: Slackbot\nAllow: /\n\nUser-agent: Discordbot\nAllow: /\n\nUser-agent: *\nAllow: /\n")
 
 
 def h10(b):
@@ -97,7 +112,58 @@ def csp(style_hashes, for_header):
     return "; ".join(parts)
 
 
-def build(v4, stage, plugins=None):
+def site_of(plugins):
+    """The address build_pages.mjs wrote into p/index.json, or None."""
+    f = plugins / "p" / "index.json" if plugins else None
+    return json.loads(f.read_text()).get("site") if f and f.exists() else None
+
+
+def launch_problems(plugins):
+    """Why a launch build cannot start (an empty list when it can)."""
+    if not plugins:
+        return ["--launch needs --plugins (the p/, og/, method/ and _redirects build_pages.mjs and og.py made)"]
+    out = [f"--launch needs {plugins / n}" for n in LAUNCH_NEEDS if not (plugins / n).exists() and not (n == "method" and (ROOT / "method" / "index.html").exists())]
+    site = site_of(plugins)
+    if not site or site.rstrip("/").endswith(".invalid"):
+        out.append(f"--launch needs a real address in p/index.json (now {site!r}): node scripts/launch/build_pages.mjs --site https://ADDRESS")
+    return out
+
+
+def launch_gate(root):
+    """After a launch build: what a visitor or a card crawler would trip on. An empty list when clean."""
+    out = [f"{n} is missing" for n in LAUNCH_NEEDS if not (root / n).exists()]
+    robots = (root / "robots.txt").read_text() if (root / "robots.txt").exists() else ""
+    if re.search(r"(?im)^\s*Disallow:\s*/\s*$", robots):
+        out.append("robots.txt still says Disallow: /, so X and LinkedIn show no card")
+    for f in sorted(root.rglob("*")):
+        if f.is_file() and (f.suffix in (".html", ".txt", ".json", ".js", ".css", ".xml") or f.name in ("_headers", "_redirects")):
+            t = f.read_text(errors="replace")
+            if ".invalid" in t:
+                out.append(f"{f.relative_to(root)} points at a .invalid address")
+            if f.suffix == ".html" and 'class="todo"' in t:
+                out.append(f"{f.relative_to(root)} still holds a placeholder (class=\"todo\")")
+    return out
+
+
+def method_og(html, site, plugins):
+    """The home card's og and twitter tags for the Method page (its own title, description and address)."""
+    head = (plugins / "home-head.html").read_text() if plugins and (plugins / "home-head.html").exists() else ""
+    img = re.search(r'<meta property="og:image" content="([^"]+)"', head)
+    title = re.search(r"<title>(.*?)</title>", html, re.S).group(1).strip()
+    desc = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+    url = site.rstrip("/") + "/method/"
+    tags = [f'<link rel="canonical" href="{url}">', '<meta property="og:type" content="article">',
+            '<meta property="og:site_name" content="AI Discourse Atlas">', f'<meta property="og:title" content="{title}">',
+            f'<meta property="og:description" content="{desc}">', f'<meta property="og:url" content="{url}">',
+            '<meta name="twitter:card" content="summary_large_image">', f'<meta name="twitter:title" content="{title}">',
+            f'<meta name="twitter:description" content="{desc}">']
+    if img:
+        tags += [f'<meta property="og:image" content="{img.group(1)}">', '<meta property="og:image:width" content="1200">',
+                 '<meta property="og:image:height" content="630">', f'<meta name="twitter:image" content="{img.group(1)}">']
+    return html.replace("</title>\n", "</title>\n" + "\n".join(tags) + "\n", 1)
+
+
+def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
     """Write the site into stage (a new folder). Returns facts for the report."""
     html = (v4 / "index.html").read_text()
     data = (v4 / "atlas.v1.json").read_bytes()
@@ -138,6 +204,12 @@ def build(v4, stage, plugins=None):
     if (method / "index.html").exists():
         assert js.count(METHOD_REWRITE[0]) == 1, "the Method link's literal is not in the script once"
         js = js.replace(*METHOD_REWRITE)
+    if not (plugins and (plugins / "p").exists()):
+        assert js.count(PAGES_REWRITE[0]) == 1, "the place pages' switch is not in the script once"
+        js = js.replace(*PAGES_REWRITE)
+    if launch:
+        assert js.count(PUBLIC_REWRITE[0]) == 1, "the BUILD constant is not in the script once"
+        js = js.replace(*PUBLIC_REWRITE)
     js_b = js.strip().encode() + b"\n"
     js_name = f"app.{h10(js_b)}.js"
     (stage / "assets" / js_name).write_bytes(js_b)
@@ -170,14 +242,14 @@ def build(v4, stage, plugins=None):
     (stage / "index.html").write_text(shell)
     (stage / "404.html").write_text(not_found)
     shutil.copy(HERE / "static" / "favicon.svg", stage / "favicon.svg")
-    (stage / "robots.txt").write_text("# noindex until Peter's go (advisor brief public-build)\nUser-agent: *\nDisallow: /\n")
+    (stage / "robots.txt").write_text(ROBOTS_LAUNCH if launch else ROBOTS_DRAFT)
     (stage / "_headers").write_text(
         "/*\n"
         "  X-Robots-Tag: noindex, nofollow\n"
         f"  Content-Security-Policy: {csp(style_hashes, True)}\n"
         "  X-Content-Type-Options: nosniff\n"
         "  Referrer-Policy: strict-origin-when-cross-origin\n"
-        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
         "  Cross-Origin-Opener-Policy: same-origin\n"
         "/assets/*\n"
         "  Cache-Control: public, max-age=31536000, immutable\n")
@@ -193,6 +265,8 @@ def build(v4, stage, plugins=None):
         else:
             missing.append(name)
     if method_html is not None and (stage / "method").exists():
+        if site_of(plugins):
+            method_html = method_og(method_html, site_of(plugins), plugins)
         (stage / "method" / "index.html").write_text(method_html)
     if (stage / "p" / "p.css").exists():   # the place pages' font, by its hashed name
         sch = names["schibsted-grotesk-latin-wght-normal"]
@@ -201,6 +275,11 @@ def build(v4, stage, plugins=None):
         shutil.copy(plugins / "_redirects", stage / "_redirects")
         plugged.append("_redirects")
 
+    if launch and not keep_noindex:   # one switch for every robots tag the parts carry (the 404 page keeps its own)
+        for f in stage.rglob("*.html"):
+            if f.name != "404.html":
+                f.write_text(re.sub(r'<meta name="robots" content="noindex[^"]*">\n?', "", f.read_text()))
+        (stage / "_headers").write_text((stage / "_headers").read_text().replace("  X-Robots-Tag: noindex, nofollow\n", ""))
     first = ["index.html", f"assets/{css_name}", f"assets/{js_name}", f"assets/{data_name}", f"assets/{side['picks']}", "favicon.svg"] + \
             [f"assets/fonts/{names[s]}" for _, _, s, _, p in FONTS if p]
     return {"first_visit": first, "plugged": plugged, "missing": missing, "data": data_name, "js": js_name, "css": css_name,
@@ -223,21 +302,31 @@ def main(argv=None):
     ap.add_argument("--review", type=pathlib.Path, default=ROOT / "public-review")
     ap.add_argument("--plugins", type=pathlib.Path, default=None)
     ap.add_argument("--no-review", action="store_true")
+    ap.add_argument("--launch", action="store_true", help="the build for the real address (see above); only on Peter's go")
+    ap.add_argument("--keep-noindex", action="store_true", help="with --launch: stay out of search, the cards still work")
     a = ap.parse_args(argv)
+    if a.launch and launch_problems(a.plugins):
+        for x in launch_problems(a.plugins):
+            print("LAUNCH: " + x)
+        return 1
     out, rejected = a.out.resolve(), a.out.resolve().with_name(a.out.name + ".rejected")
     stage = out.with_name(out.name + ".staging")
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
-    facts = build(a.v4.resolve(), stage, a.plugins)
+    facts = build(a.v4.resolve(), stage, a.plugins, a.launch, a.keep_noindex)
     hits = scanner.scan(stage)
     summ = scanner.summary(hits)
+    gate = launch_gate(stage) if a.launch else []
+    for x in gate:
+        print("LAUNCH: " + x)
+    summ["failing"] += len(gate)
     for d in (out, rejected):   # generated folders, rebuilt every run
         shutil.rmtree(d, ignore_errors=True)
     final = out if not summ["failing"] else rejected
     stage.rename(final)
     rows = weight(final, facts["first_visit"])
     files = sorted((p.relative_to(final).as_posix(), p.stat().st_size) for p in final.rglob("*") if p.is_file())
-    result = {"made": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "v4": str(a.v4.resolve()),
+    result = {"launch": a.launch, "launch_gate": gate, "made": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "v4": str(a.v4.resolve()),
               "passed": not summ["failing"], "folder": str(final), "summary": summ, "hits": hits, "facts": facts,
               "first_visit": rows, "first_visit_gzip": sum(r["gzip"] for r in rows), "files": files}
     if not a.no_review:
