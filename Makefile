@@ -2,8 +2,8 @@
 #
 #   make fetch      public sources into corpus/raw/ (slow: polite rate limits; months already on disk are skipped)
 #   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)
-#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> check
-#   make update     corpus -> phrases -> place -> stranded -> currents -> check: new items on the frozen map (area.yaml
+#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> segments -> check
+#   make update     corpus -> phrases -> place -> stranded -> currents -> segments -> check: new items on the frozen map (area.yaml
 #                   map.fit_keys), no refit, so groups and names stay (place: embed only new items, place_new.py)
 #   make page       only the page and its checks, from the committed corpus files (seconds)
 #   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards: anyone can pass it
@@ -37,7 +37,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
+.PHONY: segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -53,10 +53,10 @@ enrich:
 	$(PY) scripts/corpus/fetch_hn_text.py links
 	$(PY) scripts/corpus/fetch_hn_text.py build
 
-build: corpus phrases embed space map stranded currents check
+build: corpus phrases embed space map stranded currents segments check
 
 # the frozen map (area.yaml map.fit_keys): items that are not in the fit are embedded alone and placed on it
-update: corpus phrases place stranded currents check
+update: corpus phrases place stranded currents segments check
 
 place:   # heavy-ish: embeds only the items without a saved row, then places them (place_new.py)
 	$(CAP) $(PY) scripts/corpus/embed_rich.py --add-new
@@ -85,6 +85,13 @@ stranded:
 
 currents:
 	$(CAP) $(PY) scripts/corpus/build_currents.py
+
+# podcast segments (scripts/corpus/podcast_segments.py): an episode stays one dot and is also listed in each cluster
+# that holds 15% or more of its chaptered time, by the committed Jev labels (labels/podcast-segment-labels.json); a
+# new chapter needs `scripts/corpus/podcast_segments.py label --allow-paid` (cents) and counts for nothing until then
+segments:
+	$(PY) scripts/corpus/podcast_segments.py build
+	$(PY) scripts/corpus/podcast_segments.py check
 
 page: check
 
