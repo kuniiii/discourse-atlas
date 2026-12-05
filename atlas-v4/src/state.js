@@ -1,5 +1,5 @@
 /* state.js: the page's state in one place, and what follows from it (memoised by key).
-   st: the view, the focus { where, what }, the lenses, the window, the tool, the hover and the picked work, the panels.
+   st: the view, the focus { where, what }, the sources filter (st.lens), the window, the tool, the hover and the picked work, the panels.
    J: the jig (the look). FJ: the focus switches. TM: the time mode. A change goes through the modules that own it
    (focus.js, time.js, jig.js), which mark what is dirty and ask for a frame (render.js: redraw).
    Exports: st, J, JDEF, FJ, FDEF, FOK, TM, TM_DEF, TM_OK, remember, forget, MW, wkey, weighted, lensKey, lensOn, lensMask, dirty. */
@@ -16,7 +16,7 @@ const TM = { ...TM_DEF };
 const st = {
   view: null, picked: -1, pinAt: 0, tool: 'pan', drag: null, hover: null, win: [0, LASTM], playing: false, tab: 'focus',
   jig: false, panel: true, sheetMin: false, intro: true, gestured: false,
-  focus: { where: null, what: null }, lens: { side: 'all', src: '' }, ask: null, offer: null, open: {},
+  focus: { where: null, what: null }, lens: { src: [] }, ask: null, offer: null, open: {},
   debug: !BUILD.public && /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),   // a launch build: Cmd+Shift+D only
   // what the last frame drew (for hit tests, atlasWhy and the invariants)
   drawn: [], titles: [], titlesSkipped: [], spotMarks: [], tagRect: null, fscene: null, treat: [], treatMax: 0, scene: null,
@@ -35,9 +35,10 @@ const forget = (prefix) => { for (const k of [...memo.keys()]) if (k.startsWith(
 const MW = () => (TM.tm === 'decay' ? remember('mw|' + TM.hl, () => CA.decayWeights(NM, +TM.hl)) : null);
 const wkey = () => st.win.join('.') + (TM.tm === 'decay' ? '|d' + TM.hl : '');
 const weighted = () => TM.tm === 'decay';
-const lensKey = () => st.lens.side + '|' + st.lens.src;
-const lensOn = () => st.lens.side !== 'all' || !!st.lens.src;
-const lensMask = () => remember('lens|' + lensKey(), () => CA.lensWorks(M, st.lens.side, st.lens.src));
+/* the sources filter: st.lens.src holds the units it keeps (keys, in the data's order); none is no filter */
+const lensKey = () => st.lens.src.join(',');
+const lensOn = () => st.lens.src.length > 0;
+const lensMask = () => remember('lens|' + lensKey(), () => CA.srcWorks(M, st.lens.src.map((k) => SRC.byKey.get(k))));
 /* what a frame must rebuild before it draws: dots (their window, lens and focus classes), ground (fog, lean tint,
    contours), focus (the outline's buffers), place (the words' placement per band) */
 const dirty = { dots: true, ground: true, focus: true, place: true };

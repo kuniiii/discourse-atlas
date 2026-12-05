@@ -1,5 +1,6 @@
 /* find.js: the bar. The focus as at most two chips (a where and a what) that read as one sentence, the find field
-   (⌘K: places, phrases, currents, sources, works, the compass) and the lenses (time, side, source) as chips.
+   (⌘K: places, phrases, currents, sources, works, the compass) and the lenses as chips: time, and the sources
+   (sources.js holds their list).
    Exports: findEl, paintBar, paintNav, paintLenses, setLens, openPop, closePop, openList, choose, shownRows. */
 const findEl = $('find'), optsEl = $('opts'), popEl = $('f-pop');
 const fchip = (k, label, x, kind) => E('span', { class: 'fchip', dataset: { kind }, title: k + ' ' + label },
@@ -26,31 +27,29 @@ function paintLenses() {
   const lc = (key, label, on, clear, title) => E('span', { class: 'lchip', dataset: { lens: key, on: on ? '1' : '0' } },
     E('button', { type: 'button', class: 'lv', 'aria-haspopup': 'menu', title, text: label, onclick: (e) => { e.stopPropagation(); openPop(key); } }),
     on ? E('button', { type: 'button', class: 'lx', 'aria-label': 'Remove the ' + key + ' lens', text: '×', onclick: (e) => { e.stopPropagation(); clear(); } }) : null);
-  /* board 43: time lives in the strip (its chip shows only while a window is set, to take it off); side and source
-     are one Filter chip */
-  const side = st.lens.side === 'r' ? 'Research only' : st.lens.side === 'b' ? 'Industry only' : '', src = st.lens.src ? CA.clip(gByKey.get(st.lens.src).label, 24) + ' only' : '';
+  /* board 43: time lives in the strip (its chip shows only while a window is set, to take it off); the sources are
+     one chip that opens their list */
+  const words = srcWords();
   L.replaceChildren(
     timeOn() ? lc('time', timeLabel(), true, () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }, 'The time lens (the strip at the bottom says the same): it fades works outside it and every count follows it') : '',
-    lc('filter', src || side || 'Filter', !!(side || src), () => { setLens('side', 'all'); setLens('src', ''); }, 'Filter the map: one side (research, or industry and builders) or one source'));
+    lc('filter', words ? CA.clip(words.charAt(0).toUpperCase() + words.slice(1), 26) + ' only' : 'Sources', !!words, () => setSources([], 'the chip'), words ? 'Sources: ' + words + ' only. Click to change' : 'Filter the map to any set of sources'));
+  paintSrcList();
 }
+/* the older API (the side and one-source lenses), kept for the checks: a side is its preset, a source a data group */
 function setLens(k, v) {
-  if (k === 'side') st.lens.side = ['all', 'r', 'b'].includes(v) ? v : 'all';
-  else st.lens.src = v && gByKey.has(v) && !SIDE_GROUP[v] ? v : '';
-  trace('state', 'lens ' + k + ' = ' + (k === 'side' ? st.lens.side : st.lens.src || 'all'), 'lens chip or find');
-  closePop(); paintWindow(); paintLegend(); paintTabs(); renderPanel(true); countsChanged(); scheduleHash();
-  $('live').textContent = 'Lens: ' + (st.lens.side === 'all' ? 'both sides' : st.lens.side === 'r' ? 'research only' : 'industry only') + (st.lens.src ? ', ' + gByKey.get(st.lens.src).label : '') + '. ' + fmtW(fStats().n) + ' works in the focus.';
+  if (k === 'side') setSources(v === 'r' || v === 'b' ? srcFromAddr('', v) : [], 'lens ' + k);
+  else setSources(v ? srcFromAddr(v) : [], 'lens ' + k);
 }
 let popKey = '';
 function openPop(key) {
   if (popKey === key && !popEl.hidden) { closePop(); return; }
   popKey = key; closeList();
+  popEl.classList.toggle('wide', key === 'filter'); popEl.setAttribute('role', key === 'filter' ? 'dialog' : 'menu'); popEl.setAttribute('aria-label', key === 'filter' ? 'Sources' : 'Time');
+  if (key === 'filter') { popEl.replaceChildren(srcListEl('bar')); popEl.hidden = false; const f = popEl.querySelector('.srcp'); if (f) f.focus({ preventScroll: true }); return; }
   const item = (text, on, fn) => E('button', { type: 'button', role: 'menuitemradio', 'aria-pressed': String(!!on), text, onclick: (e) => { e.stopPropagation(); fn(); closePop(); } });
-  let kids = [];
-  if (key === 'time') kids = [E('div', { class: 'ph', text: 'WINDOW (THE STRIP SAYS THE SAME)' }),
+  const kids = [E('div', { class: 'ph', text: 'WINDOW (THE STRIP SAYS THE SAME)' }),
     ...PRESETS.map(([name, w]) => item(name === 'All' ? 'All time' : name, TM.tm === 'win' && st.win[0] === w[0] && st.win[1] === w[1], () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow(w); })),
     E('div', { class: 'ph', text: 'OR' }), item('Recency: every month, newer weighs more', TM.tm === 'decay', () => setTM('tm', 'decay')), item('Quarters', TM.tm === 'q', () => setTM('tm', 'q'))];
-  else kids = [E('div', { class: 'ph', text: 'SIDE' }), ...[['all', 'Both sides'], ['r', 'Research only (papers, arXiv)'], ['b', 'Industry and builders only']].map(([v, t]) => item(t, st.lens.side === v, () => setLens('side', v))),
-    E('div', { class: 'ph', text: 'SOURCE' }), item('All sources', !st.lens.src, () => setLens('src', '')), ...GR.filter((g) => !SIDE_GROUP[g.key]).map((g) => item(g.label, st.lens.src === g.key, () => setLens('src', g.key)))];
   popEl.replaceChildren(...kids); popEl.hidden = false;
 }
 function closePop() { if (popEl.hidden) return false; popEl.hidden = true; popKey = ''; return true; }
@@ -63,7 +62,15 @@ const ENTRIES = (() => {
   REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.works ?? r.n, label: () => r.name, s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
   CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Place', n: c.works ?? c.n, label: () => c.name, s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
   CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Theme', n: k.n, label: () => k.name + ' (a theme across places)', s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
-  GR.forEach((g) => { if (!SIDE_GROUP[g.key]) out.push({ lit: 's:' + g.key, kind: 'Source', n: g.n, label: () => g.label + ' (a lens)', s: ('source ' + g.label + ' ' + g.og).toLowerCase() }); });
+  /* the sources: a kind (Papers, Talks), a split dish (AI Engineer talks) and each source; choosing one filters to it */
+  const src = (units, name, extra) => { let n = 0; for (const x of CA.srcWorks(M, units)) n += x; out.push({ lit: 's:' + units.map((k) => SRC.units[k].key).join(','), units, kind: 'Source', n, label: () => name + ' only', s: ('source ' + name + ' ' + (extra || '')).toLowerCase() }); };
+  for (const K of SRC_KINDS) {
+    if (K.units.length > 1) src(K.units, K.name);
+    for (const d of K.dishes) {
+      if (d.split && K.dishes.length > 1) src(d.units, d.label);
+      for (const k of d.units) src([k], K.units.length === 1 ? K.name : SRC.units[k].label, d.label);
+    }
+  }
   VOC.forEach((v, t) => out.push({ lit: 'p:' + t, kind: 'Phrase', n: M.pn[t + 1] - M.pn[t], label: () => phDisp(t), s: (v[0] + ' ' + v[1]).toLowerCase(), exact: [v[0].toLowerCase(), v[1].toLowerCase()] }));
   return out;
 })();
@@ -86,14 +93,33 @@ function workIndex() {
 function searchWorks(q) {
   const qn = normQ(q), toks = qn.split(' ').filter((t) => t.length > 1 || /\d/.test(t));
   if (!toks.length || q.trim().length < 3) return [];
-  const hits = [];
+  const hits = [], lm = lensMask();   // under a sources filter, only its works
   for (const [i, t, s, g, gn] of workIndex()) {
+    if (lm && !lm[i]) continue;
     if (!toks.every((x) => s.includes(' ' + x))) continue;
     const tier = t.startsWith(qn) || gn.includes(' ' + qn + ' ') ? 0 : (' ' + t + ' ').includes(' ' + qn + ' ') || (' ' + t).includes(' ' + qn) ? 1 : toks.every((x) => (' ' + t).includes(' ' + x)) ? 2 : 3;
     hits.push([tier, i, g]);
   }
   hits.sort((a, b) => a[0] - b[0] || byRank(a[1], b[1]));
   return hits.map(([tier, i, g]) => ({ work: i, tier, kind: 'Work', n: 0, group: g, label: () => titleOf(i) }));
+}
+/* under a sources filter a row's count is its works from those sources (all months, as without one) */
+function filteredN(e) {
+  const lm = lensMask();
+  if (!lm || !e.lit || e.kind === 'Source') return e.n;
+  const F = remember('fn|' + lensKey(), () => {
+    const c = new Float64Array(CL.length), r = new Float64Array(REG.length), p = new Uint32Array(VOC.length);
+    for (let v = 0; v < N; v++) {
+      if (!lm[v]) continue;
+      c[M.C[v]]++; r[M.REGOF[M.C[v]]]++;
+      const own = M.WPH.get(v) || M.flat.subarray(M.off[v], M.off[v + 1]);
+      for (const t of own) p[t]++;
+    }
+    const k = CUR.map((x, j) => { const seen = new Set(); for (const i of M.curMem[j]) { const v = CA.workOf(M, i); if (lm[v]) seen.add(v); } return seen.size; });
+    return { c, r, p, k };
+  });
+  const kind = e.lit[0], v = +e.lit.slice(2);
+  return kind === 'c' ? F.c[v] : kind === 'r' ? F.r[v] : kind === 'p' ? F.p[v] : kind === 'k' ? F.k[v] : e.n;
 }
 let shownRows = [], active = -1;
 function search(q) {
@@ -137,11 +163,11 @@ function openList() {
   shownRows.forEach((e, i) => {
     if (!i || shownRows[i - 1].kind !== e.kind) {
       const total = e.compass || e.work != null || e.more ? 1 : ENTRIES.filter((x) => x.kind === e.kind).length, many = shownRows.filter((x) => x.kind === e.kind).length;
-      const head = KPL[e.kind] + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')');
+      const head = KPL[e.kind] + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')') + (lensOn() && e.kind !== 'Source' && !e.compass && !e.more ? ', from ' + srcWords() : '');
       rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head }), ['Region', 'Place', 'Theme'].includes(e.kind) ? E('span', { class: 'model-tag', text: 'named by a model' }) : null));
     }
     rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
-      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass || e.more ? '' : e.work != null ? e.group : int(e.n) })));
+      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass || e.more ? '' : e.work != null ? e.group : int(filteredN(e)) })));
   });
   optsEl.replaceChildren(...rows, ...(shownRows.length ? [] : [E('li', { class: 'more', text: 'Nothing matches.' })]));
   optsEl.scrollTop = 0; optsEl.hidden = false; findEl.setAttribute('aria-expanded', 'true');
@@ -168,7 +194,7 @@ function choose(i) {
   if (e.work != null) { flyTo(clampV({ ...st.view, k: Math.max(st.view.k, 4), cx: M.X[e.work], cy: M.Y[e.work] }), 320); clickWork(e.work, 'find'); return; }
   const kind = e.lit[0], v = e.lit.slice(2);
   if (kind === 'r' || kind === 'c') { openPlace(kind, +v, 'find'); return; }
-  if (kind === 's') { setLens('src', v); return; }
+  if (kind === 's') { setSources(e.units, 'find'); return; }
   if (kind === 'k') { setWhat({ k: 'k', id: +v, how: 'find' }); return; }
   if (kind === 'p' && core && kOfT(+v) >= 0) {
     const k = kOfT(+v), chips = (cx.lastRes && cx.lastRes.chips) || [];

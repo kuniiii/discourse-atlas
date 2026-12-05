@@ -1,7 +1,7 @@
 /* entry.js: where a visit starts, and the picks of every focus (INTENT-AND-PLAN 3.2, J1: "to get to a link that feels
    curated"). The picks come from picks.js (scripts/launch/build_picks.mjs wrote them for every region and cluster into
    picks.v1.json; any other set, a box, a spot, a phrase, a work's neighbourhood, gets them live by the same rule).
-   They are computed once per focus over all months, with no lens, and then stay still.
+   They are computed once per focus over all months (a sources filter picks again among its works), and then stay still.
    The empty focus opens on one of three entries, picked by the address (#entry=a|b|c) for Peter's comparison:
      a  three findings by code, each one line with three place links and the top pick of the three (the default)
      b  the whole map as before: its count, its sides, its highest-signal works, the compass's examples
@@ -13,15 +13,18 @@ st.entry = 'a';
 const mixedPlace = (k) => /^Mixed\b/i.test((PK && PK.places[k] && PK.places[k].name) || '');
 const PLACE_PICKS = new Map();
 if (PK) for (const [k, p] of Object.entries(PK.places)) PLACE_PICKS.set(k, p.picks.map((q) => ({ ...q, i: ID_INDEX.has(q.id) ? ID_INDEX.get(q.id) : -1 })).filter((q) => q.i >= 0));
-/* the picks of a focus: a region or a cluster as built; any other set live, by the same rule */
+/* the picks of a focus: a region or a cluster as built; any other set live, by the same rule. Under a sources filter
+   every focus (the whole map too) picks live from its works in the filter, by the same rule; the cap per source rises
+   when the filter keeps one or two kinds of source (HN only: up to 5 stories, not 2) */
+const pickCap = () => { const s = new Set(srcIdx().map((k) => SRC_STREAM[k])); return s.size >= 3 ? PICKS.PER_SOURCE : Math.ceil(5 / s.size); };
 function picksOf(f) {
-  if (isEmpty(f) || !PK) return [];
-  return remember('picks|' + focusKey(f), () => {
-    const wh = f.where;
-    if (wh && !f.what && (wh.k === 'r' || wh.k === 'c')) return PLACE_PICKS.get(wh.k + ':' + wh.id) || [];
+  if (!PK || (isEmpty(f) && !lensOn())) return [];
+  return remember('picks|' + focusKey(f) + '|' + lensKey(), () => {
+    const wh = f.where, lm = lensMask();
+    if (!lm && wh && !f.what && (wh.k === 'r' || wh.k === 'c')) return PLACE_PICKS.get(wh.k + ':' + wh.id) || [];
     const fm = fMask(f), ids = [];
-    for (let i = 0; i < N; i++) if (fm[i]) ids.push(i);
-    return PICKS.picksFor(M, ids, 5, PICK_OPTS);
+    for (let i = 0; i < N; i++) if ((!fm || fm[i]) && (!lm || lm[i])) ids.push(i);
+    return PICKS.picksFor(M, ids, 5, lm ? { ...PICK_OPTS, perSource: pickCap() } : PICK_OPTS);
   });
 }
 /* the works the map labels for a focus (scene.js's callouts): its picks that the lens and the window keep, so the map
@@ -59,9 +62,15 @@ function pickRow(p) {
 }
 function picksSection(f) {
   if (!PK) return null;
-  const P = picksOf(f);
-  return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, 'Picks here', filtered() ? E('span', { class: 'mono sub', text: ' over all months and sources' }) : null),
-    P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : E('p', { class: 'empty', text: 'No work here has a count to rank by, and none sits at its core.' }));
+  const P = picksOf(f), lw = lensOn() ? srcWords() : '', allM = !weighted() && (st.win[0] !== 0 || st.win[1] !== LASTM);
+  /* under a filter, a place with fewer than 3 picks says so plainly */
+  let few = null;
+  if (lw && P.length < PICKS.MIN) {
+    let n = 0; const fm = fMask(f), lm = lensMask(); for (let v = 0; v < N; v++) if ((!fm || fm[v]) && lm[v]) n++;
+    few = E('p', { class: 'small', id: 'fx-picks-few', text: !n ? 'No works here from ' + lw + '.' : (P.length ? 'Only ' + P.length + (P.length === 1 ? ' pick' : ' picks') : 'No picks') + ' here from ' + lw + ': ' + int(n) + (n === 1 ? ' work, ' : ' works, ') + (P.length ? 'and no more pass the picks rule.' : 'none passes the picks rule.') });
+  }
+  return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, isEmpty(f) ? 'Picks' : 'Picks here', lw || allM ? E('span', { class: 'mono sub', text: (lw ? ' from ' + lw : '') + (allM ? ' over all months' : '') }) : null),
+    few, P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : few ? null : E('p', { class: 'empty', text: 'No work here has a count to rank by, and none sits at its core.' }));
 }
 /* the three findings (picks.v1.json, by the share of research among a place's works), without "Mixed:" places; each
    with the top pick of its first place, the one that fits the finding best (ruling, 5 Dec: the best-standing top pick

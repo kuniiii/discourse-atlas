@@ -41,7 +41,9 @@ const IT = D.items, N = M.N, NM = M.NM, LASTM = NM - 1, MONTHS = MT.months;
 const CL = D.clusters, REG = D.regions, CUR = D.currents, GR = D.groups, SER = D.series, VOC = D.vocab;
 const gByKey = new Map(GR.map((g) => [g.key, g]));
 const codeToId = new Map(CL.map((c) => [c.code, c.id]));
-const SIDE_GROUP = { research: 1, builders: 1 };   // the two groups that are the side lens itself
+/* the sources a visitor can filter to (model.js: sourceUnits, read from the data); kinds by lens, papers first */
+const SRC = CA.sourceUnits(M);
+const KIND_NAME = ['Talks', 'Papers', 'Hacker News', 'YC', 'Podcasts'], KIND_ORDER = [1, 0, 2, 3, 4];
 const SNAME = ['Talks', 'Venue papers', 'arXiv preprints', 'Hacker News', 'YC companies', 'Podcasts'];
 const SUNIT = ['talks', 'venue papers', 'arXiv preprints', 'HN stories', 'YC companies', 'podcast episodes'];
 const LUNIT = ['talks', 'research papers', 'Hacker News stories', 'YC companies', 'podcast episodes'];

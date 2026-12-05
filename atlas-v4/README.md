@@ -5,7 +5,8 @@
 One page that places 16,057 papers, talks, Hacker News stories, YC companies and podcast episodes (Jan 2025 to
 Nov 2026) on a map by what they say: near means similar text. The words on the map are phrases found by code where
 their works crowd. Click a word, a region or a dot to open it; draw a box with Shift and drag; the strip at the bottom
-sets a window of months; ⌘K finds a place, a phrase or a work. Region and cluster names are a model's grouping and say
+sets a window of months; the Sources chip keeps any set of sources (CHI and UIST, Hacker News, two podcasts); ⌘K finds
+a place, a phrase or a work. Region and cluster names are a model's grouping and say
 so; every count on the page is computed from the data by the page's own code.
 
 The page is static: one HTML file with the script inline, a data file and two fonts. No npm, no bundler, no server code.
@@ -68,6 +69,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | entry.js | the start (three findings, or #entry=b and c for the comparison) and every focus's picks |
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set) |
+| sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |
 | find.js | the find bar: chips, lenses, ⌘K |
 | time.js | the time strip, play, quarters, decay |
 | jig.js | the jig, a tuning panel for the map's look (key `) |
@@ -90,13 +92,14 @@ only once (build.py checks). A function can call a name declared later, because 
 | `CL`, `REG`, `CUR`, `GR`, `VOC` | clusters, regions, currents, groups, the phrase vocabulary |
 | `TERMS`, `TN` | the words placed on the map: `[phrase, x, y, works, ...]`, and how many |
 | `ORDER` | the drawing order of the dots (a fixed shuffle; preprints left out) |
-| `st` | the page state: `view`, `focus {where, what}`, `win` (the window), `picked`, `hover`, `drag`, panels |
+| `st` | the page state: `view`, `focus {where, what}`, `win` (the window), `lens.src` (the sources kept), `picked`, `hover`, `drag`, panels |
 | `J`, `FJ`, `TM` | the look (jig), the focus switches, the time mode |
 | `dirty` | what the next frame rebuilds (dots, ground, focus, place) |
 | `memo`, `remember` | derived values by key (a small LRU) |
 | `cx`, `core` | the compass state; the loaded compass |
 | `hist` | the trail for Back and Forward |
 | `LP` | the lens |
+| `SRC` | the sources a visitor can filter to (`CA.sourceUnits`: units, dishes, each item's unit) |
 | `gl`, `G` | the WebGL2 context; its programs and buffers |
 | `sprites`, `spritePages` | the sprite cache and its GPU pages |
 | `BUILD` | build constants (above) |
@@ -108,7 +111,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | `python3 build.py` | Python 3, node | bundles; names declared once; `node --check`; no private hosts, no Google fonts, no Inter |
 | `node checks/windows.mjs` | node | how window counts treat a paper and its preprint (see the About tab) |
 | `node checks/pure.mjs` | node, `../atlas-v3/checks/cases.json` | prints the model's numbers for fixed cases |
-| `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected) |
+| `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected); the sources per window and a CHI and UIST filter from the corpus's own fields |
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
 | `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 31 states, each with its trace, invariants and a picture |
 | `node checks/phone.mjs --cdp PORT --url ... [--no-shots]` | a Chrome with `--remote-debugging-port` (agent-browser's: `get cdp-url`) | 390 x 844, touch: pan, pinch, tap, lens, sheet |
