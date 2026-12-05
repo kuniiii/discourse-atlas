@@ -268,7 +268,7 @@ const CA = (() => {
       if (!srcs.length) return;
       const label = gl.get(key) || key, names = [...new Set(srcs.map((s) => srcName(D.sources[s])))];
       const words = new Set(label.toLowerCase().split(/[^a-z0-9&]+/).filter(Boolean));
-      const namedAfter = names.some((n) => words.has(n.toLowerCase().split(/\s+/)[0]));
+      const namedAfter = names.some((n) => words.has(n.toLowerCase().replace(/^(the|a|an)\s+/, '').split(/\s+/)[0]));   // "The a16z Show" by a16z
       const dish = { key, label, kind: kindOf[srcs[0]], split: names.length > 1 && !namedAfter, units: [] };
       if (!dish.split) { dish.units.push(units.length); units.push({ key, label: names.length === 1 ? names[0] : label, dish: key, kind: dish.kind, srcs }); }
       else for (const name of names) {
