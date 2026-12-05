@@ -97,6 +97,17 @@ ${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc
   manifest.push({ key, slug, code: kind + g.code, name: g.name, title, desc, image: OG[key], picks: P.picks.length });
   redirects.push(`/p/${kind}${g.code}/ /p/${slug}/ 301`, `/p/${kind}${g.code} /p/${slug}/ 301`);
 }
+// a place renamed (names-map.json keeps its old name as "was") keeps its old address: the old slug goes to the new one
+const NMAP = JSON.parse(fs.readFileSync(path.join(ROOT, 'areas', 'ai-discourse', 'labels', 'names-map.json'), 'utf8'));
+const wasName = (kind, g) => (NMAP[kind === 'r' ? 'regions' : 'clusters'][g.id] || {}).was;
+const oldSlugs = SLUG.places({ ...D, regions: D.regions.map((g) => ({ ...g, name: wasName('r', g) || g.name })),
+  clusters: D.clusters.map((g) => ({ ...g, name: wasName('c', g) || g.name })) });
+let renamed = 0;
+for (const [kind, g] of places) {
+  const key = kind + ':' + g.id, was = oldSlugs.byKey.get(key), now = slugs.byKey.get(key);
+  if (was && was !== now && ![...slugs.byKey.values()].includes(was)) { redirects.push(`/p/${was}/ /p/${now}/ 301`, `/p/${was} /p/${now}/ 301`); renamed++; }
+}
+if (renamed) console.log(renamed + ' renamed places keep their old address by a redirect');
 fs.writeFileSync(path.join(OUT, 'p', 'index.json'), JSON.stringify({ site: SITE, places: manifest }, null, 1));
 fs.writeFileSync(path.join(OUT, '_redirects'), '# a place by its code (as the map\'s address names it) goes to its page; written by build_pages.mjs\n' + redirects.join('\n') + '\n');
 fs.writeFileSync(path.join(OUT, 'p', 'go.js'), `/* a browser that can draw the map goes straight to the place on it; a crawler, or a browser without WebGL2, stays

@@ -14,7 +14,7 @@
   {"reader": "hn", "says": "'About AI' is a keyword grep. It misses half the stories.",
    "section": "in", "answer": "They are models too, so the figures measure agreement with a second, closer reading, not with a person."},
   {"reader": "hn", "says": "The region names are LLM slop dressed up as findings.",
-   "section": "names", "answer": "The fresh names have had no separate checker pass yet."},
+   "section": "names", "answer": "a checker pass by code measured how well each name fits its place"},
   {"reader": "hn", "says": "Your curated picks are just whatever got the most upvotes.",
    "section": "picks", "answer": "Signal is attention, not quality."},
   {"reader": "academic", "says": "arXiv swamps everything. Thousands of preprints against a few hundred talks.",
