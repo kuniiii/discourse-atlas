@@ -20,19 +20,20 @@ Placeholders in src/page.html:
   {{LINK_NN}}         another proposal (NN = 01..09): its shelf page in index.html, its artifact in artifact.html
                       (falls back to the shelf page until site/links.json has the artifact url)
 """
-import json, pathlib, re, sys
+import json, os, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700'
          '&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">')
-SHELF_BASE = "https://private-shelf.invalid/pages/"
-SHELF_HOME = SHELF_BASE + "canon-atlas/"
+# where the proposal pages are served (ATLAS_SHELF_URL, for example https://HOST/pages/); unset, the cross links are "#"
+SHELF_BASE = (os.environ.get("ATLAS_SHELF_URL", "").rstrip("/") + "/") if os.environ.get("ATLAS_SHELF_URL") else ""
+SHELF_HOME = SHELF_BASE + "canon-atlas/" if SHELF_BASE else "#"
 
 
 def shelf_link(nn):
-    return f"{SHELF_BASE}canon-atlas-{nn}/"
+    return f"{SHELF_BASE}canon-atlas-{nn}/" if SHELF_BASE else "#"
 
 
 def link_for(nn, L, target):
