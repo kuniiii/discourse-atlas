@@ -71,6 +71,65 @@ def base_map(mp, keep):
     return base
 
 
+def neighbours(S, twin, k):
+    """For each row, its k nearest rows by cosine (S is L2-normalised), never itself and never a preprint that sits on
+    its venue paper (twin). Rows are taken in blocks of 2000 to bound memory."""
+    N = len(S)
+    NN = np.zeros((N, k), dtype=int)
+    for a in range(0, N, 2000):
+        B = S[a:a + 2000] @ S.T
+        B[:, twin] = -9   # a preprint sits on its paper: never a neighbour
+        for r in range(B.shape[0]):
+            i = a + r; B[r, i] = -9
+            NN[i] = np.argpartition(-B[r], k)[:k] if k < N else np.argsort(-B[r])[:k]
+    return NN
+
+
+def strand(S, X, R, C, twin, twin_of, ids, parent, k=K, d_far=D_FAR, same_min=SAME_MIN):
+    """The stranded rule on arrays, no files. S: text vectors (L2-normalised), X: map spots (N x 2), R and C: region
+    and cluster per work, twin: preprints on their venue paper, twin_of: the row of each preprint's venue paper (-1
+    for none), ids: work ids (they seed the fixed offset), parent: cluster -> region.
+    Returns {stranded, X, R, C, far, same, NN} with the new spots and groups."""
+    N = len(ids)
+    k = max(1, min(k, N - 1))   # a small map has fewer works than K
+    NN = neighbours(S, twin, k)
+    far = np.array([float(np.hypot(*(X[i] - np.median(X[NN[i]], axis=0)))) for i in range(N)]) if N else np.zeros(0)
+    same = np.array([float(np.mean(R[NN[i]] == R[i])) for i in range(N)]) if N else np.zeros(0)
+    stranded = (far > d_far) & (same < same_min) & ~twin
+    newX, newC, newR = X.astype(float).copy(), C.copy(), R.copy()
+    for i in np.where(stranded)[0]:
+        good = [j for j in NN[i] if not stranded[j]] or list(NN[i])
+        c = collections.Counter(C[good].tolist()).most_common(1)[0][0]
+        at = np.median(X[[j for j in good if C[j] == c]], axis=0)
+        h = hashlib.sha1(ids[i].encode()).digest()
+        newX[i] = at + (np.array([h[0], h[1]]) / 255.0 - 0.5) * 0.006
+        newC[i], newR[i] = c, parent[c]
+    for n in range(N):   # a preprint moves with its venue paper
+        j = twin_of[n]
+        if j >= 0 and stranded[j]:
+            newX[n], newC[n], newR[n] = newX[j], newC[j], newR[j]
+    return {"stranded": stranded, "X": newX, "R": newR, "C": newC, "far": far, "same": same, "NN": NN}
+
+
+def recount(clusters, X, R, C, twin, fit, lens, periods):
+    """Counts, centres, sources and periods of every region and cluster after the moves (as build_map.py: centre,
+    sources and periods without the preprints on their papers). A group left with no works keeps its old centre
+    instead of a NaN one; their (level, id) pairs are returned."""
+    emptied = []
+    for c in clusters:
+        lab = R if c["level"] == "region" else C
+        idx = np.where(lab == c["id"])[0]
+        c["n"] = int(len(idx)); c["n_fit"] = int(fit[idx].sum())
+        idx = idx[~twin[idx]]
+        if len(idx):
+            c["x"], c["y"] = round(float(X[idx, 0].mean()), 4), round(float(X[idx, 1].mean()), 4)
+        else:
+            emptied.append((c["level"], c["id"]))
+        c["lens"] = dict(collections.Counter(lens[idx].tolist()))
+        c["period"] = dict(collections.Counter(periods[idx].tolist()))
+    return emptied
+
+
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from preflight import need
@@ -100,48 +159,23 @@ def main():
     X = np.array([[o["x"], o["y"]] for o in its])
     R = np.array([o["region"] for o in its]); C = np.array([o["cluster"] for o in its])
     twin = np.array([bool(items[i].get("twin_of")) for i in ids])
-    NN = np.zeros((len(ids), K), dtype=int)
-    far, same = np.zeros(len(ids)), np.zeros(len(ids))
-    for a in range(0, len(ids), 2000):
-        B = S[a:a + 2000] @ S.T
-        B[:, twin] = -9   # a preprint sits on its paper: never a neighbour
-        for r in range(B.shape[0]):
-            i = a + r; B[r, i] = -9
-            nn = np.argpartition(-B[r], K)[:K]
-            NN[i] = nn
-            far[i] = float(np.hypot(*(X[i] - np.median(X[nn], axis=0))))
-            same[i] = float(np.mean(R[nn] == R[i]))
-    stranded = (far > D_FAR) & (same < SAME_MIN) & ~twin
-    print("stranded:", int(stranded.sum()), "of", len(ids))
-    cl = {(c["level"], c["id"]): c for c in m["clusters"]}
     parent = {c["id"]: c["parent"] for c in m["clusters"] if c["level"] == "cluster"}
-    moves = []
-    newX, newC, newR = X.copy(), C.copy(), R.copy()
-    for i in np.where(stranded)[0]:
-        good = [j for j in NN[i] if not stranded[j]] or list(NN[i])
-        c = collections.Counter(C[good].tolist()).most_common(1)[0][0]
-        at = np.median(X[[j for j in good if C[j] == c]], axis=0)
-        h = hashlib.sha1(ids[i].encode()).digest()
-        at = at + (np.array([h[0], h[1]]) / 255.0 - 0.5) * 0.006
-        newX[i], newC[i], newR[i] = at, c, parent[c]
-        moves.append({"id": ids[i], "title": items[ids[i]]["title"][:120], "from": {"x": round(float(X[i, 0]), 4), "y": round(float(X[i, 1]), 4), "region": int(R[i]), "cluster": int(C[i])},
-                      "to": {"x": round(float(at[0]), 4), "y": round(float(at[1]), 4), "region": int(parent[c]), "cluster": int(c)}, "far": round(float(far[i]), 3), "same": round(float(same[i]), 2)})
     pos = {i: n for n, i in enumerate(ids)}
-    for n, i in enumerate(ids):   # a preprint moves with its venue paper
-        t = items[i].get("twin_of")
-        if t in pos and stranded[pos[t]]:
-            j = pos[t]; newX[n], newC[n], newR[n] = newX[j], newC[j], newR[j]
+    twin_of = np.array([pos.get(items[i].get("twin_of"), -1) for i in ids])
+    r = strand(S, X, R, C, twin, twin_of, ids, parent)
+    stranded, newX, newC, newR = r["stranded"], r["X"], r["C"], r["R"]
+    print("stranded:", int(stranded.sum()), "of", len(ids))
+    moves = [{"id": ids[i], "title": items[ids[i]]["title"][:120],
+              "from": {"x": round(float(X[i, 0]), 4), "y": round(float(X[i, 1]), 4), "region": int(R[i]), "cluster": int(C[i])},
+              "to": {"x": round(float(newX[i, 0]), 4), "y": round(float(newX[i, 1]), 4), "region": int(newR[i]), "cluster": int(newC[i])},
+              "far": round(float(r["far"][i]), 3), "same": round(float(r["same"][i]), 2)} for i in np.where(stranded)[0]]
     for n, o in enumerate(its):
         o["x"], o["y"], o["region"], o["cluster"] = round(float(newX[n, 0]), 4), round(float(newX[n, 1]), 4), int(newR[n]), int(newC[n])
     lens = np.array([items[i]["lens"] for i in ids]); fit = np.array([bool(o.get("fit")) for o in its])
-    for (lv, cid), c in cl.items():
-        lab = newR if lv == "region" else newC
-        idx = np.where(lab == cid)[0]
-        c["n"] = int(len(idx)); c["n_fit"] = int(fit[idx].sum())
-        idx = idx[~twin[idx]]   # as build_map.py: centre, sources and periods without the preprints on their papers
-        c["x"], c["y"] = round(float(newX[idx, 0].mean()), 4), round(float(newX[idx, 1].mean()), 4)
-        c["lens"] = dict(collections.Counter(lens[idx].tolist()))
-        c["period"] = dict(collections.Counter(f"{items[ids[i]]['lens']}|{items[ids[i]]['period']}" for i in idx))
+    periods = np.array([f"{items[i]['lens']}|{items[i]['period']}" for i in ids])
+    emptied = recount(m["clusters"], newX, newR, newC, twin, fit, lens, periods)
+    if emptied:
+        print("warning: these groups have no works left after the moves; their centre is left where it was:", emptied)
     by_region = collections.Counter(mv["to"]["region"] for mv in moves)
     m["meta"]["stranded"] = {"rule": f"a work more than {D_FAR} of the map's width from the median spot of its {K} nearest works by text, with fewer than {int(SAME_MIN * 100)}% of them in its region, moves to them and takes their cluster",
                              "moved": len(moves), "of": len(ids), "neighbours": "text embedding " + emb + ", centred by source", "by_region": {str(k): v for k, v in sorted(by_region.items())}, "script": "scripts/corpus/fix_stranded.py"}
