@@ -195,6 +195,8 @@ Code: Apache 2.0 (`LICENSE`, `NOTICE`). Data this project made (map positions, p
 CC BY-NC 4.0 (`LICENSE-data.md`); commercial use of the data needs the maker's permission. Titles, links and counts taken
 from a source keep that source's rights. Chosen by the maker on 5 Dec 2026.
 
+Made by [Peter Kun](https://peterkun.com) and his agent buddies.
+
 ## History
 
 The project started on 30 Nov 2026 as nine design proposals over a smaller corpus; `NOTES-round1.md` describes that

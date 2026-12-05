@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks the share pages of a public build (INTENT-AND-PLAN 3.5): every place page and the home page carry their own
 title, description, canonical address, og and twitter tags; every card image is a 1200 x 630 PNG under 300 kB that
-exists; a place page lists its picks as links and opens the place on the map.
+exists; a place page lists its picks as links and opens the place on the map. Every page type (the map, a place page,
+the Method page, the 404 page) links the maker's name to the maker's site, with nothing after the address.
 
   python3 scripts/launch/check_pages.py [SITE_DIR] [--launch]   (default public-site/; exit 1 on a failure)
 
@@ -13,6 +14,7 @@ import html.parser, json, pathlib, re, struct, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NEED = ["og:type", "og:site_name", "og:title", "og:description", "og:url", "og:image", "og:image:width", "og:image:height",
         "og:image:alt", "twitter:card", "twitter:title", "twitter:description", "twitter:image"]
+MAKER_SITE = "https://peterkun.com"   # where the maker's name links: stated here, not read from the build
 
 
 class Page(html.parser.HTMLParser):
@@ -42,6 +44,19 @@ class Page(html.parser.HTMLParser):
             self.title += d
 
 
+def maker_links(p):
+    """the links to the maker's site on a parsed page: marked rel="author", or pointing at that host"""
+    return [a.get("href", "") for a in p.a
+            if "author" in (a.get("rel") or "").split() or re.match(r"https?://(?:www\.)?peterkun\.com\b", a.get("href", ""))]
+
+
+def maker_fault(links, most=1):
+    """why these maker links are wrong, or None: one to `most` of them, each the bare address (no path, no query: no tracking)"""
+    if not 1 <= len(links) <= most or any(h.rstrip("/") != MAKER_SITE for h in links):
+        return f"the maker link: {links or 'none'} (expected {'one link' if most == 1 else f'one to {most} links'} to {MAKER_SITE}, nothing after the address)"
+    return None
+
+
 def png_size(b):
     assert b[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
     return struct.unpack(">II", b[16:24])
@@ -54,10 +69,10 @@ def main():
     PK = json.loads((ROOT / "atlas-v4" / "picks.v1.json").read_text())
     man = json.loads((site / "p" / "index.json").read_text())
     base = man["site"]
-    fails, pages, images, seen_titles = [], 0, set(), set()
+    fails, pages, images, seen_titles, made = [], 0, set(), set(), 0
 
     def check(path, url, want_title=None, picks=None):
-        nonlocal pages
+        nonlocal pages, made
         p = Page()
         p.feed(path.read_text())
         pages += 1
@@ -91,9 +106,14 @@ def main():
                 images.add(f.name)
         if p.meta.get("og:image:width", [""])[0] != "1200" or p.meta.get("og:image:height", [""])[0] != "630":
             bad("og:image width or height")
+        mk = maker_links(p)   # the map names its maker in the corner of the map, a place page in its last line
+        if maker_fault(mk):
+            bad(maker_fault(mk))
+        else:
+            made += 1
         if picks is not None:
             hrefs = [a.get("href", "") for a in p.a]
-            got = [h for h in hrefs if h.startswith("http")]
+            got = [h for h in hrefs if h.startswith("http") and h not in mk]
             if [q["url"] for q in picks] != got:
                 bad(f"picks: {len(got)} links, picks.v1.json has {len(picks)}")
             if not any(h.startswith("../../#pl=") for h in hrefs):
@@ -105,6 +125,17 @@ def main():
     check(site / "index.html", base + "/")
     for m in man["places"]:
         check(site / "p" / m["slug"] / "index.html", f"{base}/p/{m['slug']}/", m["title"], PK["places"][m["key"]]["picks"])
+    # the other page types that name the maker, when the build has them: the Method page (at its top and at its foot,
+    # never in one view) and the 404 page
+    for rel, most in (("method/index.html", 2), ("404.html", 1)):
+        if (site / rel).exists():
+            p = Page()
+            p.feed((site / rel).read_text())
+            why = maker_fault(maker_links(p), most)
+            if why:
+                fails.append(f"{rel}: {why}")
+            else:
+                made += 1
     for f in sorted((site / "og").glob("*.png")):
         if f.name not in images:
             fails.append(f"og/{f.name}: no page uses it")
@@ -115,7 +146,8 @@ def main():
         if re.search(r"(?im)^\s*Disallow:\s*/(p/|og/)?\s*$", robots):
             fails.append("robots.txt keeps crawlers from / (or /p/, /og/): X and LinkedIn show no card")
     print(f"{pages} pages ({len(man['places'])} places and home), {len(images)} card images: "
-          + ("all tags, images and links in place" if not fails else f"{len(fails)} failures"))
+          + ("all tags, images and links in place" if not fails else f"{len(fails)} failures")
+          + f"; the maker's name links to {MAKER_SITE} on {made} pages")
     for x in fails[:30]:
         print("  FAIL " + x)
     if not launch and base.endswith(".invalid"):

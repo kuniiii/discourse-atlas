@@ -230,6 +230,9 @@ class TestScan(unittest.TestCase):
         self.assertIn("third-party-request", self.rules({"assets/app.0123456789.js": "fetch('https://api.example.com/q')"}))
         # an outbound link a visitor clicks is not a request
         self.assertEqual(self.rules({"index.html": '<a href="https://arxiv.org/abs/1">paper</a>'}), [])
+        # nor is the maker line's link to the maker's site, on any page type
+        maker = '<a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a>'
+        self.assertEqual(self.rules({"index.html": maker, "404.html": maker, "method/index.html": maker, "p/a-place/index.html": maker}), [])
 
     def test_font_file_names_are_not_keys(self):
         self.assertEqual(self.rules({"assets/app.0123456789.css": "src:url(fonts/schibsted-grotesk-latin-ext-wght-normal.ee9eeb232c.woff2)"}), [])
