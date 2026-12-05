@@ -58,7 +58,7 @@ text: {fields: [title, text], joiner: ". "}
 embed:
   kind: frozen
   vectors: fixtures/embeddings.npy
-  # kind: gemma   (scripts/corpus/embed_rich.py's model: about 2.3 GB, downloaded on first use)
+  # kind: gemma   (scripts/corpus/embed_rich.py's model: about 2.4 GB, downloaded on first use)
 
 # Phrases by code alone (no model review): word n-grams of 1 to 3 words, no stop words at either end, in at least
 # min_items items and at most max_share of them.

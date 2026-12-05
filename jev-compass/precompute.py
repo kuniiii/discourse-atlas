@@ -256,6 +256,10 @@ FIXED = os.path.join(HERE, "worker", "src", "fixed.json")
 
 def fixed(check=False):
     """The worker's fixed lists: every compass phrase as shown (sorted), and each region's name and line (by id)."""
+    if not os.path.exists(os.path.join(HERE, "compass.json")):   # the compass is an optional plug-in; its built files are not shipped
+        print("jev-compass/compass.json is not here (the compass files are not shipped): "
+              + ("nothing to compare" if check else "run `precompute.py assemble` first"))
+        return 0 if check else 1
     C = json.load(open(os.path.join(HERE, "compass.json")))
     names = json.load(open(os.path.join(LABELS, "names-map.json")))["regions"]
     out = json.dumps({"regions": {v["name"]: v["line"] for _, v in sorted(names.items(), key=lambda x: int(x[0]))},

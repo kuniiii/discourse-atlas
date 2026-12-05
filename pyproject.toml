@@ -1,7 +1,8 @@
 [project]
-name = "ai-discourse-atlas"
+name = "discourse-atlas"
 version = "0.1.0"
-description = "The pipeline behind the AI Discourse Atlas: fetch public sources, embed, map, find phrases and currents, build the page."
+description = "The pipeline behind the Discourse Atlas: fetch public sources, embed, map, find phrases and currents, build the page."
+license = "Apache-2.0"   # the code; the data this project made is CC BY-NC 4.0 (LICENSE-data.md)
 requires-python = "==3.14.*"
 # the packages the pipeline imports, at the versions every committed output was made with
 dependencies = [

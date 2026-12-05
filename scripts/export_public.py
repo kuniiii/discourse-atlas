@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Make the public repository from this private working copy: the allowlist of pipeline/PUBLISHING.md, copied into a
-fresh folder with a fresh history (one first commit), never this repository's history.
+"""Make a narrow fresh copy of this repository: the files on the allow list below, copied into a new folder with a new
+history (one first commit), never this repository's history.
+
+The public repository was not made this way: it is a filtered copy of the project's history, and pipeline/PUBLISHED.md
+says what it carries. This copy is narrower: the pipeline, its configuration and labels, the atlas-v3 page code and the
+tests. It leaves out the map page (atlas-v4/) and the derived corpus files (corpus/*.json), which the public
+repository carries.
 
   .venv/bin/python -I scripts/export_public.py DEST [--no-git] [--allow-unfinished]      (make export DEST=...)
 
 What it does, in order:
   1. refuses a DEST that exists and is not empty;
   2. copies the allowlisted files that git tracks (so nothing local or ignored leaks in), minus the deny list;
-  3. drops every label file that areas/<area>/labels/MANIFEST.json marks "publishable": false, and the Jev answer
-     files until Jev's terms are checked (PUBLISHING.md section 5); the copied MANIFEST lists only what was copied;
+  3. drops every label file that areas/<area>/labels/MANIFEST.json marks "publishable": false; the copied MANIFEST
+     lists only what was copied. The Jev answer files are copied: model answers go into git (decided 5 Dec 2026), and
+     those files hold probabilities per item id, no source text;
   4. clears fetch.user_agent in the exported area.yaml, so a clone's fetchers refuse to run until its owner names
      themselves (area.local.yaml or DAP_USER_AGENT);
   5. runs the leak guard as a release (scripts/corpus/leak_guard.py: tailnet hosts, home folders, the maintainer's
      local patterns, and the placeholder marker unless --allow-unfinished) and fails on any hit;
   6. reports what a person should still look at: long text fields in JSON files (possible fetched text) and the words
-     PUBLISHING.md says to scan for;
+     in SCAN_WORDS;
   7. git init and one commit in DEST, unless --no-git (nothing is pushed);
   8. runs `make test` in the export when it has a .venv (or says how).
 Publishing the result needs the maintainer's explicit OK at that moment.
@@ -28,8 +34,9 @@ import paths  # noqa: E402
 
 ALLOW = [  # path patterns (fnmatch on the repo-relative path of tracked files)
     "README.md", "Makefile", "pyproject.toml", "uv.lock", ".python-version", ".gitignore", ".env.example", "LICENSE*",
+    "NOTICE",
     "scripts/corpus/*.py", "scripts/net/polite.py", "scripts/assemble.py", "scripts/export_public.py",
-    "pipeline/DESIGN.md", "pipeline/PUBLISHING.md", "pipeline/parity.py", "pipeline/golden-hashes.json",
+    "pipeline/DESIGN.md", "pipeline/PUBLISHED.md", "pipeline/parity.py", "pipeline/golden-hashes.json",
     "pipeline/determinism-refit.json",
     "areas/*/area.yaml", "areas/*/lexicon/*", "areas/*/exclude_orgs.example.txt", "areas/*/labels/*",
     "areas/examples/*",                   # the example areas: made-up fixture items, their vectors and generator
@@ -42,15 +49,12 @@ ALLOW = [  # path patterns (fnmatch on the repo-relative path of tracked files)
     "jev-compass/worker/.gitignore",
     "tests/*", "tests/fixtures/*", "corpus/README.md",
 ]
-DENY = [  # PUBLISHING.md "Keep out of the allowlist", and what carries fetched text
+DENY = [  # kept out: tooling for a private setup, local files, built files with page data, the corpus files
     "scripts/context/*", "scripts/sheet.py", "scripts/common.py", "scripts/lint_page.py", "scripts/check_research_links.py",
     "areas/*/exclude_orgs.local.txt", "areas/*/area.local.yaml", "areas/*/leak_patterns.local.txt",
-    "areas/*/labels/jev-*.json",          # until Jev's terms are checked
     "jev-compass/compass.json", "jev-compass/worker/src/fixed.json", "atlas-v3/data.json", "atlas-v3/index.html",
     "atlas-v3/compass.json", "corpus/*.json", "corpus/*.jsonl",
 ]
-NEEDS_OK = ["scripts/net/polite.py (the maintainer's own tool, vendored)", "the licence (none chosen yet)",
-            "the page title (a placeholder until the maintainer picks it)"]
 SCAN_WORDS = ["dotclaude", ".config/jev", "Bluesky", "Peter", "sketches/", "proposals/", "design/round", r"agent [A-Z]"]
 LONG = 400   # a JSON string field this long may be fetched text
 
@@ -128,7 +132,7 @@ def main():
             M = json.load(open(mp))
             have = set(os.listdir(os.path.dirname(mp)))
             M["files"] = {n: v for n, v in M["files"].items() if any(fnmatch.fnmatch(h, n) for h in have)}
-            M["export_note"] = "made by scripts/export_public.py: unpublishable labels and Jev's answers left out"
+            M["export_note"] = "made by scripts/export_public.py: label files marked unpublishable are left out"
             open(mp, "w").write(json.dumps(M, indent=1, ensure_ascii=False) + "\n")
         ap = os.path.join(dest, "areas", man, "area.yaml")
         if os.path.exists(ap):   # a clone must name itself before it fetches
@@ -148,13 +152,13 @@ def main():
             print(f"   {f} [{k}]: {len(ns)} values, longest {max(ns)}")
     words = leak_guard.scan([dest], [re.escape(w) if not w.startswith("agent") else w for w in SCAN_WORDS])
     if words:
-        print("export: words PUBLISHING.md says to check by hand: "
+        print("export: words to check by hand: "
               + "; ".join(f"{os.path.relpath(f, dest)}: {t}" for f, _, t in words[:15]) + (" ..." if len(words) > 15 else ""))
-    print("export: needs the maintainer's OK before anything is public: " + "; ".join(NEEDS_OK))
+    print("export: nothing was pushed or published; that needs the maintainer's explicit OK")
     if "--no-git" not in sys.argv:
         subprocess.run(["git", "init", "-q"], cwd=dest, check=True)
         subprocess.run(["git", "add", "-A"], cwd=dest, check=True)
-        subprocess.run(["git", "commit", "-q", "-m", "First public version of the discourse atlas pipeline"], cwd=dest, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "First commit of the Discourse Atlas pipeline export"], cwd=dest, check=True)
         print("export: one first commit in a fresh repository (not pushed)")
     if os.path.exists(os.path.join(dest, ".venv")):
         subprocess.run(["make", "test"], cwd=dest, check=True)

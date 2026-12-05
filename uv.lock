@@ -84,7 +84,7 @@ constraints = [
 ]
 
 [[package]]
-name = "ai-discourse-atlas"
+name = "discourse-atlas"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

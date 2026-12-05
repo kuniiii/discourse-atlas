@@ -89,7 +89,7 @@ and 40 to 70% of theirs) and would turn one host's product names into phrases. W
    lenses, then episodes are placed into them by the usual membership rule.
 8. **One episode, one item across lenses.** A Latent Space post in the news lens that is a podcast episode kept in
    the podcasts lens leaves news (`also_in` records it).
-9. **Employer filter.** Any item that names Peter's employer is dropped. Items on the maintainer's local exclude list are dropped.
+9. **Exclude list.** Items on the maintainer's local exclude list are dropped.
 
 ## Checks after adding
 

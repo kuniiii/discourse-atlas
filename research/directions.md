@@ -1,4 +1,4 @@
-# Design directions for the AI canon atlas
+# Design directions for round 1 of the Discourse Atlas
 
 Twenty candidate directions for interactive views of the corpus, written on 30 Nov 2026 for the judge panel that picks nine.
 
@@ -481,4 +481,3 @@ All computed on 30 Nov 2026 by throwaway Python over `data/derived/items.json`, 
 | Talk bylines in `items.json` | 74 organisations and 49 speakers with 3 or more talks; Google DeepMind 29, Anthropic 22, OpenAI 20, Microsoft 20, AWS 19 | D17 |
 | Placed items in `layout.json` | 4,861 placed, 46 unplaced; 134 of 137 Bluesky posts placed | D07, D08 |
 | "Agent oversight" claim in `trajectory_why` (theme `research:9`) | 20 papers in 2026-H1, 90 in 2026-H2, 81 of them arXiv; venue papers 20 of 754, then 9 of 248 | D16 |
-| Employer names in the data | none | all |

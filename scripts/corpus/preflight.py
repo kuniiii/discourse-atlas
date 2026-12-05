@@ -28,4 +28,6 @@ def need(stage, inputs, root=ROOT):
         w = max(len(p) for p, _ in gone)
         lines = "\n".join(f"  {p.ljust(w)}  <- {how}" for p, how in gone)
         sys.exit(f"{stage} cannot start: {len(gone)} input{'s' if len(gone) > 1 else ''} missing\n{lines}\n"
-                 "(README: Run says what each target needs; `make page` works from the committed corpus files alone)")
+                 "(README, \"What works from a clone, and what needs a rebuild\", says what each target needs. The "
+                 "repository carries no fetched text, so the AI area's corpus stages need `make fetch`, `make enrich` "
+                 "and `make build` first. The map page builds without them: cd atlas-v4 && python3 build.py)")

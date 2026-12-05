@@ -1,6 +1,9 @@
-# The public code repo: tracked files that may go in (glob per line, matched against `git ls-files`).
-# A line starting with ! takes files out again. Order: includes, then excludes. Read by repo_dryrun.py.
-# Nothing outside this list is copied: the private repo's history never leaves (pipeline/PUBLISHING.md).
+# The narrow list for a dry run of a fresh export (repo_dryrun.py): tracked files that may go in, one glob per
+# line, matched against `git ls-files`. A line starting with ! takes files out again. Order: includes, then excludes.
+#
+# This is NOT the rule for the public repository. That one is a filtered copy of the project's history and carries
+# more than this list: the whole map page (atlas-v4/), the Method page, the tests, and the three scripts taken out at
+# the bottom. pipeline/PUBLISHED.md says what the public repository publishes and what it leaves out.
 
 # the app
 atlas-v4/build.py

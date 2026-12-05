@@ -7,7 +7,8 @@ out its 429 (these are our own endpoint's answers, provoked on purpose); its sha
 Writes jev-compass/worker/checks/live-<mode>.json.
 """
 import json, os, sys, time
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
+# the rate limiter ships in this repository: scripts/net/polite.py, three folders up from this one
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "scripts", "net"))
 import polite
 
 W = "https://canon-jev.example.workers.dev"

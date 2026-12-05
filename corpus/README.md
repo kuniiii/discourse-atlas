@@ -1,16 +1,18 @@
-# Atlas corpus (data round 2, 1 Dec 2026)
+# Discourse Atlas: the corpus and the method
 
-The material for the next round of AI canon atlas, after the maintainer's verdict on the nine proposals: phrases instead of
-single words, a map of the field as the main direction, UIST covered well, Y Combinator companies added, currents
-rebuilt from the bottom up. `data/` stays untouched (it belongs to AI currents); everything new lives here.
+The corpus behind the Discourse Atlas and how it was made. It replaced the first round (nine design proposals over a
+smaller corpus, `proposals/` 01 to 09) from 1 Dec 2026: phrases instead of single words, a map of the field as the main
+direction, UIST covered well, Y Combinator companies added, currents rebuilt from the bottom up. The first round's
+`data/` folder is not in the public repository. The built files here go by id and carry no fetched text
+(`pipeline/PUBLISHED.md`); `items.jsonl` and `work/` appear only after a rebuild (README: What works from a clone).
 The table's numbers come from `scripts/corpus/counts.py` (`counts.json`); every other number from the script or work file
-named where it appears.
+named where it appears. A `cluster` in this note and in the data is what the page calls a place.
 
 ## What is in it
 
-17,248 items in five lenses: 1,539 talks, 9,226 research papers (2,867 venue papers and 6,359 arXiv preprints),
-4,696 Hacker News stories, 1,322 YC companies and 465 podcast episodes, 1 Jan 2025 to 30 Nov 2026 (5 Dec 2026, branch
-data/podcasts: How I AI out; Latent Space whole; No Priors, The a16z Show, Syntax and Design Better in; placed on the
+17,248 items in five kinds of source (`lens` in the data): 1,539 talks, 9,226 research papers (2,867 venue papers and 6,359 arXiv preprints),
+4,696 Hacker News stories, 1,322 YC companies and 465 podcast episodes, 1 Jan 2025 to 30 Nov 2026 (5 Dec 2026:
+How I AI out; Latent Space whole; No Priors, The a16z Show, Syntax and Design Better in; placed on the
 3 Dec map without a refit; `research/podcasts-2026-12-05.md`). The spoken sources
 (talk descriptions, design conferences, podcasts) were added on 1 Dec 2026 (`research/spoken.md`). That evening the
 "about AI" flag became the word rule or Jev, and Bluesky posts and non-AI items left (`research/ai-flag.md`). That
@@ -82,8 +84,8 @@ What changed against `data/`:
   0 for a preprint of a venue paper). Counts and time use every item.
 - **Dropped:** the 198 companion and adjunct papers (IUI and DIS companions, UIST posters and demos), 25 items with
   no words (talks whose video title is empty in the source, emoji-only posts), Hacker
-  News stories posted twice (kept once, with `also_in`), and three items dropped by the maintainer's exclusion list
-  (one talk, two arXiv papers). In the clean-ups: all 135 social posts and all 85 newsletter posts (both came from
+  News stories posted twice (kept once, with `also_in`), and the items on the maintainer's local exclude list.
+  In the clean-ups: all 135 social posts and all 85 newsletter posts (both came from
   personal lists, not from AI sources), and in Hacker News, arXiv, YC and the venues other than UIST every item that neither the
   word rule nor Jev calls about AI. Items that left are in `work/dropped-not-ai.jsonl` (in full for items that were in
   the corpus before). YC companies that share a name are different companies.
@@ -107,13 +109,13 @@ What changed against `data/`:
   "about AI" flagged on every talk: the word rule on title and description or a builder word in the title, or Jev
   (84 of 200; 101 while YouTube's automatic chapters were in). 32 are tagged
   `host_own`: Figma staff on stage (keynotes, fireside chats led by Figma executives, staff talks) or a Figma product
-  as the subject (product deep dives). Items on the maintainer's local exclude list are dropped. Config London 2025's 10 talks also sit in
+  as the subject (product deep dives). Config London 2025's 10 talks also sit in
   Figma's main Config 2025 playlist and carry that label and date; the raw list keeps both editions.
 - **Podcasts, a fifth lens.** One episode is one item. Its text is the show's own: title, cleaned notes, its key
   point list and its chapter titles. No transcripts (their links are kept in `transcript_url`) and nothing written
   by a model. Since 5 Dec 2026 (`research/podcasts-2026-12-05.md`): 1,371 episodes in the window in the eight feeds;
   703 count as AI (title flagged by the word list or naming a builder tool or agents, or two of its core points
-  flagged); Latent Space is taken whole (all 197; Peter's call), every other show keeps at most 6 AI episodes per
+  flagged); Latent Space is taken whole (all 197; the maintainer's choice), every other show keeps at most 6 AI episodes per
   quarter (area.yaml `cap`), drawn with a fixed seed: 465 kept. Each show is its own source group. A kept episode
   keeps its id; new ones are numbered from P185. Each has up to 5 `core_points` picked by code: the show's own list
   where it has one (79), else its longest chapters after dropping intro, sponsor, lightning-round, outro and biography
@@ -211,7 +213,7 @@ Since 3 Dec 2026 every item is placed by its full text, not its one line (the ma
 - **Items added after the fit (5 Dec 2026).** The map is frozen on the keys of its 3 Dec fit (area.yaml
   `map.fit_keys`, `corpus/fit-keys.json`; 8,864 of those 8,912 are still in the corpus). The podcast episodes added on
   5 Dec (329) are embedded alone, put in the map's space by the saved lens centre and CORAL map, and placed by
-  `place_new.py`: the cluster most of their 15 nearest fitted items are in, at the median spot of those in it (the
+  `place_new.py`: the cluster most of their 15 nearest fitted items are in, at the median position of those in it (the
   UMAP models were not stored, so no UMAP transform; on items whose place the map knows, this rule agrees on the
   cluster for 81% to 86% and on the region for 88% to 92%). The stranded check then runs as for any map. The
   currents keep the 49 communities of 3 Dec (area.yaml `currents.frozen`): the graph is unchanged, but Louvain's
@@ -220,7 +222,7 @@ Since 3 Dec 2026 every item is placed by its full text, not its one line (the ma
   the capped set (every source, with 1,500 arXiv papers and 1,500 Hacker News stories); the other 8,055 are placed on
   that map (UMAP transform; their group is the majority of their 10 nearest fitted items). A preprint of a venue paper
   sits on it. Fitted on every item instead (centres and CORAL too), the map groups differently (adjusted Rand index
-  0.52 for regions and for clusters; `work/map_cap_check.json`), but no region is over 70% one stream in either fit:
+  0.47 for regions and 0.49 for clusters on 16,338 works; `work/map_cap_check.json`), but no region is over 70% one stream in either fit:
   the most one-sided is 64% arXiv in both (in the capped map, "Learning, teaching and children"). On the titles map the most one-sided
   region was 89% Hacker News. The groups move with small input changes, so a region's edge is not a finding.
 - **Layout:** UMAP 2D. **Groups:** UMAP 10D, Ward linkage cut at 14 regions and 64 clusters, nested. Each group is
@@ -258,7 +260,7 @@ them a little: 47 of the 49 match a current of the build before at Jaccard 0.6 o
 An item belongs to a current when it carries two of its phrases, or one multi-word phrase of it: a single
 one-word phrase ("law", "flash") is too ambiguous on its own (the looser count is `n_items_any_phrase`). Each
 current has its phrases, a core (most connected), its items, counts and shares per lens and half-year, its
-strongest edges, and an overlay: which of the model's 14 currents from AI currents share the most items. Names and
+strongest edges, and an overlay: which of the first round's 14 model-made currents share the most items. Names and
 one-line descriptions are **a model's** (`areas/ai-discourse/labels/names-currents.json`; on 2 Dec a current that matches an old one at
 Jaccard 0.6 or more of its phrases kept that name, and 16 were named again; after a review, 6 were renamed where a
 merge had made the kept name untrue, and 2 lines corrected; on 3 Dec, after the "cursor" fix, the 47 that match an
@@ -376,6 +378,9 @@ scripts/corpus/naming_brief.py                    # the brief a model names the 
 python3 corpus/table/build.py && python3 scripts/assemble.py corpus/table   # page "Corpus table"
 python3 corpus/page/build.py && python3 scripts/assemble.py corpus/page     # page "Atlas corpus"
 ```
+
+The two page builders above (`corpus/table/`, `corpus/page/`) are not in the public repository; the table page
+inlines fetched text.
 
 The page "Corpus table" shows every item as one row with search, filters, sorting, a reading panel and CSV export.
 `corpus/table/build.py` writes `data.json` (one row per item, inlined) and `detail.json` (full text, points, chapters and
