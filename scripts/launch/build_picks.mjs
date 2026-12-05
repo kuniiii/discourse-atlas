@@ -8,7 +8,9 @@
 //            side, date, signal, reason, centre, loose)
 //   findings three, three places each, by the share of research among a place's works (as the page counts it)
 //   home     base64 of one byte per item: its closeness to its own cluster's centre by text (0 the centre, 255 the
-//            farthest), so the page can run picksFor live on any set (PICKS.centreFromArray)
+//            farthest), and homeNear: one byte per item, the share of its 15 nearest works by text in its own cluster
+//            (0 to 255; 0 for works outside their cluster's central third), so the page can run picksFor live on any
+//            set (PICKS.fromArrays)
 //   rule     PICKS.RULE, the words for the Method page
 // Run it inside the memory cap: the embedding is 52 MB and is held as float32.
 //
@@ -28,19 +30,28 @@ import { ROOT, loadAtlas, loadSpace, placeItems } from './atlas_node.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const corpus = opt('--corpus', path.join(ROOT, 'corpus'));
-const N_PICKS = 5;
+const N_PICKS = 5, REGION_HALF = 0.5;
 
 export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const NM = M.NM, all = [0, NM - 1];
   const P = PICKS.prepare(M);
+  // the share of a work's 15 nearest works by text inside the set
+  const near = (v, inSet) => { const nn = space.neighbours(v); return nn.filter((w) => inSet[CA.workOf(M, w)]).length / nn.length; };
   // closeness of every work to its own cluster's centre by text
   const home = new Uint8Array(M.N).fill(255);
   const worksOfCluster = D.clusters.map((c) => CA.worksOf(M, placeItems(M, 'c', c.id)).filter((v) => !M.TW[v]));
   for (const ws of worksOfCluster) for (const [v, s] of space.centre(ws)) home[v] = Math.min(254, Math.round(s * 255));
-  for (const [t, v] of D.twins) home[t] = home[v];
-  const homeCentre = (works) => new Map(works.map((v) => [v, home[v] / 255]));
+  // the share of a work's text neighbours in its own cluster, for the works in their cluster's central third (else 0)
+  const homeNear = new Uint8Array(M.N);
+  for (const ws of worksOfCluster) {
+    const inC = new Uint8Array(M.N); for (const v of ws) inC[v] = 1;
+    for (const v of ws) if (home[v] / 255 < PICKS.CENTRE) homeNear[v] = Math.round(255 * near(v, inC));
+  }
+  for (const [t, v] of D.twins) { home[t] = home[v]; homeNear[t] = homeNear[v]; }
+  // a region: central in its own cluster, and in the half of the region closest to the region's centre (else 1, out)
+  const regionCentre = (works) => { const rc = space.centre(works); return new Map(works.map((v) => [v, rc.get(v) < REGION_HALF ? home[v] / 255 : 1])); };
   const pick = (p) => ({ id: p.id, title: D.items.t[p.i], url: urlOf(p.i), source: p.source, side: p.side, date: D.items.d[p.i],
-    signal: p.signal, reason: p.reason, centre: p.centre, ...(p.loose ? { loose: true } : {}) });
+    signal: p.signal, reason: p.reason, centre: p.centre, near: p.near, ...(p.loose ? { loose: true } : {}) });
   const places = {};
   const shareOf = (kind, id) => {
     const fm = new Uint8Array(M.N);
@@ -49,11 +60,11 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     return { works: S.n, research: S.r, share: S.share };
   };
   for (const c of D.clusters) {
-    const p = PICKS.picksFor(M, placeItems(M, 'c', c.id), N_PICKS, { centre: space.centre });
+    const p = PICKS.picksFor(M, placeItems(M, 'c', c.id), N_PICKS, { centre: space.centre, near });
     places['c:' + c.id] = { kind: 'cluster', id: c.id, code: c.code, name: c.name, region: c.region, ...shareOf('c', c.id), picks: p.map(pick) };
   }
   for (const r of D.regions) {
-    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: homeCentre, coreOf: (v) => (D.clusters.filter((c) => c.region === r.id).length > 1 ? D.clusters[M.C[v]].name : null) });
+    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near, coreOf: (v) => (D.clusters.filter((c) => c.region === r.id).length > 1 ? D.clusters[M.C[v]].name : null) });
     places['r:' + r.id] = { kind: 'region', id: r.id, code: r.code, name: r.name, ...shareOf('r', r.id), picks: p.map(pick) };
   }
   // three findings by the research share of each cluster with at least meta.few works (the page's "few" line)
@@ -72,20 +83,20 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     allR80: D.clusters.filter((c) => places['c:' + c.id].share >= 0.8).length, allB80: D.clusters.filter((c) => places['c:' + c.id].share <= 0.2).length,
     signalled: { talks: 0, research: 0, yc: 0, news: 0, podcasts: 0 } };
   for (let v = 0; v < M.N; v++) { if (M.TW[v]) continue; const k = ['talks', 'research', 'news', 'yc', 'podcasts'][M.L[v]]; if (M.SG[v] != null) counts.signalled[k]++; }
-  return { places, findings, home, counts, P };
+  return { places, findings, home, homeNear, counts, P };
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const A = loadAtlas();
   const space = loadSpace(A.D, corpus);
   const t0 = Date.now();
-  const { places, findings, home, counts } = buildPicks(A, space);
+  const { places, findings, home, homeNear, counts } = buildPicks(A, space);
   const atlasFile = path.join(ROOT, 'atlas-v4', 'atlas.v1.json');
   const out = {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,
     atlas: { version: A.D.version, sha256: crypto.createHash('sha256').update(fs.readFileSync(atlasFile)).digest('hex').slice(0, 16) },
-    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home).toString('base64') };
+    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64') };
   const file = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
   fs.writeFileSync(file, JSON.stringify(out));
   const np = Object.values(places).map((p) => p.picks.length);
