@@ -2,20 +2,33 @@
 #
 #   make fetch      public sources into corpus/raw/ (slow: polite rate limits; months already on disk are skipped)
 #   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)
-#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> page -> checks
+#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> check
 #   make page       only the page and its checks, from the committed corpus files (seconds)
+#   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards: anyone can pass it
+#   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data)
+#   make serve      the page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default)
 #   make test       the offline unit tests (seconds; `uv sync --frozen` installs pytest with the dev group)
+#   make browser-check   the browser checks (Node 22; npm ci, then verify.mjs on its own local server)
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
 #
-# The phrase review and the names of regions, clusters and currents are a model's judgement, committed under
-# areas/ai-discourse/labels/; a rebuild reuses them, and the guards stop the build when they no longer fit.
-# Steps marked heavy run inside a memory cap (CAP, Linux with systemd; set CAP= to run without it).
+# Not targets: the phrase review and the names of regions, clusters and currents are a model's judgement, committed
+# under areas/ai-discourse/labels/; a rebuild reuses them, and the guards stop the build when they no longer fit.
+#
+# Options:
+#   ALLOW_MISSING_RAW=1  build the corpus without corpus/raw/hn, arxiv-hc or venues (keeps the seed's samples; differs)
+#   NO_SPOKEN_TEXT=1     build the corpus without the YouTube text cache (talks keep titles only; differs; README: Talks)
+#   RICH_HN_MODE=none    embed news items by title only when research/hn-text/ is missing (`make enrich` makes it)
+#   CAP=                 run the heavy steps without the memory cap (the default uses systemd-run when it exists)
 
-PY  ?= .venv/bin/python -I
-CAP ?= systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10
+PY   ?= .venv/bin/python -I
+CAP  ?= $(if $(shell command -v systemd-run 2>/dev/null),systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10,)
+PORT ?= 8000
+ALLOW_MISSING_RAW ?=
+NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
+CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check paid test
+.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check paid
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -24,17 +37,17 @@ fetch:
 	$(PY) scripts/corpus/fetch.py uist
 	$(PY) scripts/corpus/fetch.py yc
 	$(PY) scripts/corpus/fetch_podcasts.py
-	@echo "Talks come from the frozen seed and the cached corpus/raw/spoken files (fetch_spoken.py needs --allow-terms-risk)."
+	@echo "Talks come from the frozen seed and the cached corpus/raw/spoken files (fetch_spoken.py needs --allow-terms-risk; README: Talks)."
 
 enrich:
 	$(PY) scripts/corpus/fetch_hn_text.py hn
 	$(PY) scripts/corpus/fetch_hn_text.py links
 	$(PY) scripts/corpus/fetch_hn_text.py build
 
-build: corpus phrases embed space map stranded currents page
+build: corpus phrases embed space map stranded currents check
 
 corpus:
-	$(PY) scripts/corpus/build_corpus.py
+	$(PY) scripts/corpus/build_corpus.py $(CORPUS_FLAGS)
 	$(PY) scripts/corpus/counts.py
 
 # phrase_candidates.py and phrase_review_prep.py make review files for new candidates; the review itself is a model's
@@ -59,11 +72,21 @@ currents:
 
 page: check
 
-check:   # atlas-v3/build.py (with names_guard), recompute.py, the label hashes, then data.json against the golden copy
+check:   # atlas-v3/build.py (with names_guard), recompute.py, the label hashes; no golden comparison
+	$(CAP) $(PY) pipeline/parity.py --check
+
+parity:  # check, then atlas-v3/data.json against the golden copy (or pipeline/golden-hashes.json)
 	$(CAP) $(PY) pipeline/parity.py
+
+serve:
+	@echo "open http://127.0.0.1:$(PORT)/ (Ctrl-C stops it)"
+	$(PY) -m http.server $(PORT) --bind 127.0.0.1 --directory atlas-v3
 
 test:
 	$(PY) -m pytest
+
+browser-check:
+	cd atlas-v3/checks && npm ci && node verify.mjs
 
 paid:
 ifneq ($(ALLOW_PAID),1)

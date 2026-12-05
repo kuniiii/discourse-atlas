@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import time
 
 import numpy as np
@@ -71,6 +72,9 @@ def base_map(mp, keep):
 
 
 def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from preflight import need
+    need("fix_stranded.py", [("corpus/items.jsonl", "make corpus"), ("corpus/map.json", "make map")])
     mp = os.path.join(ROOT, "corpus", "map.json")
     keep = os.path.join(W, "map.before-stranded.json")
     m = base_map(mp, keep)   # always from the map as build_map.py wrote it

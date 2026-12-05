@@ -123,6 +123,8 @@ def main():
         json.dump(M, open(OUT + ".json", "w"), indent=1)
         print("runtime recorded:", M["runtime"]["fastembed"], M["runtime"]["onnxruntime"], M["runtime"]["snapshot"])
         return
+    from preflight import need
+    need("embed_rich.py", [("corpus/items.jsonl", "make corpus")])
     items = T.load_items()
     ids = [r["id"] for r in items]
     if a.adopt:
@@ -147,7 +149,8 @@ def main():
         return
     same_text_inputs(a.rebaseline)
     t0 = time.time()
-    E = run(model(a.threads), T.shape(items, SHAPE), a.batch)
+    strs = T.shape(items, SHAPE)   # the texts first: a missing side file stops here, before the model download
+    E = run(model(a.threads), strs, a.batch)
     np.save(OUT + ".npy", E)
     json.dump(ids, open(OUT + ".ids.json", "w"))
     json.dump(meta(items, time.time() - t0), open(OUT + ".json", "w"), indent=1)

@@ -333,6 +333,11 @@ def distinct(yi, df, keys, k, min_in=TERM_MIN_IN):
 
 def main():
     sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
+    from preflight import need
+    need("atlas-v3/build.py", [(f"corpus/{f}", "committed; or make " + t) for f, t in (
+        ("items.jsonl", "corpus"), ("counts.json", "corpus"), ("phrases.json", "phrases"), ("item_phrases.json", "phrases"),
+        ("map.json", "map stranded"), ("currents.json", "currents"))] +
+        [(f"areas/ai-discourse/labels/{f}", "committed: the model's names") for f in ("names-map.json", "names-currents.json", "names-members.json")])
     import names_guard  # the model's names must fit this build (fails it otherwise)
     names_guard.check()
     items, m, ph, iph, cur, names, cnames, counts = load()

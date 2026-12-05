@@ -260,7 +260,28 @@ def load_seed(uist_by_doi):
     return out
 
 
+def preflight():
+    """Name every missing input, with what makes it, before any work (a fresh clone has no corpus/raw/)."""
+    from preflight import need
+    src = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
+    fetch_raw = "make fetch, or build without it: make corpus ALLOW_MISSING_RAW=1 (keeps the seed's samples; the corpus differs)"
+    inputs = [("corpus/raw/uist-s2.json", "make fetch (fetch.py uist)"), ("corpus/raw/yc-all.json", "make fetch (fetch.py yc)"),
+              ("areas/ai-discourse/exclude_orgs.local.txt", "cp areas/ai-discourse/exclude_orgs.example.txt areas/ai-discourse/exclude_orgs.local.txt"),
+              ("areas/ai-discourse/labels/seed-2026-11-30.jsonl", "committed: git checkout it")]
+    inputs += [(f"corpus/raw/spoken/{show}/episodes.json", "make fetch (fetch_podcasts.py)") for show in src["podcasts"]]
+    if "--no-spoken-text" not in sys.argv:
+        inputs += [(f"corpus/raw/spoken/{c}/list.json", "fetch_spoken.py --allow-terms-risk (yt-dlp; README: Talks), or "
+                    "make corpus NO_SPOKEN_TEXT=1") for c in src["conferences"]]
+    if "--allow-missing-raw" not in sys.argv:
+        inputs += [("corpus/raw/hn/*.json", fetch_raw), ("corpus/raw/arxiv-hc/*.json", fetch_raw), ("corpus/raw/venues/*.json", fetch_raw)]
+    if "--no-jev" not in sys.argv:
+        inputs += [(f"areas/ai-discourse/labels/{f}", "committed: git checkout it, or pass --no-jev (the word rule alone; the corpus differs)")
+                   for f in ("jev-about-ai.json", "jev-about-ai-raw.json")]
+    need("build_corpus.py", inputs)
+
+
 def main():
+    preflight()
     uist = json.load(open(os.path.join(RAW, "uist-s2.json")))
     yc = json.load(open(os.path.join(RAW, "yc-all.json")))
     uist_by_doi = {(p.get("externalIds") or {}).get("DOI", "").lower(): p for p in uist}

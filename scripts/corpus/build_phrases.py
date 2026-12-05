@@ -75,6 +75,9 @@ def fix_key(k):
 
 
 def main():
+    from preflight import need
+    need("build_phrases.py", [("corpus/items.jsonl", "make corpus"), ("areas/ai-discourse/labels/candidates_merged.json", "committed (phrase_candidates.py and the review make it)"),
+                              ("areas/ai-discourse/labels/review-out-*.tsv", "committed: the model's phrase review")])
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
     cands = json.load(open(os.path.join(LABELS, "candidates_merged.json")))
     # candidates_merged.json lists items by positional id: stop if an id now names another item
