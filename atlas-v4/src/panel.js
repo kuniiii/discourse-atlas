@@ -35,6 +35,13 @@ $('grab').addEventListener('click', () => setSheetMin(!st.sheetMin));
 
 const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
 const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return w[0] === w[1] ? a : a.slice(-4) === b.slice(-4) ? a.slice(0, 3) + ' to ' + b : a + ' to ' + b; };
+/* the focus tag's count: with a time range on, how many of the focus's works fall in it, so a place or spot whose works
+   are all at other times says so instead of a bare 0 (Peter, 5 Dec 2026: "CPU near Voice and speech, 0 works ... confusing") */
+const tagCount = (S) => {
+  const w = (n) => (n === 1 ? ' work' : ' works');
+  if (!timeOn() || weighted() || !S.nAll || S.n === S.nAll) return fmtW(S.n) + w(S.n);
+  return (S.n ? fmtW(S.n) + ' of ' + int(S.nAll) : 'None of ' + int(S.nAll)) + w(S.nAll) + ' in ' + winShort(st.win);
+};
 const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
 const lensWords = () => (lensOn() ? srcWords() + ' only' : '');
 const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'newer weighs more' }) : null);
@@ -45,7 +52,7 @@ function leanText(S) {
   if (!S.n) return '';
   if (Math.abs(r - m) < 0.05) return 'The two sides are about as common here as on the whole map (research ' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';
   const res = r > m, a = res ? r : 1 - r, b = res ? m : 1 - m;
-  return (res ? 'Research' : 'Industry') + ' leans here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
+  return (res ? 'Research leans' : 'Builders lean') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
 }
 /* the what's works outside the where, by region, under the lenses */
 function elsewhere(f) {
@@ -64,9 +71,9 @@ function elsewhere(f) {
 function sidesBar(S) {
   const r = S.share, m = S.mapShare;
   /* a sources filter that keeps one side: a 100 to 0 bar says nothing, one line says it */
-  if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The filter keeps ' + (m ? 'research' : 'industry and builders') + ' only.' });
+  if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The filter keeps ' + (m ? 'research' : 'builders') + ' only.' });
   return E('div', { class: 'fx-sides', id: 'fx-sides' },
-    E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Research ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'Industry ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
+    E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Research ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'Builders ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
     E('div', { class: 'fx-bar', role: 'img', 'aria-label': 'Research ' + fmt.pc(r) + ' of the focus; the whole map in the same window ' + fmt.pc(m) + ' research' },
       E('span', { style: { width: (100 * r).toFixed(2) + '%', background: COL.side[0] } }), E('span', { style: { flex: '1', background: COL.side[1] } }), E('i', { style: { left: (100 * m).toFixed(2) + '%' } })),
     E('span', { class: 'tk', text: 'The tick: the whole map in the same window, research ' + fmt.pc(m) }));
@@ -215,7 +222,7 @@ function aboutParts() {
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
   return [
     sec('onmap-h', 'What is on the map',
-      P('Each dot is one work, placed by its full text; near means similar text. ', int(SIDE_WORKS[0]), ' research works (venue papers and arXiv preprints; a venue paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' from industry and builders (talks, Hacker News stories, YC companies, podcast episodes).'),
+      P('Each dot is one work, placed by its full text; near means similar text. ', int(SIDE_WORKS[0]), ' research works (venue papers and arXiv preprints; a venue paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' from builders (talks, Hacker News stories, YC companies, podcast episodes).'),
       P('The words on the map are phrases found by code, each placed where its works crowd; more come up as you zoom in. The grey fog is where works are dense. Region and place names (uppercase) and their summaries are written by a model; every count is computed by code.')),
     J.marks ? sec('guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, E('span', { text: '◆' }), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + m.text() }))))) : null,
     sec('how-h', 'How this map is made',

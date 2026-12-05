@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The public build of the AI Discourse Atlas (advisor brief `public-build`, 5 Dec 2026). Nothing here deploys.
+"""The public build of the Discourse Atlas (advisor brief `public-build`, 5 Dec 2026). Nothing here deploys.
 
   python3 scripts/launch/build_site.py [--v4 DIR] [--out DIR] [--review DIR] [--plugins DIR] [--launch [--keep-noindex]]
 
@@ -153,7 +153,7 @@ def method_og(html, site, plugins):
     desc = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
     url = site.rstrip("/") + "/method/"
     tags = [f'<link rel="canonical" href="{url}">', '<meta property="og:type" content="article">',
-            '<meta property="og:site_name" content="AI Discourse Atlas">', f'<meta property="og:title" content="{title}">',
+            '<meta property="og:site_name" content="Discourse Atlas">', f'<meta property="og:title" content="{title}">',
             f'<meta property="og:description" content="{desc}">', f'<meta property="og:url" content="{url}">',
             '<meta name="twitter:card" content="summary_large_image">', f'<meta name="twitter:title" content="{title}">',
             f'<meta name="twitter:description" content="{desc}">']

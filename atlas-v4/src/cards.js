@@ -40,7 +40,7 @@ function tipItem(i) {
     E('div', { class: 'tip-sub' }, E('span', { class: 'tip-side' }, E('i', { style: { background: COL.side[sd] } }), SNAME[M.STR[i]]), ' · ' + [src === 'HN' || src === SNAME[M.STR[i]] ? null : src, fmt.day(M.DT[i]), signalText(i)].filter(Boolean).join(' · ')),
     rankText(i) ? E('div', { class: 'tip-sub', text: rankText(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
-    E('div', { class: 'tip-sub', text: 'In ' + g.name + ' (named by a model).' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside the window.') }),
+    E('div', { class: 'tip-sub', text: 'In ' + g.name + ' (named by a model).' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
     E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : 'Click to pin' })];
 }
 function tipTerm(j) {
@@ -63,7 +63,7 @@ function regionHits() {
 function tipRegion(id) {
   const r = REG[id], hits = regionHits();
   return [E('div', { style: { fontWeight: 600 }, text: r.name }), E('div', { text: (hits ? int(hits[id]) + ' of ' : '') + int(r.works) + ' works' + (hits ? ' say “' + whatName(st.focus.what, 30) + '”' : '') }),
-    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' research papers, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from industry and builders (a paper and its preprint once).' }),
+    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' research papers, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from builders (a paper and its preprint once).' }),
     E('div', { class: 'tip-sub', text: 'Named by a model. ' + CL.filter((c) => c.region === r.id).length + ' places.' }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }

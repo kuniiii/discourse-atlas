@@ -214,7 +214,7 @@ left-out fields).</p></section>
 <h3>Kept out on purpose</h3><ul>{excl}</ul></section>
 <section class="box c12"><h2>Found on the way</h2><ul>{"".join(f"<li>{x}</li>" for x in found_on_the_way(m, rep))}</ul></section>
 </div>"""
-    return page("Open data and code", body, "Release draft for the AI Discourse Atlas: data download, licence options, code repo dry run.")
+    return page("Open data and code", body, "Release draft for the Discourse Atlas: data download, licence options, code repo dry run.")
 
 
 def found_on_the_way(m, rep):

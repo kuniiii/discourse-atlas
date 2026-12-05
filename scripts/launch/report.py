@@ -123,7 +123,7 @@ def render(r, review_dir):
 <style>{font_face}{CSS}</style></head>
 <body><main>
 <h1>Public build review</h1>
-<p class="sub">What would ship if the AI Discourse Atlas went public from atlas-v4's output as it is now, and what the scan
+<p class="sub">What would ship if the Discourse Atlas went public from atlas-v4's output as it is now, and what the scan
 finds in it. Built {e(r["made"])} from <code>{e(r["v4"])}</code> by <code>scripts/launch/build_site.py</code>. Nothing is deployed.
 robots.txt and every response say noindex.</p>
 <div class="verdict">{verdict}</div>

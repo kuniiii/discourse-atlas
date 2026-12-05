@@ -96,7 +96,7 @@ const STORY = { region: 0, phrase: 'designer', box: [0.545, 0.68, 0.645, 0.78] }
 const histWait = async () => { await wait(90); await frame2(); };
 function rowOf(lit) { findEl.value = lit[0] === 'p' ? phDisp(+lit.slice(2)) : ''; openList(); return shownRows.findIndex((e) => e.lit === lit); }
 window.atlasStory = async function () {
-  const T = VKEY.get(STORY.phrase), steps = [], put = (name) => { draw(); steps.push({ step: name, title: focusTitle(st.focus), n: fStats().n, key: focusKey(st.focus), ask: !!st.ask, offer: !!st.offer, treat: st.treat.map((t) => t.of + ':' + t.kind) }); };
+  const T = VKEY.get(STORY.phrase), steps = [], put = (name) => { draw(); steps.push({ step: name, title: focusTitle(st.focus), n: fStats().n, key: focusKey(st.focus), ask: !!st.ask, offer: !!st.offer, treat: st.treat.map((t) => t.of + ':' + t.kind), tag: st.fscene && st.fscene.tag ? st.fscene.tag.sub : '' }); };
   stopPlay(); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test'); pick(-1);
   commit({ where: null, what: null }, {}); stopFly(); st.view = homeView(st.view.W, st.view.H); await frame2(); put('01 the whole map');
   activate({ kind: 'r', id: STORY.region }); await frame2(); put('02 click the region');
@@ -150,7 +150,7 @@ window.atlasSelfTest = async function () {
   const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
   ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
-  ok('visitor mode: the tab is called AI Discourse Atlas, with a description', document.title === 'AI Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
+  ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
@@ -251,6 +251,8 @@ window.atlasSelfTest = async function () {
   okFx('story: a box replaces the region, the phrase stays: ' + FX.box + ' of the box’s ' + FX.boxAlone, sn('04').n === FX.box && sn('04').boxAlone === FX.boxAlone && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
   okFx('story: Back undoes the box (' + FX.narrow + '), Forward brings it back (' + FX.box + ')', sn('05 ').n === FX.narrow && sn('05b').n === FX.box, [sn('05 ').n, sn('05b').n]);
   okFx('story: a time lens filters every count, never the focus: ' + FX.lens.join(', ') + ' in the last six months', sn('06').region === FX.lens[0] && sn('06').phrase === FX.lens[1] && sn('06').n === FX.lens[2] && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
+  ok('story: with a time range on, the tag says how many of the focus\'s works fall in it (Peter, 5 Dec: a bare “0 works” confused)', / of [\d,]+ works? in /.test(sn('06').tag) && !/ in /.test(sn('05 ').tag), [sn('05 ').tag, sn('06').tag]);
+  ok('the tag count: none in the range says none of the whole, all in range or no range keeps the plain count', (() => { const keep = st.win.slice(); st.win[0] = Math.max(0, LASTM - 2); const a = tagCount({ n: 0, nAll: 14 }), b = tagCount({ n: 14, nAll: 14 }); st.win[0] = keep[0]; st.win[1] = keep[1]; return /^None of 14 works in /.test(a) && b === '14 works'; })(), '');
   ok('story: at most one focus treatment at every step, and one tag', S1.every((s) => s.treat.length <= 1) && S1.slice(1).every((s) => s.treat.length === 1), S1.map((s) => s.treat.join('+')).join(' '));
   setF('phr', 'replace'); const S2 = await window.atlasStory(), sr = (k) => S2.find((s) => s.step.startsWith(k));
   okFx('phrase switch, replace: the phrase on the whole map (' + FX.phrase + '), “Only in” offered, then ' + FX.narrow, sr('03 ').n === FX.phrase && sr('03 ').offer && sr('03 ').key.startsWith('|') && sr('03c').n === FX.narrow && sr('04').n === FX.box, S2.map((s) => s.step.slice(0, 3) + ' ' + s.n).join(', '));
@@ -542,7 +544,7 @@ window.atlasSelfTest = async function () {
   writeHash(); const h = location.hash, kH = focusKey(st.focus);
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); commit({ where: null, what: null }, { fromHist: true }); setJigOpen(true);
   applyHash(h); await frame2();
-  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'industry and builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
+  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
   ok('no page scroll with the jig closed', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight);
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); setJigOpen(true); commit({ where: null, what: null }, {});
   st.view = homeView(st.view.W, st.view.H); draw(); writeHash();

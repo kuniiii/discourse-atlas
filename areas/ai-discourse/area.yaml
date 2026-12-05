@@ -2,7 +2,7 @@
 # Every value here is the one the committed outputs were made with; changing one changes the corpus or the map.
 # A private file next to it, area.local.yaml (gitignored), is merged over this one (for example fetch.user_agent).
 area: ai-discourse
-title: AI Discourse Atlas
+title: Discourse Atlas
 outputs: corpus                # every stage writes here (other areas: runs/<area>/, gitignored)
 
 window:                       # the corpus window (fetchers, the corpus build, the page's months and quarters)

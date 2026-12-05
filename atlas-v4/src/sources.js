@@ -16,7 +16,7 @@ const unitsWhere = (f) => SRC.units.map((u, k) => k).filter((k) => f(SRC.units[k
 const SRC_PRESETS = [
   { key: 'all', name: 'All', words: '', units: [] },
   { key: 'research', name: 'Research', words: 'research', units: unitsWhere((u) => u.kind === 1), title: 'Research: venue papers and arXiv' },
-  { key: 'builders', name: 'Industry', words: 'industry and builders', units: unitsWhere((u) => u.kind !== 1), title: 'Industry and builders: talks, Hacker News, YC, podcasts' },
+  { key: 'builders', name: 'Builders', words: 'builders', units: unitsWhere((u) => u.kind !== 1), title: 'Builders: talks, Hacker News, YC, podcasts' },
   { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, no arXiv' },
   { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
   { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
