@@ -262,6 +262,12 @@ def facts(work, raw):
     per = re.search(r"PER_SOURCE\s*=\s*(\d+)", open(picks_js).read()) if F["_picks_built"] else None
     put("picks_per_source", per.group(1) if per else "2",
         "atlas-v4/src/picks.js PER_SOURCE" if per else "advisor/INTENT-AND-PLAN.md 3.1 (picks.js not built yet)")
+    # the on-topic and one-story constants, read from picks.js the same way
+    pj = open(picks_js).read() if F["_picks_built"] else ""
+    for key, const, fmt in (("picks_topic", "TOPIC", lambda x: x), ("picks_near_strong", "NEAR_STRONG", lambda x: str(round(float(x) * 100))),
+                            ("picks_same", "SAME", lambda x: x)):
+        m = re.search(const + r"\s*=\s*([\d.]+)", pj)
+        put(key, fmt(m.group(1)) if m else "?", "atlas-v4/src/picks.js " + const)
 
     # 7. limits: phrases per work by stream, from what the map ships (atlas.v1.json ph.off)
     off = np.frombuffer(base64.b64decode(A["ph"]["off"]), dtype=np.uint32)

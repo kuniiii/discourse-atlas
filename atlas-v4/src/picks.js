@@ -10,6 +10,11 @@
       opts.near(v, inSet) -> share of v's nearest works by text in the set. build_picks.mjs computes them from the
       embedding; the page, which has no embedding, uses each work's values within its own cluster, which
       build_picks.mjs ships (fromArrays).
+      And about what the place is about: a work carrying none of the place's TOPIC top phrases (the phrases its name
+      was written from) needs NEAR_STRONG of its text neighbours in the place, not half. opts.topic(v, M) -> how many
+      of the place's top phrases v carries (no opts.topic: not tested).
+   1b. Not the same story twice: a work whose text is SAME or closer (cosine) to a work already picked is passed over.
+      opts.same(a, b) -> true for two works that close (no opts.same: not tested).
    2. Signal within its own group: views within a talk event, citations within a venue and year, points on Hacker News,
       views within a podcast show. A work with a count of zero is not signalled.
    3. Best of each source first, ordered by how high each sits in its own group; then the second best of each source,
@@ -29,9 +34,10 @@ const PICKS = (() => {
   const SRC = ['talk', 'venue paper', 'arXiv preprint', 'Hacker News story', 'YC company', 'podcast episode'];
   const SHOWS = ['pod_lenny', 'pod_howi', 'pod_ls', 'pod_dive', 'pod_prag'];
   const EVENT_BY = [['aie', 'AI Engineer '], ['config', 'Figma '], ['hatch', '']];
-  const CENTRE = 1 / 3, NEAR = 0.5, TOP_TENTH = 0.1, MIN = 3, PER_SOURCE = 2, LOW = 3, SMALL_GROUP = 30;
+  const CENTRE = 1 / 3, NEAR = 0.5, TOPIC = 14, NEAR_STRONG = 0.8, SAME = 0.75, TOP_TENTH = 0.1, MIN = 3, PER_SOURCE = 2, LOW = 3, SMALL_GROUP = 30;
   const RULE = [
     'Only works at the core of a place count: the third of its works closest to its centre by text (cosine to the mean of their text embeddings), and of those only works with at least half of their 15 nearest works by text in the same place.',
+    'A work that carries none of the place’s ' + TOPIC + ' top phrases (the phrases its name was written from) needs ' + Math.round(NEAR_STRONG * 100) + '% of those 15 neighbours in the place, not half. A work whose text is almost the same as a pick’s (cosine ' + SAME + ' or more) is passed over: one story once.',
     'Signal is ranked within the work’s own group: views within a talk event, citations within a venue and year, points on Hacker News, views within a podcast show. A count of zero does not count.',
     'The best of each source comes first, then the second best, from the side (research or builders) with fewer picks first. At most 2 per source, one per title, a paper and its preprint once.',
     'Works with no count at all (YC companies, arXiv preprints) fill one slot, or more while a place has fewer than ' + MIN + ' picks: the most central one.',
@@ -127,7 +133,16 @@ const PICKS = (() => {
     for (const v of works) inSet[v] = 1;
     const nearMemo = new Map();
     const nearOf = (v) => { if (!opts.near) return null; if (!nearMemo.has(v)) nearMemo.set(v, opts.near(v, inSet)); return nearMemo.get(v); };
-    const onTopic = (v) => { const x = nearOf(v); return x == null || x >= NEAR; };
+    // and, carrying none of the place's top phrases, NEAR_STRONG of its neighbours (opts.topic; without it not tested)
+    const topicMemo = new Map();
+    const topicOf = (v) => { if (!opts.topic) return null; if (!topicMemo.has(v)) topicMemo.set(v, opts.topic(v, M)); return topicMemo.get(v); };
+    const onTopic = (v) => {
+      const x = nearOf(v), t = topicOf(v);
+      if (x != null && x < NEAR) return false;
+      return t == null || t > 0 || (x != null && x >= NEAR_STRONG);
+    };
+    // one story once: nothing almost the same by text as a pick already taken (opts.same; without it not tested)
+    const repeats = (v) => !!opts.same && out.some((p) => opts.same(p.i, v));
     const central = works.filter((v) => centreOf(v) < CENTRE && normTitle(titleOf(v)));
     // the standing of a pick among the central works of its group in the same core
     const peers = new Map();
@@ -155,7 +170,7 @@ const PICKS = (() => {
     const cursor = new Map();
     const nextOf = (s) => {
       const list = bySrc.get(s);
-      for (let k = cursor.get(s) || 0; k < list.length; k++) if (!titles.has(normTitle(titleOf(list[k]))) && onTopic(list[k])) { cursor.set(s, k + 1); return list[k]; }
+      for (let k = cursor.get(s) || 0; k < list.length; k++) if (!titles.has(normTitle(titleOf(list[k]))) && onTopic(list[k]) && !repeats(list[k])) { cursor.set(s, k + 1); return list[k]; }
       cursor.set(s, list.length);
       return -1;
     };
@@ -163,7 +178,7 @@ const PICKS = (() => {
       const sides = new Set(out.map((p) => p.side));
       const prefer = (v) => { const s = P.SRCI[v]; return (perSrc.get(s) ? 4 : 0) + (sides.has(sideOfSrc(s)) ? 2 : 0) + (s === 4 ? 0 : 1); };
       let best = -1;
-      for (const v of loose) if (!titles.has(normTitle(titleOf(v))) && (perSrc.get(P.SRCI[v]) || 0) < PER_SOURCE && (best < 0 || prefer(v) < prefer(best)) && onTopic(v)) best = v;   // loose is most central first
+      for (const v of loose) if (!titles.has(normTitle(titleOf(v))) && (perSrc.get(P.SRCI[v]) || 0) < PER_SOURCE && (best < 0 || prefer(v) < prefer(best)) && onTopic(v) && !repeats(v)) best = v;   // loose is most central first
       if (best < 0) return false;
       const key = P.SRCI[best] + '|' + coreOf(best), k = 1 + out.filter((p) => p.loose && P.SRCI[p.i] + '|' + coreOf(p.i) === key).length;
       take(best, looseReason(P, best, k, coreOf(best)), { loose: true });
@@ -190,7 +205,7 @@ const PICKS = (() => {
         .sort((a, b) => centreOf(a) - centreOf(b) || (M.ID[a] < M.ID[b] ? -1 : 1));
       for (const v of wide) {
         if (out.length >= Math.min(n, MIN)) break;
-        if (titles.has(normTitle(titleOf(v))) || (perSrc.get(P.SRCI[v]) || 0) >= PER_SOURCE) continue;
+        if (titles.has(normTitle(titleOf(v))) || (perSrc.get(P.SRCI[v]) || 0) >= PER_SOURCE || repeats(v)) continue;
         take(v, wideReason(M, P, v), { wide: true });
       }
     }
@@ -200,10 +215,27 @@ const PICKS = (() => {
     return out.map((p, k) => [p, p.joint && p.tieKey ? at.get(p.tieKey) + k / 1e3 : k]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
   }
 
-  /* the page's opts when it has per-work values only (picks.v1.json home and homeNear): closeness to the centre of the
-     work's own cluster (uint16, share of the cluster closer, times 65535) and the share of its 15 text neighbours in
-     that cluster (byte, times 255). For a cluster the page then picks exactly what build_picks.mjs picked. */
-  const fromArrays = (centreU16, nearU8) => ({ centre: () => ({ has: () => true, get: (v) => centreU16[v] / 65535 }), near: (v) => nearU8[v] / 255 });
+  /* how many of a place's top phrases (its phrases list: [phrase, count, lift], best first) work v carries; a paper
+     with a preprint carries both items' phrases */
+  function topicCount(M, phrases, v) {
+    const top = phrases.slice(0, TOPIC).map((p) => p[0]);
+    const own = M.WPH.get(v) || M.flat.subarray(M.off[v], M.off[v + 1]);
+    let n = 0;
+    for (const t of top) if (own.includes(t)) n++;
+    return n;
+  }
 
-  return { prepare, picksFor, fromArrays, normTitle, RULE, CENTRE, NEAR, TOP_TENTH, MIN, PER_SOURCE, LOW, SRC };
+  /* the page's opts when it has per-work values only (picks.v1.json home, homeNear and same): closeness to the centre
+     of the work's own cluster (uint16, share of the cluster closer, times 65535), the share of its 15 text neighbours in
+     that cluster (byte, times 255), the top phrases of its own cluster (from the atlas), and the pairs of works in one
+     cluster whose texts are SAME or closer (uint32 pairs). For a cluster the page then picks exactly what
+     build_picks.mjs picked; a set across clusters misses the pairs that cross them. */
+  const fromArrays = (centreU16, nearU8, sameU32) => {
+    const same = new Set();
+    if (sameU32) for (let k = 0; k + 1 < sameU32.length; k += 2) { same.add(sameU32[k] + ':' + sameU32[k + 1]); same.add(sameU32[k + 1] + ':' + sameU32[k]); }
+    return { centre: () => ({ has: () => true, get: (v) => centreU16[v] / 65535 }), near: (v) => nearU8[v] / 255,
+      topic: (v, M) => topicCount(M, M.D.clusters[M.C[v]].phrases, v), same: sameU32 ? (a, b) => same.has(a + ':' + b) : null };
+  };
+
+  return { prepare, picksFor, fromArrays, topicCount, normTitle, RULE, CENTRE, NEAR, TOPIC, NEAR_STRONG, SAME, TOP_TENTH, MIN, PER_SOURCE, LOW, SRC };
 })();

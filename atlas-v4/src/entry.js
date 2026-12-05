@@ -38,7 +38,7 @@ function coreSources(kind, id) {
   if (!PICK_OPTS) return { sources: 0, works: 0 };
   const C = PICK_OPTS.centre();
   let n = 0;
-  for (let v = 0; v < N; v++) if (fm[v] && !M.TW[v] && C.get(v) < PICKS.CENTRE && PICK_OPTS.near(v) >= PICKS.NEAR && PICKS.normTitle(IT.t[v])) { s.add(M.L[v]); n++; }
+  for (let v = 0; v < N; v++) if (fm[v] && !M.TW[v] && C.get(v) < PICKS.CENTRE && PICK_OPTS.near(v) >= PICKS.NEAR && (PICK_OPTS.topic(v, M) > 0 || PICK_OPTS.near(v) >= PICKS.NEAR_STRONG) && PICKS.normTitle(IT.t[v])) { s.add(M.L[v]); n++; }
   return { sources: s.size, works: n };
 }
 /* a pick's reason in a few words, for the entry: "1,012 points on Hacker News", "14 citations, PACM HCI 2025" */

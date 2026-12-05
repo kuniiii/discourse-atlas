@@ -11,6 +11,8 @@
 //            the cluster closer to the centre, times 65535); homeNear: a byte per item, the share of its 15 nearest
 //            works by text in its own cluster (times 255; 0 outside the cluster's central third). With them the page
 //            runs picksFor live on any set (PICKS.fromArrays), and gets the same picks for a cluster as this build.
+//   same     base64 of little-endian uint32 pairs (a, b): two works of one cluster whose texts are PICKS.SAME or closer
+//            (cosine), so the page passes over the second as the build does (one story once)
 //   rule     PICKS.RULE, the words for the Method page
 // Run it inside the memory cap: the embedding is 52 MB and is held as float32.
 //
@@ -29,6 +31,20 @@
 //     sample, 9 of 10 on a held-out one (seed 20261206). A region uses each work's closeness to its own cluster's
 //     centre (so picks span the region's clusters), and only inside the half of the region closest to its centre
 //     (without that, "AI-native insurance" brokers and offshore wind datacenters led Health and Design).
+// The place's top phrases and one story once (5 Dec 2026, the three-reader judgement of all 78 places: 27 off-topic
+// picks and 4 repeats among 348). Measured on those picks, flagged against unflagged (static, before rebuild):
+//   - a text-fit floor (cosine to the place's centre against the place's median): below 0.6 of the way from median
+//     to the 90th percentile drops 10 of 27 off-topic and 88 of 317 good picks; no floor separates them.
+//   - more text neighbours in the place (15 nearest): under 70% drops 9 of 27 and 57 of 317; 30 nearest under 60%,
+//     11 and 49. Nearest other cluster centre: 1 of 27. The text space agrees with the cluster about these picks.
+//   - short or title-only texts (2 phrases or fewer): 10 of 27 and 68 of 317.
+//   - none of the place's 14 top phrases (the phrases its name was written from): 14 of 27 and 72 of 317.
+//   - none of the top phrases AND under 80% of the 15 neighbours in the place (the rule now): 7 of 27, 20 of 317,
+//     about four times as likely to drop a flagged pick as a good one, the best ratio of those tried.
+//   - one story once, cosine 0.75 or more to a pick already taken: 2 of the 4 repeats and 2 of 317 (0.8: 1 and 0).
+//   Rebuilt with both: 7 of 27 off-topic and 3 of 4 repeats drop, 23 of 317 unflagged picks change. What is left is
+//   mostly a name that covers part of its place (c:28 "Supply chains" holds GPU compute markets; c:45 "GPUs" holds
+//   Gemini and Gemma releases, both among its top phrases): a naming fix, not a picks rule.
 // Takes about 2 minutes: the text neighbours are found by brute force for the works the rule looks at.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,6 +71,13 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     for (const v of ws) if (home[v] / H < PICKS.CENTRE) homeNear[v] = Math.round(255 * near(v, inC));
   }
   for (const [t, v] of D.twins) { home[t] = home[v]; homeNear[t] = homeNear[v]; }
+  // one story once: two works whose texts are PICKS.SAME or closer (cosine); the page gets the pairs inside each cluster
+  const Dm = space.dim, cos = (a, b) => { const x = space.vec(a), y = space.vec(b); let s = 0; for (let d = 0; d < Dm; d++) s += x[d] * y[d]; return s; };
+  const sameMemo = new Map();
+  const same = (a, b) => { const k = a < b ? a + ':' + b : b + ':' + a; if (!sameMemo.has(k)) sameMemo.set(k, cos(a, b) >= PICKS.SAME); return sameMemo.get(k); };
+  const pairs = [];
+  for (const ws of worksOfCluster) for (let x = 0; x < ws.length; x++) for (let y = x + 1; y < ws.length; y++) if (same(ws[x], ws[y])) pairs.push(Math.min(ws[x], ws[y]), Math.max(ws[x], ws[y]));
+  const sameU32 = new Uint32Array(pairs);
   // a region: central in its own cluster, and in the half of the region closest to the region's centre (else 1, out)
   const regionCentre = (works) => { const rc = space.centre(works); return new Map(works.map((v) => [v, rc.get(v) < REGION_HALF ? home[v] / H : 1])); };
   const pick = (p) => ({ id: p.id, title: D.items.t[p.i], url: urlOf(p.i), source: p.source, side: p.side, date: D.items.d[p.i],
@@ -67,12 +90,12 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     return { works: S.n, research: S.r, share: S.share };
   };
   for (const c of D.clusters) {
-    const p = PICKS.picksFor(M, placeItems(M, 'c', c.id), N_PICKS, { centre: space.centre, near });
+    const p = PICKS.picksFor(M, placeItems(M, 'c', c.id), N_PICKS, { centre: space.centre, near, same, topic: (v) => PICKS.topicCount(M, c.phrases, v) });
     places['c:' + c.id] = { kind: 'cluster', id: c.id, code: c.code, name: c.name, region: c.region, ...shareOf('c', c.id), picks: p.map(pick) };
   }
   for (const r of D.regions) {
     // no coreOf (launch review F2): a region's reasons speak of its own core, never one of its clusters'
-    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near });
+    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near, same, topic: (v) => PICKS.topicCount(M, r.phrases, v) });
     places['r:' + r.id] = { kind: 'region', id: r.id, code: r.code, name: r.name, ...shareOf('r', r.id), picks: p.map(pick) };
   }
   // three findings by the research share of each cluster with at least meta.few works (the page's "few" line)
@@ -91,20 +114,21 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     allR80: D.clusters.filter((c) => places['c:' + c.id].share >= 0.8).length, allB80: D.clusters.filter((c) => places['c:' + c.id].share <= 0.2).length,
     signalled: { talks: 0, research: 0, yc: 0, news: 0, podcasts: 0 } };
   for (let v = 0; v < M.N; v++) { if (M.TW[v]) continue; const k = ['talks', 'research', 'news', 'yc', 'podcasts'][M.L[v]]; if (M.SG[v] != null) counts.signalled[k]++; }
-  return { places, findings, home, homeNear, counts, P };
+  return { places, findings, home, homeNear, sameU32, counts, P };
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const A = loadAtlas();
   const space = loadSpace(A.D, corpus);
   const t0 = Date.now();
-  const { places, findings, home, homeNear, counts } = buildPicks(A, space);
+  const { places, findings, home, homeNear, sameU32, counts } = buildPicks(A, space);
   const atlasFile = path.join(ROOT, 'atlas-v4', 'atlas.v1.json');
   const out = {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,
     atlas: { version: A.D.version, sha256: crypto.createHash('sha256').update(fs.readFileSync(atlasFile)).digest('hex').slice(0, 16) },
-    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64') };
+    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64'),
+    same: Buffer.from(sameU32.buffer).toString('base64') };
   const file = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
   fs.writeFileSync(file, JSON.stringify(out));
   const np = Object.values(places).map((p) => p.picks.length);
