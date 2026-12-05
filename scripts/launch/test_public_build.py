@@ -135,7 +135,7 @@ class TestScan(unittest.TestCase):
         self.assertEqual(self.rules({"assets/app.0123456789.css": "src:url(fonts/schibsted-grotesk-latin-ext-wght-normal.ee9eeb232c.woff2)"}), [])
 
     def test_long_text_but_not_packed_numbers(self):
-        prose = json.dumps({"a": "word " * 80, "b": "QUJD" * 200})
+        prose = json.dumps({"a": "word " * 80, "b": "QUJD" * 200, "c": "015SE94d-_" * 40})
         hits = [h for h in scan.scan(self.site({"assets/atlas.v1.0123456789.json": prose}), []) if h["rule"] == "long-text"]
         self.assertEqual([h["where"] for h in hits], ["$.a"])
 
