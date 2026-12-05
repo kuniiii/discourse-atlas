@@ -3,8 +3,9 @@ import json, os, sys, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from preflight import need  # noqa: E402
-need("counts.py", [("corpus/items.jsonl", "make corpus")])
-items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+import paths  # noqa: E402  the area's output folder (corpus/ for ai-discourse)
+need("counts.py", [(paths.out_rel("items.jsonl"), "make corpus")])
+items = [json.loads(l) for l in open(paths.out("items.jsonl"))]
 out = {"total": len(items), "lens": collections.Counter(r["lens"] for r in items)}
 rows = collections.defaultdict(lambda: collections.Counter())
 for r in items:
@@ -29,7 +30,7 @@ for r in items:
         spoken[f"{r['lens']}|{r.get('source_group')}"][r["text_kind"]] += 1
 out["spoken_text"] = {k: dict(sorted(v.items())) for k, v in sorted(spoken.items())}
 out["months"] = dict(sorted(collections.Counter(f"{r['lens']}|{r['month']}" for r in items).items()))
-json.dump(out, open(os.path.join(ROOT, "corpus", "counts.json"), "w"), indent=1)
+json.dump(out, open(paths.out("counts.json"), "w"), indent=1)
 print("| Lens | Source | Track | Items | 2025 | 2026 | AI by code |")
 print("| --- | --- | --- | ---: | ---: | ---: | ---: |")
 for k, v in out["rows"].items():

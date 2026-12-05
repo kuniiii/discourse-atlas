@@ -14,7 +14,7 @@ from rich_text import phrase_text  # noqa: E402  the one text recipe for the phr
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
-W = os.path.join(ROOT, "corpus", "work")
+W = paths.out("work")
 LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 # The area's phrase fixes (HEADFIX, FIX_KEYS, OF, TYPE_FIX, SYNONYMS, ACR, the self-name rules and the disambiguation
 # rules) live in areas/<area>/lexicon/phrase-fixes.yaml; what they mean is written there.
@@ -80,9 +80,9 @@ def fix_key(k):
 
 def main():
     from preflight import need
-    need("build_phrases.py", [("corpus/items.jsonl", "make corpus"), (f"{paths.rel(paths.LABELS)}/candidates_merged.json", "committed (phrase_candidates.py and the review make it)"),
+    need("build_phrases.py", [(paths.out_rel("items.jsonl"), "make corpus"), (f"{paths.rel(paths.LABELS)}/candidates_merged.json", "committed (phrase_candidates.py and the review make it)"),
                               (f"{paths.rel(paths.LABELS)}/review-out-*.tsv", "committed: the model's phrase review")])
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
+    items = {json.loads(l)["id"]: json.loads(l) for l in open(paths.out("items.jsonl"))}
     cands = json.load(open(os.path.join(LABELS, "candidates_merged.json")))
     # candidates_merged.json lists items by positional id: stop if an id now names another item
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -214,13 +214,13 @@ def main():
     rows.sort(key=lambda r: -r["df"])
     json.dump({"made_by": "code (spaCy noun chunks, rules) with types and merges reviewed by a model (Claude Opus, 1 Dec 2026)",
                "periods": periods, "items_per_lens_period": {f"{a}|{b}": n for (a, b), n in sorted(denom.items())},
-               "phrases": rows}, open(os.path.join(ROOT, "corpus", "phrases.json"), "w"), ensure_ascii=False)
+               "phrases": rows}, open(paths.out("phrases.json"), "w"), ensure_ascii=False)
     ip = collections.defaultdict(list)
     for r in rows:
         if r["keep"]:
             for i in r["ids"]:
                 ip[i].append(r["key"])
-    json.dump(ip, open(os.path.join(ROOT, "corpus", "item_phrases.json"), "w"), ensure_ascii=False)
+    json.dump(ip, open(paths.out("item_phrases.json"), "w"), ensure_ascii=False)
     tc = collections.Counter(r["type"] for r in rows)
     print(len(rows), "phrases", dict(tc), "| items with a kept phrase:", len(ip), "of", len(items))
     for k in ["agent", "harness", "engineering", "chatbot", "haptic"]:

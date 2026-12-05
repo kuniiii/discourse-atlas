@@ -29,6 +29,7 @@ import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import idkeys  # noqa: E402
+import paths  # noqa: E402  the area's output folder (corpus/ for ai-discourse)
 CHUNK = 60
 
 
@@ -44,7 +45,7 @@ def by_key(by_id, what):
 
 
 def load_items():
-    return [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+    return [json.loads(l) for l in open(paths.out("items.jsonl"))]
 
 
 def overrides():

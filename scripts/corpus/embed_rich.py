@@ -27,7 +27,7 @@ sys.path.insert(0, HERE)
 import rich_text as T  # noqa: E402
 
 ROOT = T.ROOT
-W = os.path.join(ROOT, "corpus", "work")
+W = T.paths.out("work")
 MODEL, PREFIX, SHAPE = "google/embeddinggemma-300m", "task: clustering | query: ", "full"
 OUT = os.path.join(W, "emb-gemma-rich-full")
 
@@ -124,7 +124,7 @@ def main():
         print("runtime recorded:", M["runtime"]["fastembed"], M["runtime"]["onnxruntime"], M["runtime"]["snapshot"])
         return
     from preflight import need
-    need("embed_rich.py", [("corpus/items.jsonl", "make corpus")])
+    need("embed_rich.py", [(T.paths.out_rel("items.jsonl"), "make corpus")])
     items = T.load_items()
     ids = [r["id"] for r in items]
     if a.adopt:

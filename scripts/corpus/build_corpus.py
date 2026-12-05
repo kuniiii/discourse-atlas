@@ -472,8 +472,8 @@ def main():
             {k: r.get(k) for k in ("id", "source_key", "lens", "source_group", "date", "title", "ai_word", "jev_p")} | {"dropped_because": why_out(r)}
             for r in out if why_out(r)]
     # --out PATH writes items to PATH and the dropped rows next to it (PATH.dropped-not-ai.jsonl), leaving corpus/ alone
-    out_path = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "corpus", "items.jsonl")
-    dropped_path = out_path + ".dropped-not-ai.jsonl" if "--out" in sys.argv else os.path.join(ROOT, "corpus", "work", "dropped-not-ai.jsonl")
+    out_path = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else paths.out("items.jsonl")
+    dropped_path = out_path + ".dropped-not-ai.jsonl" if "--out" in sys.argv else paths.out("work", "dropped-not-ai.jsonl")
     with open(dropped_path, "w") as f:
         for r in gone + dup_rows:   # the clean-up's rows, then the same-title repeats (kept once, with also_in)
             f.write(json.dumps(r, ensure_ascii=False) + "\n")

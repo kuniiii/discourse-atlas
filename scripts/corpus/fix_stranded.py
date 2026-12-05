@@ -33,7 +33,9 @@ import time
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-W = os.path.join(ROOT, "corpus", "work")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area's output folder (corpus/ for ai-discourse)
+W = paths.out("work")
 K, D_FAR, SAME_MIN = 15, 0.15, 0.2
 
 
@@ -133,12 +135,12 @@ def recount(clusters, X, R, C, twin, fit, lens, periods):
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from preflight import need
-    need("fix_stranded.py", [("corpus/items.jsonl", "make corpus"), ("corpus/map.json", "make map")])
-    mp = os.path.join(ROOT, "corpus", "map.json")
+    need("fix_stranded.py", [(paths.out_rel("items.jsonl"), "make corpus"), (paths.out_rel("map.json"), "make map")])
+    mp = paths.out("map.json")
     keep = os.path.join(W, "map.before-stranded.json")
     m = base_map(mp, keep)   # always from the map as build_map.py wrote it
     base_sha = sha256(keep)
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
+    items = {json.loads(l)["id"]: json.loads(l) for l in open(paths.out("items.jsonl"))}
     its = m["items"]
     ids = [o["id"] for o in its]
     # neighbours by text in the raw embedding, not the map's centred and CORAL-shifted space: in that space "Nvidia
