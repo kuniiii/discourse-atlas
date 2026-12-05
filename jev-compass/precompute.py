@@ -1,4 +1,4 @@
-"""The Jev compass precompute (4 Dec 2026, Peter's OK to spend on it; cap $5.00 for the whole compass task).
+"""The Jev compass precompute (4 Dec 2026; needs a Jev key and costs dollars, capped at CAP).
 
 For every one of the phrase map's 3,475 phrases, taken as the query:
   pool    the nearest N phrases by meaning (N = 250 by default): cosine between phrase vectors, where a phrase's vector
@@ -10,8 +10,8 @@ For every one of the phrase map's 3,475 phrases, taken as the query:
   works   the embedding's nearest works to the phrase vector (works only, no preprint twins).
 
   systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python -I jev-compass/precompute.py local
-  ... precompute.py pilot [20]           the first Jev calls, on a fixed sample; prints cost per call and the extrapolation
-  ... precompute.py run [--pool N]       every phrase not yet done; refuses to start if the extrapolation passes the cap
+  ... precompute.py pilot [20] --allow-paid      the first Jev calls, on a fixed sample; prints cost per call and the extrapolation
+  ... precompute.py run [--pool N] --allow-paid  every phrase not yet done; refuses to start if the extrapolation passes the cap
   ... precompute.py stamp                adds the phrase key and pool hash to cached answers that lack them (once,
                                          after checking that a new pools.json has the same pool lists as the old one)
   ... precompute.py assemble             writes jev-compass/compass.json from the local pools and the Jev cache
@@ -19,9 +19,9 @@ For every one of the phrase map's 3,475 phrases, taken as the query:
 Each cached answer records its phrase key and a short hash of the pool it was asked about. An answer whose key or pool
 no longer matches pools.json is ignored and asked again, so a new map or phrase list cannot reuse stale answers.
 
-Resumable: every answer is appended to work/jev-raw.jsonl as it arrives, and done phrases are skipped. The key is read
-from ~/.config/jev/env at run time and never written anywhere. Every call goes through polite (scripts/net/polite.py).
-Cost = input tokens x $0.042 per million (the price every Jev script in this project uses); output tokens are logged too.
+Resumable: every answer is appended to work/jev-raw.jsonl as it arrives, and done phrases are skipped. The key comes
+from JEV_API_KEY (or JEV_ENV_FILE) at run time and is never written anywhere (scripts/corpus/jev.py). Every call goes
+through scripts/net/polite.py. Cost = input tokens x jev.PRICE_PER_TOKEN; output tokens are logged too.
 """
 import collections, hashlib, json, math, os, re, shutil, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -33,12 +33,11 @@ WORK = os.path.join(HERE, "work")
 os.makedirs(WORK, exist_ok=True)
 RAW = os.path.join(WORK, "jev-raw.jsonl")
 POOLS = os.path.join(WORK, "pools.json")
-sys.path.insert(0, os.path.join(ROOT, "scripts", "net"))  # scripts/net/polite.py, the shared rate limiter
+sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
+import jev  # noqa: E402  endpoint, model, price and key (scripts/corpus/jev.py), and the polite limiter
 
 AGENT = "canon-atlas/0.5 (jev compass precompute)"
-URL = "https://api.typesafe.ai/v1/systemone"
-MODEL = "jev-1.14.0"
-PRICE = 0.042e-6
+URL, MODEL, PRICE = jev.URL, jev.MODEL, jev.PRICE_PER_TOKEN
 CAP = 4.90          # the precompute's share of the $5.00 task cap; $0.10 is left for the worker's tests
 THREADS = 6         # polite's jev bucket allows 6 in flight
 TERM_LEVELS = ["Unrelated to the query, or only shares a word with it",
@@ -101,11 +100,6 @@ def local():
 
 
 # ---------------------------------------------------------------- Jev
-def key():
-    s = open(os.path.expanduser("~/.config/jev/env")).read()
-    return re.search(r"^\s*(?:export\s+)?(?:JEV|TYPESAFE)_API_KEY\s*=\s*[\"']?([^\"'\s]+)", s, re.M).group(1)
-
-
 def pool_hash(P, k, n):
     """Short hash of the first n pool phrases (by key) asked for phrase k: ties a cached answer to its question."""
     keys = [P["keys"][c] for c in P["pool"][k][:n]]
@@ -164,9 +158,8 @@ def body(PH, P, k, n):
 
 class Runner:
     def __init__(self, PH, P, n, cap):
-        import polite
-        self.polite, self.PH, self.P, self.n, self.cap = polite, PH, P, n, cap
-        self.K = key()
+        self.polite, self.PH, self.P, self.n, self.cap = jev.polite, PH, P, n, cap
+        self.K = jev.key()
         self.lock = threading.Lock()
         self.D = done(P)
         self.reserved = 0.0
@@ -261,6 +254,8 @@ def main():
     PH = phrases()
     P = json.load(open(POOLS))
     assert P["keys"] == [p["key"] for p in PH], "pools.json is stale: run local again"
+    if cmd in ("pilot", "run") and "--allow-paid" not in sys.argv:
+        sys.exit(f"`{cmd}` calls Jev and costs money (cap ${CAP}): rerun with --allow-paid")
     if cmd == "pilot":
         m = int(sys.argv[2]) if len(sys.argv) > 2 else 20
         stop = Runner(PH, P, 250, cap=0.25).go(pilot_sample(PH, m))
@@ -372,7 +367,7 @@ def assemble(PH, P, allow_missing=False):
         "regions": {k: [v["name"], P["groups"]["region"].get(k, [])] for k, v in names["regions"].items()},
         "clusters": {k: [v["name"], P["groups"]["cluster"].get(k, [])] for k, v in names["clusters"].items()},
         "cost": {"calls": len(D), "input_tokens": sum(r["tok"] for r in D.values()), "output_tokens": sum(r["out"] for r in D.values()),
-                 "usd": round(spent(D), 4), "price_per_m_input": 0.042},
+                 "usd": round(spent(D), 4), "price_per_m_input": round(PRICE * 1e6, 6)},
     }
     path = os.path.join(HERE, "compass.json")
     json.dump(out, open(path, "w"), ensure_ascii=False, separators=(",", ":"))

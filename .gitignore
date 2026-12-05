@@ -9,6 +9,7 @@ __pycache__/
 # secrets never live here, but just in case
 .env
 .env.*
+!.env.example
 *.key
 # large derived data: rebuilt by the pipeline, not versioned
 *.npy
