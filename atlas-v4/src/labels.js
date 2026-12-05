@@ -80,7 +80,9 @@ function labelFrame(now, budgetMs) {
   for (const c of cand) {
     const B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;
-    for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL) && !hit; gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL) && !hit; gy++) {
+    if (c.kind === 'r') {   // a region name gives way only to a bigger region's name it really covers (3 px of their boxes may touch)
+      for (const o of placed) if (o.kind === 'r' && B[0] + 3 < o.x + o.hw - 3 && o.x - o.hw + 3 < B[2] - 3 && B[1] + 3 < o.y + o.hh - 3 && o.y - o.hh + 3 < B[3] - 3) { hit = true; break; }
+    } else for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL) && !hit; gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL) && !hit; gy++) {
       const l = grid.get(gx * 10007 + gy); if (l) for (const o of l) if (B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) { hit = true; break; }
     }
     if (hit) { coll++; continue; }
