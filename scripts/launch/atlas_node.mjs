@@ -73,7 +73,9 @@ export function loadSpace(D, corpus = path.join(ROOT, 'corpus')) {
     nnMemo.set(v, out);
     return out;
   }
-  return { centre, neighbours, dim: Dm, made: emb + ', centred by lens over the fit set; closeness: cosine to the set mean; neighbours: the 15 nearest by cosine' };
+  // a work's unit vector in this space (a view, not a copy)
+  const vec = (v) => S.subarray(v * Dm, v * Dm + Dm);
+  return { centre, neighbours, vec, dim: Dm, made: emb + ', centred by lens over the fit set; closeness: cosine to the set mean; neighbours: the 15 nearest by cosine' };
 }
 
 // the works of a place: a region (r:ID) or a cluster (c:ID), as item indices

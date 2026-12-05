@@ -57,6 +57,22 @@ test('fixture: on topic first, then signal; caps, titles, twins, the loose slot'
   assert.ok(p.every((x) => x.centre < PICKS.CENTRE && x.near >= PICKS.NEAR));
 });
 
+test('fixture: a work with none of the place\'s top phrases needs NEAR_STRONG of its neighbours; one story once', () => {
+  const { M, PICKS, centre, near, all, idx } = fixture();
+  // H1 carries no top phrase: with all its neighbours in the place it stays, with 0.7 of them it goes (H2, next best, comes in)
+  const topic = (v) => (v === idx('H1') ? 0 : 1);
+  const keep = PICKS.picksFor(M, all, 5, { centre, near, topic }).map((x) => x.id);
+  assert.ok(keep.includes('H1'));
+  const near7 = (v) => (v === idx('H1') ? 0.7 : near(v));
+  const drop = PICKS.picksFor(M, all, 5, { centre, near: near7, topic }).map((x) => x.id);
+  assert.ok(!drop.includes('H1') && drop.includes('H2'), drop.join(','));
+  // V2 almost the same text as V1: passed over
+  const same = (a, b) => (a === idx('V1') && b === idx('V2')) || (a === idx('V2') && b === idx('V1'));
+  const one = PICKS.picksFor(M, all, 5, { centre, near, same }).map((x) => x.id);
+  assert.ok(one.includes('V1') && !one.includes('V2'), one.join(','));
+  assert.ok(PICKS.TOPIC > 0 && PICKS.NEAR_STRONG > PICKS.NEAR && PICKS.SAME < 1);
+});
+
 test('fixture: reasons in words, ranks only in the top tenth, ties said', () => {
   const { M, PICKS, centre, near, all } = fixture();
   const r = Object.fromEntries(PICKS.picksFor(M, all, 5, { centre, near }).map((x) => [x.id, x.reason]));
@@ -140,7 +156,9 @@ test('the page, live with the shipped per-work values, picks what the build pick
   const nearU8 = new Uint8Array(Buffer.from(PJ.homeNear, 'base64'));
   assert.equal(home.length, A.M.N);
   assert.equal(nearU8.length, A.M.N);
-  const opts = A.PICKS.fromArrays(home, nearU8);
+  const sameU32 = new Uint32Array(Buffer.from(PJ.same, 'base64').buffer.slice(0));
+  assert.ok(sameU32.length > 0 && sameU32.length % 2 === 0);
+  const opts = A.PICKS.fromArrays(home, nearU8, sameU32);
   for (const c of A.D.clusters) {
     const live = A.PICKS.picksFor(A.M, placeItems(A.M, 'c', c.id), PJ.n, opts);
     assert.deepEqual(live.map((x) => x.id + ' ' + x.reason), PJ.places['c:' + c.id].picks.map((x) => x.id + ' ' + x.reason), 'c:' + c.id);
