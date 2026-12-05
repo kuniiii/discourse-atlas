@@ -1,4 +1,4 @@
-"""How much the map's groups move when only the random seed changes (method-page brief, 5 Dec 2026).
+"""How much the map's groups move when only the random seed changes (for the Method page, 5 Dec 2026).
 
   systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 \
     .venv/bin/python -I scripts/launch/seed_stability.py [--work DIR] [--seeds 42,7,13,101,2026]

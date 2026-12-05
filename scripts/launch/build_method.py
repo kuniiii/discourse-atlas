@@ -1,4 +1,4 @@
-"""The Method page of the AI Discourse Atlas (launch brief "method-page", 5 Dec 2026).
+"""The Method page of Discourse Atlas (5 Dec 2026).
 
   .venv/bin/python -I scripts/launch/build_method.py [--work DIR] [--raw DIR] [--public]
 
@@ -15,6 +15,10 @@ corpus/map.json. Not in git (big or fetched): corpus/work/ (audits, the naming r
 <repo>/corpus/work and <main checkout>/corpus/work that exists. method/data/seed-stability.json comes from
 scripts/launch/seed_stability.py (heavy); without it the page says "not measured yet".
 
+The build stops when a measurement belongs to another map: method/data/seed-stability.json and
+corpus/work/map_cap_check.json (scripts/corpus/map_cap_check.py) must have been measured on as many works as the map
+holds today, else the page would print an agreement score for groups a visitor no longer sees.
+
 The page is a short illustrated chapter (method-textbook, 5 Dec 2026). Its pictures are drawn here as inline SVG by
 scripts/launch/method_svg.py: schematics carry no number; figures draw from the facts and from method/data/figures.json,
 which scripts/launch/method_figures.py computes (heavy, about two minutes; run it inside the memory cap after the map
@@ -29,6 +33,7 @@ from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # method_svg.py (python -I leaves the script's folder out)
+import release_fields as RF   # the maker's site, the live address and the code's address, kept in one place
 OUT = os.path.join(ROOT, "method")
 MAP_BASE = ["../"]   # the map's address from this page; --map-base changes it for a preview
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -103,11 +108,23 @@ def facts(work, raw):
     put("items_total", n(counts["total"]), c_json)
     put("works", n(meta["works"]), a_json + " meta.works")
     put("twins", n(meta["twins_n"]), a_json + " meta.twins_n")
-    side = collections.Counter("research" if r["lens"] == "research" else "builders" for r in work_rows)
-    put("research_works", n(side["research"]), i_json + " (a preprint of a venue paper counted once)")
-    put("builder_works", n(side["builders"]), i_json)
+    group = collections.Counter("research" if r["lens"] == "research" else "builders" for r in work_rows)
+    put("research_works", n(group["research"]), i_json + " (a preprint of a venue paper counted once)")
+    put("builder_works", n(group["builders"]), i_json)
     put("month_first", month_name(meta["months"][0]), a_json + " meta.months")
     put("month_last", month_name(meta["months"][-1]), a_json + " meta.months")
+    for key, value in (("repo", RF.REPO), ("repo_name", RF.REPO.split("//", 1)[1]), ("maker_url", RF.MAKER_URL), ("contact", RF.CONTACT)):
+        put(key, value, "scripts/launch/release_fields.py")
+    # not every work is about AI: some sources are taken whole, and the page says how many works that lets in
+    not_ai = [r for r in work_rows if not r["ai"]]
+    parts = {"uist": sum(1 for r in not_ai if "UIST" in r["source"]), "talks": sum(1 for r in not_ai if r["lens"] == "talks"),
+             "pod": sum(1 for r in not_ai if r["lens"] == "podcasts")}
+    assert sum(parts.values()) == len(not_ai), "a work not about AI comes from a source the page does not name as taken whole"
+    put("not_ai", n(len(not_ai)), i_json + " (works with ai false)")
+    put("about_ai", n(len(work_rows) - len(not_ai)), i_json + " (works with ai true)")
+    put("not_ai_uist", n(parts["uist"]), i_json + " (UIST papers with ai false)")
+    put("not_ai_talks", n(parts["talks"]), i_json + " (talks with ai false)")
+    put("not_ai_pod", n(parts["pod"]), i_json + " (podcast episodes with ai false)")
 
     # 2. what is in, per source (listed = what the source's own list held, kept = on the map)
     by_src = collections.Counter(r["source"] for r in items)
@@ -119,13 +136,20 @@ def facts(work, raw):
     put("aie_events", n(len({r["source"] for r in aie})), i_json + " (distinct AI Engineer events)")
     put("design_talks", n(len(design)), i_json + " (Figma Config and Hatch)")
     put("design_talks_ai", n(sum(1 for r in design if r["ai"])), i_json)
+    assert parts["talks"] == sum(1 for r in design if not r["ai"]), "a talk not about AI is outside Figma Config and Hatch"
     uist = [r for r in items if "UIST" in r["source"]]
     put("uist", n(len(uist)), i_json)
     put("uist_ai", n(sum(1 for r in uist if r["ai"])), i_json)
     av = load(os.path.join(work, "ai-audit-venues.json"))
     put("venue_listed", n(av["overall"]["population"]), "corpus/work/ai-audit-venues.json overall.population")
-    put("venue_kept", n(sum(1 for r in items if r["lens"] == "research" and r.get("track") == "main" and "UIST" not in r["source"])),
-        i_json + " (main-track venue papers other than UIST)")
+    venue_kept = sum(1 for r in items if r["lens"] == "research" and r.get("track") == "main" and "UIST" not in r["source"])
+    put("venue_kept", n(venue_kept), i_json + " (main-track venue papers other than UIST)")
+    # the HCI venues as one row: UIST's main track is taken whole, so what it listed is what is on the map
+    hci_kept = sum(1 for r in items if r["lens"] == "research" and r.get("track") == "main")
+    assert hci_kept == venue_kept + len(uist), "a UIST paper is outside the main track"
+    put("hci_kept", n(hci_kept), i_json + " (main-track venue papers, UIST among them)")
+    put("hci_listed", n(av["overall"]["population"] + len(uist)),
+        "corpus/work/ai-audit-venues.json overall.population + UIST papers in " + i_json)
     ax = {}
     for f in sorted(glob.glob(os.path.join(raw, "arxiv-hc", "2*.json"))):
         for p in load(f)["papers"]:
@@ -158,12 +182,41 @@ def facts(work, raw):
     pods = [r for r in items if r["lens"] == "podcasts"]
     put("podcasts", n(len(pods)), i_json)
     put("podcast_shows", n(len({r["source"] for r in pods})), i_json)
-    put("fetch_first", day_name(min(fetched)), "corpus/raw/{hn,arxiv-hc,venues} fetched_at")
-    put("fetch_last", day_name(max(fetched)), "corpus/raw/{hn,arxiv-hc,venues} fetched_at")
-    a, b = (datetime.fromisoformat(x.replace("Z", "+00:00")) for x in (min(fetched), max(fetched)))
-    put("fetch_range", day_name(min(fetched)) if a.date() == b.date() else
-        f"{a.day} to {day_name(max(fetched))}" if (a.year, a.month) == (b.year, b.month) else
-        f"{day_name(min(fetched))} to {day_name(max(fetched))}", "corpus/raw/{hn,arxiv-hc,venues} fetched_at")
+    # which show is taken whole and what the others are capped at: the area file and the spoken build say, not this page
+    import yaml
+    area_yaml = "areas/ai-discourse/area.yaml"
+    shows = yaml.safe_load(open(os.path.join(ROOT, area_yaml)))["spoken"]["podcasts"]
+    by_show = collections.Counter(r["source"] for r in pods)
+    whole = [v["label"] for v in shows.values() if v.get("taken_whole")]
+    assert len(whole) == 1 and whole[0] in by_show, f"the page names one podcast taken whole; {area_yaml} gives {whole}"
+    (cap_default,) = re.findall(r"^CAP_DEFAULT\s*=\s*(\d+)", open(os.path.join(ROOT, "scripts", "corpus", "build_spoken.py")).read(), re.M)
+    caps = {int(v.get("cap", cap_default)) for v in shows.values() if not v.get("taken_whole") and v["label"] in by_show}
+    assert len(caps) == 1, f"the page gives one cap for every capped show; {area_yaml} gives {sorted(caps)}"
+    assert parts["pod"] == sum(1 for r in pods if r["source"] == whole[0] and not r["ai"]), "a podcast episode not about AI is outside the show taken whole"
+    put("pod_whole_name", whole[0], area_yaml + " spoken.podcasts (taken_whole)")
+    put("pod_whole_n", n(by_show[whole[0]]), i_json)
+    put("pod_whole_ai", n(sum(1 for r in pods if r["source"] == whole[0] and r["ai"])), i_json)
+    put("pod_capped_shows", n(len(by_show) - 1), i_json)
+    put("pod_capped_n", n(len(pods) - by_show[whole[0]]), i_json)
+    put("pod_cap", n(caps.pop()), "scripts/corpus/build_spoken.py CAP_DEFAULT (no show in " + area_yaml + " sets its own)")
+    put("pod_show_list", ", ".join(f"{name} ({n(k)})" for name, k in sorted(by_show.items(), key=lambda x: (-x[1], x[0]))),
+        i_json + " (podcast episodes per show)")
+    # the model was not asked about every episode: say for how many it was
+    no_answer = [r for r in items if r.get("jev_p") is None]
+    assert all(r["lens"] == "podcasts" for r in no_answer), "an item other than a podcast episode has no answer from the model"
+    put("jev_pods", n(len(pods) - len(no_answer)), i_json + " (podcast episodes with jev_p)")
+    put("pods_no_jev", n(len(no_answer)), i_json + " (podcast episodes without jev_p)")
+    # the days the sources were fetched: the stamp inside each list, and for the podcast feeds the day in the file name
+    days = [datetime.fromisoformat(x.replace("Z", "+00:00")).date() for x in fetched]
+    days += [datetime.fromisoformat(m.group(1)).date() for f in glob.glob(os.path.join(raw, "spoken", "*", "*.fetched-*"))
+             for m in [re.search(r"\.fetched-(\d{4}-\d{2}-\d{2})\.", os.path.basename(f))] if m]
+    a, b = min(days), max(days)
+    f_src = "corpus/raw/{hn,arxiv-hc,venues} fetched_at and corpus/raw/spoken/*/*.fetched-DATE.* file names"
+    put("fetch_first", day_name(a.isoformat()), f_src)
+    put("fetch_last", day_name(b.isoformat()), f_src)
+    put("fetch_range", day_name(a.isoformat()) if a == b else
+        f"{a.day} to {day_name(b.isoformat())}" if (a.year, a.month) == (b.year, b.month) else
+        f"{day_name(a.isoformat())} to {day_name(b.isoformat())}", f_src)
     put("year_first", meta["months"][0][:4], a_json + " meta.months")
     put("year_last", meta["months"][-1][:4], a_json + " meta.months")
     ml = [s for s in by_src if re.search(r"NeurIPS|ICML|ICLR|\bACL\b|EMNLP|AAAI", s)]
@@ -179,13 +232,25 @@ def facts(work, raw):
     put("hn_p", pc(ah["hn"]["precision"]), "ai-audit-history.json hn.precision")
     put("hn_r", pc(ah["hn"]["recall"]), "ai-audit-history.json hn.recall")
     put("hn_miss", pc(1 - ah["hn"]["recall"]), "1 - ai-audit-history.json hn.recall")
+    # the miss is uneven over time: per half-year, and how few judged stories each share rests on
+    halves = sorted(ah["hn"]["by_half"])
+    half_name = lambda h: f"the {'first' if h.endswith('H1') else 'second'} half of {h[:4]}"
+    miss = [f"{pc(1 - ah['hn']['by_half'][h]['recall'])}% in {half_name(h)}" for h in halves]
+    put("hn_miss_by_half", ", ".join(miss[:-1]) + " and " + miss[-1], "1 - ai-audit-history.json hn.by_half[].recall")
+    neither = [ah["by_stratum"][f"hn|neither|{h}"] for h in halves]   # stories neither the word list nor the model kept
+    (judged,) = {s["yes"] + s["no"] for s in neither}
+    put("hn_neither_n", n(judged), "ai-audit-history.json by_stratum hn|neither|* (stories judged per half-year)")
+    put("hn_neither_yes_min", n(min(s["yes"] for s in neither)), "ai-audit-history.json by_stratum hn|neither|* yes")
+    put("hn_neither_yes_max", n(max(s["yes"] for s in neither)), "ai-audit-history.json by_stratum hn|neither|* yes")
     put("ven_p", pc(av["overall"]["precision"]), "ai-audit-venues.json overall.precision")
     put("ven_r", pc(av["overall"]["recall"], 1), "ai-audit-venues.json overall.recall")
     low = min((k for k in av if isinstance(av[k], dict) and "precision" in av[k] and k != "overall"), key=lambda k: av[k]["precision"])
     put("ven_low_name", low, "ai-audit-venues.json (lowest precision)")
     put("ven_low_p", pc(av[low]["precision"]), f"ai-audit-venues.json {low}.precision")
     put("jev_model", jev["model"], "corpus/work/jev-about-ai.json model")
-    put("jev_cost", f"{jev['cost_usd']:.2f}", "corpus/work/jev-about-ai.json cost_usd")
+    # the model answered in two passes (the items of the map, then the long lists of arXiv and Hacker News): both cost
+    jev_raw = load(os.path.join(work, "jev-about-ai-raw.json"))
+    put("jev_cost", f"{jev['cost_usd'] + jev_raw['cost_usd']:.2f}", "corpus/work/jev-about-ai.json + jev-about-ai-raw.json cost_usd")
 
     # 3. how a work gets its place
     sp = load(os.path.join(work, meta["space"][:-4] + ".json"))
@@ -226,12 +291,20 @@ def facts(work, raw):
     put("outside_pct", pc(outside / meta["works"]), a_json + " meta")
     cc = load(os.path.join(work, "map_cap_check.json"))
     assert cc["space"] == meta["space"], "the cap check was run on another space"
+    if cc["items_compared"] != meta["works"]:
+        raise SystemExit(f"corpus/work/map_cap_check.json compares {cc['items_compared']} works and the map holds {meta['works']}: "
+                         "rerun scripts/corpus/map_cap_check.py inside the memory cap, then this build")
     put("cap_ari", f"{cc['region_ari']:.2f}", "corpus/work/map_cap_check.json region_ari")
+    F["_cap_lower"] = False
     ss_path = os.path.join(OUT, "data", "seed-stability.json")
     if os.path.exists(ss_path):
         ss = load(ss_path)
         assert ss["space"] == meta["space"], "the seed run was on another space"
+        if ss["works"] != meta["works"]:
+            raise SystemExit(f"method/data/seed-stability.json was measured on {ss['works']} works and the map holds {meta['works']}: "
+                             "rerun scripts/launch/seed_stability.py inside the memory cap, then this build")
         r, c = ss["summary"]["region"], ss["summary"]["cluster"]
+        F["_cap_lower"] = cc["region_ari"] < r["ari_min"]   # the sample moves the regions more than any two seeds do
         put("seeds_n", n(len(ss["seeds"])), "method/data/seed-stability.json seeds")
         put("seed_list", ", ".join(str(s) for s in ss["seeds"]), "method/data/seed-stability.json seeds")
         put("reg_ari", f"{r['ari_mean']:.2f}", "seed-stability.json summary.region.ari_mean")
@@ -281,10 +354,10 @@ def facts(work, raw):
     put("news_n", n(tot["news"]), i_json)
     picks_js = os.path.join(ROOT, "atlas-v4", "src", "picks.js")
     F["_picks_built"] = os.path.exists(picks_js)
-    # the rule's one constant: read from picks.js when it exists (a const named PER_SOURCE), else the brief's value
+    # the rule's one constant: read from picks.js when it exists (a const named PER_SOURCE), else the planned value
     per = re.search(r"PER_SOURCE\s*=\s*(\d+)", open(picks_js).read()) if F["_picks_built"] else None
     put("picks_per_source", per.group(1) if per else "2",
-        "atlas-v4/src/picks.js PER_SOURCE" if per else "advisor/INTENT-AND-PLAN.md 3.1 (picks.js not built yet)")
+        "atlas-v4/src/picks.js PER_SOURCE" if per else "the planned value (picks.js not built yet)")
     # the on-topic and one-story constants, read from picks.js the same way
     pj = open(picks_js).read() if F["_picks_built"] else ""
     for key, const, fmt in (("picks_topic", "TOPIC", lambda x: x), ("picks_near_strong", "NEAR_STRONG", lambda x: str(round(float(x) * 100))),
@@ -395,6 +468,44 @@ def figure_facts(A, put, F):
         put(f"ex_pick{i}_reason", p["reason"], "atlas-v4/picks.v1.json")
         put(f"ex_pick{i}_source", p["source"], "atlas-v4/picks.v1.json")
     put("pick_rule", " ".join(PJ["rule"]), "atlas-v4/picks.v1.json rule (PICKS.RULE in atlas-v4/src/picks.js)")
+    # the first screen (Echoes): the rule's constants and today's pairs, as scripts/launch/build_picks.mjs wrote them
+    fr, pj = PJ["fresh"], "atlas-v4/picks.v1.json fresh"
+    R = fr["rule"]
+    put("echo_recent", n(R["RECENT"]), pj + ".rule.RECENT")
+    put("echo_gap", n(R["GAP"]), pj + ".rule.GAP")
+    put("echo_pair_cos", f"{R['PAIR_COS']:g}", pj + ".rule.PAIR_COS")
+    put("echo_title_cos", f"{R['TITLE_COS']:g}", pj + ".rule.TITLE_COS")
+    put("echo_hit", pc(R["HIT"]), pj + ".rule.HIT")
+    put("echo_then_hit", pc(R["THEN_HIT"]), pj + ".rule.THEN_HIT")
+    put("echo_keep", n(R["N_PAIRS"]), pj + ".rule.N_PAIRS")
+    put("echo_show", n(R["SHOW"]), pj + ".rule.SHOW")
+    put("echo_title_model", re.fullmatch(r"emb-(.+?)-short\.npy", R["TITLE_SPACE"]).group(1), pj + ".rule.TITLE_SPACE")
+    put("echo_from", month_name(fr["from"]), pj + ".from")
+    put("echo_to", month_name(fr["to"]), pj + ".to")
+    put("echo_start", month_name(fr["start"]), pj + ".start")
+    put("echo_candidates", n(fr["candidates"]), pj + ".candidates")
+    put("echo_pairs", n(len(fr["pairs"])), pj + ".pairs")
+    first = fr["pairs"][:R["SHOW"]]
+    b = sum(1 for p in first if p["dir"] == "echo")   # an "echo" starts from a recent Builders work, a "lag" from research
+    r = len(first) - b
+    put("echo_first_builders", n(b), pj + ".pairs (dir echo among the first SHOW)")
+    put("echo_first_research", n(r), pj + ".pairs (dir lag among the first SHOW)")
+    F["_echo_mix"] = ("all start from a recent research work" if not b else "all start from a recent Builders work" if not r else
+                      f"{F['echo_first_research']} start{'s' if r == 1 else ''} from a recent research work and "
+                      f"{F['echo_first_builders']} from a recent Builders work")
+    F["_echo_lifted"] = any(p.get("lifted") for p in first)   # the picks build marks a pair it moved up
+    # the order of the pairs in the file's own words, when the picks build wrote them down (a sentence, not a constant)
+    F["_echo_order"] = R.get("ORDER", "")
+    if F["_echo_order"]:
+        put("echo_order", F["_echo_order"], pj + ".rule.ORDER (FRESH.ORDER in scripts/launch/build_picks.mjs)")
+    ex = fr["pairs"][0]   # the pair a visitor sees first
+    F["_echo_ex"] = ex
+    put("echo_ex_gap", n(ex["gap"]), pj + ".pairs[0].gap")
+    put("echo_ex_cos", f"{ex['cos']:.2f}", pj + ".pairs[0].cos")
+    put("echo_ex_tcos", f"{ex['tcos']:.2f}", pj + ".pairs[0].tcos")
+    for w in ("now", "then"):
+        for k in ("title", "url", "what", "month"):
+            put(f"echo_ex_{w}_{k}", ex[w][k], pj + f".pairs[0].{w}.{k}")
     # works per month per stream
     sm = meta["stream_month"]
     for name, row in zip(A["streams"], sm):
@@ -413,14 +524,14 @@ def picture_blocks(F):
     import method_svg as S
     G, A = F["_G"], F["_A"]
     st = G["stranded"]
-    src_rows = [("AI Engineer talks", "b", "aie"), ("Config and Hatch talks", "b", "design_talks"), ("UIST papers", "r", "uist"),
-                ("Other HCI venue papers", "r", "venue_kept"), ("arXiv cs.HC preprints", "r", "arxiv_ai"),
+    src_rows = [("AI Engineer talks", "b", "aie"), ("Config and Hatch talks", "b", "design_talks"),
+                ("HCI venue papers", "r", "hci_kept"), ("arXiv cs.HC preprints", "r", "arxiv_ai"),
                 ("Hacker News stories", "b", "hn_ai"), ("YC companies", "b", "yc_kept"), ("Podcast episodes", "b", "podcasts")]
-    rows = [(lab, side, int(F[k].replace(",", "")), F[k]) for lab, side, k in src_rows]
+    rows = [(lab, g, int(F[k].replace(",", "")), F[k]) for lab, g, k in src_rows]
     stream_names = {"talks": "Talks", "venue": "Venue papers", "arxiv": "arXiv preprints", "news": "Hacker News",
                     "yc": "YC companies", "podcasts": "Podcasts"}
-    side = {"venue": "r", "arxiv": "r"}
-    mrows = [(stream_names[s], side.get(s, "b"), row, F[f"sm_{s}_total"], F[f"sm_{s}_max"])
+    group_of = {"venue": "r", "arxiv": "r"}
+    mrows = [(stream_names[s], group_of.get(s, "b"), row, F[f"sm_{s}_total"], F[f"sm_{s}_max"])
              for s, row in zip(A["streams"], A["meta"]["stream_month"])]
     lab = [F["case_title"], "Its nearest work by text: " + st["neighbours"][0]["title"], "The dot beside it before the fix: " + st["beside"]["title"]]
     lab = [x if len(x) <= 74 else x[:72].rstrip() + "..." for x in lab]
@@ -456,11 +567,19 @@ def render(F):
             f"Refitted with {F['seeds_n']} seeds ({F['seed_list']}) and nothing else changed, the regions agree at an "
             f"adjusted Rand index of {F['reg_ari']} on average (from {F['reg_ari_min']} to {F['reg_ari_max']}). "
             f"Paired up one to one, {F['reg_same']}% of works land in the matching region "
-            f"(at worst {F['reg_same_min']}%). Clusters agree at {F['cl_ari']}, with {F['cl_same']}% of works in the matching cluster."
+            f"(at worst {F['reg_same_min']}%). Places agree at {F['cl_ari']}, with {F['cl_same']}% of works in the matching place."
         ) if F["_seed"] else
         ('How much the regions move under another seed: <span class="todo">not measured yet</span>.'),
+        # said only when the numbers say it: the sample the layout is fitted on moves the regions more than the seed does
+        "CAP_NOTE": " That is lower than between any two seeds: which works the layout is fitted on shapes the regions "
+                    "more than the random start does." if F["_cap_lower"] else "",
         "PICKS_NOTE": "" if F["_picks_built"] else
         '<p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>',
+        "ECHO_MIX": F["_echo_mix"],
+        # the order in the picks file's own sentence; before that file carried one, the plain ranking
+        "ECHO_ORDER": html.escape(F["_echo_order"]) if F["_echo_order"] else
+        "Pairs are ranked by the sum of the two similarities, the closest first.",
+        "ECHO_LIFT": " Today that step moved one pair up." if F["_echo_lifted"] else "",
     })
     for k, v in blocks.items():
         t = t.replace("{{%s}}" % k, v)
