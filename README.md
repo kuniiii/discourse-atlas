@@ -168,7 +168,9 @@ minutes, and checks that `corpus/` is unchanged.
 serve the folder: the map, its words, the regions and the time strip work. Some words on the v4 page are still written
 for the AI area and do not come from the data yet: the site title, the opening line ("papers, talks, Hacker News
 stories, YC companies and podcasts"), the source units in lists, the "Industry" side label, the Hacker News recall note
-in the About tab, and the search compass (it belongs to the AI area; leave it unused).
+in the About tab, the search compass (it belongs to the AI area; leave it unused), and the "named by a model" tag on
+place names: with `names: {kind: code}` the names come from code, which the data says (`meta.area.names_by` and each
+place's line), but the page still shows that tag.
 
 What is still fixed in code for the AI discourse area: its fetchers know their own sources (arXiv, Crossref venues,
 Hacker News, YC, podcasts) and are not adapters yet, `build_corpus.py` still builds the AI Engineer seed, UIST and YC
