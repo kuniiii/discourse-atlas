@@ -34,6 +34,13 @@ const L = await ev(`(() => { const de = document.documentElement, p = document.g
   return { sw: de.scrollWidth, sh: de.scrollHeight, iw: innerWidth, ih: innerHeight, panel: [p.left, p.top, p.right, p.bottom], gl: [g.left, g.top, g.right, g.bottom], time: [t.left, t.right, t.bottom], zoom: [z.left, z.right, z.bottom], fbar: [f.left, f.right], jig: getComputedStyle(document.getElementById('jig')).display, dpr: atlasState().dpr, cw: atlasState().cw }; })()`);
 ok('layout at 390 x 844: no page scroll, the map fills the stage, the panel a folded sheet at the bottom, the strip and zoom on screen, the jig closed',
   L.sw <= 390 && L.sh <= 844 && L.gl[0] === 0 && Math.abs(L.gl[2] - 390) < 1 && L.panel[0] === 0 && Math.abs(L.panel[2] - 390) < 1 && Math.abs(L.panel[3] - 844) < 1 && L.panel[3] - L.panel[1] <= 46 && L.time[0] >= 0 && L.time[1] <= 390 && L.time[2] <= L.panel[1] && L.zoom[1] <= 390 && L.zoom[2] <= L.panel[1] && L.fbar[1] <= 390 && L.jig === 'none', L);
+// the maker line: the name alone, linked, left of the zoom buttons and above the strip, off the sheet and its handle
+{ const A = await ev(`(() => { const at = document.getElementById('attrib'), a = at.querySelector('a'), R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, r = R(at), ar = R(a);
+    const hit = (q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1];
+    return { text: at.innerText.replace(/\\s+/g, ' ').trim(), href: a.href, r, time: R(document.getElementById('time')), zoom: R(document.getElementById('zoomctl')),
+      touches: ['time', 'zoomctl', 'panel', 'grab', 'panel-tab'].filter((id) => hit(R(document.getElementById(id)))), top: document.elementFromPoint((ar[0] + ar[2]) / 2, (ar[1] + ar[3]) / 2) === a }; })()`);
+  ok('the maker line on a phone: the name alone, linked to peterkun.com, left of the zoom buttons and above the strip, off the sheet and its handle',
+    A.text === 'Peter Kun' && /^https:\/\/peterkun\.com\/?$/.test(A.href) && A.r[0] >= 0 && A.r[2] <= A.zoom[0] && A.r[3] <= A.time[1] && !A.touches.length && A.top, A); }
 // one-finger pan
 let s0 = await st();
 await drag(200, 420, 260, 470, 12);

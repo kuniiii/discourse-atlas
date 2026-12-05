@@ -235,7 +235,8 @@ function aboutParts() {
       P('Time in the words. The words are placed on all months; the window and decay change the dots, the tint and the counts, not the words.')),
     sec('method-h', 'Method and data',
       METHOD_PAGE ? P('Every step, the numbers behind it, what the map cannot show and how to rerun it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null,
-      P('Phrases: ', noFiles(MT.phrases_by), '. Themes: ', noFiles(MT.currents_by), '. Names of regions and places: ', noFiles(MT.names_by))),
+      P('Phrases: ', noFiles(MT.phrases_by), '. Themes: ', noFiles(MT.currents_by), '. Names of regions and places: ', noFiles(MT.names_by)),
+      E('p', { id: 'about-maker', text: 'Made by Peter Kun and his agent buddies.' })),   // no link here: the maker line on the map carries it, in the same view
     sec('keys-h', 'Keys and gestures',
       P('Drag pans; the wheel or a pinch zooms around the pointer; a double click zooms in (Shift: out). Shift and drag draws a box. Hover a dot to see the work; click (or tap) to pin it. L or the Lens button: a lens that lists the works under it (a long press on a phone), after the lens in GUESS by Eytan Adar (cond.org/guess) and the excentric labels of Fekete and Plaisant. Arrows pan, + and − zoom, 0 fits, B puts a box in the middle, , and . step the window, P plays, Esc closes the latest card or lens, ⌘K finds.')),
   ].filter(Boolean);

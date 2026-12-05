@@ -82,19 +82,33 @@ function sizeCanvas() {
   else { const scale = st.view.s0 * st.view.k; st.view = clampV({ ...home, k: scale / home.s0, cx: st.view.cx, cy: st.view.cy }); }
   dirty.place = true;
 }
-/* the overlays sit in the open area: the intro top left, the legend top right, zoom bottom right, time bottom centre */
+/* the overlays sit in the open area: the intro top left, the legend top right, zoom bottom right, time bottom centre,
+   and the maker line in the bottom right corner, under the zoom buttons (which stand ATTRIB_BAND higher for it) */
+const ATTRIB_BAND = 18;
 function layoutOverlays(W) {
   const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = P && st.panel ? ($('panel').offsetHeight || 44) : 0;
   $('intro').style.left = (i.l + 18) + 'px';
   $('legend').style.right = (i.r + 18) + 'px';
-  const ts = $('time'), z = $('zoomctl');
+  const ts = $('time'), z = $('zoomctl'), at = $('attrib');
   if (P) {
     ts.style.left = '8px'; ts.style.width = (W - 16) + 'px'; ts.style.bottom = (sheet + 8) + 'px';
     z.style.right = '10px'; z.style.bottom = (sheet + (ts.offsetHeight || 60) + 18) + 'px';
+    /* a phone: the name alone, left of the zoom buttons and level with the lowest one's label, above the strip (and so
+       above the sheet and its handle) */
+    at.hidden = false; at.dataset.fit = '0';
+    at.style.right = (10 + (z.offsetWidth || 56) + 8) + 'px'; at.style.bottom = (parseFloat(z.style.bottom) + 9) + 'px';
   } else {
     const tw = Math.max(260, Math.min(640, aw - 110));
     ts.style.left = (i.l + 16 + Math.max(0, (aw - 92 - tw) / 2)) + 'px'; ts.style.width = tw + 'px'; ts.style.bottom = '14px';
-    z.style.right = (i.r + 14) + 'px'; z.style.bottom = '14px';
+    z.style.right = (i.r + 14) + 'px'; z.style.bottom = (14 + ATTRIB_BAND) + 'px';
+    /* the maker line shares its band with the time strip: the longest form that fits between the strip's shadow (3 px)
+       and the corner, 8 px clear, or nothing when even the name does not fit */
+    const room = (W - i.r - 14) - (parseFloat(ts.style.left) + tw + 3) - 8;
+    let fit = 2;
+    at.hidden = false;
+    for (; fit >= 0; fit--) { at.dataset.fit = fit; if (at.offsetWidth <= room) break; }
+    at.hidden = fit < 0;
+    at.style.right = (i.r + 14) + 'px'; at.style.bottom = '10px';
   }
   $('crumb').style.left = (i.l + aw / 2) + 'px';
   $('crumb').style.bottom = ((ts.offsetHeight || 64) + 24) + 'px';
