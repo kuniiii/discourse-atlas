@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""The public-site scan (advisor brief `public-build`, 5 Dec 2026): what must never ship in the public build.
+
+  python3 scripts/launch/scan.py DIR [--json]      scan a built folder, print every hit, exit 1 when one is not waived
+
+It reads every text file in the folder (binary fonts and images are skipped by extension) and reports each match with
+its file, line, the text around it and, inside the bundled app script, the src/ module and line it came from.
+Nothing is ever hidden: a waiver (scan-waivers.json, next to this file) only marks a hit as reviewed, with the reason;
+the hit is still listed. The rules come from pipeline/PUBLISHING.md and the brief; each says what it guards against.
+"""
+import json, pathlib, re, sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+WAIVERS = HERE / "scan-waivers.json"
+TEXT = {".html", ".js", ".mjs", ".css", ".json", ".txt", ".svg", ".xml", ".md", ".webmanifest", ""}
+
+# name, pattern, flags, what it guards against
+RULES = [
+    ("tailnet", r"[\w-]+(?:\.[\w-]+)*\.ts\.net|the-box[\w-]*|tailnet", re.I, "Peter's private tailnet: dead for a visitor, and it names his machines"),
+    ("workers.dev", r"workers\.dev", re.I, "the Jev Worker: a paid key behind it, off at launch"),
+    ("employer", r"EMPLOYER_REDACTED|EMPLOYER_REDACTED", re.I, "Peter's employer: off limits"),
+    ("dotclaude", r"dotclaude", re.I, "Peter's private agent setup"),
+    ("jev-key-path", r"\.config/jev", re.I, "where the Jev key lives"),
+    ("local-path", r"/home/pk\b|/Users/peterkun", 0, "a path on Peter's machines"),
+    ("key", r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}"
+            r"|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|[Bb]earer [A-Za-z0-9._-]{24,}"
+            r"|(?:api[_-]?key|secret|token)['\"]?\s*[:=]\s*['\"][A-Za-z0-9._-]{16,}['\"]", 0, "a credential"),
+    ("bluesky", r"bluesky|bsky\.(?:app|social)", re.I, "Peter's Bluesky follows left the corpus on 1 Dec; any trace needs a look"),
+    ("google-fonts", r"googleapis|gstatic", re.I, "a third-party request an HN reader sees"),
+    ("third-party-request", r"""(?:<(?:link|script|img|iframe|source|video|audio|embed|object|image|use)\b[^>]*?\b(?:src|href|srcset|poster|data)\s*=\s*["']?"""
+                            r"""|url\(\s*["']?|@import\s+["']?)(?:https?:)?//(?!www\.w3\.org/)"""
+                            r"""|\b(?:fetch|import|new\s+URL|new\s+Worker|new\s+EventSource|new\s+WebSocket|sendBeacon)\(\s*['"`](?:https?:|wss?:)?//""",
+     re.I, "a request to another host on load (an outbound link a person clicks is fine and is not matched in JS strings)"),
+]
+LONG = 300
+B64 = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
+
+# the published files: anything else in the folder is a hit
+ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"robots\.txt", r"_headers",
+         r"assets/app\.[0-9a-f]{10}\.(?:js|css)", r"assets/atlas\.v1\.[0-9a-f]{10}\.json", r"assets/picks\.v1\.[0-9a-f]{10}\.json",
+         r"assets/fonts/[a-z0-9-]+\.[0-9a-f]{10}\.woff2", r"licences/[a-z0-9-]+-OFL\.txt",
+         r"p/[a-z0-9-]+(?:/index)?\.html", r"method/index\.html", r"method/[a-z0-9-]+\.(?:svg|png|webp)",
+         r"og/[a-z0-9-]+\.(?:png|jpg)", r"data/[a-z0-9.-]+\.(?:json|csv|txt)"]
+ALLOW_RE = re.compile("^(?:" + "|".join(ALLOW) + ")$")
+
+
+def _module_of(text, pos):
+    """In the bundled app script, the src/ module a position came from and the line inside it."""
+    marks = [(m.start(), m.group(1), m.end()) for m in re.finditer(r"/\* ======== src/([\w.-]+) ======== \*/\n", text[:pos])]
+    if not marks:
+        return None
+    _, name, body = marks[-1]
+    return f"src/{name}:{text.count(chr(10), body, pos) + 1}"
+
+
+def _context(text, a, b, pad=70):
+    s = text[max(0, a - pad):min(len(text), b + pad)]
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _long_strings(obj, path, out):
+    if isinstance(obj, str):
+        if len(obj) > LONG and not B64.match(obj):
+            out.append((path, obj))
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            _long_strings(v, f"{path}.{k}", out)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _long_strings(v, f"{path}[{i}]", out)
+
+
+def load_waivers(path=WAIVERS):
+    return json.loads(path.read_text()) if path.exists() else []
+
+
+def _waiver_for(hit, waivers, text=None, start=None):
+    """A waiver names a rule, a file pattern and a piece of text that holds the match. It covers this hit only when that
+    piece, laid over the match, is exactly the text around it (so a waiver never spreads to a neighbour)."""
+    for w in waivers:
+        if w["rule"] != hit["rule"] or not re.fullmatch(w.get("file", ".*"), hit["file"]):
+            continue
+        ctx = w["context"]
+        if text is None:
+            if ctx in hit["context"]:
+                return w["why"]
+            continue
+        k = ctx.lower().find(hit["match"].lower())
+        if k >= 0 and text[start - k:start - k + len(ctx)] == ctx:
+            return w["why"]
+    return None
+
+
+def scan(root, waivers=None):
+    """Every hit in the folder: a list of dicts {rule, why, file, line, where, match, context, waived}."""
+    root = pathlib.Path(root)
+    waivers = load_waivers() if waivers is None else waivers
+    hits = []
+    for f in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = f.relative_to(root).as_posix()
+        if not ALLOW_RE.match(rel):
+            hits.append({"rule": "not-allowlisted", "why": "a file the allowlist does not name", "file": rel, "line": 0,
+                         "where": None, "match": rel, "context": f"{f.stat().st_size} bytes"})
+        if f.suffix.lower() not in TEXT:
+            continue
+        text = f.read_text(errors="replace")
+        is_app = rel.startswith("assets/app.") and rel.endswith(".js")
+        for name, pat, flags, why in RULES:
+            for m in re.finditer(pat, text, flags):
+                h = {"rule": name, "why": why, "file": rel, "line": text.count("\n", 0, m.start()) + 1,
+                     "where": _module_of(text, m.start()) if is_app else None,
+                     "match": m.group(0), "context": _context(text, m.start(), m.end())}
+                h["waived"] = _waiver_for(h, waivers, text, m.start())
+                hits.append(h)
+        if f.suffix.lower() == ".json":
+            found = []
+            _long_strings(json.loads(text), "$", found)
+            for path, s in found:
+                hits.append({"rule": "long-text", "why": f"a string over {LONG} characters that is not packed numbers: fetched or "
+                             "written text does not ship (PUBLISHING.md)", "file": rel, "line": 0, "where": path,
+                             "match": f"{len(s)} characters", "context": re.sub(r"\s+", " ", s[:160]) + "..."})
+    for h in hits:
+        if "waived" not in h:
+            h["waived"] = _waiver_for(h, waivers)
+    return hits
+
+
+def summary(hits):
+    from collections import Counter
+    live = [h for h in hits if not h["waived"]]
+    c = Counter(h["rule"] for h in live)
+    return {"hits": len(hits), "failing": len(live), "waived": len(hits) - len(live), "by_rule": dict(c.most_common())}
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    hits = scan(argv[0])
+    if "--json" in argv:
+        print(json.dumps({"summary": summary(hits), "hits": hits}, indent=1, ensure_ascii=False))
+    else:
+        for h in hits:
+            tag = "waived" if h["waived"] else "HIT"
+            loc = f"{h['file']}:{h['line']}" + (f" ({h['where']})" if h["where"] else "")
+            print(f"{tag:6} {h['rule']:20} {loc}\n       {h['context'][:200]}")
+        print(json.dumps(summary(hits)))
+    return 1 if summary(hits)["failing"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
