@@ -28,9 +28,11 @@ def load_items(root):
 
 
 def norm_title(t):
-    """A title as a reader would compare two: case, accents, punctuation and [bracket tags] left out."""
+    """A title as a reader would compare two: case, accents, punctuation, [bracket tags] and
+    (parentheses) left out, except a (Part N), which makes a different talk."""
     t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
-    t = re.sub(r"\[[^\]]*\]", " ", t)   # [pdf], [Full Workshop]; parentheses stay: (Part 2)
+    t = re.sub(r"\[[^\]]*\]", " ", t)                        # [pdf], [Full Workshop]
+    t = re.sub(r"\((?!\s*part\s*\d)[^)]*\)", " ", t)          # (2024), (Max), (speaker names); not (Part 2)
     t = re.sub(r"[^a-z0-9]+", " ", t)
     return re.sub(r"\s+", " ", t).strip()
 
