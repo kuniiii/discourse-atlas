@@ -12,7 +12,7 @@
   {"reader": "hn", "says": "Change the random seed and your regions change, so the map is arbitrary.",
    "section": "stable", "answer": "So a region's edge is not a finding."},
   {"reader": "hn", "says": "'About AI' is a keyword grep. It misses half the stories.",
-   "section": "in", "answer": "Two judges read whole abstracts of samples to check the result."},
+   "section": "in", "answer": "They are models too, so the figures measure agreement with a second, closer reading, not with a person."},
   {"reader": "hn", "says": "The region names are LLM slop dressed up as findings.",
    "section": "names", "answer": "The fresh names have had no separate checker pass yet."},
   {"reader": "hn", "says": "Your curated picks are just whatever got the most upvotes.",

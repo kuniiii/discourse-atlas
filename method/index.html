@@ -120,7 +120,7 @@ footer { margin-top: 40px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <tr><td><span class="side b"></span>Podcasts, 5 shows</td><td class="hide-s">AI episodes, a capped number per show and quarter, drawn with a fixed seed</td><td class="n">&nbsp;</td><td class="n">184</td></tr>
 </tbody>
 </table>
-<p><b>About AI.</b> An item counts when a fixed word list or a model says so. The model, Jev (jev-1.14.0), was asked "Is this item about AI?" for every item. Two judges read whole abstracts of samples to check the result. Precision is the share of kept items that are about AI; recall is the share of AI items kept. On 828 items: arXiv 93% and 99%, Hacker News 97% and 87%. On 608 venue papers: 92% and 99.9%, C&amp;C lowest at 86% precision. So about 13% of the AI stories on Hacker News are missing from the map.</p>
+<p><b>About AI.</b> An item counts when a fixed word list or a model says so. The model, Jev (jev-1.14.0), was asked "Is this item about AI?" for every item. To check the result, two model agents, working apart, read each item of a stratified sample (a paper with its whole abstract), and a third settled where they differed. They are models too, so the figures measure agreement with a second, closer reading, not with a person. Precision is the share of kept items that are about AI; recall is the share of AI items kept. On 828 sampled arXiv and Hacker News items: arXiv 93% and 99%, Hacker News 97% and 87%. On 608 venue papers: 92% and 99.9%, C&amp;C lowest at 86% precision. So about 13% of the AI stories on Hacker News are missing from the map.</p>
 <p><b>Left out.</b> Machine learning venues such as NeurIPS, ICML and ACL: the research side is HCI. Startups outside YC, unless a talk or a story is about them. Companion and adjunct tracks.</p>
 </section>
 
@@ -156,14 +156,14 @@ footer { margin-top: 40px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <section id="names">
 <h2><span class="no">05</span>Who named what</h2>
 <p><b>Code</b> made every dot, group and count, and the phrases on the map: noun phrases found by spaCy and kept by fixed rules (4,104 of them). A model sorted them into topics, products and methods. Code also found the 49 currents, phrases that travel together.</p>
-<p><b>A model</b> wrote the names and one-line summaries of the regions, clusters and currents. Claude (Opus 5.5) wrote them from each group's central works, its phrases and a seeded sample of its works. On the map each carries the tag <span class="tag">named by a model</span>. On 3 December 2026, 77 groups got fresh names and 1 kept an earlier one. The fresh names have had no separate checker pass yet.</p>
+<p><b>A model</b> wrote the names and one-line summaries of the regions, clusters and currents: Claude, by Anthropic. On the map each carries the tag <span class="tag">named by a model</span>. On 3 December 2026, Claude (Opus 5.5) named 77 regions and clusters afresh from each group's central works, its phrases and a seeded sample of its works; 1 kept an earlier name. The fresh names have had no separate checker pass yet.</p>
 </section>
 
 <section id="picks">
 <h2><span class="no">06</span>How picks are chosen</h2>
 <p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>
 <p>A pick is a work worth opening in a place. Works are ranked by signal within their own group: views within a talk's event, citations within a venue and year, points among Hacker News stories. The best of each source comes first, at most 2 from one source, one per title, a paper and its preprint once. Each pick gives its reason in words, such as "most viewed talk at this event in this place".</p>
-<p>Signal is attention, not quality. It exists for 1,235 of 1,539 talks (views), 2,356 of 8,316 research works (citations above zero, from Semantic Scholar), 4,696 of 4,696 Hacker News stories (points) and 74 of 184 podcast episodes. YC companies have none. A source with no signal may fill one slot with the work nearest the middle of the place.</p>
+<p>Signal is attention, not quality. It exists for 1,235 of 1,539 talks (views), 2,356 of 8,316 research works (citations above zero, from Semantic Scholar), 4,696 of 4,696 Hacker News stories (points) and 74 of 184 podcast episodes (views, where on YouTube). YC companies have none. A source with no signal may fill one slot with the work nearest the middle of the place.</p>
 </section>
 
 <section id="limits">
