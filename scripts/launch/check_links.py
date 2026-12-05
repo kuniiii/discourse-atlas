@@ -37,7 +37,7 @@ except ImportError:
              "through, and it ships with this repo: restore it (git checkout scripts/net/polite.py). "
              "This script does not fetch without it.")
 
-AGENT = "canon-atlas/0.5 (launch link check)"
+AGENT = "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas) (launch link check)"
 SPLIT = {"hn_picks": 60, "hn_november": 40, "doi": 35, "arxiv": 25, "yc": 20, "other": 15}
 SEED = 20261205
 

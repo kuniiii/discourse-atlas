@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Atlas, renderer spike (atlas-v4-spike, 4 Dec 2026): a speed spike for a possible rebuild of "Atlas, open map" (atlas-v3).
 
-Peter: "i'm not sure if we made a big fucking mess and should build from scratch ... i'm still not satisfied neither
-with the performance nor the experience." The spike asks one question: with the map drawn in layers (WebGL2 for the
+Why: the atlas-v3 page had grown tangled, neither its performance nor the experience was good enough, and a rebuild
+from scratch was on the table. The spike asks one question: with the map drawn in layers (WebGL2 for the
 ground and the dots, a Canvas2D label layer moved by a CSS transform during a gesture, DOM for the cards), do pan,
-zoom and hover cost near nothing on his Mac, with the same picture?
+zoom and hover cost near nothing on a Mac laptop, with the same picture?
 
   python3 atlas-v4-spike/build.py
 

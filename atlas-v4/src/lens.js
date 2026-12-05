@@ -94,7 +94,7 @@ function drawLens(c, v) {
     LP.hits.push({ i: L.i, box: B, lines: L.lines, head: L.head, maxW: Math.max(60, Math.min(lineW, Math.max(40, room[String(L.side)] - 4))) });
   });
   const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CA.clip(CL[g].name, 30) + ' ' + int(k));
-  const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · builders ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
+  const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · Research ' + Math.round(100 * nr / n) + '% · Builders ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
   const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [phone() ? 'tap to move it · tap a title to pin it' : LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
   const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; return c.measureText(t).width; })) + 16), lh = 16 * lines.length + 14;   // each line measured in the font it is drawn in (the first is bold)
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }

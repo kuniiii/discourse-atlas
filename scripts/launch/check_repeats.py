@@ -7,7 +7,7 @@ and lists, by kind:
   near title    two dots whose title word sets overlap at Jaccard >= 0.85 and both have 5+ words
 Each group carries its sources, dates, signals and regions, so a rule can be chosen by looking at all of them.
 
-Run: .venv/bin/python scripts/launch/check_repeats.py --root /home/pk/Development/ai-canon-atlas
+Run from the repo root: .venv/bin/python scripts/launch/check_repeats.py   (--root names another copy)
 Writes launch-checks/data-embarrassments/repeats.json.
 """
 import argparse

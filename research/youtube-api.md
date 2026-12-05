@@ -7,10 +7,10 @@
 
 | Script | What it does | Fields |
 |---|---|---|
-| `/home/pk/Development/ai-canon-atlas/scripts/corpus/fetch_spoken.py` | `yt-dlp --flat-playlist -J` for lists; `yt-dlp -J --skip-download` per video, 1.5 s pause, cached in `corpus/raw/spoken/NAME/v/ID.json` | KEEP = id, title, upload_date, duration, view_count, like_count, comment_count, description, chapters, channel, channel_id, uploader, webpage_url, tags, categories, playlist_title |
-| `/home/pk/Development/ai-canon-atlas/scripts/corpus/build_spoken.py` | Uses only **id, title, upload_date, duration, view_count, description, chapters**. Likes, comments, tags and categories are cached but unused. | |
-| `/home/pk/Development/ai-canon-atlas/scripts/corpus/spoken_sources.json` | Config + Schema: 15 playlists. Hatch: 2 playlists. Dive Club and Latent Space channel `/videos` tabs. | |
-| `~/Development/social-media-agent/scripts/canon.py` (read only) | Made the AI Engineer list behind `data/talks.jsonl` with `yt-dlp --flat-playlist` over 12 playlists. AI Engineer **views in items.jsonl come from there**: rounded, 1,007 of 1,339 are multiples of 100, and the 304 World's Fair 2025 talks have none. | |
+| `scripts/corpus/fetch_spoken.py` | `yt-dlp --flat-playlist -J` for lists; `yt-dlp -J --skip-download` per video, 1.5 s pause, cached in `corpus/raw/spoken/NAME/v/ID.json` | KEEP = id, title, upload_date, duration, view_count, like_count, comment_count, description, chapters, channel, channel_id, uploader, webpage_url, tags, categories, playlist_title |
+| `scripts/corpus/build_spoken.py` | Uses only **id, title, upload_date, duration, view_count, description, chapters**. Likes, comments, tags and categories are cached but unused. | |
+| `scripts/corpus/spoken_sources.json` | Config + Schema: 15 playlists. Hatch: 2 playlists. Dive Club and Latent Space channel `/videos` tabs. | |
+| `canon.py` of an earlier, separate project (not in this repo; read only) | Made the AI Engineer list behind `data/talks.jsonl` with `yt-dlp --flat-playlist` over 12 playlists. AI Engineer **views in items.jsonl come from there**: rounded, 1,007 of 1,339 are multiples of 100, and the 304 World's Fair 2025 talks have none. | |
 
 Cached per-video files (counted): AI Engineer 1,339 (channel UCLKPca3kwwd-B59HNr-_lvA), Figma 178 of 205 listed, Hatch 23 of 25, Dive Club 133 of 287, Latent Space 263 of 330. That is **1,936 videos** and 2,186 list entries. In the corpus: 1,539 talks and 74 podcast episodes take their text from YouTube.
 
@@ -159,6 +159,6 @@ So views shown "frozen on a date" are allowed only within the 30-day storage lim
 - https://www.youtube.com/feeds/videos.xml?playlist_id=PLcfpQ4tk2k0W3ORTR-Cr4Ppw6UrN8kfMh
 - https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=6zJIyE-Wy_8&format=json
 - https://www.getphyllo.com/post/is-the-youtube-api-free-in-2026-quota-limits-costs-when-to-pay (third-party, billing claim only)
-- Project files: `/home/pk/Development/ai-canon-atlas/scripts/corpus/fetch_spoken.py`, `build_spoken.py`, `spoken_sources.json`, `spoken_text.py`, `/home/pk/Development/ai-canon-atlas/research/rights.md`, `research/spoken.md`, `corpus/README.md`, `data/README.md`
+- Project files: `scripts/corpus/fetch_spoken.py`, `build_spoken.py`, `spoken_sources.json`, `spoken_text.py`, `research/rights.md`, `research/spoken.md`, `corpus/README.md`, `data/README.md`
 
 Downloaded pages are kept in `/tmp/claude-1000/-home-pk-Development-ai-canon-atlas/4326fa90-9f98-4989-9e3f-e9c55cb68641/scratchpad/yt/`.

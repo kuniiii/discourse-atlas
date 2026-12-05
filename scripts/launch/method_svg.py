@@ -213,6 +213,99 @@ def sch_core():
                 "phrases and too few of its nearest works by text are in the place."))
 
 
+def _hull(pts):
+    """the corners of the smallest convex shape around some points, in order around it"""
+    pts = sorted(set(pts))
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2 and ((out[-1][0] - out[-2][0]) * (p[1] - out[-2][1])
+                                     - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0])) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
+
+
+def _outline(pts, pad):
+    """a closed line around some dots: their hull pushed out by pad, round at the corners, so it cuts no dot"""
+    h = _hull(pts)
+    d = ""
+    for i, (x0, y0) in enumerate(h):
+        x1, y1 = h[(i + 1) % len(h)]
+        k = pad / math.hypot(x1 - x0, y1 - y0)
+        ox, oy = (y1 - y0) * k, -(x1 - x0) * k   # pushed out, away from the hull
+        d += f'{"A%d %d 0 0 1 " % (pad, pad) if i else "M"}{x0 + ox:.1f} {y0 + oy:.1f}L{x1 + ox:.1f} {y1 + oy:.1f}'
+    return d + f'A{pad} {pad} 0 0 1 {d[1:d.index("L")]}Z'
+
+
+TWO_WAYS = {"seed": 3, "centres": [(55, 80), (150, 120), (235, 75)],
+            # three works between the crowds: where, and the crowd whose outline takes it (the nearest)
+            "between": [((86, 95), 0), ((119, 105), 1), ((201, 95), 2)]}
+
+
+def _two_ways_marks(seed=None):
+    """the marks of sch_two_ways as offsets inside a panel: three crowds of five and the three works between them.
+    A draw is taken again while it would touch another mark, stray from its crowd or reach the top band."""
+    rng = random.Random(TWO_WAYS["seed"] if seed is None else seed)
+    taken = [p for p, _ in TWO_WAYS["between"]]
+    crowds = []
+    for cx, cy in TWO_WAYS["centres"]:
+        crowd = []
+        while len(crowd) < 5:
+            (p,) = _cloud(rng, cx, cy, 1, 16, 14)
+            if math.dist(p, (cx, cy)) <= 26 and p[1] >= 58 and all(math.dist(p, q) >= 13 for q in taken + crowd):
+                crowd.append(p)
+        crowds.append(crowd)
+        taken += crowd
+    return crowds, TWO_WAYS["between"]
+
+
+def sch_two_ways():
+    """Two ways to make regions. Found: outlines around crowds, named after. Written: descriptions first, each work
+    sorted alone. Both panels hold the same marks at the same offsets, so only the way of grouping differs."""
+    W, H, PAD, R = 640, 190, 10, 4.2
+    LX, RX = 20, 340
+    crowds, between = _two_ways_marks()
+    out = [text(LX, 16, "Found: group first, name after", "cap"),
+           text(RX, 16, "Written: describe first, sort after", "cap"),
+           f'<line x1="320" x2="320" y1="30" y2="170" class="grid"/>']
+
+    # left: an outline around each crowd and the works nearest to it, then a line for the name it gets afterwards
+    for g, pts in enumerate(crowds):
+        mine = [(LX + x, y) for x, y in pts + [p for p, to in between if to == g]]
+        out.append(f'<path d="{_outline(mine, PAD)}" class="tree"/>')
+        bx, by = max(mine, key=lambda p: p[1])   # the lowest dot: the outline passes straight under it
+        top = by + PAD + 2
+        out.append(f'<path d="M{bx:.1f} {top:.1f}v10m-3 -4l3 4l3 -4" class="link"/>')
+        out.append(f'<line x1="{bx - 22:.1f}" x2="{bx + 22:.1f}" y1="{top + 13:.1f}" y2="{top + 13:.1f}" class="base"/>')
+        out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{R}" class="d-a"/>' for x, y in mine]
+    out.append(text(LX, 184, "outlines follow the crowds", "lab mute"))
+
+    # right: three descriptions, each with its mark, and every work drawn as the mark of the description it fits
+    def mark(x, y, shape, accent=False):
+        if shape == 0:
+            return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{R}" class="{"d-b" if accent else "d-a"}"/>'
+        if shape == 1:
+            return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" class="{"ring-b" if accent else "ring"}"/>'
+        return f'<path d="M{x - 3.5:.1f} {y - 3.5:.1f}h7v7h-7z" class="ring"/>'   # a path: the page dims a rect under the pointer
+
+    for g, (cx, _) in enumerate(TWO_WAYS["centres"]):
+        x0 = RX + cx - 16
+        out.append(mark(x0 - 10, 38, g))
+        out += [f'<line x1="{x0}" x2="{x0 + 40}" y1="{y}" y2="{y}" class="base"/>' for y in (32, 38, 44)]
+        out += [mark(RX + x, y, g) for x, y in crowds[g]]
+    # asked alone, a work between two crowds can fit the description of the crowd it sits further from
+    fits = [(0, False), (0, True), (1, True)]
+    out += [mark(RX + x, y, shape, accent) for ((x, y), _), (shape, accent) in zip(between, fits)]
+    out.append(text(RX, 184, "each work is asked alone", "lab mute"))
+    return svg(W, H, "".join(out), "twoways",
+               ("Schematic: two ways to make regions",
+                "On the left, outlines are drawn around three crowds of dots and named afterwards. On the right, three written "
+                "descriptions come first and each dot takes the shape of the description it fits, wherever it sits."))
+
+
 # ---------- figures: data ----------
 
 def fig_sources(rows):
@@ -396,3 +489,46 @@ def fig_months(rows, months, month_label):
     return svg(W, H, "".join(out), "months", ("Works per month, by stream",
                                               "Six rows of monthly bars. arXiv and Hacker News are steady; venue papers and talks come in "
                                               "a few tall spikes when a conference publishes or an event happens."))
+
+
+def fig_two_cuts(rows, match, match_txt):
+    """Which regions two methods both find: a row per region of the map, with the written region most of its works got.
+    rows: [(code, region name, written region name, share a, share b, a text, b text)], where a is the share of the
+    region's works with that written region and b the share of that written region's works that sit in the region
+    (0..1; the texts are the page's facts). match: the share of all works in the matching region, match_txt as printed.
+    Two marks on one scale per row, no bars: a row reads as a pair, and both marks far right means the same group."""
+    W, rowh, top0 = 640, 28, 30
+    X0, X1, NAME, VAL = 300, 580, 288, 590
+    rows = sorted(rows, key=lambda r: (-r[3], int(r[0])))
+    H = top0 + rowh * len(rows) + 40
+    bottom = top0 + rowh * len(rows) + 4
+    px = lambda share: X0 + share * (X1 - X0)
+    out = []
+    for share, lab in ((0, "0"), (.5, "50"), (1, "100%")):
+        out.append(f'<line x1="{px(share):.1f}" x2="{px(share):.1f}" y1="{top0 - 4}" y2="{bottom}" class="grid"/>')
+        out.append(text(px(share), bottom + 16, lab, "tick", "middle"))
+    out.append(text((X0 + X1) / 2, bottom + 32, "share of works", "tick", "middle"))
+    # all works, as a line to read the rows against
+    mx = px(match)
+    out.append(f'<line x1="{mx:.1f}" x2="{mx:.1f}" y1="{top0 - 8}" y2="{bottom}" class="ref"/>')
+    label = f"all works {match_txt}%"
+    out.append(text(mx, 16, label, "val", "middle"))
+    # the key sits left of that label; where the label would run into it, the caption alone says what the marks are
+    if mx - len(label) * 6.9 / 2 > 384:
+        out.append(f'<circle cx="20" cy="12" r="4" class="d-b"/>' + text(28, 16, "of the map region's works", "lab mute"))
+        out.append(f'<circle cx="196" cy="12" r="4" class="ring"/>' + text(204, 16, "of the written region's works", "lab mute"))
+    for i, (code, name, written, a, b, a_txt, b_txt) in enumerate(rows):
+        top = top0 + i * rowh
+        y = top + 13
+        out.append(f'<g><title>{esc(name)}: {esc(a_txt)}% of its works got the written region {esc(written)}. '
+                   f'{esc(b_txt)}% of that written region\'s works sit in it.</title>'
+                   + text(NAME, top + 12, name, "lab", "end") + text(NAME, top + 24, "written: " + written, "sub", "end")
+                   + f'<line x1="{px(a):.1f}" x2="{px(b):.1f}" y1="{y}" y2="{y}" class="link"/>'
+                   + f'<circle cx="{px(a):.1f}" cy="{y}" r="4" class="d-b"/>'
+                   + f'<circle cx="{px(b):.1f}" cy="{y}" r="4" class="ring"/>'
+                   + text(VAL, top + 17, f"{a_txt} / {b_txt}", "val") + '</g>')
+    return svg(W, H, "".join(out), "twocuts",
+               ("Which regions both methods find",
+                "A row per region of the map, with two marks on a scale from none to all of the works. The filled dot is the "
+                "share of the region's works that got the written region named under it. The ring is the share of that "
+                "written region's works that sit in the region. Rows run from the highest filled dot to the lowest."))

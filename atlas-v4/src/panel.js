@@ -236,9 +236,11 @@ function aboutParts() {
       P('Exact borders. Places are found in ', (/UMAP (\d+)D/.exec(MT.clusters) || [0, 'more'])[1], ' dimensions and the map has 2, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own place’s outline.'),
       P('Sources of different length. A venue paper yields ', fmt.one(phAvg(1)), ' phrases on average, an arXiv preprint ', fmt.one(phAvg(2)), ', a Hacker News story ', fmt.one(phAvg(3)), ', so the words on the map lean toward what papers spell out.'),
       P('What a talk said. A talk is its title, the conference’s abstract where one was found, and the channel’s own description.'),
+      P('Every topic of an episode. A podcast episode can cover many topics. It is still one dot, placed by its key points and show notes.'),
       P('Time in the words. The words are placed using all months. A time range or Recency changes the dots, the tint and the counts, not the words.')),
     sec('method-h', 'Method, code and licences',
       METHOD_PAGE ? P('Every step, the numbers behind it, what the map cannot show and how to rerun it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null,
+      METHOD_PAGE && PLACE_PAGES ? P('The places without the map, as plain pages of links: ', E('a', { href: 'p/', text: 'Every place, as text' }), '.') : null,   // only a public build with p/ has both (build_site.py)
       E('p', { id: 'about-code' }, 'The code of the map and of the pipeline behind it: ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas'), '.'),
       E('p', { id: 'about-lic' }, 'Licences: the code is Apache 2.0, the data is CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null, '.'),
       E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),

@@ -97,12 +97,12 @@ test('fixture: the smaller group with no count gives its closest work; a job on 
   // a place cut down by a filter: a pick is the closest of those works, not of the whole place
   const cut = lines(PICKS.picksFor(M, set('T1', 'T2', 'T3'), 5, { centre, near, phrases: PHRASES, here: 'among these works' }));
   assert.equal(cut.T1, 'Most viewed talk among these works: 100 views. Also the closest of these works to what this place is about.');
-  assert.equal(cut.T2, 'New here (Jan 2026): nearest this place\'s middle by text of the 2 of these works first out since November.');
+  assert.equal(cut.T2, 'New here (Jan 2026): nearest this place\'s middle of the 2 of these works out since November.');
 });
 
 test('fixture: closest to what the place is about; a top phrase or the neighbours pass the test; one story once', () => {
   const { M, PICKS, centre, near, all, idx } = fixture();
-  const CLOSE = 'losest to what this place is about: ', OF = 'nearest its middle by text of the 8 works here that carry two or more of its top phrases ("voice agents", "speech").';
+  const CLOSE = 'losest to this place\'s middle ', OF = 'of the 8 works here with two or more top phrases ("voice agents", "speech").';
   const p = PICKS.picksFor(M, all, 5, { centre, near, phrases: PHRASES }), r = lines(p);
   assert.deepEqual(p.map((x) => x.id + ' ' + x.job), ['H1 most', 'T1 most', 'V3 closest', 'H3 new and strong']);
   assert.equal(r.V3, 'C' + CLOSE + OF);
@@ -112,7 +112,7 @@ test('fixture: closest to what the place is about; a top phrase or the neighbour
   const same = (a, b) => (a === idx('H1') && b === idx('V3')) || (a === idx('V3') && b === idx('H1'));
   const q = PICKS.picksFor(M, all, 5, { centre, near, phrases: PHRASES, same }), rq = lines(q);
   assert.deepEqual(q.map((x) => x.id), ['H1', 'T1', 'Y2', 'H3']);
-  assert.equal(rq.Y2, '2nd c' + CLOSE + '2nd ' + OF);
+  assert.equal(rq.Y2, '2nd c' + CLOSE + OF);
   // H4 carries no top phrase: out while its neighbours lie elsewhere, the most upvoted once they are in the place
   const near1 = (v) => (v === idx('H4') ? 1 : near(v));
   const w = lines(PICKS.picksFor(M, all, 5, { centre, near: near1, phrases: PHRASES }));
@@ -176,12 +176,12 @@ const COUNT = '[\\d,.]+[kM]? (?:views|points|citations?)', N_ = '[\\d,]+', ORD =
 const K1 = '(?:' + KIND.join('|') + ')', KS = '(?:' + KINDS.join('|') + ')', NOC = '(?: No count in this data for (?:this one|' + KS + ')\\.)?';
 const FORMS = {
   most: '(Joint m|M)ost (?:viewed|cited|upvoted) ' + K1 + ' in this ' + PL + ': ' + COUNT + '\\.',
-  rank: COUNT + ', (' + ORD + ') of the (' + N_ + ') ' + KS + '( with a count)? here\\.(?: (The one above it|The \\d+ above it|\\d+ of those above it) did not pass the on-topic test\\.)?(?: (\\d+) above it tells? the same story as another pick\\.)?',
-  third: '(Joint m|M)ost (?:viewed|cited|upvoted) of the (' + N_ + ') ' + KS + '( with a count)? in the third of this ' + PL + ' nearest its middle by text: ' + COUNT + '\\.',
+  rank: COUNT + ', (' + ORD + ') of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? here\\.(?: (The one above it|The \\d+ above it|\\d+ of those above it) did not pass the on-topic test\\.)?(?: (\\d+) above it tells? the same story as another pick\\.)?',
+  third: '(Joint m|M)ost (?:viewed|cited|upvoted) of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? in the third of this ' + PL + ' nearest its middle by text: ' + COUNT + '\\.',
   kind: '(?:This ' + PL + '\'s only ' + K1 + '|The closest to this ' + PL + '\'s middle by text of its (' + N_ + ') ' + KS + ')\\.' + NOC,
-  closest: '(?:C|(' + ORD + ') c)losest to what this ' + PL + ' is about: (?:the only work here that carries|(?:' + ORD + ' )?nearest its middle by text of the (' + N_ + ') works here that carry) (two|one) or more of its top phrases \\((?:among them )?"[^"]+"(?:, "[^"]+")?\\)\\.',
-  strong: 'New and strong \\(' + MON + '\\): (' + COUNT + '), more than (\\d+)% of the (' + N_ + ') ' + KS + '( with a count)? on this map\\.',
-  fresh: 'New here \\(' + MON + '\\): (?:this ' + PL + '\'s only work|(?:(' + ORD + ') )?nearest this ' + PL + '\'s middle by text of its (' + N_ + ') works) first out since [A-Z][a-z]+\\.' + NOC,
+  closest: '(?:C|(' + ORD + ') c)losest to (?:what this ' + PL + ' is about: the only work here that carries|this ' + PL + '\'s middle of the (' + N_ + ') works here with) (two|one) or more (?:of its )?top phrases \\((?:among them )?"[^"]+"(?:, "[^"]+")?\\)\\.',
+  strong: 'New and strong \\(' + MON + '\\): (' + COUNT + '), more than (\\d+)% of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? on this map\\.',
+  fresh: 'New here \\(' + MON + '\\): (?:this ' + PL + '\'s only work|(?:(' + ORD + ') )?nearest this ' + PL + '\'s middle of its (' + N_ + ') works) out since [A-Z][a-z]+\\.' + NOC,
 };
 const TAILS = '( Also the closest to what this ' + PL + ' is about\\.)?( Also new and strong \\(' + MON + '\\)\\.)?( Also new here \\(' + MON + '\\)\\.)?';
 const formOf = (reason) => { for (const [name, re] of Object.entries(FORMS)) { const m = new RegExp('^' + re + TAILS + '$').exec(reason); if (m) return { name, m }; } return null; };

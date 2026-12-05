@@ -113,6 +113,11 @@ figcaption .k { font: 500 10.5px/1 var(--font-mono); letter-spacing: .07em; text
 .fig-svg .core { fill: var(--sel); stroke: var(--tan); stroke-width: 1; stroke-dasharray: 4 3; }
 .fig-svg .d-in { fill: var(--ink); } .fig-svg .d-out { fill: var(--dot); }
 .fig-svg .d-x { fill: var(--white); stroke: var(--grp-b); stroke-width: 2.2; }
+.fig-svg .ring { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; } .fig-svg .ring-b { fill: var(--paper); stroke: var(--focus); stroke-width: 1.4; }
+.fig-svg[aria-labelledby~="t-twocuts"] .ring { fill: none; }
+.fig-svg .link { fill: none; stroke: var(--muted); stroke-width: 1; }
+.fig-svg .ref { stroke: var(--tan); stroke-width: 1; stroke-dasharray: 2 4; }
+.fig-svg .sub { font: 11px var(--font-mono); fill: var(--muted); }
 .fig-svg circle[class~="pt"]:hover, .fig-svg rect:hover { opacity: .75; }
 .fig-svg.strand { border-radius: 4px; }
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 6px 0 16px; background: var(--white); border: 1.5px solid var(--edge); border-radius: 6px; overflow: hidden; }
@@ -310,6 +315,11 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <aside class="mn"><span class="k">Definition</span>The <b>adjusted Rand index</b> compares two ways of grouping the same works. One means the same grouping; zero means no better than chance.</aside>
 <p><b>Another seed.</b> {{SEED}}</p>
 <p><b>Another sample.</b> Fitted on every item instead of the capped sample, the regions agree with the map's at an adjusted Rand index of {{cap_ari}}.{{CAP_NOTE}}</p>
+<p><b>Another method.</b> A new seed or a new sample reruns the same method. A separate study of {{cb_dates}} tried a different one. Claude wrote {{cb_k}} regions down as short descriptions. A second model, Jev ({{cb_model}}), read each work and said which description fits best. These written regions are not on the map and never were. The study has not been run on today's map, which has {{works}} works. Set against the map's regions as they stood then ({{cb_works}} works), the two cuts agree at an adjusted Rand index of {{cb_ari}}. Paired up one to one, {{cb_match}}% of works land in the matching region, from {{cb_best_pct}}% in <i>{{cb_best_name}}</i> down to {{cb_worst_pct}}% in <i>{{cb_worst_name}}</i>.{{CB_VS_SEED}} A different method draws other lines through the same works.</p>
+<aside class="mn"><span class="k">Definition</span><b>Written regions</b> are groups described in words before any work is sorted. Researchers who sort interviews by hand call such a list a codebook. Here a model wrote the list and a model did the sorting.</aside>
+<figure>{{SCH_TWO_WAYS}}<figcaption><span class="k">Schematic</span>Two ways to make regions. Found: code draws a line around each crowd of works, and the name comes last. Written: the descriptions come first, and each work is asked alone which one fits. This map is found. The separate study is written.</figcaption></figure>
+<aside class="mn warn"><span class="k">Caveat</span>The two cuts are not strangers. The first draft of the written regions started from the names and top phrases of an earlier version of the map, which should pull the cuts together, not apart. Jev read less than the map did: a title, the opening of the text and a few key points. A first draft with as many written regions as the map has regions agreed no better: {{cb_ari_first}}. No person checked either cut.</aside>
+<figure>{{FIG_TWO_CUTS}}<figcaption>Which regions both methods find. Each row is a region of the map, with the written region that the largest share of its works got. The filled dot is the share of the region's works with that written region. The ring is the share of that written region's works that sit in the region. Both high: two methods drew nearly the same group. Both low: the second method drew no group like it. Separate study, {{cb_dates}}, {{cb_works}} works.{{CB_RENAMED}}</figcaption></figure>
 <p><b>Dots outside their outline.</b> The groups come from {{dims_groups}} dimensions and the picture has {{dims_map}}, so {{outside}} of {{works}} dots ({{outside_pct}}%) sit outside their own place's outline. That is <a href="#umap">UMAP's bending</a>, seen on the outlines.</p>
 <p>So a region's edge is not a finding. A dense patch of works is.</p>
 </section>
@@ -371,6 +381,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <li><b>All of Hacker News.</b> Stories under {{hn_points_min}} points are not listed. Of the AI stories above that, about {{hn_miss}}% are missing, more in some half-years than in others. See <a href="#what">what is on the map</a>.</li>
 <li><b>Machine learning research.</b> Research here is HCI research. NeurIPS, ICML and ACL are not in it.</li>
 <li><b>Quality.</b> Views, citations and points measure attention. New papers have had little time to be cited.</li>
+<li><b>That these are the right regions.</b> No score chose them, and a second method drew other lines through the same works. The regions are one reasonable cut of the map, not the only one. See <a href="#stable">regions and places</a>.</li>
 <li><b>A person's judgment.</b> The about-AI checks and the name checks were done by models and code. No person has hand-checked a sample of placements.</li>
 <li><b>Anything after {{month_last}}.</b> The map is not live. It was fetched {{fetch_range}}.</li>
 </ul>
@@ -388,7 +399,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <li>Stories and points from Hacker News (news.ycombinator.com), via its public API and Algolia's HN Search.</li>
 <li>Companies from the Y Combinator company directory (ycombinator.com/companies), via the yc-oss mirror as of {{yc_updated}}.</li>
 <li>Talks by AI Engineer, Figma (Config) and Hatch on YouTube, and episodes of the podcasts on the map. Each title links to its source. Descriptions and notes belong to their makers.</li>
-<li>Models: {{model}} by Google (placement), Jev by TypeSafe (the about-AI flag), Claude by Anthropic (names, phrase types).</li>
+<li>Models: {{model}} by Google (placement), Jev by TypeSafe (the about-AI flag, the sorting in the separate study), Claude by Anthropic (names, phrase types, the written regions of that study).</li>
 <li>The lens follows the excentric lens in <a href="https://www.cond.org/guess/">GUESS</a> by Eytan Adar, after Fekete and Plaisant, <a href="https://doi.org/10.1145/302979.303148">Excentric Labeling</a>, CHI 1999: a circle over the map whose works are listed next to it, each joined to its dot by a line, with a short summary under it.</li>
 <li>Fonts: Schibsted Grotesk (<a href="{{map}}licences/schibsted-grotesk-OFL.txt">licence</a>) and Spline Sans Mono (<a href="{{map}}licences/spline-sans-mono-OFL.txt">licence</a>), both under the SIL Open Font License 1.1.</li>
 </ul>
@@ -401,7 +412,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 
 <section id="rerun">
 <h2><span class="no">13</span>How to run it again</h2>
-<p>The pipeline is a chain of scripts, each writing a file the next one reads. The code is at <a href="{{repo}}">{{repo_name}}</a>: the scripts below sit in <code>scripts/corpus</code> and <code>scripts/launch</code>, and the README gives the run order. Seeds are fixed. The repository holds the code, the labels and the map's data, not the fetched text. A rerun fetches the sources again, so its counts will differ from this page's. The about-AI flag cost ${{jev_cost}} in model calls in all.</p>
+<p>The pipeline is a chain of scripts, each writing a file the next one reads. The code is at <a href="{{repo}}">{{repo_name}}</a>: the scripts below sit in <code>scripts/corpus</code> and <code>scripts/launch</code>, and the README gives the run order. Seeds are fixed. The repository holds the code, the labels and the map's data, not the fetched text. A rerun fetches the sources again, so its counts will differ from this page's. The about-AI flag cost ${{jev_cost}} in model calls in all. The separate study of written regions is not a step of this chain. Its counts are in <code>method/data/codebook-study.json</code>, written by <code>codebook_study.py</code>, and its model calls cost ${{cb_cost}}.</p>
 <ol class="steps">
 <li>Fetch: <code>fetch_history.py</code>, <code>fetch_venues.py</code>, <code>fetch_spoken.py</code>, <code>fetch_podcasts.py</code>, <code>fetch.py</code></li>
 <li>Corpus and the about-AI flag: <code>build_corpus.py</code></li>

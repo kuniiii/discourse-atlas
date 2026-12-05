@@ -5,6 +5,8 @@
    (BUILD.worker; '' in a public build: no live readings, nothing leaves the page). Once the compass loads, the Worker's
    /status says whether it answers this page and has budget left today; if not, or if a live call fails, a sentence
    gets the nearest phrase with one calm line, never the raw error.
+   Off in the default and launch builds: this module is still joined into the page, but BUILD.compass is null, so no
+   tab shows and nothing here loads; build.py --compass turns it on.
    Exports: cx, compassCore, askCompass, hopTo, backTo, closeCompass, closeCompassQuiet, compassPause, compassOps,
    tipCompass, renderCompass, ringsSection, compassStatus, openCompassOn, cxCache, jevCompassHook, CMP_EX, tOfK, kOfT. */
 const cx = { on: false, status: 'idle', q: '', res: null, t: -1, k: -1, pin: null, label: '', chips: [], hint: '', showAll: false, showHidden: false, hoverK: -1, error: '', lastRes: null };

@@ -29,7 +29,7 @@ import common  # noqa: E402  item_text, text_hash, v1 codebook
 import jev_run as V1  # noqa: E402  key(), ledger(), save_ledger(), PRICE, URL, MODEL, polite
 import codebook_v2 as CB  # noqa: E402
 
-AGENT = "canon-atlas/0.5 (codebook v2)"
+AGENT = "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas) (codebook v2)"
 CAP_USD = 6.00
 RESERVE_TOKENS = 4000          # worst case per call; real calls are about 1,300 to 1,700
 SEED = 20261202
