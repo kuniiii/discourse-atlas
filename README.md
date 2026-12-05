@@ -53,7 +53,8 @@ make enrich      # Hacker News text: self text, linked page, top comments
 make build       # corpus, phrases, embedding (about 95 min on CPU), space, map, stranded fix, currents, then make check
 make page        # only the page and its checks, from the committed corpus files (seconds)
 make serve       # the page at http://127.0.0.1:8000/ (PORT=... for another port)
-make test        # the unit tests: offline, under 10 seconds, and they never import a fetcher
+make test        # the unit tests: offline, about 30 seconds (the tiny area's whole run is one), never a fetcher
+make demo AREA=examples/tiny   # another area, from committed fixtures to its map data (README: Make an atlas ...)
 make check       # the page build, an independent recompute of every number it shows, the label hashes and guards
 make parity      # make check, then data.json against the maintainer's golden copy
 make browser-check   # the browser checks (Node 22)
@@ -110,13 +111,70 @@ The atlas is one area, `areas/ai-discourse/`. What defines it is data, not code:
   acronyms, words with two meanings), `lexicon/tracks.yaml` (venue tracks).
 - `labels/` (the model's phrase review and names, committed with their hashes).
 
-Today, a new area means: copy `areas/ai-discourse/` to `areas/<name>/`, edit those files, and run with
-`make ... AREA=<name>` (or `DAP_AREA`, or `--area <name>` on a script). Be honest with yourself about what is still
-fixed in code: the fetchers know their own sources (arXiv, Crossref venues, Hacker News, YC, podcasts), the corpus step
-still builds the AI Engineer seed, UIST and YC records by name, the page build (`atlas-v3/build.py`) has the page's
-source picker and its checks written for these five lenses, and every area writes into the same `corpus/` and
-`atlas-v3/` folders. Making those generic is planned (pipeline/DESIGN.md sections 1 to 3 and step 7: source adapters,
-outputs under `build/<area>/`, a page packer that reads the config), with a tiny example area as the proof.
+The AI discourse area writes to `corpus/` (its committed files: `outputs: corpus` in its area.yaml) and `atlas-v3/`.
+Every other area writes under `runs/<area>/` (gitignored), so trying another area never touches the committed corpus.
+
+## Make an atlas for another area
+
+`areas/examples/tiny/` is a whole area that runs from its source files to the map's data offline, in about 20 seconds:
+
+```
+make demo AREA=examples/tiny      # writes runs/examples/tiny/, ending in export/atlas.v1.json and method.json
+```
+
+Its items are **fixtures**: 480 made-up titles and one-line descriptions about cycling in cities (bike lanes, winter
+maintenance, cargo bikes, safety, bike share, school streets), written by `fixtures/make_fixtures.py`. The towns,
+journals, blogs and talks do not exist; every item says `"fixture": true`. They are there to show the pipeline, not
+to say anything about cycling.
+
+To make your own area, copy the folder to `areas/<name>/`, put your items in, edit `area.yaml`, and run
+`make demo AREA=<name>`. What each part of `area.yaml` does, in the tiny example's words:
+
+| part | what it sets | in the tiny example |
+|---|---|---|
+| `area`, `title` | the area's name (its folder under `areas/`) and the page's title | `examples/tiny`, Cycling Cities Atlas (fixture) |
+| `outputs` | where the stages write (optional) | left out: `runs/examples/tiny/` |
+| `window` | the months the atlas covers; items outside it leave in `select` | Jan 2025 to Jun 2026 |
+| `lenses` | the kinds of source, in the page's order | `talks`, `research`, `news` |
+| `sides` | the two sides the page compares, each a set of lenses; keep the keys `research` and `builders` (the page's side lens reads them), name them as you like | Research against Practice (talks and posts) |
+| `topic` | the question an item must answer yes to; `rule: all` keeps every item | every fixture is on topic |
+| `sources` | one entry per source: `kind` (the adapter), `path`, `lens`, `label` or `label_from` (a field naming each item's source, such as a venue), `series` (`line`: one series on the time strip, `event`: one per label), `fields` (which of your fields is the id, title, text, date and url), `match` (how later stages recognise its items) | papers, posts and talks, three JSON-lines files |
+| `text` | which fields make the text each item is embedded and phrased by | title, then description |
+| `embed` | `kind: frozen` reads committed vectors (checked against each text's sha256); `kind: gemma` runs google/embeddinggemma-300m (about 2.3 GB, downloaded on first use) | frozen vectors, made once with gemma by `stages.py embed-fixture` |
+| `phrases` | phrases by code: word n-grams, how many items they need, and the area's own stop words | 1 to 3 words, in 4 or more items |
+| `currents` | the phrase co-occurrence graph and its consensus communities | 5 runs, resolution 1.0 |
+| `map` | UMAP 2D for the page, UMAP 10D and Ward linkage for the groups, cut at two levels | 6 regions, 18 clusters |
+| `names` | `kind: code` names each region, cluster and current by its top phrases; the real area commits a model's names under `labels/` instead | by code |
+| `page` | the page's source picker (`groups`, each a `match` on item fields; a list means one of), the small maps (`dishes`) and link prefixes | the three lenses, both sides, the two journals |
+
+A source is a JSON-lines file with one item per line; with `kind: frozen_jsonl` (`scripts/corpus/adapters.py`) nothing
+is fetched. A line of the tiny example's papers:
+
+```
+{"local_id": "paper-033", "title": "Who benefits from charging points? A survey of riders in Old Harbour",
+ "description": "The piece covers charging points, speed pedelecs and how last-mile delivery changed the debate.",
+ "date": "2025-01-01", "link": "https://example.org/papers/033", "fixture": true, "venue": "Street Design Review (fixture)"}
+```
+
+The stages (`scripts/corpus/stages.py`, one Python process each, every input from `areas/<name>/`, every output under
+`runs/<name>/`): `normalise` (each source through its adapter), `select` (the window, the topic rule, empty and repeated
+titles; why each item left is in `work/dropped.jsonl`), `text`, `phrases`, `embed`, `space` (each lens centred, then
+CORAL), `map`, `currents`, `export` (`atlas-v3/build.py` with the area's `page` section) and `method` (what made each
+output, with sha256). `tests/test_demo.py` runs them all behind a guard that fails any network connection, in under two
+minutes, and checks that `corpus/` is unchanged.
+
+**Opening the result.** `export/atlas.v1.json` is the data contract of the v4 page (`atlas-v4/`, on the branch
+`v4-launch-fixes` until it merges). Copy the file over `atlas-v4/atlas.v1.json`, run `python3 build.py --public` there and
+serve the folder: the map, its words, the regions and the time strip work. Some words on the v4 page are still written
+for the AI area and do not come from the data yet: the site title, the opening line ("papers, talks, Hacker News
+stories, YC companies and podcasts"), the source units in lists, the "Industry" side label, the Hacker News recall note
+in the About tab, and the search compass (it belongs to the AI area; leave it unused).
+
+What is still fixed in code for the AI discourse area: its fetchers know their own sources (arXiv, Crossref venues,
+Hacker News, YC, podcasts) and are not adapters yet, `build_corpus.py` still builds the AI Engineer seed, UIST and YC
+records by name, its phrases need a model's review (`build_phrases.py`), its page groups and their checks against its
+own counts are written in `atlas-v3/build.py` (a generic area uses `page:` instead), and
+`atlas-v3/checks/recompute.py` is written for its five lenses (a generic area has no independent recompute yet).
 
 ## Data: what is here and what is not
 
