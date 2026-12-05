@@ -50,9 +50,11 @@ INPUTS = ["corpus/items.jsonl", "corpus/map.json", "corpus/phrases.json", "corpu
           "corpus/work/names-map.json", "corpus/work/names-currents.json", "corpus/work/names-members.json",
           "corpus/work/ai-audit-history.json"]
 OUTPUTS = ["atlas-v3/data.json"]
-LABELS = ROOT / "areas" / "ai-discourse" / "labels"
+sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
+import paths  # noqa: E402  the area (golden copies exist for ai-discourse only)
+LABELS = pathlib.Path(paths.LABELS)
 # where each golden input lives now (step 2 moved the work files the build reads into the committed labels folder)
-NOW = {rel: (f"areas/ai-discourse/labels/{rel.rsplit('/', 1)[1]}" if rel.startswith("corpus/work/") else rel) for rel in INPUTS}
+NOW = {rel: (f"{paths.rel(paths.LABELS)}/{rel.rsplit('/', 1)[1]}" if rel.startswith("corpus/work/") else rel) for rel in INPUTS}
 
 
 def sha(p):

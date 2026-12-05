@@ -19,7 +19,9 @@ import collections, functools, json, math, pathlib, re, subprocess, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 C = ROOT / "corpus"
-MONTHS = [f"{y}-{m:02d}" for y in (2025, 2026) for m in range(1, 13)][:23]
+sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
+import window  # noqa: E402  the corpus window (area.yaml)
+MONTHS = window.MONTHS
 STREAMS = ["talks", "venue", "arxiv", "news", "yc", "podcasts"]
 PRIOR, MIN_IN, ZMIN, LIFT_MIN, LIFT_FLOOR, THIN = 0.1, 3, 1.96, 10, 1.5, 8
 HEX_S = (1 / 20) / math.sqrt(3)

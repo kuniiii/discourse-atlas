@@ -12,10 +12,13 @@ central is AI?" (labels/jev-labels.json, subject or component); Jev asked "Is th
 p >= 0.5); and the rule now in use, word rule OR Jev direct.
 """
 import collections, json, os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 W = os.path.join(ROOT, "corpus", "work")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 
 
 def main():

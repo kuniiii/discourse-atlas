@@ -12,8 +12,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rich_text import phrase_text  # noqa: E402  the one text recipe for the phrase steps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 W = os.path.join(ROOT, "corpus", "work")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 HEADFIX = {"biase": "bias", "quizz": "quiz", "siz": "size", "mytho": "mythos", "postgre": "postgres", "ainew": "ainews",
            "saa": "saas", "analyse": "analysis", "neurip": "neurips", "politic": "politics", "proxemic": "proxemics",
            "live": "life", "state": "state"}
@@ -76,8 +78,8 @@ def fix_key(k):
 
 def main():
     from preflight import need
-    need("build_phrases.py", [("corpus/items.jsonl", "make corpus"), ("areas/ai-discourse/labels/candidates_merged.json", "committed (phrase_candidates.py and the review make it)"),
-                              ("areas/ai-discourse/labels/review-out-*.tsv", "committed: the model's phrase review")])
+    need("build_phrases.py", [("corpus/items.jsonl", "make corpus"), (f"{paths.rel(paths.LABELS)}/candidates_merged.json", "committed (phrase_candidates.py and the review make it)"),
+                              (f"{paths.rel(paths.LABELS)}/review-out-*.tsv", "committed: the model's phrase review")])
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
     cands = json.load(open(os.path.join(LABELS, "candidates_merged.json")))
     # candidates_merged.json lists items by positional id: stop if an id now names another item

@@ -19,11 +19,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import idkeys  # noqa: E402
 import jev  # noqa: E402  endpoint, model, price, key, paid guard and the call-and-cache loop
 from build_corpus import item_key  # noqa: E402
-AGENT = "canon-atlas/0.4 (jev_ai_test)"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
+AGENT = paths.user_agent("jev_ai_test")   # area.yaml fetch.user_agent; refuses to run without one
 
 W = os.path.join(ROOT, "corpus", "work")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 Q = {"about_ai": {"type": "choice", "instructions": "Is this item about AI?", "criteria": {
     "yes": "AI or machine learning is central to the item: it builds, uses, studies, sells, critiques or reports on AI or "
            "machine learning systems (language models, agents, generative models, learned recognisers or predictors, AI "

@@ -1,0 +1,8 @@
+{"_note": "hand-written in the shape of an Algolia search_by_date answer; not fetched",
+ "nbHits": 2,
+ "hits": [
+  {"objectID": "1001", "title": "Show HN: A made-up tool", "url": "https://example.org/tool", "points": 151, "num_comments": 40,
+   "author": "someone", "created_at": "2025-01-02T03:04:05Z", "created_at_i": 1735787045, "_highlightResult": {}},
+  {"objectID": "1002", "title": "Ask HN: Anything?", "url": null, "points": 300, "num_comments": 120,
+   "author": "another", "created_at": "2025-01-02T09:00:00Z", "created_at_i": 1735808400}
+ ]}

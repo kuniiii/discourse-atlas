@@ -1,0 +1,15 @@
+# The AI discourse area: what the pipeline reads instead of constants in code (pipeline/DESIGN.md section 3).
+# Every value here is the one the committed outputs were made with; changing one changes the corpus or the map.
+# A private file next to it, area.local.yaml (gitignored), is merged over this one (for example fetch.user_agent).
+area: ai-discourse
+title: AI Discourse Atlas
+
+window:                       # the corpus window (fetchers, the corpus build, the page's months and quarters)
+  start: 2025-01-01
+  end: 2026-11-30
+  settle_days: 14             # a month fetched sooner than this after its end may still grow
+
+fetch:
+  # The User-Agent every fetcher sends, with the tool name added in brackets. Set an honest name with a way to reach
+  # you; the fetchers refuse to run without one (DAP_USER_AGENT overrides it).
+  user_agent: canon-atlas/0.4

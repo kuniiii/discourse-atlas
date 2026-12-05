@@ -30,7 +30,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
+import paths  # noqa: E402  the area (areas/<name>/; --area or DAP_AREA)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 WORK = os.path.join(HERE, "work")
 os.makedirs(WORK, exist_ok=True)
 RAW = os.path.join(WORK, "jev-raw.jsonl")
