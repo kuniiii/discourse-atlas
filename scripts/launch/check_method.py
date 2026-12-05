@@ -122,6 +122,8 @@ def recompute(work, raw):
     # signal: talks with views, works with citations above zero
     sg = it["sg"]
     R["sig_talks"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("talks") and (sg[i] or 0) > 0))
+    yt = A["url_prefixes"].index("https://www.youtube.com/watch?v=")
+    R["sig_pods"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("podcasts") and it["p"][i] == yt))  # views come from YouTube
     R["sig_yc"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("yc") and (sg[i] or 0) > 0))
     # seed stability: the means again from the pairs
     sp = os.path.join(ROOT, "method", "data", "seed-stability.json")
