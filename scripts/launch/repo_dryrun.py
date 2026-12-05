@@ -5,7 +5,7 @@ pushed; the copy has no remote.
   python3 scripts/launch/repo_dryrun.py [--corpus corpus] [--out release/repo-dryrun]
 
 Steps: take the tracked files that match scripts/launch/repo-allowlist.txt (labels only where MANIFEST.json says
-publishable); copy them to --out with a README, CREDITS, the MIT LICENSE for the code and the data LICENCE.md; `git init` and one commit; run
+publishable); copy them to --out with a README, CREDITS, the Apache 2.0 LICENSE and NOTICE for the code, LICENSE-data.md and the data LICENCE.md; `git init` and one commit; run
 release_scan.py over it; list code that reads folders the copy does not have; then run three things from the copy:
 byte-compile every Python file, rebuild the data release and compare it with the one in release/, and bundle the app.
 Writes release/repo-dryrun-report.json. Standard library only.
@@ -18,28 +18,6 @@ sys.path.insert(0, str(HERE))
 import release_scan  # noqa: E402
 from release_fields import RELEASE, LICENCE, MAKER, CONTACT, AFFILIATION  # noqa: E402
 
-MIT = """MIT License
-
-Copyright (c) 2026 Peter Kun
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-"""
 
 MARK = ".dryrun-copy"
 # folders of the private repo the public copy does not carry; code that opens them will not run from the copy
@@ -91,7 +69,8 @@ def main():
         (out / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / f, out / f)
     rel = ROOT / "release" / RELEASE
-    (out / "LICENSE").write_text(MIT)
+    for name in ("LICENSE", "NOTICE", "LICENSE-data.md"):   # Apache 2.0 for the code, CC BY-NC 4.0 for the data (Peter, 5 Dec 2026)
+        shutil.copy2(ROOT / name, out / name)
     for name in ("CREDITS.md", "LICENCE.md"):
         if (rel / name).exists():
             shutil.copy2(rel / name, out / name)
