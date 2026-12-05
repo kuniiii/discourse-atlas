@@ -22,7 +22,7 @@ def main():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.edgecolor": INK, "axes.labelcolor": INK,
                          "xtick.color": SUB, "ytick.color": SUB, "axes.spines.top": False, "axes.spines.right": False})
     fig, ax = plt.subplots(2, 3, figsize=(13, 7), dpi=110)
-    fig.suptitle("Data checks before launch, 5 Dec 2026 (branch advisor/data-embarrassments)", x=0.01, ha="left", fontsize=14, color=INK, weight="bold")
+    fig.suptitle("Data checks before launch, 5 Dec 2026", x=0.01, ha="left", fontsize=14, color=INK, weight="bold")
 
     a = ax[0, 0]
     r = st["second_pass"]

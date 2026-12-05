@@ -1,4 +1,4 @@
-// Find yourself (advisor/INTENT-AND-PLAN.md 3.10): 30 random titles per source, the first three words typed into the
+// Find yourself: 30 random titles per source, the first three words typed into the
 // find bar (atlasApi.find, the list a visitor sees); the right work must be in the first 3 rows for 95% or more.
 //   node atlas-v4/checks/find.mjs [--url BASE] [--seed N]   ->  checks/find.json, exit 1 under 95%
 // Also: a venue and year ("CHI 2026") lists that venue's papers; Enter on a work flies to it, pins its card and puts it

@@ -1,4 +1,4 @@
-"""Shared helpers for the launch checks (branch advisor/data-embarrassments, 5 Dec 2026).
+"""Shared helpers for the launch checks (5 Dec 2026).
 
 The checks read the corpus and the page data from a checkout that has them (untracked data lives only in the main
 checkout), so every script takes --root (default: this repo). They write only into launch-checks/ of this repo.

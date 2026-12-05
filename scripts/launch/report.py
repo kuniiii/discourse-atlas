@@ -4,7 +4,7 @@ import html, json, pathlib
 
 BUDGET = 1.6e6   # the brief: a first visit pulls at most 1.6 MB over the wire
 
-# which advisor brief removes each kind of hit (advisor/INTENT-AND-PLAN.md section 3)
+# which piece of launch work removes each kind of hit
 FIXED_BY = {
     "tailnet": "method-page: the Method and Data links in panel.js point at the tailnet; the Method page replaces them",
     "workers.dev": "compass-off-switch: the compass is off at launch, so jev.js and its Worker address leave the public script",
