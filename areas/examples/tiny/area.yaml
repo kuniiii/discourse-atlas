@@ -1,0 +1,106 @@
+# A tiny example area: made-up writing about cycling in cities (pipeline/DESIGN.md step 7; README: Make an atlas for
+# another area). Every item is a FIXTURE written by fixtures/make_fixtures.py, not a real paper, post or talk. It runs
+# from the fixture files to a page offline in about a minute: `make demo AREA=examples/tiny`.
+area: examples/tiny
+title: Cycling Cities Atlas (fixture)
+# outputs: runs/examples/tiny  (the default for every area but ai-discourse; DAP_OUT overrides it)
+
+window: {start: 2025-01-01, end: 2026-06-30}
+
+# The page's lenses in index order, and the two sides it compares. The v4 page reads the side lens from the groups
+# named `research` and `builders` (the atlas.v1 contract), so a new area keeps those two keys and names them its own way.
+lenses: [talks, research, news]
+sides:
+  research: {label: Research, lenses: [research]}
+  builders: {label: Practice (talks and posts), lenses: [talks, news]}
+
+topic:
+  question: Is this item about cycling in cities?
+  rule: all            # every fixture is on topic (no word rule, no classifier)
+
+# Sources. `kind: frozen_jsonl` reads committed JSON lines (scripts/corpus/adapters.py); `fields` maps the file's
+# fields onto the item; `label_from` names the field that gives each item its source label (else `label`).
+# `series` is how the page's time strip groups them: `line` (one series), `event` (one per label).
+sources:
+  - id: papers
+    kind: frozen_jsonl
+    path: fixtures/papers.jsonl
+    lens: research
+    label: Journals (fixture)
+    label_from: venue
+    series: event
+    fields: {id: local_id, title: title, text: description, date: date, url: link}
+    match: {source: papers}
+  - id: posts
+    kind: frozen_jsonl
+    path: fixtures/posts.jsonl
+    lens: news
+    label: Street blogs (fixture)
+    series: line
+    fields: {id: local_id, title: title, text: description, date: date, url: link}
+    match: {source: posts}
+  - id: talks
+    kind: frozen_jsonl
+    path: fixtures/talks.jsonl
+    lens: talks
+    label: Talks (fixture)
+    label_from: event
+    series: event
+    fields: {id: local_id, title: title, text: description, date: date, url: link}
+    match: {source: talks}
+
+# The text each item is embedded and phrased by (the text stage): its title, then its description.
+text: {fields: [title, text], joiner: ". "}
+
+# The embedding. `frozen` reads committed vectors (fixtures/embeddings.npy, rows in fixtures/embeddings.ids.json),
+# made once with the real area's model (google/embeddinggemma-300m, `kind: gemma`) from these texts; the embed stage
+# checks every text's sha256 against fixtures/embeddings.json, so an edited fixture says to re-embed.
+embed:
+  kind: frozen
+  vectors: fixtures/embeddings.npy
+  # kind: gemma   (scripts/corpus/embed_rich.py's model: about 2.3 GB, downloaded on first use)
+
+# Phrases by code alone (no model review): word n-grams of 1 to 3 words, no stop words at either end, in at least
+# min_items items and at most max_share of them.
+phrases:
+  kind: ngrams
+  max_words: 3
+  min_items: 4
+  max_share: 0.25
+  # words of the fixtures' sentence templates, not of the area: never the first or last word of a phrase
+  stop_words: >-
+    piece covers look together close notes question comes discuss planners riders debate changed evidence study
+    survey measuring modelling benefits lessons view practitioner's scale designing matters taught finally listens
+    gets ride decade year years shapes
+
+currents:
+  min_items: 4
+  max_items: 200
+  min_shared: 3
+  npmi: 0.1
+  resolution: 1.0
+  runs: 5
+  consensus: 0.6
+  min_phrases: 3
+  voters: {}
+
+map:
+  umap2: {n_neighbors: 15, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 15, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 6, cluster: 18}}
+
+# Names of regions, clusters and currents: `code` names each by its top phrases (no model). The real area commits a
+# model's names under labels/ instead (names: {kind: labels}).
+names: {kind: code}
+
+# The page packer (atlas-v3/build.py with this section): the source picker's groups and the small maps.
+page:
+  groups:
+    - {key: talks, label: Talks, og: Sources, match: {lens: talks}}
+    - {key: research, label: Journal papers, og: Sources, match: {lens: research}, pool: true}
+    - {key: news, label: Street blog posts, og: Sources, match: {lens: news}}
+    - {key: builders, label: "Practice (talks and posts)", og: Sources, match: {lens: [talks, news]}, pool: true}
+    - {key: sdr, label: Street Design Review, og: Journals, match: {source_label: Street Design Review (fixture)}}
+    - {key: ml, label: Mobility Letters, og: Journals, match: {source_label: Mobility Letters (fixture)}}
+  dishes: [talks, news, sdr, ml]
+  url_prefixes: ["https://example.org/", "https://"]
