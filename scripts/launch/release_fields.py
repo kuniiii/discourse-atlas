@@ -1,6 +1,6 @@
 """The field list of the data release atlas-data-v1: one place that says what each file and column is, where it came
 from and whose rights it carries. build_release.py writes from it, release_scan.py checks against it, and
-build_data_page.py prints it. The licences were chosen on 5 Dec 2026 (LICENCE: data CC BY 4.0, code MIT); the options
+build_data_page.py prints it. The licences were chosen on 5 Dec 2026 (LICENCE: data CC BY-NC 4.0, code Apache 2.0; first proposed: CC BY 4.0 and MIT); the options
 that were weighed stay in LICENCE_OPTIONS.
 """
 
@@ -12,16 +12,17 @@ CONTACT = "peter@peterkun.com"
 AFFILIATION = "No affiliation with any source."
 # The chosen licences (id, name, url, one plain sentence). They cover what this project made; third-party fields keep theirs.
 LICENCE = {
-    "data": {"id": "CC-BY-4.0", "name": "Creative Commons Attribution 4.0", "url": "https://creativecommons.org/licenses/by/4.0/",
-             "plain": "You may copy, change and share the data, also for profit, as long as you credit the Discourse Atlas, "
-                      "link the licence and say what you changed."},
-    "code": {"id": "MIT", "name": "MIT", "url": "https://opensource.org/license/mit",
-             "plain": "You may use, copy, change and sell the code, as long as the copyright and licence notice stays with it."},
+    "data": {"id": "CC-BY-NC-4.0", "name": "Creative Commons Attribution-NonCommercial 4.0", "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+             "plain": "You may copy, change and share the data for any non-commercial purpose, as long as you credit the Discourse Atlas, "
+                      "link the licence and say what you changed. Commercial use needs the maker's permission."},
+    "code": {"id": "Apache-2.0", "name": "Apache 2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0",
+             "plain": "You may use, copy, change and sell the code, as long as the licence and the NOTICE file stay with it and changed "
+                      "files say so. Contributors also grant a licence to any patent their contribution covers."},
 }
 
 # Rights classes. Every column names exactly one.
 RIGHTS = {
-    "project": "Made by this project's code. Licence: CC BY 4.0.",
+    "project": "Made by this project's code. Licence: CC BY-NC 4.0.",
     "project-model": "Written by a model (Claude, Anthropic) for this project, tagged as a model's. Licence as 'project'.",
     "jev-model": "A decision by a model (Jev 1.14.0, TypeSafe). TypeSafe assigns its output to the customer (MCA 4.2). "
                  "Only the decision ships, no probabilities.",
@@ -169,7 +170,7 @@ LONG_OK = {("arxiv_abstracts.csv", "abstract")}
 LICENCE_OPTIONS = {
     "data": [
         {"id": "CC-BY-4.0", "name": "Creative Commons Attribution 4.0", "url": "https://creativecommons.org/licenses/by/4.0/",
-         "recommended": True,
+         "recommended": False,
          "gives": "Anyone may copy, change and use it, also commercially, if they credit the atlas.",
          "for": "Gets the atlas credited. Its section 4 covers EU database rights by name (the maker is in Denmark). Well known on HN.",
          "against": "A credit duty on people who remix it; it does not cover the third-party fields, so the field-level rights still matter."},
@@ -184,17 +185,17 @@ LICENCE_OPTIONS = {
          "for": "Semantic Scholar uses it for some data; a database licence by design.",
          "against": "Less known to the HN, X and LinkedIn audience than CC BY; CC BY 4.0 already covers database rights."},
         {"id": "CC-BY-NC-4.0", "name": "Creative Commons Attribution-NonCommercial 4.0", "url": "https://creativecommons.org/licenses/by-nc/4.0/",
-         "recommended": False,
+         "recommended": True,   # chosen by the maker, 5 Dec 2026
          "gives": "Credit required, no commercial use.",
          "for": "Would sit easy with the strictest reading of Semantic Scholar's terms.",
          "against": "Blocks the startup readers the atlas is for, and the citation counts can be held apart in signals.csv instead."},
     ],
     "code": [
-        {"id": "MIT", "name": "MIT", "url": "https://opensource.org/license/mit", "recommended": True,
+        {"id": "MIT", "name": "MIT", "url": "https://opensource.org/license/mit", "recommended": False,
          "gives": "Use, copy, change, sell; keep the notice.",
          "for": "The plain default on HN; nothing to explain; fits a portfolio piece.",
          "against": "No patent grant (none is at stake here)."},
-        {"id": "Apache-2.0", "name": "Apache 2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "recommended": False,
+        {"id": "Apache-2.0", "name": "Apache 2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "recommended": True,   # chosen by the maker, 5 Dec 2026
          "gives": "Like MIT, plus an explicit patent grant and a NOTICE file.",
          "for": "Liked by companies' legal teams.",
          "against": "Longer; a NOTICE file to keep; more than this code needs."},

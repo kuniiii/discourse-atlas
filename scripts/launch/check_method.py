@@ -32,7 +32,7 @@ def visible(page):
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))
 
 
-NAMES = re.compile(r"\bCC0\b|\bCC BY 4\.0\b")  # names that hold a digit (a licence), not numbers
+NAMES = re.compile(r"\bCC0\b|\bCC BY(?:-NC)? 4\.0\b|\bApache 2\.0\b")  # names that hold a digit (a licence), not numbers
 TICKS = re.compile(r"<text\b[^>]*\bclass=\"tick\"[^>]*>.*?</text>", re.S)  # axis tick labels: a scale, not a finding
 
 
