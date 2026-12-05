@@ -6,7 +6,7 @@
 Reads the page contract atlas.v1.json (positions, groups, phrases per work, currents, names) and, from corpus/, the
 items (keys, links, dates, signals, arXiv abstracts), map.json (neighbours), phrases.json (types, merges, counts per
 half-year), phrase_map.json, counts.json and the raw fetch files (only their fetched_at dates). Writes CSV files, a
-datapackage.json with the rights of every column, README.md, CREDITS.md, LICENCE-PENDING.md, manifest.json (row
+datapackage.json with the rights of every column, README.md, CREDITS.md, LICENCE.md, manifest.json (row
 counts, sizes, sha256) and atlas-data-v1.zip. The field list is release_fields.py. Every number in the README is
 counted here. Standard library only.
 """
@@ -15,7 +15,7 @@ import argparse, array, base64, csv, hashlib, io, json, os, pathlib, sys, zipfil
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
-from release_fields import RELEASE, RIGHTS, FILES, SIGNAL_RIGHTS, LEFT_OUT, LICENCE_OPTIONS  # noqa: E402
+from release_fields import RELEASE, RIGHTS, FILES, SIGNAL_RIGHTS, LEFT_OUT, LICENCE, MAKER, CONTACT, AFFILIATION  # noqa: E402
 
 PERIODS = ["2025-H1", "2025-H2", "2026-H1", "2026-H2"]
 ZIP_TIME = (2026, 12, 5, 0, 0, 0)      # fixed, so the zip's bytes depend only on its content
@@ -215,7 +215,7 @@ def build(atlas_path, corpus, out):
     blobs["datapackage.json"] = (json.dumps(datapackage(sources), indent=1, ensure_ascii=False) + "\n").encode()
     blobs["README.md"] = readme(rows, sources, meta, a).encode()
     blobs["CREDITS.md"] = credits(sources).encode()
-    blobs["LICENCE-PENDING.md"] = licence_pending().encode()
+    blobs["LICENCE.md"] = licence().encode()
     for name, b in blobs.items():
         (out / name).write_bytes(b)
 
@@ -271,7 +271,8 @@ def datapackage(sources):
                     "encoding": "utf-8", "description": f"One row is {what}.", "schema": {"fields": fields}})
     return {
         "name": RELEASE, "title": "Discourse Atlas: data, version 1", "version": "1.0.0-draft",
-        "licenses": [], "licence_status": "pending: the maker has not chosen a licence yet (LICENCE-PENDING.md)",
+        "licenses": [{"name": LICENCE["data"]["id"], "path": LICENCE["data"]["url"], "title": LICENCE["data"]["name"],
+                      "scope": "what this project made (rights classes project and project-model); other fields keep their own rights"}],
         "rights": RIGHTS,
         "sources": [{"title": s["source"], "stream": s["stream"], "works": s["works"]} for s in sources],
         "left_out": LEFT_OUT,
@@ -292,7 +293,8 @@ def readme(rows, sources, meta, a):
     lines = [
         f"# {RELEASE}: the data behind the Discourse Atlas",
         "",
-        "Draft. Not released. The licence is not chosen yet (LICENCE-PENDING.md).",
+        f"Draft. Not released yet. Licence: {LICENCE['data']['name']} for what this project made (LICENCE.md); "
+        "third-party fields keep their own rights.",
         "",
         f"{fmt(len(W))} works from {months[0]} to {months[-1]}: "
         + ", ".join(f"{fmt(per_stream[s])} {lab}" for s, lab in (
@@ -353,21 +355,20 @@ def credits(sources):
         "- **Models**: embeddings by EmbeddingGemma (google/embeddinggemma-300m, Gemma Terms of Use; Google claims no rights "
         "in outputs). About-AI flag: Jev 1.14.0 by TypeSafe, a model. Group and current names, phrase types: Claude by "
         "Anthropic, a model.",
-        "- **Maker**: (the maker's own line goes here)", "",
+        f"- **Maker**: {MAKER} Corrections and takedowns: {CONTACT}. {AFFILIATION}", "",
     ])
 
 
-def licence_pending():
-    L = ["# Licence: not chosen yet", "",
-         "This release is a draft. The maker picks the licence for what this project made (rights class `project` and "
-         "`project-model`). Third-party fields keep their own rights whatever is picked (datapackage.json).", "",
-         "Options for the data:", ""]
-    for o in LICENCE_OPTIONS["data"]:
-        L.append(f"- {o['name']} ({o['url']}){' (recommended)' if o['recommended'] else ''}: {o['gives']}")
-    L += ["", "Options for the code:", ""]
-    for o in LICENCE_OPTIONS["code"]:
-        L.append(f"- {o['name']} ({o['url']}){' (recommended)' if o['recommended'] else ''}: {o['gives']}")
-    return "\n".join(L) + "\n"
+def licence():
+    d = LICENCE["data"]
+    return "\n".join([
+        f"# Licence: {d['name']} ({d['id']})", "",
+        f"What this project made (rights classes `project` and `project-model` in datapackage.json) is licensed under "
+        f"{d['name']}: {d['url']}", "",
+        d["plain"], "",
+        "Third-party fields keep their own rights: titles belong to their owners, Semantic Scholar's citation counts are "
+        "under Semantic Scholar's terms, and arXiv metadata is CC0. datapackage.json names the rights of every column.", "",
+        f"Credit: Discourse Atlas ({RELEASE}). {MAKER} {AFFILIATION}", ""])
 
 
 def main():
