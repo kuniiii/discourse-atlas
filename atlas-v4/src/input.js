@@ -4,7 +4,9 @@
    2.6 or more opens its cluster. A long press on touch opens a held lens there. A hover changes the DOM card and ring;
    a word or name hovered asks for one frame. A double click acts once: its second click opens nothing (the browser's
    own click count says which click it is), then the dblclick zooms.
-   Exports: hitAt, setHover, activate, hint, zoomBy, fitHome, pointerOn. */
+   A new tool or view (the lens, a box drag, find, the jig, debug) or the pointer leaving the map hides an unpinned
+   hover card at once (dropHover); the pinned card stays.
+   Exports: hitAt, setHover, dropHover, activate, hint, zoomBy, fitHome, pointerOn. */
 const local = (e) => { const r = glc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const pointers = new Map();
 let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse', outside = true;
@@ -38,7 +40,16 @@ function setHover(h, cx0, cy0) {
 }
 function queueHover(px, py, cx0, cy0) {
   hoverQ = [px, py, cx0, cy0];
-  if (!hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const q = hoverQ; if (q && !st.drag && !outside) setHover(hitAt(q[0], q[1]), q[2], q[3]); });
+  if (!hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const q = hoverQ; if (q && !st.drag && !outside && !(LP.on && !LP.held)) setHover(hitAt(q[0], q[1]), q[2], q[3]); });   // a free lens has no map hover
+}
+/* hide the hover card and ring now, and drop a hover still queued for the next frame (a pinned card is not a hover
+   card: it stays). Peter, 5 Dec 2026: hover cards stuck on while a new tool came up */
+function dropHover(why) {
+  cancelAnimationFrame(hoverRaf); hoverRaf = 0; hoverQ = null;
+  const had = !!st.hover || tip.shown();
+  if (st.hover) setHover(null);
+  tip.hide();
+  if (had) trace('input', 'hover card hidden', why);
 }
 function activate(h, px, py) {
   if (!h) { const v = st.view, o = px == null ? -1 : ownerAtWorld(WX(v, px), WY(v, py)); return o >= 0 && st.view.k >= 2.6 ? openPlace('c', o, 'map') : undefined; }
@@ -69,7 +80,7 @@ glc.addEventListener('pointerdown', (e) => {
   st.drag = { kind: box ? 'box' : 'pan', x0: px, y0: py, view: st.view, moved: 0, trail: [[performance.now(), px, py]], touch: e.pointerType !== 'mouse', prevFly };
   if (st.drag.touch) st.drag.longT = setTimeout(() => { const d = st.drag; if (d && d.kind === 'pan' && d.moved < 6) { d.long = true; setTool('lens', [px, py]); trace('input', 'long press', 'a held lens'); } }, 520);
   try { glc.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
-  if (box) mapEl.classList.add('is-boxing');
+  if (box) { mapEl.classList.add('is-boxing'); dropHover('a box drag started'); }
   tip.hide();
 });
 /* the mouse event after a pointerdown carries the click count: a second click is the half of a double click. It opens
@@ -143,8 +154,8 @@ glc.addEventListener('pointerup', (e) => endDrag(e, false));
 glc.addEventListener('pointercancel', (e) => endDrag(e, true));
 glc.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'mouse') return;
-  outside = true; cancelAnimationFrame(hoverRaf); hoverRaf = 0; hoverQ = null; clearTimeout(wheelT);
-  if (!st.drag) setHover(null);
+  outside = true; clearTimeout(wheelT);
+  dropHover('the pointer left the map');
 });
 glc.addEventListener('pointerenter', () => { outside = false; });
 glc.addEventListener('contextmenu', (e) => { if (lastPointerType !== 'mouse') e.preventDefault(); });

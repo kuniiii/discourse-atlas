@@ -75,7 +75,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | jig.js | the jig, a tuning panel for the map's look (key `) |
 | lens.js | the lens (key L) |
 | input.js | pointer, touch, wheel, keys, the hit test |
-| debug.js | `atlasTrace`, `atlasWhy`, the invariants, the debug overlay (`?debug=1` or Cmd/Ctrl+Shift+D) |
+| debug.js | `atlasTrace`, `atlasWhy`, the invariants, the debug overlay (`?debug=1`, or Cmd/Ctrl+Shift+D, which opens and closes the jig with it) |
 | address.js | Back and Forward, and the address (the view and the focus live in the URL hash) |
 | selftest.js | test page only: `atlasSelfTest` and the check hands (`atlasDo`, `atlasState`) |
 | main.js | start |

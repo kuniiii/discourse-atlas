@@ -191,4 +191,4 @@ function paintDebugLog() {
   const inv = st.inv.filter((r) => r.pass === false).map((r) => 'WARN ' + r.rule + ': ' + r.detail);
   dbgEl.textContent = (inv.length ? inv.join('\n') + '\n' : 'invariants clean\n') + '---\n' + window.atlasTrace.text(14);
 }
-function setDebug(on) { st.debug = !!on; trace('state', 'debug overlay ' + (st.debug ? 'on' : 'off'), 'Cmd+Shift+D, or ?debug=1'); paintDebugLog(); redraw(); }
+function setDebug(on) { if (!!on !== !!st.debug) dropHover(on ? 'debug on' : 'debug off'); st.debug = !!on; trace('state', 'debug overlay ' + (st.debug ? 'on' : 'off'), 'Cmd+Shift+D, or ?debug=1'); paintDebugLog(); redraw(); }
