@@ -132,6 +132,21 @@ What changed against `data/`:
   over 40% podcasts. What shapes the currents now (fractional weight, one arXiv draw; `research/sources-history.md`):
   venue papers 40%, talks 27%, arXiv 23%, YC 10%.
 
+## Podcast segments (`podcast-segments.json`, `scripts/corpus/podcast_segments.py`, `research/podcast-segments/`)
+
+An episode covers more than one topic, but it is one item and one dot, placed by its whole text. Since 5 Dec 2026 its
+segments say where else it spends its time; nothing on the map moves and no count changes.
+
+- **Segments** are the show's own chapters (the timestamp lines build_spoken.py reads, each to the next; intro,
+  sponsor and outro chapters and chapters under a minute left out), else its own key-point list; fewer than 3: none.
+  298 of 465 episodes have segments (4,089 in all); the 167 with notes only stay one dot. No transcripts.
+- **Labels:** Jev picks one of the 64 cluster names for each segment (`labels/podcast-segment-labels.json`, committed;
+  $0.27 for all). Chapter titles are too short to place by embedding (34% agreement with a blind judge on a 12-episode
+  test, against 63% for Jev; `research/podcast-segments/notes.md`).
+- **Also discussed here:** an episode is listed in every cluster, other than its dot's, that holds 15% or more of its
+  chaptered time, with the first minute it gets there. `make segments` writes the file and checks it against the map
+  and the labels; the page build does not read it yet.
+
 ## Phrases (`phrases.json`, `item_phrases.json`)
 
 Made by code, typed by a model. spaCy noun chunks over each item's text (talks and podcasts: title, cleaned
