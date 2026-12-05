@@ -45,7 +45,7 @@ const CA = (() => {
       C, L,               // its cluster; its lens (0 talks, 1 research, 2 Hacker News, 3 YC, 4 podcasts)
       MO, MP,             // its month; the pooled month (a venue paper with a preprint: the earlier of the two)
       SE, MASK,           // its series (a venue and year, an event, a show); the bit mask of its groups
-      WC, WT, STR,        // its weight class and weight (pooled sides); its stream (0 talks, 1 venue, 2 arXiv, 3 HN, 4 YC, 5 podcasts)
+      WC, WT, STR,        // its weight class and weight (Research and Builders pooled); its stream (0 talks, 1 venue, 2 arXiv, 3 HN, 4 YC, 5 podcasts)
       TW, TWON, TWOF,     // 1 for a preprint folded into its paper; the paper's preprint (or -1); the preprint's paper (or -1)
       off, flat,          // the phrases of item i: flat[off[i] .. off[i + 1]]
       pn, pitems,         // the items carrying phrase t: pitems[pn[t] .. pn[t + 1]]
@@ -77,8 +77,9 @@ const CA = (() => {
     }
     M.RK = RK; M.RGN = RGN;
   }
-  /* list order: rank within the item's own group first; items with no rank newest first */
-  const rankKey = (M, i) => (M.RK[i] ? (M.RK[i] - 1) / M.RGN[i] : 2);
+  /* list order: rank within the item's own group first; items with no rank newest first. A count of 0 is no rank:
+     a paper nobody has cited yet does not sort above works with views, citations or points */
+  const rankKey = (M, i) => (M.RK[i] && M.SG[i] > 0 ? (M.RK[i] - 1) / M.RGN[i] : 2);
   const byRank = (M) => (a, b) => rankKey(M, a) - rankKey(M, b) || (M.RK[a] && M.RK[b] ? (M.SG[b] || 0) - (M.SG[a] || 0) : 0) ||
     (M.DT[a] < M.DT[b] ? 1 : M.DT[a] > M.DT[b] ? -1 : 0) || (M.ID[a] < M.ID[b] ? -1 : 1);
   const inW = (m, w) => m >= w[0] && m <= w[1];

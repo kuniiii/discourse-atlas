@@ -45,7 +45,7 @@ const codeToId = new Map(CL.map((c) => [c.code, c.id]));
 const SRC = CA.sourceUnits(M);
 const KIND_NAME = ['Talks', 'Papers', 'Hacker News', 'YC', 'Podcasts'], KIND_ORDER = [1, 0, 2, 3, 4];
 const SNAME = ['Talks', 'Venue papers', 'arXiv preprints', 'Hacker News', 'YC companies', 'Podcasts'];
-const SUNIT = ['talks', 'venue papers', 'arXiv preprints', 'HN stories', 'YC companies', 'podcast episodes'];
+const SUNIT = ['talks', 'venue papers', 'arXiv preprints', 'Hacker News stories', 'YC companies', 'podcast episodes'];
 const LUNIT = ['talks', 'research papers', 'Hacker News stories', 'YC companies', 'podcast episodes'];
 const SIDE_NAME = ['Research', 'Builders'];
 const MSHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -155,8 +155,8 @@ const bandOf = (k) => { let b = 0; while (b + 1 < BANDS.length && BANDS[b + 1] <
 const MK = D.marks;
 const MARKS = [
   { key: 'middle', at: MK.middle, kind: 'middle', text: () => 'of the field', path: 'M7 1 V13 M1 7 H13', fill: 'none', dash: [], title: 'The middle', g: 'Broad works sit between many regions.', why: () => 'The mean position of all ' + int(MT.works) + ' works.' },
-  { key: 'knot', at: MK.knot, kind: 'densest', text: () => CL[MK.knot_cluster].name, path: 'M7 1.5 L12.8 12 H1.2 Z', fill: 'ink', dash: [], model: true, title: 'A knot', g: 'One narrow topic, many works close together.', why: () => 'The densest of ' + MK.bins[0] + ' by ' + MK.bins[1] + ' cells: ' + int(MK.knot_n) + ' works within a cell of it, most in the cluster named here.' },
-  { key: 'edge', at: MK.edge, kind: 'edge', text: () => CL[MK.edge_cluster].name, path: 'M7 1.5 L12.5 7 L7 12.5 L1.5 7 Z', fill: 'white', dash: [], model: true, title: 'An edge', g: 'Far from the middle: the specific and the separate.', why: () => 'The cluster of 40 or more items whose centre lies furthest from the middle.' },
+  { key: 'knot', at: MK.knot, kind: 'densest', text: () => CL[MK.knot_cluster].name, path: 'M7 1.5 L12.8 12 H1.2 Z', fill: 'ink', dash: [], model: true, title: 'A knot', g: 'One narrow topic, many works close together.', why: () => 'The densest of ' + MK.bins[0] + ' by ' + MK.bins[1] + ' cells: ' + int(MK.knot_n) + ' works within a cell of it, most in the place named here.' },
+  { key: 'edge', at: MK.edge, kind: 'edge', text: () => CL[MK.edge_cluster].name, path: 'M7 1.5 L12.5 7 L7 12.5 L1.5 7 Z', fill: 'white', dash: [], model: true, title: 'An edge', g: 'Far from the middle: the specific and the separate.', why: () => 'The place of 40 or more items whose centre lies furthest from the middle.' },
   { key: 'bridge', at: MK.bridge, kind: 'bridge', text: () => phDisp(MK.bridge_phrase), path: 'M2 7 H12 M4 4 V10 M10 4 V10', fill: 'none', dash: [], title: 'A bridge', g: 'A phrase whose works split between two regions.', why: () => int(MK.bridge_n) + ' works carry it: ' + MK.bridge_regions.slice(0, 2).map(([r, n]) => int(n) + ' in ' + REG[r].name).join(' and ') + '. The mark sits at their mean.' },
   { key: 'gap', at: MK.gap, kind: 'gap', text: () => 'no works here', path: 'M7 1.5 A5.5 5.5 0 1 1 6.99 1.5 Z', fill: 'none', dash: [2, 2], title: 'A gap', g: 'Nothing here. A finding only if you expected something.', why: () => 'An empty patch of the map with the most works around it.' },
 ];

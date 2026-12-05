@@ -8,7 +8,7 @@
   python3 atlas-v4/build.py --compass    the compass on: its rings from the precompute (compass.js, compass.json, copied
                                          from jev-compass/), loaded the first time the find field is used
   python3 atlas-v4/build.py --compass --live   also live readings of whole sentences by the Jev Worker (its daily cap
-                                         and its allowed origin are Peter's to set; INTENT-AND-PLAN 3.13)
+                                         and its allowed origin are set on the Worker)
   python3 atlas-v4/build.py --public     accepted for older callers: the default build sends nothing anywhere already
   python3 atlas-v4/build.py --data       first make atlas.v1.json from corpus/, then bundle
   python3 atlas-v4/build.py --data-only  only make atlas.v1.json
@@ -148,7 +148,8 @@ def static_entry(d, pk):
         se = ser[it["se"][i]]
         s, x, m = se["stream"], it["sg"][i], it["m"][i]
         if x is None or not x > 0:
-            return "a YC company at its core" if s == 4 else "an arXiv preprint at its core" if s == 2 else "at its core"
+            return ("a YC company near the middle of its place" if s == 4 else "an arXiv preprint near the middle of its place" if s == 2
+                    else "near the middle of its place")
         if s == 3:
             return f"{x:,} points on Hacker News"
         if s == 1:
@@ -184,17 +185,17 @@ def static_entry(d, pk):
                '<path d="M6 0v2.4M6 9.6V12M0 6h2.4M9.6 6H12" stroke="currentColor" stroke-width="1.4"/></svg>')
         kick = "ECHOES, " + month_name(fresh["from"])[:3].upper() + " TO " + month_name(fresh["to"]).upper()
         out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="eyebrow">{kick}</p>',
-               '<p class="small entry-lede">New works beside the nearest older work by text from the other side.</p><ol class="entry-echoes">']
+               '<p class="small entry-lede">An echo pairs a recent work with the older work nearest to it in text from the other group, Research or Builders. Near in text does not mean one led to the other.</p><ol class="entry-echoes">']
         for k, q in enumerate(pairs):
             n, t = q["now"], q["then"]
-            out.append(f'<li class="echo"{" hidden" if k >= show else ""} data-dir="{q["dir"]}" data-now="{esc(n["id"])}" data-then="{esc(t["id"])}" title="Nearest by text: cosine {q["cos"]:.3f} by full text, {q["tcos"]:.3f} by title">'
+            out.append(f'<li class="echo"{" hidden" if k >= show else ""} data-dir="{q["dir"]}" data-now="{esc(n["id"])}" data-then="{esc(t["id"])}" title="How near the two are in text (cosine similarity, 1 is the same text): {q["cos"]:.3f} by text, {q["tcos"]:.3f} by title">'
                        f'<span class="echo-now"><a class="item-title" href="{esc(n["url"])}" target="_blank" rel="noopener" title="{esc(n["title"])}">{esc(clip(n["title"], 120))}</a>'
                        f'<span class="entry-why"> {esc(n["what"])}, {esc(n["month"])}</span></span>'
                        f'<span class="echo-then"><span class="echo-lead">{esc(t["lead"])} </span><a class="item-title" href="{esc(t["url"])}" target="_blank" rel="noopener" title="{esc(t["title"])}">{esc(clip(t["title"], 120))}</a>'
                        f'<span class="entry-why"> {esc(t["what"])} </span><a class="echo-map" href="#pl=b{box(q)}" title="Show the two on the map" aria-label="Show the two on the map">{pin}</a></span></li>')
         more = len(pairs) - show
-        out.append('</ol><p class="sub entry-foot">' + (f'<button class="echo-more" type="button">{more} more</button>' if more > 0 else '')
-                   + f'Paired by text, not by hand; data from {month_name(fresh["start"])}.</p></section>')
+        out.append('</ol><p class="sub entry-foot">' + (f'<button class="echo-more" type="button">Show {more} more</button>' if more > 0 else '')
+                   + f'Pairs are found by code, not picked by hand. The data starts in {month_name(fresh["start"])}.</p></section>')
         return "".join(out)
     out = ['<section class="sec entry" id="entry" data-entry="a">']
     for F in pk["findings"]:
@@ -239,12 +240,11 @@ def page(js, d, raw, compass=False, pk=None):
         "{{ENTRY}}": static_entry(d, pk),
         "{{POSTER_CSS}}": poster_css(),
         "{{MB}}": f"{len(gzip.compress(raw, 6)) / 1e6:.1f}",
-        "{{DESC}}": (f"A map of {meta['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, "
-                     f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Each dot "
-                     "is one work, one click from its source."),
-        "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcasts about AI from "
-                     f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Near means "
-                     "similar text. The words are phrases found by code where their works crowd."),
+        "{{DESC}}": (f"A map of {meta['works']:,} works from {month_name(meta['months'][0])} to {month_name(meta['months'][-1])}: HCI "
+                     "papers beside AI talks, Hacker News stories, YC companies and podcast episodes. Every dot links to its source."),
+        "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes from AI builders and "
+                     f"HCI research, {month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. "
+                     "Near means similar text. The words on the map are phrases found by code, each placed where its works crowd."),
     }
     for k, v in fills.items():
         p = p.replace(k, v)

@@ -1,6 +1,6 @@
-/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus, Compass and About (and Sources on a phone). The Focus tab is one template
-   for any focus: the trail with Back and Forward, how it was made, the sentence, the count, the sides with a
-   tick for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
+/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus and About (Compass in a build that has it, Sources on a phone). The Focus tab is one template
+   for any focus: the trail with Back and Forward, how it was made, the sentence, the count, Research and Builders with a
+   mark for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
    Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheetMin, relayout, timeOn, timeLabel, lensWords. */
 const panelEl = $('panel'), scrollEl = $('scroll');
@@ -36,7 +36,7 @@ $('grab').addEventListener('click', () => setSheetMin(!st.sheetMin));
 const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
 const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return w[0] === w[1] ? a : a.slice(-4) === b.slice(-4) ? a.slice(0, 3) + ' to ' + b : a + ' to ' + b; };
 /* the focus tag's count: with a time range on, how many of the focus's works fall in it, so a place or spot whose works
-   are all at other times says so instead of a bare 0 (Peter, 5 Dec 2026: "CPU near Voice and speech, 0 works ... confusing") */
+   are all at other times says so instead of a bare 0 */
 const tagCount = (S) => {
   const w = (n) => (n === 1 ? ' work' : ' works');
   if (!timeOn() || weighted() || !S.nAll || S.n === S.nAll) return fmtW(S.n) + w(S.n);
@@ -44,17 +44,19 @@ const tagCount = (S) => {
 };
 const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
 const lensWords = () => (lensOn() ? srcWords() + ' only' : '');
+/* the filters that are on, in a visitor's words ("this time range and these sources"); '' with none */
+const filtWords = () => [timeOn() ? 'this time range' : '', lensOn() ? 'these sources' : ''].filter(Boolean).join(' and ');
 const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'newer weighs more' }) : null);
 const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' });
 /* the lean: within 5 points of the whole map in the same window is "about as common" */
 function leanText(S) {
   const r = S.share, m = S.mapShare;
   if (!S.n) return '';
-  if (Math.abs(r - m) < 0.05) return 'The two sides are about as common here as on the whole map (research ' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';
+  if (Math.abs(r - m) < 0.05) return 'Research and Builders are about as common here as on the whole map (Research ' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';
   const res = r > m, a = res ? r : 1 - r, b = res ? m : 1 - m;
   return (res ? 'Research leans' : 'Builders lean') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
 }
-/* the what's works outside the where, by region, under the lenses */
+/* the what's works outside the where, by region, under the filters */
 function elsewhere(f) {
   return remember('else|' + focusKey(f) + '|' + lensKey() + '|' + wkey(), () => {
     const all = fMask({ where: null, what: f.what }), here = fMask(f), lm = lensMask(), mw = MW(), by = new Float64Array(REG.length);
@@ -70,30 +72,30 @@ function elsewhere(f) {
 }
 function sidesBar(S) {
   const r = S.share, m = S.mapShare;
-  /* a sources filter that keeps one side: a 100 to 0 bar says nothing, one line says it */
-  if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The filter keeps ' + (m ? 'research' : 'builders') + ' only.' });
+  /* a sources filter that keeps one group: a 100 to 0 bar says nothing, one line names what the filter keeps */
+  if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The sources filter keeps ' + lensWords() + '.' });
   return E('div', { class: 'fx-sides', id: 'fx-sides' },
     E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Research ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'Builders ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
-    E('div', { class: 'fx-bar', role: 'img', 'aria-label': 'Research ' + fmt.pc(r) + ' of the focus; the whole map in the same window ' + fmt.pc(m) + ' research' },
+    E('div', { class: 'fx-bar', role: 'img', 'aria-label': 'Research ' + fmt.pc(r) + ' of these works; the whole map in the same time range ' + fmt.pc(m) + ' Research' },
       E('span', { style: { width: (100 * r).toFixed(2) + '%', background: COL.side[0] } }), E('span', { style: { flex: '1', background: COL.side[1] } }), E('i', { style: { left: (100 * m).toFixed(2) + '%' } })),
-    E('span', { class: 'tk', text: 'The tick: the whole map in the same window, research ' + fmt.pc(m) }));
+    E('span', { class: 'tk', text: 'Mark on the bar: the whole map' + (timeOn() ? ' in the same time range' : '') + ', Research ' + fmt.pc(m) }));
 }
 function trail() {
   const f = st.focus, sep = () => E('span', { 'aria-hidden': 'true', text: '›' }), crumbs = [];
   crumbs.push(isEmpty(f) ? E('span', { class: 'now', text: 'Map' }) : E('button', { type: 'button', text: 'Map', title: 'Back to the whole map (a new step)', onclick: () => commit({ where: null, what: null }, {}) }));
-  if (f.where) crumbs.push(sep(), f.what ? E('button', { type: 'button', text: whereName(f.where, 20), title: 'Drop the what', onclick: () => setWhat(null) }) : E('span', { class: 'now', text: whereName(f.where, 26) }));
+  if (f.where) crumbs.push(sep(), f.what ? E('button', { type: 'button', text: whereName(f.where, 20), title: 'Back to all of ' + whereName(f.where, 20), onclick: () => setWhat(null) }) : E('span', { class: 'now', text: whereName(f.where, 26) }));
   if (f.what) crumbs.push(sep(), E('span', { class: 'now', text: whatName(f.what, 24) }));
   /* Back and Forward live in the bar (board 43: one of each); the crumbs only when there is a step to drop (a where
      and a what), else the title says it all */
   if (!(f.where && f.what)) return null;
   return E('div', { class: 'fx-trail' }, E('nav', { class: 'fx-crumbs', 'aria-label': 'The focus' }, crumbs));
 }
-const KIND = { r: 'REGION', c: 'PLACE', b: 'BOX', n: 'A WORK AND ITS ' + NEIGH_K + ' NEAREST', s: 'WORKS UNDER A WORD' };
+const KIND = { r: 'REGION', c: 'PLACE', b: 'BOX', n: 'A WORK AND ITS ' + NEIGH_K + ' NEAREST', s: 'WORKS AROUND A PHRASE' };
 function kicker(f) {
   const wh = f.where, wt = f.what, win = timeOn() ? ' · ' + (TM.tm === 'decay' ? 'NEWER WEIGHS MORE' : winShort(st.win).toUpperCase()) : '';
   if (isEmpty(f)) return 'THE WHOLE MAP' + win;
   const whatK = wt ? (wt.k === 'k' ? 'THEME' : wt.k === 'x' ? (wt.cmp ? 'ASKED' : 'SET') : wt.cmp ? 'COMPASS TERM' : 'PHRASE') : '';
-  if (wh && wt) return (wh.k === 'b' ? 'BOX' : wh.k === 'n' ? 'NEAR A WORK' : 'PLACE') + ' AND ' + (whatK === 'PHRASE' || whatK === 'COMPASS TERM' ? 'PHRASE' : whatK) + win;
+  if (wh && wt) return (wh.k === 'b' ? 'BOX' : wh.k === 'n' ? 'NEAR A WORK' : wh.k === 'r' ? 'REGION' : 'PLACE') + ' AND ' + (whatK === 'PHRASE' || whatK === 'COMPASS TERM' ? 'PHRASE' : whatK) + win;
   return (wh ? KIND[wh.k] : whatK) + win;   // how the focus was made stays in the trace (atlasWhy), not on the page
 }
 function countLine(f, S) {
@@ -107,25 +109,25 @@ function countLine(f, S) {
   if (lw) kids.push(', ' + lw);
   return E('p', { class: 'fx-count', id: 'fx-count' }, ...kids, ' ', wTag());
 }
-/* a spot's line: the phrase in all, the share under its words, and the other spots to hop to (biggest first) */
+/* a spot's line: the phrase in all, the share near where it is printed, and the other spots to hop to (biggest first) */
 function spotLine(wh) {
   const os = otherSpots(wh), all = fCount({ where: null, what: { k: 'p', t: wh.t } }).nAll;
   const under = remember('sunder|' + wh.t, () => { const s = new Set(); for (const j of [wh.j, ...os]) for (const v of spotWhere(j).ids) s.add(v); return s.size; });
-  const chip = (j) => { const o = spotWhere(j), c = spotCluster(j); return E('button', { class: 'chip', type: 'button', dataset: { j: String(j) }, title: 'Open the works under the word here: ' + int(o.ids.length) + ' works under the word' + (c >= 0 ? ', most in ' + clusterName(c) : ''), onclick: () => openSpot(j, 'spot') }, 'near ' + CA.clip(spotPlace(j), 34), E('b', { text: int(o.ids.length) })); };
+  const chip = (j) => { const o = spotWhere(j), c = spotCluster(j); return E('button', { class: 'chip', type: 'button', dataset: { j: String(j) }, title: 'Open the works around the phrase there: ' + int(o.ids.length) + (o.ids.length === 1 ? ' work' : ' works') + (c >= 0 ? ', most in ' + clusterName(c) : ''), onclick: () => openSpot(j, 'spot') }, 'near ' + CA.clip(spotPlace(j), 34), E('b', { text: int(o.ids.length) })); };
   return E('div', { class: 'fx-spots', id: 'fx-spots' },
-    E('p', { class: 'small', text: 'The works that say “' + phDisp(wh.t) + '” within ' + fmt.one(100 * wh.r) + '% of the map’s width of the word. ' + int(all) + ' works say it in all; ' + int(under) + ' of them sit under one of its ' + (os.length + 1) + (os.length ? ' words.' : ' word.') }),
-    E('p', { class: 'small', id: 'fx-spots-n', text: os.length ? 'The phrase also crowds in ' + os.length + (os.length === 1 ? ' other place' : ' other places') + ' (dashed rings on the map):' : 'The phrase crowds in no other place on the map.' }),
+    E('p', { class: 'small', text: 'The works that say “' + phDisp(wh.t) + '” within ' + fmt.one(100 * wh.r) + '% of the map’s width of where the phrase is printed here. ' + int(all) + (all === 1 ? ' work says' : ' works say') + ' it in all. The map prints the phrase ' + (os.length ? (os.length + 1) + ' times' : 'once') + ', and ' + int(under) + ' of those works are near ' + (os.length ? 'one of them.' : 'it.') }),
+    E('p', { class: 'small', id: 'fx-spots-n', text: os.length ? 'The phrase is also printed at ' + os.length + (os.length === 1 ? ' other point' : ' other points') + ' on the map (dashed rings):' : 'The phrase is printed nowhere else on the map.' }),
     os.length ? E('div', { class: 'chips' }, os.map(chip)) : null);
 }
 function findingParts(f, S) {
   const wh = f.where, wt = f.what, out = [], acts = [];
   const btn = (text, id, fn, on) => E('button', { class: 'btn', type: 'button', id, text, 'aria-pressed': on ? 'true' : null, onclick: fn });
-  if (!S.n) out.push('No works in this focus under the lenses' + (timeOn() ? ' (' + timeLabel() + ')' : '') + (lensOn() ? ', ' + lensWords() : '') + '.');
+  if (!S.n) out.push('No works here' + (timeOn() && !weighted() ? ' in ' + timeLabel() : '') + (lensOn() ? ' from ' + srcWords() : '') + '.');
   if (wh && wt && S.nAll) {
     const el = elsewhere(f), q = '“' + whatName(wt, 30) + '”';
     if (wh.k === 'b') out.push(fmtW(S.n) + ' of the box’s ' + fmtW(fCount({ where: wh, what: null }).n) + ' works say ' + q + '; ' + fmtW(el.n) + ' more say it elsewhere.');
     else if (el.n) out.push(fmtW(el.n) + ' more say ' + q + ' elsewhere (' + el.top.map(([r, n]) => CA.clip(REG[r].name, 17) + ' ' + fmtW(n)).join(', ') + ').');
-    else out.push('No other work says ' + q + (lensOn() || timeOn() ? ' under these lenses.' : '.'));
+    else out.push('No other work says ' + q + (filtWords() ? ' with ' + filtWords() : '') + '.');
   }
   if (timeOn() && !weighted() && !isEmpty(f) && S.nAll) out.push(int(S.n) + ' of the ' + int(S.nAll) + ' appeared in ' + winText(st.win) + '.');
   if (!isEmpty(f) && !(lensOn() && (S.mapShare === 0 || S.mapShare === 1))) out.push(leanText(S));
@@ -134,12 +136,12 @@ function findingParts(f, S) {
     acts.push(btn('Whole map (' + fmtW(fCount({ where: null, what: wt }).n) + ')', 'fx-wholemap', () => setWhere(null)));
     acts.push(btn((wh.k === 'b' ? 'Whole box' : wh.k === 'n' ? 'All ' + (NEIGH_K + 1) : 'All of ' + whereName(wh, 18)) + ' (' + fmtW(fCount({ where: wh, what: null }).n) + ')', 'fx-wholewhere', () => setWhat(null)));
   }
-  if (st.offer && !wh && wt) acts.push(btn('Only in ' + whereName(st.offer, 22) + ' (' + fmtW(fCount({ where: st.offer, what: wt }).n) + ')', 'fx-onlyin', onlyIn, true));
+  if (st.offer && !wh && wt && fCount({ where: st.offer, what: wt }).n > 0) acts.push(btn('Only in ' + whereName(st.offer, 22) + ' (' + fmtW(fCount({ where: st.offer, what: wt }).n) + ')', 'fx-onlyin', onlyIn, true));
   if (wh && wh.k === 's' && !wt) acts.push(btn('Every work that says it (' + fmtW(fCount({ where: null, what: { k: 'p', t: wh.t } }).n) + ')', 'fx-allsay', () => commit({ where: null, what: { k: 'p', t: wh.t, how: 'panel' } }, {})));
   if (wh) acts.push(btn('Zoom into it', 'fx-zoom', () => flyToWhere(wh)));
   return { out: out.filter(Boolean), acts };
 }
-/* the box finding (by code, no model), for a box with no what and no side or source lens */
+/* the box finding (by code, no model), for a box with no what and no sources filter */
 function boxFindingSents(B) {
   const S = remember('bstats|' + B.join(',') + '|' + wkey(), () => CA.boxStats(M, B, st.win, MW()));
   const terms = remember('terms|' + B.join(',') + '|' + wkey(), () => CA.distinctPhrases(M, S.works, st.win, { prior: MT.cells.prior, minIn: MT.cells.min_in, z: MT.cells.z, k: 10 }, MW()));
@@ -155,7 +157,7 @@ function boxFindingSents(B) {
 function askBox() {
   const a = st.ask, place = whereName(a.where, 26), q = '“' + whatName(a.what, 30) + '”';
   return E('div', { class: 'fx-ask', id: 'fx-ask', role: 'group', 'aria-label': 'A question, asked once' },
-    E('span', null, 'You found ', E('b', { text: q }), ' while ', E('b', { text: place }), ' is open. Keep it to the place, or look at it on the whole map? Your answer holds for this session (the jig can forget it).'),
+    E('span', null, 'You found ', E('b', { text: q }), ' while ', E('b', { text: place }), ' is open. Keep it to the place, or look at it on the whole map? Your answer holds for this session.'),
     E('div', { class: 'btns' },
       E('button', { class: 'btn', type: 'button', id: 'fx-ask-narrow', text: 'In ' + CA.clip(place, 22) + ' (' + fmtW(fCount({ where: a.where, what: a.what }).n) + ')', onclick: () => answerAsk('narrow') }),
       E('button', { class: 'btn', type: 'button', id: 'fx-ask-replace', text: 'Whole map (' + fmtW(fCount({ where: null, what: a.what }).n) + ')', onclick: () => answerAsk('replace') })));
@@ -170,7 +172,8 @@ function phrasesOf(f, k) {
 function renderFocus() {
   const f = st.focus, S = fStats(), wh = f.where, secs = [];
   const status = compassStatus();
-  /* the start (entry.js): a or c in place of the whole map's panel, unless the compass or a question is speaking */
+  /* the start (entry.js): e, a or c in place of the whole map's panel, unless the compass or a question is speaking, or
+     a sources filter is on (then the whole map shows its picks from those sources) */
   if (isEmpty(f) && PK && st.entry !== 'b' && !status && !st.ask && !lensOn()) return entryParts();
   const head = E('section', { class: 'sec', id: 'fx-head' });
   if (status) head.append(...[].concat(status));
@@ -178,12 +181,12 @@ function renderFocus() {
   head.append(...[trail()].filter(Boolean), E('p', { class: 'fx-kick', id: 'fx-kick', text: kicker(f) }), E('h2', { class: 'fx-title', id: 'fx-title', text: focusTitle(f) + (wh && wh.k === 's' && !f.what ? ': ' + fmtW(S.n) + (S.n === 1 ? ' work' : ' works') : '') }));
   if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', { class: 'fx-headrow' }, modelTag(), f.what ? null : copyButton('fx-copy', 'Copy link', () => placeUrl(wh.k, wh.id))));
   secs.push(head);
-  /* the picks first, above the fold, before any count (J1); then the numbers */
+  /* the picks first, above the fold, before any count; then the numbers */
   const picks = isEmpty(f) && !lensOn() ? null : picksSection(f);   // under a sources filter the whole map has picks too
   if (picks) secs.push(picks);
   const stats = picks ? E('section', { class: 'sec', id: 'fx-stats' }) : head;
   if (wh && wh.k === 's') stats.append(spotLine(wh));
-  if (wh && wh.k === 'n') stats.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map (by distance on the map, a paper and its preprint once).' }));
+  if (wh && wh.k === 'n') stats.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map (by distance on the map; a paper and its preprint count once).' }));
   stats.append(countLine(f, S), sidesBar(S));
   const F = findingParts(f, S);
   if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
@@ -194,50 +197,55 @@ function renderFocus() {
   if (!isEmpty(f)) {
     const ph = phrasesOf(f, 6);
     secs.push(E('section', { class: 'sec', id: 'fx-phrases' }, E('h3', { text: 'Phrases that set it apart' }),
-      ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. Click: the phrase becomes the what.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase passes the test here.' }),
-      E('p', { class: 'small', text: 'Found by code: weighted log-odds of these works against the rest of the window, a paper and its preprint once' + (f.what && f.what.k === 'p' ? ', the phrase itself left out' : '') + '. The number is how many of these works carry it.' })));
+      ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. Click to narrow to this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase stands out here.' }),
+      E('p', { class: 'small', text: 'Found by code: phrases far more common in these works than in the other works' + (timeOn() && !weighted() ? ' of this time range' : '') + '. A paper and its preprint count once' + (f.what && f.what.k === 'p' ? '; the phrase itself is left out' : '') + '. The number is how many of these works use the phrase.' })));
   }
   if (wh && (wh.k === 'r' || wh.k === 'c')) { const g = wh.k === 'r' ? REG[wh.id] : CL[wh.id]; if (g.line) secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: g.line }), E('p', { class: 'sub', text: 'Named and summarised by a model.' }))); }
   const works = panelWorks(f), shown = st.open.fx || 8;
   /* with picks, the long list waits behind one button */
-  if (picks && !st.open.all) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('button', { class: 'btn more', type: 'button', id: 'fx-all', text: 'All ' + fmtW(works.length) + (works.length === 1 ? ' work' : ' works') + ', highest signal first', onclick: () => { st.open.all = true; renderPanel(true); } })));
-  else secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works, highest signal in their own source', E('span', { class: 'mono sub', text: fmtW(works.length) })),
+  if (!works.length) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('p', { class: 'empty', text: 'No works to list' + (filtWords() ? ' with ' + filtWords() : '') + '.' })));   // no "All 0 works" button
+  else if (picks && !st.open.all) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('button', { class: 'btn more', type: 'button', id: 'fx-all', text: 'All ' + fmtW(works.length) + (works.length === 1 ? ' work' : ' works') + ', most viewed, cited or upvoted first', onclick: () => { st.open.all = true; renderPanel(true); } })));
+  else secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works, most viewed, cited or upvoted first', E('span', { class: 'mono sub', text: fmtW(works.length) })),
     E('p', { class: 'small', text: 'Ranked within their own group (views within a talk event, citations within a venue and year, points on Hacker News); arXiv, YC and podcasts newest first. ' + (timeOn() ? winText(st.win) + '.' : 'All months.') }),
-    works.length ? E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))) : E('p', { class: 'empty', text: 'None under these lenses.' }),
-    works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
+    E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))),
+    works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: works.length - shown <= 12 ? 'Show the last ' + int(works.length - shown) : 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
   if (isEmpty(f) && COMPASS) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'OR ASK THE JEV COMPASS' }),
-    E('p', { class: 'small', text: 'Type in the find field (⌘K): a phrase opens the compass on it, its rings show here and on the map. ' + liveLine() }),
+    E('p', { class: 'small', text: 'Type in the find field (' + FIND_KEY + '): a phrase opens the compass on it, its rings show here and on the map. ' + liveLine() }),
     E('div', { class: 'cmp-ex' }, CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => askCompass(q) })))));
   return secs;
 }
-/* the method lines in the data name their files; a visitor reads the words without them */
-const noFiles = (s) => String(s || '').replace(/\s*\((?:[^()]*?[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl|mjs))[^()]*\)/g, '')
-  .replace(/\s*(?:from|in) (?:[\w-]+\/)+[\w.-]+\.(?:json|py|npy|jsonl|mjs)(?:, [\w./-]+\.(?:json|py|npy|jsonl|mjs))*/g, '')
-  .replace(/[^.]*\b[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl|mjs)\b[^.]*\.\s*/g, ' ')
-  .replace(/[;,]?\s*[^;.]*?\b[\w-]+\.(?:json|py|npy|jsonl|mjs)\b[^;.]*(?=[.;])/g, '').replace(/\s{2,}/g, ' ').trim();   // a bare file name's clause
-/* the About tab: what is on the map, how it is made, what it cannot show, method and data, keys */
+/* the About tab: what the map is and what is on it, how it is made, what it cannot show, the Method page, the code,
+   the licences and the maker, then keys and the Lens credit. The history of the names stays on the Method page. */
+const CODE_PAGE = 'https://github.com/kuniiii/discourse-atlas';
+const FIND_KEY = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl+K';   // the same test as the find bar's key hint (main.js)
 function aboutParts() {
   const P = (...k) => E('p', null, ...k);
   const sec = (id, h, ...kids) => E('section', { class: 'sec about' }, E('h3', { id, text: h }), ...kids);
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
+  const out = (href, text, rel) => E('a', { href, target: '_blank', rel: rel || 'noopener', text });
   return [
     sec('onmap-h', 'What is on the map',
-      P('Each dot is one work, placed by its full text; near means similar text. ', int(SIDE_WORKS[0]), ' research works (venue papers and arXiv preprints; a venue paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' from builders (talks, Hacker News stories, YC companies, podcast episodes).'),
-      P('The words on the map are phrases found by code, each placed where its works crowd; more come up as you zoom in. The grey fog is where works are dense. Region and place names (uppercase) and their summaries are written by a model; every count is computed by code.')),
+      P('Discourse Atlas is a map of what AI builders and HCI research say, ', monthName(0), ' to ', monthName(LASTM), '.'),
+      P('Each dot is one work, placed by its text; near means similar text. ', int(SIDE_WORKS[0]), ' are HCI research (papers from venues such as CHI and UIST, and arXiv cs.HC preprints; a paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' are from builders (talks, Hacker News stories, YC companies, podcast episodes).'),
+      P('The words on the map are phrases found by code, each placed where its works crowd; more come up as you zoom in. The grey fog is where works are dense. Region and place names (uppercase) and their summaries are written by a model, and the names were checked in a second pass; every count is computed by code.')),
     J.marks ? sec('guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, E('span', { text: '◆' }), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + m.text() }))))) : null,
     sec('how-h', 'How this map is made',
-      P('Each work is placed by its full text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Near on the map means similar text. Clusters and regions are found by code on that layout.'),
+      P('Each work is placed by its text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Near on the map means similar text. The ', String(CL.length), ' places and ', String(REG.length), ' regions are groups of works found by code.'),
       P('Time: each work sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. A paper and its preprint count once, at the first of the two dates.')),
     sec('about-h', 'What it cannot show',
-      P('Exact borders. Clusters come from a 10-dimensional layout and this map is a 2D one, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own cluster’s outline.'),
-      P('Levels across sources. A venue paper carries ', fmt.one(phAvg(1)), ' kept phrases on average, an arXiv preprint ', fmt.one(phAvg(2)), ', a Hacker News title ', fmt.one(phAvg(3)), ', so the words lean toward what papers spell out.'),
+      P('Exact borders. Places are found in ', (/UMAP (\d+)D/.exec(MT.clusters) || [0, 'more'])[1], ' dimensions and the map has 2, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own place’s outline.'),
+      P('Sources of different length. A venue paper yields ', fmt.one(phAvg(1)), ' phrases on average, an arXiv preprint ', fmt.one(phAvg(2)), ', a Hacker News story ', fmt.one(phAvg(3)), ', so the words on the map lean toward what papers spell out.'),
       P('What a talk said. A talk is its title, the conference’s abstract where one was found, and the channel’s own description.'),
-      P('Time in the words. The words are placed on all months; the window and decay change the dots, the tint and the counts, not the words.')),
-    sec('method-h', 'Method and data',
+      P('Time in the words. The words are placed using all months. A time range or Recency changes the dots, the tint and the counts, not the words.')),
+    sec('method-h', 'Method, code and licences',
       METHOD_PAGE ? P('Every step, the numbers behind it, what the map cannot show and how to rerun it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null,
-      P('Phrases: ', noFiles(MT.phrases_by), '. Themes: ', noFiles(MT.currents_by), '. Names of regions and places: ', noFiles(MT.names_by)),
-      E('p', { id: 'about-maker', text: 'Made by Peter Kun and his agent buddies.' })),   // no link here: the maker line on the map carries it, in the same view
+      E('p', { id: 'about-code' }, 'The code of the map and of the pipeline behind it: ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas'), '.'),
+      E('p', { id: 'about-lic' }, 'Licences: the code is Apache 2.0, the data is CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null, '.'),
+      E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
+      E('p', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' }), '.')),
     sec('keys-h', 'Keys and gestures',
-      P('Drag pans; the wheel or a pinch zooms around the pointer; a double click zooms in (Shift: out). Shift and drag draws a box. Hover a dot to see the work; click (or tap) to pin it. L or the Lens button: a lens that lists the works under it (a long press on a phone), after the lens in GUESS by Eytan Adar (cond.org/guess) and the excentric labels of Fekete and Plaisant. Arrows pan, + and − zoom, 0 fits, B puts a box in the middle, , and . step the window, P plays, Esc closes the latest card or lens, ⌘K finds.')),
+      P('Pointer: drag pans. The wheel or a pinch zooms around the pointer. A double click zooms in (with Shift: out). Shift and drag draws a box. Hover a dot to see the work; click or tap to pin it.'),
+      P('Keys: arrows pan, + and − zoom, 0 fits the map, B puts a box in the middle, , and . step the time range, P plays it, L opens the Lens, Esc closes the latest card or the Lens, ' + FIND_KEY + ' finds.'),
+      E('p', { id: 'about-lens' }, 'The Lens (L, the Lens button, or a long press on a phone) lists the works under it. It follows the lens in GUESS by ', out('https://www.cond.org/guess/', 'Eytan Adar'), ' and Excentric Labeling by Fekete and Plaisant (CHI 1999).')),
   ].filter(Boolean);
 }

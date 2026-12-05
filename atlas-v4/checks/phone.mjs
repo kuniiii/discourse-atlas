@@ -117,4 +117,4 @@ await shot('6-longpress');
 const res = { passed: out.filter((o) => o.pass).length, steps: out, errors: errs };
 fs.writeFileSync(path.join(here, 'phone.json'), JSON.stringify(res, null, 1));
 console.log(`phone: ${res.passed} of ${out.length} pass; page errors: ${errs.length}`);
-await P.close().catch(() => {}); B.close(); process.exit(0);
+await P.close().catch(() => {}); B.close(); process.exit(res.passed === out.length && !errs.length ? 0 : 1);

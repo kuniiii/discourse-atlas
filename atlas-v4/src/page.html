@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Discourse Atlas</title>
 <meta name="description" content="{{DESC}}">
 <link rel="preload" href="poster.webp" as="image" fetchpriority="high">
@@ -61,10 +61,10 @@ button { font-family: inherit; color: var(--ink); }
 
 /* ---------- the top bar ---------- */
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); display: flex; align-items: center; gap: 16px; padding: 0 14px 0 18px; background: var(--ground); border-bottom: 1.5px solid var(--ink); font-size: 14px; }
-.topbar .name { font-weight: 600; white-space: nowrap; }
+.topbar .name { font-weight: 600; white-space: nowrap; color: inherit; text-decoration: none; }
 .topbar nav.about { display: flex; gap: 16px; margin-left: auto; flex: none; }
-.topbar nav.about button { font-size: 13.5px; background: none; border: 0; padding: 0; cursor: pointer; }
-.topbar nav.about button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.topbar nav.about a { font-size: 13.5px; color: inherit; text-decoration: none; cursor: pointer; }
+.topbar nav.about a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .fnav { display: flex; gap: 4px; flex: none; }
 .fnav button { width: 26px; height: 26px; border: 1.5px solid var(--ink); background: var(--white); font-size: 16px; line-height: 1; cursor: pointer; padding: 0; box-shadow: 1.5px 1.5px 0 var(--ink); }
 .fnav button[disabled] { opacity: .35; cursor: default; box-shadow: none; }
@@ -136,7 +136,7 @@ body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .stage.is-panning #gl { cursor: grabbing; }
 .stage.is-boxing #gl, .stage.is-shift #gl { cursor: crosshair; }
 .stage.is-hot #gl { cursor: pointer; }
-.stage:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+#gl:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .nogl { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 420px; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 14px 18px; font-size: 14px; line-height: 1.5; z-index: 20; }
 .ring { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
 .ring svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
@@ -379,6 +379,12 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 /* while the data loads: the intro and a loading line; no controls that cannot work yet */
 body.loading .combo, body.loading .fnav, body.loading #jig-open, body.loading #legend, body.loading #zoomctl, body.loading #attrib, body.loading #time,
 body.loading #jig, body.loading .side-head, body.loading .dock-tab, body.loading #how-to, body.loading #intro-x { visibility: hidden; }
+/* the start list is plain HTML in the page: on a laptop it shows while the data loads, and stays when the script or WebGL2 is missing */
+@media (min-width: 701px) { body.loading .side { display: flex; } }
+/* without scripting the note below says so, and the loading line would never come true */
+noscript:has(.nogl) + .loading-note { display: none; }
+/* a visitor who asked the system for less motion: no fades and no pulses (view.js stops the flights) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* the first paint: the poster sits where the map will draw, under the canvas, and fades once the map is up */
 .poster { position: absolute; z-index: 0; pointer-events: none; user-select: none; transition: opacity .35s ease-out; }
 /* placed by CSS alone before any script, by view.js's homeView with the jig closed and the panel open (insets: right
@@ -401,27 +407,28 @@ body:not(.loading) .loading-note { display: none; }
 </head>
 <body class="loading">
 <header class="topbar">
-  <div class="name">Discourse Atlas</div>
-  <nav class="fnav" aria-label="Focus history"><button type="button" id="f-back" aria-label="Back: the focus before" title="Back: the focus before (key [)" disabled>‹</button><button type="button" id="f-fwd" aria-label="Forward" title="Forward (key ])" disabled>›</button></nav>
+  <a class="name" href="./">Discourse Atlas</a>
+  <nav class="fnav" aria-label="Back and forward"><button type="button" id="f-back" aria-label="Back" title="Back (key [)" disabled>‹</button><button type="button" id="f-fwd" aria-label="Forward" title="Forward (key ])" disabled>›</button></nav>
   <div class="combo" id="combo">
-    <div class="fbar" id="fbar" role="group" aria-label="The focus: where and what, then the lenses">
+    <div class="fbar" id="fbar" role="group" aria-label="What is open, then the filters">
       <span class="fchips" id="f-chips" aria-live="polite"></span>
-      <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" placeholder="Find a place, a phrase or a work">
-      <span class="kbd" aria-hidden="true">⌘K</span>
+      <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" aria-label="Find a place, phrase or work" placeholder="Find a place, phrase or work">
+      <span class="kbd" id="find-kbd" aria-hidden="true">⌘K</span>
       <span class="frule" aria-hidden="true"></span>
-      <span class="lchips" id="f-lenses" role="group" aria-label="Lenses: they filter the map and every count, never the focus"></span>
+      <span class="lchips" id="f-lenses" role="group" aria-label="Filters: they change the map and every count, not what is open"></span>
     </div>
     <span class="model-tag" id="find-tag" hidden>named by a model</span>
     <ul class="opts" id="opts" role="listbox" aria-label="Things to find" tabindex="-1" hidden></ul>
     <div class="fpop" id="f-pop" role="menu" hidden></div>
   </div>
-  <nav class="about" aria-label="About the map"><button type="button" data-about="how-h" id="method-link">Method</button></nav>
+  <nav class="about" aria-label="About the map"><a href="#" data-about="how-h" id="method-link">Method</a></nav>
   <button class="jigbtn" type="button" id="jig-open" aria-pressed="false" title="Open or close the jig (key `, alone)">Jig</button>
 </header>
-<main class="stage" id="map" tabindex="0" role="application" aria-roledescription="map" aria-label="Map of every work as a dot">
+<main class="stage" id="map">
   <img class="poster" id="poster" src="poster.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
-  <canvas id="gl"></canvas>
+  <canvas id="gl" tabindex="0" role="application" aria-roledescription="map" aria-label="Map of every work as a dot" aria-describedby="keys"></canvas>
   <canvas id="ov"></canvas>
+  <noscript><p class="nogl">This map needs JavaScript. Switch it on and load the page again.</p></noscript>
   <p class="loading-note" id="loading" role="status">Loading the map: {{WORKS}} works, about {{MB}} MB.</p>
   <div class="ring" id="hoverring" hidden></div>
   <div class="ov intro" id="intro" data-open="1">
@@ -432,26 +439,26 @@ body:not(.loading) .loading-note { display: none; }
   <div class="ov legend" id="legend" aria-label="Key to the map"></div>
   <div class="ov where" id="crumb" aria-live="polite" hidden></div>
   <div class="ov zoomctl" id="zoomctl" role="group" aria-label="Zoom">
-    <button class="sq wide" type="button" id="tool-lens" aria-pressed="false" title="A lens: point at works to list them; Shift + scroll resizes it; click holds it; click a title to pin it (key L). Shift and drag draws a box">Lens</button>
+    <button class="sq wide" type="button" id="tool-lens" aria-pressed="false" title="Lens (key L): point at works to list them. Click holds it, Shift + scroll resizes it, a click on a title pins that work. Shift and drag draws a box.">Lens</button>
     <button class="sq" type="button" data-z="in" aria-label="Zoom in">+</button>
     <button class="sq" type="button" data-z="out" aria-label="Zoom out">&minus;</button>
     <button class="sq wide" type="button" data-z="fit" title="Show the whole map (key 0)">Fit</button>
   </div>
   <p class="ov attrib" id="attrib" data-fit="1"><span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a><span class="at-more" id="attrib-more" hidden> · <a id="attrib-lic">Licences</a></span></p>
   <p class="ov hint" id="hint" hidden></p>
-  <div class="ov tstrip" id="time" role="group" aria-label="Time">
+  <div class="ov tstrip" id="time" role="group" aria-label="Time range">
     <div class="ts-row">
-      <span id="win-lab">Window <strong id="win-text"></strong></span><span class="grow"></span>
-      <span class="seg" id="presets" role="group" aria-label="Window presets"></span>
+      <span id="win-lab">Time range <strong id="win-text"></strong></span><span class="grow"></span>
+      <span class="seg" id="presets" role="group" aria-label="Time range presets"></span>
       <span class="seg" id="hl" role="group" aria-label="Half-life" hidden><button type="button" data-v="3">3 mo</button><button type="button" data-v="6">6 mo</button><button type="button" data-v="12">12 mo</button></span>
       <button class="btn" type="button" id="play" aria-pressed="false">Play</button>
     </div>
-    <svg class="tl" id="tl" role="img" aria-label="Works per month by side; drag to set the window"></svg>
+    <svg class="tl" id="tl" role="img" aria-label="Works per month, Research and Builders"></svg>
     <div class="qs" id="qs" role="group" aria-label="Quarters" hidden></div>
     <p class="sr" id="time-sub"></p>
   </div>
   <p class="sr" id="live" aria-live="polite"></p>
-  <p class="sr" id="keys">Keys on the map: drag pans, the wheel zooms, Shift and drag draws a box, arrows pan, + and − zoom, 0 fits, B puts a box in the middle, L the lens, Enter pins the dot in the middle, [ and ] step back and forward through the focus, Escape closes the latest card or lens, then the what, then the where.</p>
+  <p class="sr" id="keys">On the map: drag pans, the wheel zooms, Shift and drag draws a box. Keys: arrows pan, + and − zoom, 0 shows the whole map, B puts a box in the middle, L is the lens, Enter pins the work in the middle, comma and full stop move the time range, P plays it, [ and ] step back and forward, Escape closes the latest card or the lens, then clears the phrase, then the place.</p>
 </main>
 <aside class="jig" id="jig" aria-label="Jig: the map's look, live">
   <div class="jig-head"><strong>JIG</strong>
@@ -468,10 +475,10 @@ body:not(.loading) .loading-note { display: none; }
   <div class="side-head">
     <button class="grab" type="button" id="grab" aria-label="Open or fold the panel">▴</button>
     <div class="tabs" role="tablist" aria-label="Panel">
-      <button class="tab" type="button" role="tab" data-tab="focus" aria-selected="true">Focus <span class="num" id="tab-focus-n"></span></button>
-      <button class="tab" type="button" role="tab" data-tab="compass" aria-selected="false">Compass</button>
-      <button class="tab" type="button" role="tab" data-tab="about" aria-selected="false">About</button>
-      <button class="tab" type="button" role="tab" data-tab="sources" aria-selected="false">Sources <span class="num" id="tab-src-n"></span></button>
+      <button class="tab" type="button" role="tab" id="tab-focus" aria-controls="scroll" data-tab="focus" aria-selected="true">Focus <span class="num" id="tab-focus-n"></span></button>
+      <button class="tab" type="button" role="tab" id="tab-compass" aria-controls="scroll" data-tab="compass" aria-selected="false">Compass</button>
+      <button class="tab" type="button" role="tab" id="tab-about" aria-controls="scroll" data-tab="about" aria-selected="false">About</button>
+      <button class="tab" type="button" role="tab" id="tab-sources" aria-controls="scroll" data-tab="sources" aria-selected="false">Sources <span class="num" id="tab-src-n"></span></button>
     </div>
     <button class="side-x" type="button" id="panel-close" aria-label="Close the panel">×</button>
   </div>

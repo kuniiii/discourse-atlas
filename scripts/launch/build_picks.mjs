@@ -96,7 +96,7 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   }
   for (const r of D.regions) {
     // no coreOf (launch review F2): a region's reasons speak of its own core, never one of its clusters'
-    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near, same, topic: (v) => PICKS.topicCount(M, r.phrases, v) });
+    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near, same, noun: 'region', topic: (v) => PICKS.topicCount(M, r.phrases, v) });
     places['r:' + r.id] = { kind: 'region', id: r.id, code: r.code, name: r.name, ...shareOf('r', r.id), picks: p.map(pick) };
   }
   // three findings by the research share of each cluster with at least meta.few works (the page's "few" line)
@@ -205,9 +205,9 @@ export function buildFresh({ D, M, CA, PICKS, urlOf }, space, titles, NM = M.NM)
   const keep = orderPairs(cands);
   const month = (v) => { const [y, m] = D.meta.months[M.MP[v]].split('-'); return MON[+m - 1] + ' ' + y; };
   const kS = (x) => (x >= 1e6 ? (x / 1e6).toFixed(x >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : x >= 1e4 ? Math.round(x / 1e3) + 'k' : x >= 1e3 ? (x / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(x)));
-  // where a work comes from, with its count where the count means something: "1,293 HN points", "CHI 2026"
+  // where a work comes from, with its count where the count means something: "1,293 points on Hacker News", "CHI 2026"
   const what = (v) => { const s = S[v], x = M.SG[v], g = P.GRP[v] >= 0 ? P.gNames[P.GRP[v]] : D.series[M.SE[v]].name;
-    if (s === 3) return x.toLocaleString('en-US') + ' HN points';
+    if (s === 3) return x.toLocaleString('en-US') + ' points on Hacker News';
     if (s === 0 || s === 5) return (x > 0 ? kS(x) + ' views, ' : '') + g;
     if (s === 2) return 'arXiv preprint';
     return D.series[M.SE[v]].name; };

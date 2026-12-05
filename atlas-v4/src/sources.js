@@ -1,8 +1,7 @@
-/* sources.js: the Sources filter (Peter, 5 Dec 2026: "filtering down to different sources, not just binary industry vs
-   academia"). Any set of the data's sources (model.js: sourceUnits reads them from the data): CHI and UIST, Hacker
+/* sources.js: the Sources filter: any set of sources, not only Research against Builders. Any set of the data's sources (model.js: sourceUnits reads them from the data): CHI and UIST, Hacker
    News, the AI Engineer talks, two podcasts. The Sources chip in the bar opens the list; on a phone the same list is the
-   sheet's Sources tab. The list: presets (the two sides among them), then each kind with its sources, every one with
-   its works in the window and a checkbox. Nothing checked is every source. The filter fades the dots outside it, and
+   sheet's Sources tab. The list: presets (Research and Builders among them), then each kind with its sources, every one with
+   its works in the time range and a checkbox. Nothing checked is every source. The filter fades the dots outside it, and
    every count, the panel, the picks, find and the address (#src=chi,uist) follow it.
    Exports: SRC_KINDS, SRC_PRESETS, srcIdx, setSources, toggleUnits, srcWords, srcFromAddr, srcToAddr, srcListEl,
    paintSrcList, srcN. */
@@ -12,12 +11,12 @@ const SRC_KINDS = KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAME[k], dishes: 
   .filter((K) => K.dishes.length).map((K) => ({ ...K, units: K.dishes.flatMap((d) => d.units) }));
 const SRC_ORDER = SRC_KINDS.flatMap((K) => K.units);   // units in the list's order
 const unitsWhere = (f) => SRC.units.map((u, k) => k).filter((k) => f(SRC.units[k], k));
-/* presets: every source, the two sides, then the kinds a visitor asked for by name; a preset no data fills is left out */
+/* presets: every source, Research and Builders, then the kinds a visitor asked for by name; a preset no data fills is left out */
 const SRC_PRESETS = [
   { key: 'all', name: 'All', words: '', units: [] },
-  { key: 'research', name: 'Research', words: 'research', units: unitsWhere((u) => u.kind === 1), title: 'Research: venue papers and arXiv' },
-  { key: 'builders', name: 'Builders', words: 'builders', units: unitsWhere((u) => u.kind !== 1), title: 'Builders: talks, Hacker News, YC, podcasts' },
-  { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, no arXiv' },
+  { key: 'research', name: 'Research', words: 'Research', units: unitsWhere((u) => u.kind === 1), title: 'HCI research: venue papers and arXiv cs.HC preprints' },
+  { key: 'builders', name: 'Builders', words: 'Builders', units: unitsWhere((u) => u.kind !== 1), title: 'Builders: talks, Hacker News stories, YC companies, podcast episodes' },
+  { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, without arXiv preprints' },
   { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
   { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
   { key: 'hn', name: 'HN', words: 'Hacker News', units: unitsWhere((u) => u.kind === 2), title: 'Hacker News' },
@@ -124,7 +123,7 @@ function paintSrcList(only) {
       r.querySelector('.n').textContent = fmtW(n); r.dataset.zero = n ? '0' : '1';
     }
     for (const b of el.querySelectorAll('.srcp')) b.setAttribute('aria-pressed', String(sameSet(normUnits(SRC_PRESETS.find((p) => p.key === b.dataset.preset).units), idx)));
-    el.querySelector('.srcl-note').textContent = (weighted() ? 'Works, newer weigh more.' : 'Works in ' + winShort(st.win) + '.') + ' None checked: every source. A paper with its preprint counts under both.';
+    el.querySelector('.srcl-note').textContent = (weighted() ? 'Works, newer weigh more.' : 'Works in ' + winShort(st.win) + '.') + ' None checked: every source. A paper and its preprint count under both.';
   }
   const tn = $('tab-src-n'); if (tn) tn.textContent = idx.length ? String(idx.length) : '';
 }

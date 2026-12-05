@@ -39,10 +39,11 @@ function fitTo(B, frac) {
 }
 /* a short eased flight (log zoom, so it feels even); any gesture cancels it, and it cancels a glide */
 let fly = null;
+const REDUCED = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };   // the visitor asked the system for less motion: the view jumps, nothing flies or glides
 function flyTo(to, ms) {
   stopInertia();
-  const from = st.view, t0 = performance.now(), dur = ms == null ? 260 : ms;
-  if (!dur) { st.view = to; redraw(); scheduleHash(); return; }
+  const from = st.view, t0 = performance.now(), dur = REDUCED.matches ? 0 : ms == null ? 260 : ms;
+  if (!dur) { fly = null; st.view = to; redraw(); scheduleHash(); return; }   // a jump also ends a flight still under way, or its next frame would pull the view back
   fly = { to };
   const step = (now) => {
     if (!fly || fly.to !== to) return;
@@ -59,6 +60,7 @@ const stopFly = () => { fly = null; };
 let inertia = 0;
 const stopInertia = () => { cancelAnimationFrame(inertia); inertia = 0; st.glide = false; };
 function glide(vx, vy) {
+  if (REDUCED.matches) return;
   let last = performance.now();
   st.glide = true;
   const step = (now) => {

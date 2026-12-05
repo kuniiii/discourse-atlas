@@ -5,10 +5,10 @@
 const findEl = $('find'), optsEl = $('opts'), popEl = $('f-pop');
 const fchip = (k, label, x, kind) => E('span', { class: 'fchip', dataset: { kind }, title: k + ' ' + label },
   E('span', { class: 'fk', text: k }), E('span', { class: 'fl', text: label }),
-  E('button', { type: 'button', 'aria-label': 'Remove ' + label, title: 'Remove this ' + kind, text: '×', onclick: (e) => { e.stopPropagation(); x(); } }));
+  E('button', { type: 'button', 'aria-label': 'Remove ' + label, title: 'Remove ' + label, text: '×', onclick: (e) => { e.stopPropagation(); x(); } }));
 function paintBar() {
   const f = st.focus, kids = [];
-  if (f.where) kids.push(fchip(f.where.k === 'n' ? 'NEAR' : f.where.k === 's' ? 'SPOT' : 'IN', f.where.k === 'n' ? CA.clip(titleOf(f.where.i), 34) : whereName(f.where), () => setWhere(null), 'where'));
+  if (f.where) kids.push(fchip(f.where.k === 'n' ? 'NEAR' : f.where.k === 's' ? 'AROUND' : 'IN', f.where.k === 'n' ? CA.clip(titleOf(f.where.i), 34) : whereName(f.where), () => setWhere(null), 'where'));
   if (f.what) kids.push(fchip(f.what.k === 'x' ? (f.what.cmp ? 'ASKED' : 'SET') : 'SAYS', whatName(f.what), () => setWhat(null), 'what'));
   $('f-chips').replaceChildren(...kids);
   findEl.placeholder = isEmpty(f) ? 'Find a place, phrase or work' : 'Find';
@@ -26,12 +26,12 @@ function paintLenses() {
   const L = $('f-lenses');
   const lc = (key, label, on, clear, title) => E('span', { class: 'lchip', dataset: { lens: key, on: on ? '1' : '0' } },
     E('button', { type: 'button', class: 'lv', 'aria-haspopup': 'menu', title, text: label, onclick: (e) => { e.stopPropagation(); openPop(key); } }),
-    on ? E('button', { type: 'button', class: 'lx', 'aria-label': 'Remove the ' + key + ' lens', text: '×', onclick: (e) => { e.stopPropagation(); clear(); } }) : null);
+    on ? E('button', { type: 'button', class: 'lx', 'aria-label': key === 'time' ? 'Clear the time range' : 'Clear the sources filter', text: '×', onclick: (e) => { e.stopPropagation(); clear(); } }) : null);
   /* board 43: time lives in the strip (its chip shows only while a window is set, to take it off); the sources are
      one chip that opens their list */
   const words = srcWords();
   L.replaceChildren(
-    timeOn() ? lc('time', timeLabel(), true, () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }, 'The time lens (the strip at the bottom says the same): it fades works outside it and every count follows it') : '',
+    timeOn() ? lc('time', timeLabel(), true, () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }, 'Time range: works outside it fade and every count follows it. Same as the strip at the bottom.') : '',
     lc('filter', words ? CA.clip(words.charAt(0).toUpperCase() + words.slice(1), 26) + ' only' : 'Sources', !!words, () => setSources([], 'the chip'), words ? 'Sources: ' + words + ' only. Click to change' : 'Filter the map to any set of sources'));
   paintSrcList();
 }
@@ -44,10 +44,10 @@ let popKey = '';
 function openPop(key) {
   if (popKey === key && !popEl.hidden) { closePop(); return; }
   popKey = key; closeList();
-  popEl.classList.toggle('wide', key === 'filter'); popEl.setAttribute('role', key === 'filter' ? 'dialog' : 'menu'); popEl.setAttribute('aria-label', key === 'filter' ? 'Sources' : 'Time');
+  popEl.classList.toggle('wide', key === 'filter'); popEl.setAttribute('role', key === 'filter' ? 'dialog' : 'menu'); popEl.setAttribute('aria-label', key === 'filter' ? 'Sources' : 'Time range');
   if (key === 'filter') { popEl.replaceChildren(srcListEl('bar')); popEl.hidden = false; const f = popEl.querySelector('.srcp'); if (f) f.focus({ preventScroll: true }); return; }
   const item = (text, on, fn) => E('button', { type: 'button', role: 'menuitemradio', 'aria-pressed': String(!!on), text, onclick: (e) => { e.stopPropagation(); fn(); closePop(); } });
-  const kids = [E('div', { class: 'ph', text: 'WINDOW (THE STRIP SAYS THE SAME)' }),
+  const kids = [E('div', { class: 'ph', text: 'TIME RANGE' }),
     ...PRESETS.map(([name, w]) => item(name === 'All' ? 'All time' : name, TM.tm === 'win' && st.win[0] === w[0] && st.win[1] === w[1], () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow(w); })),
     E('div', { class: 'ph', text: 'OR' }), item('Recency: every month, newer weighs more', TM.tm === 'decay', () => setTM('tm', 'decay')), item('Quarters', TM.tm === 'q', () => setTM('tm', 'q'))];
   popEl.replaceChildren(...kids); popEl.hidden = false;
@@ -82,7 +82,7 @@ const ENTRIES = (() => {
 })();
 const KO = { Region: 0, Place: 1, Theme: 2, Source: 3, Phrase: 4 };
 const KPL = { Region: 'Regions', Place: 'Places', Theme: 'Themes (phrases that go together, across places)', Source: 'Sources', Phrase: 'Phrases', Work: 'Works', Compass: 'Jev compass' };
-/* finding yourself (INTENT-AND-PLAN 3.10): a work by the words of its title in any order, a company by its name, a
+/* finding yourself: a work by the words of its title in any order, a company by its name, a
    paper by its venue and year ("CHI 2026"), a talk by its event. Each word typed must start a word of the title or of
    its group (venue and year, event, show, YC batch). Titles that start with what was typed, and works whose group is
    what was typed ("CHI 2026"), come first, then those
@@ -109,19 +109,20 @@ function searchWorks(q) {
   hits.sort((a, b) => a[0] - b[0] || byRank(a[1], b[1]));
   return hits.map(([tier, i, g]) => ({ work: i, tier, kind: 'Work', n: 0, group: g, label: () => titleOf(i) }));
 }
-/* under a sources filter a row's count is its works from those sources (all months, as without one) */
+/* a row's count is works, as in the panel (a paper and its preprint count once; all months); under a sources filter,
+   its works from those sources */
 function filteredN(e) {
   const lm = lensMask();
-  if (!lm || !e.lit || e.kind === 'Source') return e.n;
+  if (!e.lit || e.kind === 'Source') return e.n;
   const F = remember('fn|' + lensKey(), () => {
     const c = new Float64Array(CL.length), r = new Float64Array(REG.length), p = new Uint32Array(VOC.length);
     for (let v = 0; v < N; v++) {
-      if (!lm[v]) continue;
+      if (M.TW[v] || (lm && !lm[v])) continue;
       c[M.C[v]]++; r[M.REGOF[M.C[v]]]++;
       const own = M.WPH.get(v) || M.flat.subarray(M.off[v], M.off[v + 1]);
       for (const t of own) p[t]++;
     }
-    const k = CUR.map((x, j) => { const seen = new Set(); for (const i of M.curMem[j]) { const v = CA.workOf(M, i); if (lm[v]) seen.add(v); } return seen.size; });
+    const k = CUR.map((x, j) => { const seen = new Set(); for (const i of M.curMem[j]) { const v = CA.workOf(M, i); if (!lm || lm[v]) seen.add(v); } return seen.size; });
     return { c, r, p, k };
   });
   const kind = e.lit[0], v = +e.lit.slice(2);
@@ -129,13 +130,14 @@ function filteredN(e) {
 }
 let shownRows = [], active = -1;
 function search(q) {
-  const toks = q.toLowerCase().split(/\s+/).filter(Boolean), bySize = (a, b) => KO[a.kind] - KO[b.kind] || b.n - a.n;
+  const mixed = (e) => (e.kind === 'Theme' && /^mixed\b/i.test(e.label()) ? 1 : 0);   // a leftover theme comes after the named ones
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean), bySize = (a, b) => KO[a.kind] - KO[b.kind] || mixed(a) - mixed(b) || b.n - a.n;
   if (!toks.length) return ENTRIES.filter((e) => e.kind !== 'Phrase').sort(bySize).concat(ENTRIES.filter((e) => e.kind === 'Phrase').sort(bySize).slice(0, 30));
   // each word typed matches the start of a word ("art" finds "art", not "smart"; the panel's counts are works, as here)
   const words = (e) => e.w || (e.w = e.s.split(/[^a-z0-9]+/).filter(Boolean));
   const qq = toks.join(' '), hits = ENTRIES.filter((e) => toks.every((t) => (/[^a-z0-9]/.test(t) ? e.s.includes(t) : words(e).some((w) => w.startsWith(t)))));
   const exact = (e) => (e.exact && e.exact.includes(qq) ? 0 : 1), wordStart = (e) => (toks.every((t) => e.s.split(/[\s,]+/).some((w) => w.startsWith(t))) ? 0 : 1);
-  return hits.sort((a, b) => exact(a) - exact(b) || KO[a.kind] - KO[b.kind] || wordStart(a) - wordStart(b) || b.n - a.n).slice(0, 80);
+  return hits.sort((a, b) => exact(a) - exact(b) || KO[a.kind] - KO[b.kind] || mixed(a) - mixed(b) || wordStart(a) - wordStart(b) || b.n - a.n).slice(0, 80);
 }
 let workMore = WORK_ROWS, lastQ = '';
 function openList() {
@@ -165,17 +167,18 @@ function openList() {
   if (rest > 0) shownRows.splice(titleFirst ? shownW.length : shownRows.length, 0, { kind: 'Work', more: rest, n: 0, label: () => int(rest) + ' more ' + (rest === 1 ? 'work matches' : 'works match') + ': show ' + Math.min(WORK_ROWS, rest) + ' more' });
   if (q && COMPASS) { const row = { kind: 'Compass', compass: true, q, n: 0, label: () => 'Ask the Jev compass: “' + q + '”' + (sentence ? ', live' : '') }; if ((sentence && !titleFirst) || !shownRows.length) shownRows.unshift(row); else shownRows.push(row); }
   active = shownRows.length ? 0 : -1;
-  const rows = [];
+  const rows = [], headed = new Set();
   shownRows.forEach((e, i) => {
     if (!i || shownRows[i - 1].kind !== e.kind) {
+      const again = headed.has(e.kind); headed.add(e.kind);   // an exact phrase comes first and the other phrases later: the second head says "More"
       const total = e.compass || e.work != null || e.more ? 1 : ENTRIES.filter((x) => x.kind === e.kind).length, many = shownRows.filter((x) => x.kind === e.kind).length;
-      const head = KPL[e.kind] + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')') + (lensOn() && e.kind !== 'Source' && !e.compass && !e.more ? ', from ' + srcWords() : '');
+      const head = (again ? 'More ' + KPL[e.kind].charAt(0).toLowerCase() + KPL[e.kind].slice(1) : KPL[e.kind]) + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')') + (lensOn() && e.kind !== 'Source' && !e.compass && !e.more ? ', from ' + srcWords() : '');
       rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head }), ['Region', 'Place', 'Theme'].includes(e.kind) ? E('span', { class: 'model-tag', text: 'named by a model' }) : null));
     }
     rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
       E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass || e.more ? '' : e.work != null ? e.group : int(filteredN(e)) })));
   });
-  optsEl.replaceChildren(...rows, ...(shownRows.length ? [] : [E('li', { class: 'more', text: 'Nothing matches.' })]));
+  optsEl.replaceChildren(...rows, ...(shownRows.length ? [] : [E('li', { class: 'more', text: 'Nothing matches. Find looks in titles, places, phrases and sources, not in names of authors or speakers.' })]));
   optsEl.scrollTop = 0; optsEl.hidden = false; findEl.setAttribute('aria-expanded', 'true');
   if (active >= 0) findEl.setAttribute('aria-activedescendant', 'opt-0');
 }
@@ -197,9 +200,11 @@ function choose(i) {
   const typed = findEl.value.trim();
   findEl.value = '';
   if (e.compass) { jevCompassHook(e.q); return; }
-  if (e.work != null) { flyTo(clampV({ ...st.view, k: Math.max(st.view.k, 4), cx: M.X[e.work], cy: M.Y[e.work] }), 320); clickWork(e.work, 'find'); return; }
+  if (e.work != null) { flyTo(clampV({ ...st.view, k: Math.max(st.view.k, 4), cx: M.X[e.work], cy: M.Y[e.work] }), 320); clickWork(e.work, 'find'); focusPin(); return; }
   const kind = e.lit[0], v = e.lit.slice(2);
-  if (kind === 'r' || kind === 'c') { openPlace(kind, +v, 'find'); return; }
+  /* a place found by name opens whole: a theme or an asked set that was on would cut it to a handful of works (a
+     phrase stays, so a place and a phrase can still be put together) */
+  if (kind === 'r' || kind === 'c') { if (st.focus.what && st.focus.what.k !== 'p') { const wh = { k: kind, id: +v, how: 'find' }; commit({ where: wh, what: null }, { fly: true }); flyToWhere(wh); } else openPlace(kind, +v, 'find'); return; }
   if (kind === 's') { setSources(e.units, 'find'); return; }
   if (kind === 'k') { setWhat({ k: 'k', id: +v, how: 'find' }); return; }
   if (kind === 'p' && core && kOfT(+v) >= 0) {
@@ -221,6 +226,7 @@ findEl.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') { e.preventDefault(); if (optsEl.hidden) openList(); else moveActive(1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
   else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(pauseT); if (optsEl.hidden) openList(); if (active >= 0) choose(active); }
-  else if (e.key === 'Escape') closeList();
+  /* Esc in the field: the list first, then what was typed, then the latest opened thing, as on the map */
+  else if (e.key === 'Escape') { if (!optsEl.hidden) closeList(); else if (findEl.value) findEl.value = ''; else { findEl.blur(); escape(); tip.hide(); } }
   else if (e.key === 'Backspace' && !findEl.value && !isEmpty(st.focus)) { e.preventDefault(); if (st.focus.what) setWhat(null); else setWhere(null); }
 });

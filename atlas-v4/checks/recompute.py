@@ -146,8 +146,9 @@ def main():
         r.setdefault("rank", None)
 
     def cmp_rank(a, b):
-        ka = (a["rank"][0] - 1) / a["rank"][1] if a["rank"] else 2
-        kb = (b["rank"][0] - 1) / b["rank"][1] if b["rank"] else 2
+        # a count of 0 gives no rank: such a work sorts with the unranked ones (model.js rankKey)
+        ka = (a["rank"][0] - 1) / a["rank"][1] if a["rank"] and a["sig"] > 0 else 2
+        kb = (b["rank"][0] - 1) / b["rank"][1] if b["rank"] and b["sig"] > 0 else 2
         if ka != kb:
             return -1 if ka < kb else 1
         if a["rank"] and b["rank"]:  # the signal breaks ties only between ranked items; unranked come newest first

@@ -14,19 +14,23 @@ for (let k = 0; ; k++) { try { ab('open', 'about:blank'); break; } catch (e) { i
 ab('open', BASE + 'index.test.html?st=' + Date.now() + '#in=0');
 js(`(async () => { for (let k = 0; k < 200 && !window.atlasReady; k++) await new Promise((r) => setTimeout(r, 100)); window.__st = null; window.__err = null; atlasSelfTest().then((r) => { window.__st = r; }, (e) => { window.__err = String(e && e.stack || e); }); return true; })()`);
 const t0 = Date.now();
-let res = null;
+let res = null, broke = '';   // broke: why the run did not finish
 for (;;) {
   execFileSync('sleep', ['3']);
   const p = js(`JSON.stringify({ n: (window.atlasSelfTestSteps || []).length, done: !!window.__st, err: window.__err })`);
-  if (p.err) { console.log('ERROR', p.err); break; }
+  if (p.err) { console.log('ERROR', p.err); broke = 'the self test threw: ' + p.err; break; }
   if (p.done) { res = js(`JSON.stringify(window.__st)`); break; }
-  if (Date.now() - t0 > 400000) { console.log('timeout at step', p.n, JSON.stringify(js(`JSON.stringify((window.atlasSelfTestSteps||[]).slice(-2))`))); break; }
+  if (Date.now() - t0 > 400000) { console.log('timeout at step', p.n, JSON.stringify(js(`JSON.stringify((window.atlasSelfTestSteps||[]).slice(-2))`))); broke = 'timeout at step ' + p.n; break; }
 }
+/* a run that broke writes its own red result, so an older green file never stands in for it */
+if (!res) fs.writeFileSync(new URL('./selftest.json', import.meta.url), JSON.stringify({ passed: 0, steps: [], failed: [{ name: 'the run did not finish', detail: broke }] }, null, 1));
 if (res) {
   fs.writeFileSync(new URL('./selftest.json', import.meta.url), JSON.stringify(res, null, 1));
   console.log(`self test: ${res.passed} of ${res.steps.length} pass in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   for (const f of res.failed) console.log("FAIL", f.name, String(JSON.stringify(f.detail)).slice(0, 300));
 }
-try { const e = ab('errors'); if (e.trim()) console.log('page errors:', e.slice(0, 1500)); } catch (e) { /* */ }
+let pageErrors = '';
+try { pageErrors = ab('errors').trim(); if (/no errors/i.test(pageErrors)) pageErrors = ''; if (pageErrors) console.log('page errors:', pageErrors.slice(0, 1500)); } catch (e) { /* */ }
 
 try { ab('close'); } catch (e) { /* gone */ }
+process.exit(res && !res.failed.length && !pageErrors ? 0 : 1);

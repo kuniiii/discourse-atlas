@@ -47,7 +47,7 @@ test('fixture: on topic first, then signal; caps, titles, twins, the loose slot'
   const { M, PICKS, centre, near, all } = fixture();
   const p = PICKS.picksFor(M, all, 5, { centre, near });
   const ids = p.map((x) => x.id);
-  assert.deepEqual(ids, ['V1', 'V2', 'H1', 'T1', 'Y2']);   // best share of its own group first; round 2 from the side with fewer; a tie next to its pair
+  assert.deepEqual(ids, ['V1', 'V2', 'H1', 'T1', 'Y2']);   // best share of its own group first; round 2 from the group with fewer; a tie next to its pair
   assert.ok(!ids.includes('T4'), 'the most viewed talk is off centre');
   assert.ok(!ids.includes('H4') && !ids.includes('Y1'), 'central works whose text neighbours lie elsewhere are out');
   assert.ok(!ids.includes('H2'), 'one per normalised title ("Show HN:" dropped)');
@@ -76,11 +76,11 @@ test('fixture: a work with none of the place\'s top phrases needs NEAR_STRONG of
 test('fixture: reasons in words, ranks only in the top tenth, ties said', () => {
   const { M, PICKS, centre, near, all } = fixture();
   const r = Object.fromEntries(PICKS.picksFor(M, all, 5, { centre, near }).map((x) => [x.id, x.reason]));
-  assert.equal(r.H1, 'Most upvoted Hacker News story at its core: 900 points, top 6% of all 34 stories');
-  assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 at its core: 100 views');   // #2 of 4: no share said
-  assert.equal(r.V1, 'Joint most cited CHI 2025 paper at its core: 10 citations');
-  assert.equal(r.V2, 'Joint most cited CHI 2025 paper at its core: 10 citations');
-  assert.equal(r.Y2, 'Nearest the middle of this place (YC companies have no public count)');
+  assert.equal(r.H1, 'Hacker News story near the middle of this place: 900 points, top 6% of the 34 stories on this map');
+  assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 near the middle of this place: 100 views');   // #2 of 4: no share said
+  assert.equal(r.V1, 'Joint most cited CHI 2025 paper in this place: 10 citations');
+  assert.equal(r.V2, 'Joint most cited CHI 2025 paper in this place: 10 citations');
+  assert.equal(r.Y2, 'A YC W26 company near the middle of this place (the data has no count for YC companies)');
 });
 
 test('fixture: a preprint given in place of its paper, small n, empty sets', () => {
@@ -127,7 +127,7 @@ test('picks.v1.json: every place, links, reasons, caps, one title once', () => {
 
 test('picks.v1.json: a region never names one of its clusters as the core, and every shareable place has 3 picks', () => {
   for (const [key, p] of Object.entries(PJ.places)) {
-    if (p.kind === 'region') for (const x of p.picks) assert.ok(!/at the core of /.test(x.reason) && !/middle of (?!this place)/.test(x.reason), key + ': ' + x.reason);
+    if (p.kind === 'region') for (const x of p.picks) assert.ok(!/at the core of /.test(x.reason) && !/middle of (?!this (place|region))/.test(x.reason), key + ': ' + x.reason);
     assert.ok(p.picks.length >= Math.min(A.PICKS.MIN, p.works), key + ' ' + p.name + ' has ' + p.picks.length + ' picks');
   }
 });
@@ -137,8 +137,8 @@ test('fixture: a 1-citation paper is not "most cited"; a small group says "first
   M.SG[idx('V1')] = 1; M.SG[idx('V2')] = 0;
   const p = PICKS.picksFor(M, [idx('V1'), idx('T1'), idx('H1')], 5, { centre, near });
   const r = Object.fromEntries(p.map((x) => [x.id, x.reason]));
-  assert.equal(r.V1, 'CHI 2025 paper at its core: 1 citation so far');
-  assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 at its core: 100 views');
+  assert.equal(r.V1, 'CHI 2025 paper near the middle of this place: 1 citation so far');
+  assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 in this place: 100 views');
 });
 
 test('picks.v1.json: built from this atlas; three findings of three places', () => {
@@ -165,7 +165,7 @@ test('the page, live with the shipped per-work values, picks what the build pick
   }
 });
 
-test('picks.v1.json: the echoes (the start): recent work and older work on the other side, real links, the rule’s floors', async () => {
+test('picks.v1.json: the echoes (the start): recent work and older work from the other group, real links, the rule’s floors', async () => {
   const { FRESH } = await import('./build_picks.mjs');
   const F = PJ.fresh, M = A.M, idIndex = new Map(A.D.items.id.map((x, i) => [x, i]));
   assert.ok(F && F.pairs.length >= F.rule.SHOW, 'fewer than ' + F.rule.SHOW + ' echoes');
@@ -179,11 +179,39 @@ test('picks.v1.json: the echoes (the start): recent work and older work on the o
     for (const [w, k] of [[p.now, i], [p.then, j]]) { assert.equal(w.url, A.urlOf(k)); assert.equal(w.title, A.D.items.t[k]); assert.ok(!M.TW[k]); assert.ok(!seen.has(w.id), w.id + ' in two pairs'); seen.add(w.id); }
     assert.ok(M.MP[i] >= M.NM - F.rule.RECENT, p.now.id + ' is not recent');
     assert.equal(M.MP[i] - M.MP[j], p.gap); assert.ok(p.gap >= F.rule.GAP);
-    assert.notEqual(research(i), research(j), 'a pair from one side');
+    assert.notEqual(research(i), research(j), 'a pair from one group');
     assert.equal(p.dir, research(i) ? 'lag' : 'echo');
     assert.ok(p.cos >= F.rule.PAIR_COS && p.tcos >= F.rule.TITLE_COS);
-    assert.ok(p.cos + p.tcos <= last + 2e-3, 'not ranked by the two cosines'); last = p.cos + p.tcos;
+    if (!p.lifted) { assert.ok(p.cos + p.tcos <= last + 2e-3, 'not ranked by the two cosines'); last = p.cos + p.tcos; }
     assert.equal(p.then.lead, (research(j) ? 'Research' : 'Builders') + ', ' + p.gap + ' months earlier:');
-    if (M.D.series[M.SE[j]].stream === 3) assert.match(p.then.what, /^[\d,]+ HN points$/);
+    if (M.D.series[M.SE[j]].stream === 3) assert.match(p.then.what, /^[\d,]+ points on Hacker News$/);
   }
+  // the first screen: a Builders-led pair (an echo) among the first SHOW; a pair moved up for that is the best echo, in the last shown place
+  const echo = (p) => p.dir === 'echo', shown = F.pairs.slice(0, F.rule.SHOW), up = F.pairs.filter((p) => p.lifted);
+  if (F.pairs.some(echo)) assert.ok(shown.some(echo), 'no Builders-led pair among the first ' + F.rule.SHOW);
+  assert.ok(up.length <= 1);
+  if (up.length) {
+    assert.equal(F.pairs.indexOf(up[0]), F.rule.SHOW - 1); assert.ok(echo(up[0]));
+    assert.equal(shown.filter(echo).length, 1, 'a pair was moved up though an echo ranked among the first already');
+    for (const p of F.pairs.filter(echo)) assert.ok(p.cos + p.tcos <= up[0].cos + up[0].tcos + 2e-3, 'not the best-ranked echo');
+  }
+  assert.match(F.rule.ORDER, /Builders/); assert.ok(F.rule.ORDER.includes('first ' + F.rule.SHOW));
+});
+
+test('orderPairs: the ranking, each work once, and one Builders-led pair on the first screen', async () => {
+  const { FRESH, orderPairs } = await import('./build_picks.mjs');
+  const mk = (dirs) => dirs.split('').map((d, k) => ({ dir: d === 'e' ? 'echo' : 'lag', now: 'n' + k, then: 't' + k, rank: k }));
+  const ranks = (ps) => ps.map((p) => p.rank + (p.lifted ? '^' : '')).join(' ');
+  assert.equal(FRESH.SHOW, 3); assert.equal(FRESH.N_PAIRS, 8);
+  assert.equal(ranks(orderPairs(mk('lllelell'))), '0 1 3^ 2 4 5 6 7', 'the best echo takes third place, the rest keep their order');
+  assert.equal(ranks(orderPairs(mk('lleellll'))), '0 1 2 3 4 5 6 7', 'an echo is third already');
+  assert.equal(ranks(orderPairs(mk('ellllllll'))), '0 1 2 3 4 5 6 7', 'eight at most');
+  assert.equal(ranks(orderPairs(mk('llllllllll'))), '0 1 2 3 4 5 6 7', 'no echo to show: the ranking stands');
+  assert.equal(ranks(orderPairs(mk('lllllllllle'))), '0 1 10^ 2 3 4 5 6', 'an echo ranked below the eight still comes up');
+  const shared = mk('llllel'); shared[4].then = 't0';                    // the best echo shares its older work with the first pair
+  assert.equal(ranks(orderPairs(shared)), '0 1 2 3 5', 'a work is in one pair only, also when moving up');
+  const next = mk('llllele'); next[4].then = 't0';
+  assert.equal(ranks(orderPairs(next)), '0 1 6^ 2 3 5', 'then the next echo that is free');
+  const twice = mk('llel'); twice[3].now = 'n0';
+  assert.equal(ranks(orderPairs(twice)), '0 1 2');
 });
