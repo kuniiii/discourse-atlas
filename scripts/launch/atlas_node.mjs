@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export function loadModules(root = ROOT) {
-  const src = ['model', 'picks'].map((m) => fs.readFileSync(path.join(root, 'atlas-v4', 'src', m + '.js'), 'utf8')).join('\n');
-  return new Function(src + '\nreturn { CA, PICKS };')();
+  const src = ['model', 'picks', 'slug'].map((m) => fs.readFileSync(path.join(root, 'atlas-v4', 'src', m + '.js'), 'utf8')).join('\n');
+  return new Function(src + '\nreturn { CA, PICKS, SLUG };')();
 }
 
 export function loadAtlas(file = path.join(ROOT, 'atlas-v4', 'atlas.v1.json'), root = ROOT) {

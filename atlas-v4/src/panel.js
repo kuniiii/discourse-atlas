@@ -166,7 +166,7 @@ function renderFocus() {
   if (status) head.append(...[].concat(status));
   if (st.ask) head.append(askBox());
   head.append(...[trail()].filter(Boolean), E('p', { class: 'fx-kick', id: 'fx-kick', text: kicker(f) }), E('h2', { class: 'fx-title', id: 'fx-title', text: focusTitle(f) + (wh && wh.k === 's' && !f.what ? ': ' + fmtW(S.n) + (S.n === 1 ? ' work' : ' works') : '') }));
-  if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', null, modelTag()));
+  if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', { class: 'fx-headrow' }, modelTag(), f.what ? null : copyButton('fx-copy', 'Copy link', () => placeUrl(wh.k, wh.id))));
   secs.push(head);
   /* the picks first, above the fold, before any count (J1); then the numbers */
   const picks = isEmpty(f) ? null : picksSection(f);

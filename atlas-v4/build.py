@@ -31,8 +31,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
 PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
-MODULES = ["model", "picks", "ui", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
-           "entry", "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
+MODULES = ["model", "picks", "slug", "ui", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
+           "entry", "share", "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
 FIXTURE = HERE / "checks" / "story.fixture.json"
@@ -164,6 +164,9 @@ def bundle(compass, live):
     pk = json.loads(PICKS.read_bytes())
     assert pk.get("version") == "picks.v1" and pk["atlas"]["sha256"].startswith(dh), \
         f"picks.v1.json was made for data {pk.get('atlas')}, this is {dh}: run node scripts/launch/build_picks.mjs"
+    ky = json.loads((HERE / "keys.v1.json").read_bytes())
+    assert ky.get("version") == "keys.v1" and ky["atlas"]["sha256"].startswith(dh) and len(ky["keys"]) == len(d["items"]["id"]), \
+        f"keys.v1.json was made for data {ky.get('atlas')}, this is {dh}: run python3 scripts/launch/build_keys.py"
     html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles}), d, raw, compass)
     if not compass:
         for word in COMPASS_OFF:

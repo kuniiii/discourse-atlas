@@ -211,7 +211,10 @@ document.addEventListener('keydown', (e) => {
   mapKey(e);
 });
 $('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show'; $('intro-x').setAttribute('aria-expanded', String(st.intro)); relayout(); });
+/* the Method link: the Method page when the public build has it (build_site.py sets METHOD_PAGE), else the About tab */
+const METHOD_PAGE = '';
 for (const b of document.querySelectorAll('.topbar nav.about button[data-about]')) b.addEventListener('click', () => {
+  if (METHOD_PAGE) { location.href = METHOD_PAGE; return; }
   setPanelOpen(true); setTab('about');
   const t = $(b.dataset.about); if (t) scrollEl.scrollTop = t.closest('.sec').offsetTop;
 });

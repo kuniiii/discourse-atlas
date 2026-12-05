@@ -43,7 +43,10 @@ RANGES = {
                  "U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
 }
 # a bundler's asset rewrite: each literal must occur exactly this often in the script, or the build stops
-REWRITES = [("fetch('atlas.v1.json'", "fetch('assets/{data}'", 1)]
+REWRITES = [("fetch('atlas.v1.json'", "fetch('assets/{data}'", 1), ("fetch('picks.v1.json'", "fetch('assets/{picks}'", 1),
+            ("fetch('keys.v1.json'", "fetch('assets/{keys}'", 1)]
+HEAD_REWRITES = [('href="atlas.v1.json"', 'href="assets/{data}"'), ('href="picks.v1.json"', 'href="assets/{picks}"')]
+METHOD_REWRITE = ("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/';")   # the Method link opens the Method page
 
 
 def h10(b):
@@ -113,9 +116,21 @@ def build(v4, stage, plugins=None):
 
     data_name = f"atlas.v1.{h10(data)}.json"
     (stage / "assets" / data_name).write_bytes(data)
+    side = {"data": data_name}
+    for key, fname in (("picks", "picks.v1.json"), ("keys", "keys.v1.json")):   # the picks and the works' keys, beside the data
+        b = (v4 / fname).read_bytes()
+        side[key] = f"{fname[:-5]}.{h10(b)}.json"
+        (stage / "assets" / side[key]).write_bytes(b)
     for old, new, n in REWRITES:
         assert js.count(old) == n, f"asset rewrite: {old!r} occurs {js.count(old)} times, expected {n}"
-        js = js.replace(old, new.format(data=data_name))
+        js = js.replace(old, new.format(**side))
+    for old, new in HEAD_REWRITES:
+        assert head.count(old) == 1, f"head rewrite: {old!r} occurs {head.count(old)} times, expected 1"
+        head = head.replace(old, new.format(**side))
+    method = (plugins / "method") if plugins and (plugins / "method").exists() else ROOT / "method"
+    if (method / "index.html").exists():
+        assert js.count(METHOD_REWRITE[0]) == 1, "the Method link's literal is not in the script once"
+        js = js.replace(*METHOD_REWRITE)
     js_b = js.strip().encode() + b"\n"
     js_name = f"app.{h10(js_b)}.js"
     (stage / "assets" / js_name).write_bytes(js_b)
@@ -125,12 +140,24 @@ def build(v4, stage, plugins=None):
 
     not_found = (HERE / "static" / "404.html").read_text()
     style_hashes = [sha256_b64(s) for s in re.findall(r"<style>(.*?)</style>", not_found, re.S)]
+    # the Method page (method-page's build): its fonts from here, not Google; its one inline style allowed by its hash
+    method_src = (plugins / "method") if plugins and (plugins / "method").exists() else ROOT / "method"
+    method_html = None
+    if (method_src / "index.html").exists():
+        fonts_b = font_css(names).replace("url(fonts/", "url(../assets/fonts/").encode()
+        fonts_name = f"fonts.{h10(fonts_b)}.css"
+        (stage / "assets" / fonts_name).write_bytes(fonts_b)
+        method_html = re.sub(r'<link rel="preconnect" href="https://fonts\.(?:googleapis|gstatic)\.com"[^>]*>\n?', "", (method_src / "index.html").read_text())
+        method_html, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">', f'<link rel="stylesheet" href="../assets/{fonts_name}">', method_html)
+        assert n == 1, "the Method page's font link was not found once"
+        style_hashes += [sha256_b64(s) for s in re.findall(r"<style>(.*?)</style>", method_html, re.S)]
     preload = "".join(f'<link rel="preload" href="assets/fonts/{names[s]}" as="font" type="font/woff2" crossorigin>'
                       for _, _, s, _, p in FONTS if p)
+    home_tags = (plugins / "home-head.html").read_text() if plugins and (plugins / "home-head.html").exists() else ""
     shell_head = ('<meta name="robots" content="noindex, nofollow">\n'
                   f'<meta http-equiv="Content-Security-Policy" content="{csp(style_hashes, False)}">\n'
-                  '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n'
-                  f'{preload}\n<link rel="stylesheet" href="assets/{css_name}">\n')
+                  + ('' if 'rel="icon"' in head else '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n')
+                  + home_tags + f'{preload}\n<link rel="stylesheet" href="assets/{css_name}">\n')
     assert before.lstrip().startswith("</head>"), "the page's <style> is not the last thing in <head>"
     shell = head.rstrip() + "\n" + shell_head + before.lstrip() + f'<script src="assets/{js_name}" defer></script>' + after
     (stage / "index.html").write_text(shell)
@@ -148,20 +175,26 @@ def build(v4, stage, plugins=None):
         "/assets/*\n"
         "  Cache-Control: public, max-age=31536000, immutable\n")
 
-    plugged, missing = [], []
-    for name in ("picks.v1.json", "p", "method", "og", "data"):
+    plugged, missing = ["picks.v1.json", "keys.v1.json"], []
+    for name in ("p", "method", "og", "data"):
         src = plugins / name if plugins else None
+        if name == "method" and not (src and src.exists()) and (ROOT / "method" / "index.html").exists():
+            src = ROOT / "method"   # the Method page as method-page built it
         if src and src.exists():
-            if src.is_dir():
-                shutil.copytree(src, stage / name)
-            else:
-                b = src.read_bytes()
-                (stage / "assets" / f"picks.v1.{h10(b)}.json").write_bytes(b)
+            shutil.copytree(src, stage / name, ignore=shutil.ignore_patterns("template.html", "facts.json", "objections.json", "data") if name == "method" else None)
             plugged.append(name)
         else:
             missing.append(name)
+    if method_html is not None and (stage / "method").exists():
+        (stage / "method" / "index.html").write_text(method_html)
+    if (stage / "p" / "p.css").exists():   # the place pages' font, by its hashed name
+        sch = names["schibsted-grotesk-latin-wght-normal"]
+        (stage / "p" / "p.css").write_text((stage / "p" / "p.css").read_text().replace("../assets/fonts/schibsted.woff2", "../assets/fonts/" + sch))
+    if plugins and (plugins / "_redirects").exists():
+        shutil.copy(plugins / "_redirects", stage / "_redirects")
+        plugged.append("_redirects")
 
-    first = ["index.html", f"assets/{css_name}", f"assets/{js_name}", f"assets/{data_name}", "favicon.svg"] + \
+    first = ["index.html", f"assets/{css_name}", f"assets/{js_name}", f"assets/{data_name}", f"assets/{side['picks']}", "favicon.svg"] + \
             [f"assets/fonts/{names[s]}" for _, _, s, _, p in FONTS if p]
     return {"first_visit": first, "plugged": plugged, "missing": missing, "data": data_name, "js": js_name, "css": css_name,
             "rewrites": [r[0] for r in REWRITES]}
