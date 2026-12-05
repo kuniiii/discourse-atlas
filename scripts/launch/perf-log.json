@@ -1,0 +1,101 @@
+[
+ {
+  "at": "2026-12-05T02:23:29.968Z",
+  "label": "before",
+  "base": "http://127.0.0.1:8741/",
+  "runs": [
+   {
+    "profile": "phone, slow link",
+    "fcp": 708,
+    "lcp": 708,
+    "lcpEl": "loading",
+    "cls": 0,
+    "shifts": [],
+    "ready": 8695,
+    "kB": 1528
+   },
+   {
+    "profile": "laptop",
+    "fcp": 152,
+    "lcp": 152,
+    "lcpEl": "lede",
+    "cls": 0.0012,
+    "shifts": [
+     [
+      386,
+      "0.0012",
+      "intro"
+     ]
+    ],
+    "ready": 385,
+    "kB": 1528
+   }
+  ]
+ },
+ {
+  "at": "2026-12-05T02:23:42.870Z",
+  "label": "first-paint",
+  "base": "http://127.0.0.1:8742/",
+  "runs": [
+   {
+    "profile": "phone, slow link",
+    "fcp": 700,
+    "lcp": 2720,
+    "lcpEl": "poster poster.fef142b0d5.webp",
+    "cls": 0,
+    "shifts": [],
+    "ready": 8936,
+    "kB": 1589
+   },
+   {
+    "profile": "laptop",
+    "fcp": 164,
+    "lcp": 180,
+    "lcpEl": "poster poster.fef142b0d5.webp",
+    "cls": 0.0012,
+    "shifts": [
+     [
+      361,
+      "0.0012",
+      "intro"
+     ]
+    ],
+    "ready": 360,
+    "kB": 1588
+   }
+  ]
+ },
+ {
+  "at": "2026-12-05T02:26:53.046Z",
+  "label": "first-paint",
+  "base": "http://127.0.0.1:8742/",
+  "runs": [
+   {
+    "profile": "phone, slow link",
+    "fcp": 708,
+    "lcp": 1916,
+    "lcpEl": "poster poster.fef142b0d5.webp",
+    "cls": 0,
+    "shifts": [],
+    "ready": 8931,
+    "kB": 1589
+   },
+   {
+    "profile": "laptop",
+    "fcp": 132,
+    "lcp": 132,
+    "lcpEl": "poster poster.fef142b0d5.webp",
+    "cls": 0.0012,
+    "shifts": [
+     [
+      349,
+      "0.0012",
+      "intro"
+     ]
+    ],
+    "ready": 348,
+    "kB": 1589
+   }
+  ]
+ }
+]

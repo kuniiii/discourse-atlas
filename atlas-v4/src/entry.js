@@ -72,7 +72,8 @@ const FINDINGS = !PK ? [] : PK.findings.map((F) => {
 const SIX = !PK ? [] : [...PLACE_PICKS.entries()].filter(([k, P]) => k[0] === 'c' && P.length && !mixedPlace(k))
   .map(([k, P]) => ({ place: k, kind: 'c', id: +k.slice(2), name: PK.places[k].name, works: PK.places[k].works, share: PK.places[k].share, top: P.slice().sort((a, b) => standing(a.i) - standing(b.i))[0] }))
   .sort((a, b) => standing(a.top.i) - standing(b.top.i) || b.works - a.works || a.id - b.id).slice(0, 6);
-const placeLink = (p, extra) => E('button', { type: 'button', class: 'placelink', dataset: { place: p.place }, title: 'Open ' + p.name + ' (' + int(p.works) + ' works)', onclick: () => openPlace(p.kind, p.id, 'entry') }, p.name, extra || null);
+/* a place link is a real link (#pl=<code>, as the address names a place; build.py's static start has the same) */
+const placeLink = (p, extra) => E('a', { class: 'placelink', href: '#pl=' + p.kind + (p.kind === 'r' ? REG : CL)[p.id].code, dataset: { place: p.place }, title: 'Open ' + p.name + ' (' + int(p.works) + ' works)', onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openPlace(p.kind, p.id, 'entry'); } }, p.name, extra || null);
 /* a top pick: its title (long ones clipped; the whole title and the full reason on hover) and its count */
 const topLink = (q) => E('span', { class: 'entry-top' }, E('a', { class: 'item-title', href: urlOf(q.i), target: '_blank', rel: 'noopener', title: titleOf(q.i) + '\n' + q.reason, text: CA.clip(titleOf(q.i), 46) }), E('span', { class: 'entry-why', text: ' ' + shortWhy(q.i) }));
 function entryParts() {

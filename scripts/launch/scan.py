@@ -42,7 +42,7 @@ ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"robots\.txt", r"_heade
          r"p/[a-z0-9-]+(?:/index)?\.html", r"method/index\.html", r"method/[a-z0-9-]+\.(?:svg|png|webp)",
          r"og/[a-z0-9-]+\.(?:png|jpg)", r"data/[a-z0-9.-]+\.(?:json|csv|txt)",
          # share-links-og: the works' keys, the place pages and their card images, the place codes' redirects
-         r"assets/keys\.v1\.[0-9a-f]{10}\.json", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
+         r"assets/keys\.v1\.[0-9a-f]{10}\.json", r"assets/poster\.[0-9a-f]{10}\.webp", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
          r"p/(?:p\.css|go\.js|index\.json)", r"og/(?:home|[rc]\d+)\.[0-9a-f]{10}\.png", r"og/index\.json"]
 ALLOW_RE = re.compile("^(?:" + "|".join(ALLOW) + ")$")
 
