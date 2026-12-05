@@ -1,0 +1,10 @@
+Discourse Atlas
+Copyright 2026 Peter Kun
+
+The code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+The data this project made (map positions, places, phrases, picks and labels) is licensed under
+Creative Commons Attribution-NonCommercial 4.0 International (see LICENSE-data.md).
+
+Titles, links, citation counts and other fields taken from a source keep that source's rights.
+The lens follows the excentric lens in GUESS by Eytan Adar (https://www.cond.org/guess/), after
+Fekete and Plaisant, Excentric Labeling, CHI 1999 (https://doi.org/10.1145/302979.303148).

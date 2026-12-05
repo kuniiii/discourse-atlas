@@ -191,8 +191,9 @@ and counts are facts and come from the public sources named above.
 
 ## Licence
 
-Not chosen yet (the maintainer decides; proposed: MIT or Apache-2.0 for the code, CC BY 4.0 for the committed labels once
-Jev's terms are checked for its answers).
+Code: Apache 2.0 (`LICENSE`, `NOTICE`). Data this project made (map positions, places, phrases, picks, committed labels):
+CC BY-NC 4.0 (`LICENSE-data.md`); commercial use of the data needs the maker's permission. Titles, links and counts taken
+from a source keep that source's rights. Chosen by the maker on 5 Dec 2026.
 
 ## History
 
