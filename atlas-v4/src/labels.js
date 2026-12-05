@@ -138,6 +138,18 @@ function prefetchLabels() {
     const v = st.view, b0 = bandOf(v.k), t0 = performance.now(), lim = () => (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : performance.now() - t0 < 6);
     let left = false;
     for (let b = 0; b < BANDS.length && !left; b++) { if (!tplace.bands[b]) { placement(b); if (!lim()) left = true; } }
+    // the words in view at the size steps next to this one (a zoom in or out needs them first), then the next bands
+    const f0 = sizeK(v.k), near = [...new Set([tierOf(f0 * 1.09), tierOf(f0 / 1.09)])].filter((t) => t !== tierOf(f0));
+    for (const tier of near) {
+      if (left) break;
+      for (const j of placement(b0).terms) {
+        if (sprites.has(wordKey(j, tier))) continue;
+        const x = VX(v, TERMS[j][1]), y = VY(v, TERMS[j][2]);
+        if (x < -100 || x > v.W + 100 || y < -60 || y > v.H + 60) continue;
+        if (!lim()) { left = true; break; }
+        getSprite(wordKey(j, tier), () => rasterWord(j, tier));
+      }
+    }
     for (const b of [b0 + 1, b0 - 1, b0 + 2]) {
       if (left || b < 0 || b >= BANDS.length) continue;
       const P = placement(b), k = Math.max(BANDS[b], 1), tier = tierOf(sizeK(k * 1.2));
