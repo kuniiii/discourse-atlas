@@ -52,12 +52,14 @@ import sources  # noqa: E402  the area's sources (area.yaml): caps, labels, min 
 C = pathlib.Path(paths.out_dir())  # the area's outputs: corpus/ for this area, runs/<area>/ for any other (paths.py)
 LAB = pathlib.Path(paths.LABELS)   # committed model answers (pipeline/DESIGN.md step 2)
 
-# A generic area (one with a `page:` section in area.yaml, like areas/examples/tiny) gets its groups, small maps,
-# streams, series and link prefixes from that section, its names from code when `names: {kind: code}`, and its data
-# as <outputs>/export/atlas.v1.json (the v4 page's contract) without the v3 page. The AI discourse area has no `page:`
-# section: its page is written below in code, with the checks against its own counts.json rows.
-PAGE = paths.config().get("page")
-GENERIC = PAGE is not None
+# Every area's source picker (`page.groups`) and small maps (`page.dishes`) come from area.yaml. A generic area (like
+# areas/examples/tiny) also gets its streams, series and link prefixes from that section, its names from code when
+# `names: {kind: code}`, and its data as <outputs>/export/atlas.v1.json (the v4 page's contract) without the v3 page.
+# The AI discourse area says `page: {built_in: ai-discourse}`: its streams, series, signals and the checks against its
+# own counts.json rows are written below in code.
+PAGE = paths.config().get("page") or {}
+assert PAGE.get("groups"), "area.yaml has no page.groups (the page's source picker)"
+GENERIC = PAGE.get("built_in") is None
 CODE_NAMES = (paths.config().get("names") or {}).get("kind") == "code"
 OUT = C / "export" / "atlas.v1.json" if GENERIC else HERE / "data.json"
 
@@ -132,47 +134,8 @@ def load():
     return items, m, ph, iph, cur, names, cnames, counts
 
 
-# ---------------- light-up groups (each source and stream, plus each podcast show) ----------------
-def is_aie(it):
-    return it["lens"] == "talks" and it["source_group"] not in ("Figma Config", "Hatch")
-
-
-is_venue = lambda it: it["lens"] == "research" and it["source_group"] != "arXiv"
-is_arxiv = lambda it: it["lens"] == "research" and it["source_group"] == "arXiv"
-is_uist = lambda it: it["lens"] == "research" and it["source_group"] == "UIST"
-venue = lambda v: (lambda it: it["lens"] == "research" and it["source_group"] == v)
-show = lambda s: (lambda it: it["lens"] == "podcasts" and it["source_label"] == s)
-
-# (key, label, optgroup, rule, pooled): pooled when the group spans streams of different sizes
-GROUPS = [
-    ("talks", "Talks", "Sources", lambda it: it["lens"] == "talks", False),
-    ("research", "Research papers, venues and arXiv", "Sources", lambda it: it["lens"] == "research", True),
-    ("news", f"Hacker News stories, {HN_SRC['min_points'] if HN_SRC else 0}+ points", "Sources", lambda it: it["lens"] == "news", False),
-    ("yc", "YC companies", "Sources", lambda it: it["lens"] == "yc", False),
-    ("podcasts", "Podcast episodes", "Sources", lambda it: it["lens"] == "podcasts", False),
-    ("builders", "Builder sources (talks, YC, Hacker News, podcasts)", "Sources",
-     lambda it: it["lens"] in SIDES["builders"]["lenses"], True),
-    ("uist", "UIST main track, all papers", "Research venues", is_uist, False),
-    ("uist_ai", "UIST main track, about AI", "Research venues", lambda it: is_uist(it) and it["ai"], False),
-    ("uist_noai", "UIST main track, not about AI", "Research venues", lambda it: is_uist(it) and not it["ai"], False),
-    ("chi", "CHI", "Research venues", venue("CHI"), False),
-    ("iui", "IUI", "Research venues", venue("IUI"), False),
-    ("dis", "DIS", "Research venues", venue("DIS"), False),
-    ("cscw", "PACM HCI (CSCW and others)", "Research venues", venue("PACM HCI"), False),
-    ("cc", "C&C", "Research venues", venue("C&C"), False),
-    ("venue", "All venue papers, no arXiv", "Research venues", is_venue, False),
-    ("arxiv", "arXiv cs.HC preprints", "Research venues", is_arxiv, False),
-    ("aie", "AI Engineer talks", "Talks", is_aie, False),
-    ("config", "Figma Config talks", "Talks", lambda it: it["lens"] == "talks" and it["source_group"] == "Figma Config", False),
-    ("hatch", "Hatch talks", "Talks", lambda it: it["lens"] == "talks" and it["source_group"] == "Hatch", False),
-    ("pod_lenny", "Lenny's Podcast", "Podcast shows", show("Lenny's Podcast"), False),
-    ("pod_howi", "How I AI", "Podcast shows", show("How I AI"), False),
-    ("pod_ls", "Latent Space", "Podcast shows", show("Latent Space"), False),
-    ("pod_dive", "Dive Club", "Podcast shows", show("Dive Club"), False),
-    ("pod_prag", "The Pragmatic Engineer", "Podcast shows", show("The Pragmatic Engineer"), False),
-]
-# the small maps by source, in the spec's order: builders first, then the venues, then arXiv
-DISHES = ["aie", "config", "hatch", "yc", "news", "podcasts", "chi", "uist", "dis", "iui", "cc", "cscw", "arxiv"]
+# ---------------- light-up groups (area.yaml page.groups: each source and stream, plus each podcast show) ----------------
+is_venue = lambda it: it["lens"] == "research" and it["source_group"] != "arXiv"   # the AI area's signal: citations
 
 
 def page_match(m, it):
@@ -189,12 +152,13 @@ def page_match(m, it):
     return True
 
 
-if GENERIC:
-    GROUPS = [(g["key"], g["label"], g.get("og", "Sources"), (lambda m: lambda it: page_match(m, it))(g["match"]),
-               bool(g.get("pool"))) for g in PAGE["groups"]]
-    DISHES = PAGE.get("dishes") or [g[0] for g in GROUPS]
-    assert {"research", "builders"} <= {g[0] for g in GROUPS}, "page.groups needs `research` and `builders` (the side lens)"
-    assert set(DISHES) <= {g[0] for g in GROUPS}, "page.dishes names a group that page.groups lacks"
+# (key, label, optgroup, rule, pooled): pooled when the group spans streams of different sizes (area.yaml page.groups)
+GROUPS = [(g["key"], g["label"], g.get("og", "Sources"), (lambda m: lambda it: page_match(m, it))(g["match"]),
+           bool(g.get("pool"))) for g in PAGE["groups"]]
+DISHES = PAGE.get("dishes") or [g[0] for g in GROUPS]   # the small maps by source, in this order
+assert {"research", "builders"} <= {g[0] for g in GROUPS}, "page.groups needs `research` and `builders` (the side lens)"
+assert set(DISHES) <= {g[0] for g in GROUPS}, "page.dishes names a group that page.groups lacks"
+assert len({g[0] for g in GROUPS}) == len(GROUPS), "page.groups: a key twice"
 assert len(GROUPS) <= 30
 
 
@@ -603,6 +567,7 @@ def main():
         assert gcount["builders"] == TOTAL - lensc["research"]
     assert len(twins) == sum(1 for it in items.values() if it.get("twin")), len(twins)
     if not GENERIC:
+        assert f"{HN_SRC['min_points']}+ points" in [g for g in GROUPS if g[0] == "news"][0][1], "page.groups news label: min_points"
         assert abs(gweight["research"] - (gcount["venue"] + CAPPED["arXiv"])) < 1 and abs(gweight["news"] - CAPPED[HN_SRC["label"]]) < 1
     else:   # a generic area's sides and source groups: each side is its lenses; groups by lens match counts.json
         for side in ("research", "builders"):

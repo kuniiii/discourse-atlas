@@ -106,7 +106,7 @@ The atlas is one area, `areas/ai-discourse/`. What defines it is data, not code:
 
 - `area.yaml`: the window, the lenses and the sides, the topic question and its classifier, the sources (which items
   each covers, its topic filter, caps, points bar, arXiv category), the venues, the spoken sources, the currents and
-  map parameters, the names guard and the dedup rules.
+  map parameters, the names guard, the dedup rules, and the page's source picker and small maps (`page`).
 - `lexicon/topic-words.yaml` (the word rule for "on topic"), `lexicon/phrase-fixes.yaml` (plural repairs, synonyms,
   acronyms, words with two meanings), `lexicon/tracks.yaml` (venue tracks).
 - `labels/` (the model's phrase review and names, committed with their hashes).
@@ -174,8 +174,9 @@ place's line), but the page still shows that tag.
 
 What is still fixed in code for the AI discourse area: its fetchers know their own sources (arXiv, Crossref venues,
 Hacker News, YC, podcasts) and are not adapters yet, `build_corpus.py` still builds the AI Engineer seed, UIST and YC
-records by name, its phrases need a model's review (`build_phrases.py`), its page groups and their checks against its
-own counts are written in `atlas-v3/build.py` (a generic area uses `page:` instead), and
+records by name, its phrases need a model's review (`build_phrases.py`), its page's streams, series, signals and the
+checks against its own counts are written in `atlas-v3/build.py` (`page: {built_in: ai-discourse}`; its source picker
+and small maps are in its area.yaml like any area's), and
 `atlas-v3/checks/recompute.py` is written for its five lenses (a generic area has no independent recompute yet).
 
 ## Data: what is here and what is not
