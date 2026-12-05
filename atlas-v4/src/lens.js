@@ -46,7 +46,8 @@ function setTool(t, at) {
   if (t === 'lens') hint(phone() ? 'Lens: tap to move it · tap a title to pin it · the Lens button closes it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes');
   trace('state', 'tool ' + t, 'the Lens button, key L or a long press'); drawOverlayNow();
 }
-$('tool-lens').addEventListener('click', () => setTool(st.tool === 'lens' ? 'pan' : 'lens'));
+/* a phone: the button first lowers the sheet to its peek, so the Lens opens in the middle of a map with room for it */
+$('tool-lens').addEventListener('click', () => { const on = st.tool === 'lens'; if (!on && phone() && st.sheet > 0) setSheet(0); setTool(on ? 'pan' : 'lens'); });
 function drawLens(c, v) {
   LP.hits = [];
   if (st.drag && st.drag.kind === 'pan' && st.drag.moved > 3 && !LP.held) return;

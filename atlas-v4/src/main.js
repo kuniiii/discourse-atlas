@@ -14,9 +14,14 @@ $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.o
 buildJig(); paintTM();
 /* the lede is build.py's, already in the page: one place holds that sentence */
 $('how-to').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag, pinch, tap a phrase. Press and hold: the lens.' : 'Drag, scroll, click a phrase. Shift-drag: a box. L: the lens.';
+if (touchy()) {   // the words a finger needs: no keys, no wheel
+  $('keys').textContent = 'On the map: drag pans, a pinch zooms, a tap on a dot pins the work, press and hold opens the lens.';
+  $('tool-lens').title = 'Lens: lists the works under it. Tap the map to move it, tap a title to pin that work.';
+  document.querySelector('[data-z="fit"]').title = 'Show the whole map';
+}
 if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('find-kbd').textContent = 'Ctrl+K';
 if (BUILD.public) $('jig-link').hidden = true;   // a public build reads no jig settings from an address, so it offers no link that carries them
-glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. Drag to pan, scroll to zoom, Shift and drag to draw a box.');
+glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. ' + (touchy() ? 'Drag to pan, pinch to zoom, tap a dot to pin its work.' : 'Drag to pan, scroll to zoom, Shift and drag to draw a box.'));
 sizeCanvas();
 if (location.hash && location.hash.length > 2) applyHash(location.hash);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;

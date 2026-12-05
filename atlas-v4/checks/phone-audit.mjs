@@ -14,7 +14,9 @@ const AUDIT = `(() => { const MIN = 44, bad = [], inputs = [], cover = [];
   for (const el of els) { let r = vis(el); if (!r) continue; n++;
     if (getComputedStyle(el).display.startsWith('inline') && el.getClientRects().length > 1) r = el.getClientRects()[0];   // a link that wraps: its first line is the target
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (!own(el, cx, cy)) { cover.push((el.id || el.className || el.tagName) + ' @' + Math.round(cx) + ',' + Math.round(cy) + ' under ' + ((document.elementFromPoint(cx, cy) || {}).id || (document.elementFromPoint(cx, cy) || {}).className || '?')); continue; }
-    let w = 1, h = 1; for (let d = 1; d <= 30; d++) { if (own(el, cx - d, cy) && own(el, cx + d, cy)) w = 2 * d + 1; else break; } for (let d = 1; d <= 30; d++) { if (own(el, cx, cy - d) && own(el, cx, cy + d)) h = 2 * d + 1; else break; }
+    // each side is walked on its own, so a box of exactly 44 px reads 44 (a mirrored walk reads it as 43)
+    const reach = (dx, dy) => { let d = 0; while (d < 30 && own(el, cx + dx * (d + 1), cy + dy * (d + 1))) d++; return d; };
+    const w = reach(-1, 0) + reach(1, 0) + 1, h = reach(0, -1) + reach(0, 1) + 1;
     const inText = el.tagName === 'A' && getComputedStyle(el).display.startsWith('inline') && !el.matches('.btn, .tab');   // a link inside running text: the line is its target
     if (Math.min(w, h) < MIN) bad.push({ el: (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '')).slice(0, 34), hit: [w, h], box: [Math.round(r.width), Math.round(r.height)], text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24), inText });
     if (el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(getComputedStyle(el).fontSize) < 16) inputs.push((el.id || el.name || el.tagName) + ' ' + getComputedStyle(el).fontSize); }

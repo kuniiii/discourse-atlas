@@ -142,7 +142,8 @@ function endDrag(e, cancel) {
     return;
   }
   if (!cancel && d.dbl && d.moved <= 4) { trace('input', 'second click of a double click', 'nothing opens; the dblclick zooms'); return; }
-  if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch); trace('input', 'click at ' + Math.round(px) + ',' + Math.round(py), h ? 'hit ' + h.kind + ':' + h.id : 'open ground'); activate(h, px, py); return; }
+  if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch);
+    if (phone() && st.picked >= 0 && !h) { trace('input', 'tap on open ground', 'the docked card closes first'); pick(-1); return; } trace('input', 'click at ' + Math.round(px) + ',' + Math.round(py), h ? 'hit ' + h.kind + ':' + h.id : 'open ground'); activate(h, px, py); return; }
   trace('input', d.kind === 'box' ? 'box drag end' : 'pan end', 'moved ' + Math.round(d.moved) + ' px');
   if (d.kind === 'box') { dirty.dots = true; if (!cancel && d.box && Math.abs(px - d.x0) >= 6 && Math.abs(py - d.y0) >= 6) setBox(d.box, 'drawn'); }
   else if (!cancel && d.trail.length >= 2) {

@@ -183,6 +183,8 @@ function openList() {
   optsEl.scrollTop = 0; optsEl.hidden = false; findEl.setAttribute('aria-expanded', 'true');
   if (active >= 0) findEl.setAttribute('aria-activedescendant', 'opt-0');
 }
+/* a phone: the list ends above the keyboard (the part of the screen still in view), and follows it as the keyboard comes and goes */
+if (window.visualViewport) { const fit = () => { if (phone()) optsEl.style.maxHeight = Math.max(132, visualViewport.height - $('fbar').getBoundingClientRect().bottom - 14) + 'px'; }; visualViewport.addEventListener('resize', fit); findEl.addEventListener('focus', fit); }
 function closeList() { optsEl.hidden = true; findEl.setAttribute('aria-expanded', 'false'); findEl.removeAttribute('aria-activedescendant'); }
 document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); dropHover('find opened (Cmd+K)'); findEl.focus(); findEl.select(); openList(); } });
 function moveActive(d) {
@@ -197,6 +199,7 @@ function choose(i) {
   const e = shownRows[i]; if (!e) return;
   if (e.more) { workMore += WORK_ROWS; openList(); moveActive(0); return; }
   closeList();
+  if (touchy()) findEl.blur();   // a finger: the keyboard goes down, what was chosen is under it
   trace('input', 'find pick ' + (e.compass ? 'compass: ' + e.q : e.work != null ? 'work ' + M.ID[e.work] : e.lit), 'typed “' + findEl.value.trim() + '”');
   const typed = findEl.value.trim();
   findEl.value = '';

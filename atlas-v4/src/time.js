@@ -79,6 +79,7 @@ function paintWindow() {
   $('win-lab').firstChild.textContent = mode === 'decay' ? 'Recency ' : mode === 'q' ? 'Quarter ' : 'Time range ';
   $('win-text').textContent = mode === 'decay' ? 'every month, weighted, half-life ' + TM.hl + ' months' : mode === 'q' ? qName(q) + ' (' + winText(st.win) + (qShort && q === QLAST ? ', the data ends in ' + monthName(LASTM) : '') + ')' : winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
   for (const b of preSeg.children) b.setAttribute('aria-pressed', String(b.dataset.w === st.win.join('.')));
+  $('win-all').hidden = mode !== 'win' || (st.win[0] === 0 && st.win[1] === LASTM);   // a phone has no presets: this one button brings the whole span back
   for (const b of qsEl.children) b.setAttribute('aria-pressed', String(+b.dataset.q === q && mode === 'q'));
   paintLenses();
   if (!tlGeom || mode === 'q') return;
@@ -95,10 +96,15 @@ function paintWindow() {
   $('time-sub').textContent = mode === 'win' ? 'Works per month; a paper and its preprint count once' + (lm ? '. Dark bars: the works in the focus' : '') + '. Drag across the months to set the time range.' : mode === 'decay' ? 'The line is the weight each month’s works carry: 2^(−age / ' + TM.hl + ').' : 'Click a quarter.';
 }
 const tlMonth = (e) => { const r = tlEl.getBoundingClientRect(), W = r.width || (tlGeom ? tlGeom.W : 800); return Math.max(0, Math.min(LASTM, Math.floor((e.clientX - r.left) / W * NM))); };
+$('win-all').addEventListener('click', () => { stopPlay(); setWindow([0, LASTM]); });
 let brush = null;
-tlEl.addEventListener('pointerdown', (e) => { if (TM.tm !== 'win') return; stopPlay(); brush = { m0: tlMonth(e) }; try { tlEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } setWindow([brush.m0, brush.m0]); });
+tlEl.addEventListener('pointerdown', (e) => { if (TM.tm !== 'win') return; stopPlay(); brush = { m0: tlMonth(e) }; try { tlEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
+  /* a finger that lands on the strip changes nothing yet: a tap, or a drag that began here by chance, must not narrow the range */
+  if (e.pointerType === 'touch') { brush.x0 = e.clientX; brush.wait = true; return; }
+  setWindow([brush.m0, brush.m0]); });
 tlEl.addEventListener('pointermove', (e) => {
   const m = tlMonth(e);
+  if (brush && brush.wait) { if (Math.abs(e.clientX - brush.x0) < 6) return; brush.wait = false; }
   if (brush) { if (st.win[0] !== Math.min(brush.m0, m) || st.win[1] !== Math.max(brush.m0, m)) setWindow([brush.m0, m]); return; }
   if (e.pointerType !== 'mouse') return;
   const parts = [0, 1, 2, 3, 4].map((l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);

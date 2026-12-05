@@ -109,12 +109,12 @@ function hoverDotCentre(i) { const v = st.view; return [VX(v, M.X[i]) * dpr * v.
 let pinEl = null, pinFor = -1;
 function renderPin(force) {
   const i = st.picked;
-  if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
+  if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; document.body.style.removeProperty('--pin-h'); if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
   if (pinEl && pinFor === i && !force) return;
   if (pinEl) pinEl.remove();
   const g = CL[M.C[i]];
   pinEl = E('div', { class: 'pin-card', id: 'card', role: 'dialog', 'aria-label': 'The pinned work' },
-    E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': 'Unpin (Esc)', title: 'Unpin (Esc)', text: '×', onclick: () => pick(-1) }),
+    E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': touchy() ? 'Unpin' : 'Unpin (Esc)', title: touchy() ? 'Unpin' : 'Unpin (Esc)', text: '×', onclick: () => pick(-1) }),
     E('ul', { class: 'items' }, itemRow(i)),
     E('div', { class: 'pin-meta' },
       M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
@@ -136,6 +136,15 @@ function focusPin(n, from) {
 }
 function placePin() {
   if (!pinEl || st.picked < 0 || !st.view) return;
+  if (phone()) {
+    /* a phone: the card is docked over the sheet (over the time strip at the peek), not beside its dot, and it stays
+       while the map moves; it is away while the sheet is dragged and at the full stop, where there is no map left */
+    const edge = st.sheet > 0 ? sheetH() : innerHeight - $('time').getBoundingClientRect().top;
+    pinEl.hidden = st.sheet > 1 || !!placePin.drag;
+    Object.assign(pinEl.style, { top: 'auto', bottom: Math.round(edge + (st.sheet > 0 ? 26 : 8)) + 'px' });
+    document.body.style.setProperty('--pin-h', pinEl.hidden ? '0px' : (pinEl.offsetHeight + 8) + 'px');
+    return;
+  }
   const v = st.view, cr = glc.getBoundingClientRect(), x = VX(v, M.X[st.picked]), y = VY(v, M.Y[st.picked]);
   const on = x > v.ins.l && x < v.W - v.ins.r && y > v.ins.t && y < v.H - v.ins.b;
   pinEl.hidden = !on; if (!on) return;

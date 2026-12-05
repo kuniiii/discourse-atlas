@@ -18,13 +18,16 @@ function sheetStops() {
   const H = innerHeight, full = Math.max(120, H - mapEl.offsetTop - 8);
   return [Math.min(67 + safeB, full), Math.min(Math.max(300, Math.min(0.47 * H, 440)), full), full];
 }
+/* a finger is the pointer: a phone, or any touch screen with the laptop layout */
+const touchy = () => phone() || matchMedia('(pointer: coarse)').matches;
 const sheetH = () => phone() ? sheetStops()[Math.min(st.sheet, 1)] : 0;
 function insets() {
   const W = mapEl.clientWidth || 1280, P = phone();
   const l = P ? 0 : st.jig ? Math.min(W * 0.4, $('jig').offsetWidth || 256) : 0;
   const r = P ? 0 : st.panel ? Math.min(W * 0.5, ($('panel').offsetWidth || 372) + 12) : 0;
   const sheet = sheetH();
-  return { l, r, t: P ? 10 : 44, b: ($('time').offsetHeight || 64) + 22 + sheet };
+  /* a phone: the time strip shows at the peek only, 26 px over the sheet (the handle's finger area); at half and full the map has that room */
+  return { l, r, t: P ? 10 : 44, b: P ? (st.sheet > 0 ? 22 : ($('time').offsetHeight || 64) + 40) + sheet : ($('time').offsetHeight || 64) + 22 + sheet };
 }
 function homeView(W, H) {
   const ins = insets(), aw = Math.max(200, W - ins.l - ins.r), ah = Math.max(120, H - ins.t - ins.b);
@@ -102,8 +105,9 @@ function layoutOverlays(W) {
   $('legend').style.right = (i.r + 18) + 'px';
   const ts = $('time'), z = $('zoomctl'), at = $('attrib');
   if (P) {
-    ts.style.left = '8px'; ts.style.width = (W - 16) + 'px'; ts.style.bottom = (sheet + 8) + 'px';
-    z.style.right = '10px'; z.style.bottom = (sheet + (ts.offsetHeight || 60) + 18) + 'px';
+    const th = st.sheet > 0 ? 0 : (ts.offsetHeight || 60) + 10;
+    ts.style.left = '8px'; ts.style.width = (W - 16) + 'px'; ts.style.bottom = (sheet + 26) + 'px';
+    z.style.right = '10px'; z.style.bottom = (sheet + 26 + th) + 'px';
     /* a phone: the name alone, left of the zoom buttons and level with the lowest one's label, above the strip (and so
        above the sheet and its handle) */
     at.hidden = false; at.dataset.fit = '0';

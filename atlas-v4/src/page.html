@@ -361,19 +361,37 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .topbar nav.about, .fnav, .fbar .kbd, .frule, .lchips, .jigbtn { display: none; }   /* the browser's own Back does what the two arrows do */
   .topbar .name { flex: none; display: flex; align-items: center; height: 44px; font-size: 15px; }
   body.has-focus .topbar .name { display: none; }   /* a focus chip needs the room */
-  .fbar { height: 44px; border-radius: 22px; }
-  .fbar input { height: 40px; font-size: 16px; text-overflow: ellipsis; }   /* under 16 px Safari zooms the page when the field takes focus */
+  .fbar input { font-size: 16px; text-overflow: ellipsis; }   /* under 16 px Safari zooms the page when the field takes focus */
   .fchip { max-width: 150px; }
   .jig { width: min(86vw, 300px); box-shadow: 4px 0 0 var(--ink); }
   .dock-tab, .side-x { display: none; }   /* the sheet can be lowered, never lost: no close and no tab to bring it back */
   .side { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: none; height: var(--sheet); border-width: 1.5px 0 0; box-shadow: 0 -3px 0 var(--ink); }
   body:not(.panel-on) .side { display: flex; }   /* also while the data loads: the start's links are plain HTML */
-  body.sheet-min .side { overflow: hidden; }
+  body.sheet-min .side { clip-path: inset(-26px 0 0 0); }   /* cut below the peek, not above it: the handle's finger area stands over the sheet's edge */
+  /* the time strip shows at the peek only: at half and full the room is the map's, and the sheet names the range */
+  body:not(.sheet-min) #time { display: none; }
+  #win-lab { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ts-row #win-all:not([hidden]) { display: inline-flex; align-items: center; }
+  .pin-card { left: 8px; right: 8px; width: auto; max-width: none; padding: 6px 50px 8px 12px; }
+  .pin-card .item-title { font-size: 15px; }
+  .pin-card .pin-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 0; }   /* the place and Copy link on one row: the card stays low */
+  .pin-card .pin-x { top: 0; right: 0; width: 44px; height: 44px; border-width: 0 0 1.5px 1.5px; }
+  .zoomctl, .attrib { transform: translateY(calc(-1 * var(--pin-h, 0px))); }   /* Fit and Lens stand above a docked card */
+  .sheet-foot { gap: 0; }
+  .foot-link { display: flex; align-items: center; min-height: 44px; font-size: 14.5px; color: var(--ink); text-underline-offset: 3px; }
+  .foot-maker { font-size: 13px; color: var(--ink-2); }
+  .foot-maker a { display: inline-block; line-height: 44px; color: var(--ink); text-underline-offset: 3px; }
+  .range-line { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+  .range-line .btn { flex: none; margin-left: auto; }
   body.sheet-full .side { height: var(--full); }
   .side.snap { transition: height .2s ease-out; }
   .side-head { flex-wrap: wrap; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .grab { display: block; flex: 0 0 100%; height: 20px; padding: 0; border: 0; background: none; cursor: grab; position: relative; }
-  .grab::before { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); }
+  /* the handle row is 20 px of the sheet; the button itself is 44 px tall for a finger, its upper 24 px standing over the sheet's edge (the overlays keep clear of that band) */
+  .grab { display: block; flex: 0 0 100%; height: 44px; margin-top: -24px; padding: 0; border: 0; background: none; cursor: grab; position: relative; }
+  .grab::before { content: ""; position: absolute; left: 50%; top: 32px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); }
+  /* at full the sheet stands 8 px under the bar: the handle keeps its 44 px but only 8 of them over the edge, so it never covers the find field */
+  body.sheet-full .grab { margin-top: -8px; }
+  body.sheet-full .grab::before { top: 16px; }
   .tabs { height: 44px; touch-action: none; }   /* a scroll area of its own: without this the browser takes a drag that starts on a tab */
   .tab { padding: 0 10px; align-items: center; font-size: 14px; }
   .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
@@ -389,8 +407,6 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .srcl input { width: 18px; height: 18px; }
   .srcp { font-size: 13.5px; line-height: 2; }
   .opt { grid-template-columns: 4rem minmax(0, 1fr) auto; font-size: 15px; padding: 9px 12px; }
-  .pin-card { width: calc(100vw - 24px); }
-  .sq { width: 40px; height: 40px; }
   .zoomctl [data-z="in"], .zoomctl [data-z="out"] { display: none; }   /* a pinch and a double tap zoom */
   .dbg-log { left: 8px; width: calc(100vw - 16px); }
   /* the start on a phone: one line on what this is, then the recent works; what an echo is comes after the list */
@@ -406,9 +422,47 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 /* a finger, on a phone and on any touch screen that gets the laptop layout: the find field at 16 px (Safari zooms the
    page under that), and no pinch or double tap that zooms the page itself (the map has its own; the lists still pan) */
 @media (pointer: coarse) { .fbar input { font-size: 16px; } }
+#win-all { display: none; }
 @media (max-width: 700px), (pointer: coarse) {
   html { touch-action: pan-x pan-y; }
   .topbar { touch-action: none; }
+  /* every control a finger can hit is at least 44 px on its short edge: real size where the control is a button of
+     its own, a larger hit box (padding or a pseudo-element) where the drawn size stays small */
+  .topbar .name { flex: none; display: flex; align-items: center; height: 44px; }
+  .topbar nav.about a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+  .fnav button { width: 44px; height: 44px; }
+  .fbar { height: 47px; border-radius: 24px; }
+  .fbar input { height: 44px; }
+  .fchip button, .lchip button.lx { position: relative; }
+  .fchip button::after, .lchip button.lx::after { content: ""; position: absolute; inset: -14px -12px; }
+  .lchip { height: 44px; border-radius: 22px; }
+  .intro button { position: relative; }
+  .intro button::after { content: ""; position: absolute; inset: -15px -10px; }
+  .sq { width: 44px; height: 44px; }
+  .sq.wide { min-width: 44px; }
+  .tstrip .btn, .tstrip .seg button, .range-line .btn { min-height: 44px; min-width: 44px; }
+  .tab { min-height: 44px; align-items: center; }
+  .side-x { width: 44px; }
+  .opt { min-height: 44px; align-items: center; }
+  .side .item > .item-title, .pin-card .item-title, .echo-now .item-title { display: block; padding-block: 13px; margin-block: -6px; position: relative; z-index: 1; }
+  .lv { min-height: 44px; }
+  .side .item > .side-dot { margin-top: 13px; }
+  .side .chip, .srcp { min-height: 44px; padding: 0 14px; border-radius: 22px; }
+  .srcl-row { min-height: 44px; }
+  .copylink, .echo-more { min-height: 44px; padding: 0 12px; }
+  .pin-card .linkbtn { min-height: 44px; }
+  .echo-map, .attrib a { position: relative; }
+  .echo-map::after { content: ""; position: absolute; inset: -14px; }
+  .attrib a::after { content: ""; position: absolute; inset: -15px -4px; }
+  /* the map is not text: no selection, no callout and no grey flash under a finger */
+  .stage, .stage * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+}
+/* a touch screen wide enough for the laptop layout (a phone on its side): a taller bar for the 44 px field, and the notch's sides kept clear */
+@media (pointer: coarse) and (min-width: 701px) {
+  .attrib a::after { inset: -6px -4px -15px; }   /* beside the panel the maker line sits 8 px under Fit: its finger area grows down, not up into the button */
+  :root { --bar: 52px; }
+  .topbar { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .side { right: max(12px, env(safe-area-inset-right, 0px)); }
 }
 /* while the data loads: the intro and a loading line; no controls that cannot work yet (on a phone the sheet is up
    with the start in it, its handle and tabs come with the script) */
@@ -423,14 +477,14 @@ noscript:has(.nogl) + .loading-note { display: none; }
 /* the first paint: the poster sits where the map will draw, under the canvas, and fades once the map is up */
 .poster { position: absolute; z-index: 0; pointer-events: none; user-select: none; transition: opacity .35s ease-out; }
 /* placed by CSS alone before any script, by view.js's homeView with the jig closed and the panel open (insets: right
-   384, top 44, bottom 100 on a laptop; top 10, bottom 87 plus the sheet on a phone); poster.js then sets the same numbers exactly */
+   384, top 44, bottom 100 on a laptop; top 10, bottom 22 plus the sheet on a phone, where the time strip is hidden at half); poster.js then sets the same numbers exactly */
 .stage { container-type: size; }
 {{POSTER_CSS}}
 .poster { --s0: min(100cqw - 494px, 100cqh - 160px);
   left: calc((100cqw - 384px) / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(44px + (100cqh - 144px) / 2 - var(--s0) / 2 + var(--py) * var(--s0));
   width: calc(var(--pw) * var(--s0)); height: calc(var(--ph) * var(--s0)); }
-@media (max-width: 700px) { .poster { --s0: min(100cqw - 16px, 100cqh - 113px - var(--sheet));
-  left: calc(100cqw / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(10px + (100cqh - 97px - var(--sheet)) / 2 - var(--s0) / 2 + var(--py) * var(--s0)); } }
+@media (max-width: 700px) { .poster { --s0: min(100cqw - 16px, 100cqh - 48px - var(--sheet));
+  left: calc(100cqw / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(10px + (100cqh - 32px - var(--sheet)) / 2 - var(--s0) / 2 + var(--py) * var(--s0)); } }
 .poster[data-off] { opacity: 0; }
 body.loading #gl { opacity: 0; }
 #gl { transition: opacity .35s ease-out; }
@@ -486,6 +540,7 @@ body:not(.loading) .loading-note { display: none; }
       <span id="win-lab">Time range <strong id="win-text"></strong></span><span class="grow"></span>
       <span class="seg" id="presets" role="group" aria-label="Time range presets"></span>
       <span class="seg" id="hl" role="group" aria-label="Half-life" hidden><button type="button" data-v="3">3 mo</button><button type="button" data-v="6">6 mo</button><button type="button" data-v="12">12 mo</button></span>
+      <button class="btn" type="button" id="win-all" hidden>All time</button>
       <button class="btn" type="button" id="play" aria-pressed="false">Play</button>
     </div>
     <svg class="tl" id="tl" role="img" aria-label="Works per month, Research and Builders"></svg>

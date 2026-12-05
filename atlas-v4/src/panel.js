@@ -19,6 +19,16 @@ function renderPanel(keepScroll) {
   else if (st.tab === 'about') parts.push(...aboutParts());
   else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('sheet')));   // a phone: the bar's list, in the sheet
   else parts.push(...renderFocus());
+  if (phone()) {
+    /* a phone: a time range that is on is named first, with the button that lifts it (the strip is hidden at half);
+       and the sheet ends with the links the bar has no room for, and the maker line */
+    if (st.tab === 'focus' && timeOn() && TM.tm === 'win') parts.unshift(E('div', { class: 'sec range-line', id: 'range-line' }, E('span', { text: timeLabel() }), E('button', { class: 'btn', type: 'button', id: 'range-all', text: 'All time', onclick: () => { stopPlay(); setWindow([0, LASTM]); } })));
+    parts.push(E('div', { class: 'sec sheet-foot', id: 'sheet-foot' },
+      PLACE_PAGES ? E('a', { class: 'foot-link', id: 'foot-places', href: 'p/', text: 'Every place, as text' }) : null,
+      METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Method' })
+        : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Method', onclick: (ev) => { ev.preventDefault(); setTab('about'); const h = $('how-h'); if (h) scrollEl.scrollTop += h.closest('.sec').getBoundingClientRect().top - scrollEl.getBoundingClientRect().top; } }),   // a build without the method page: the About tab's part on it
+      E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies')));
+  }
   scrollEl.replaceChildren(...parts);
   if (keepScroll) scrollEl.scrollTop = scroll;
   const pc = $('fx-count');
@@ -40,7 +50,7 @@ function setSheet(n, fromPx) {
   n = Math.max(0, Math.min(2, n | 0));
   const el = $('panel'), from = fromPx != null ? fromPx : el.offsetHeight, was = st.sheet, v = st.view;
   const home = v && Math.abs(v.k - 1) < 1e-3 && Math.abs(v.cx - 0.5) < 1e-3 && Math.abs(v.cy - 0.5) < 1e-3;
-  st.sheet = n; sheetMark();
+  st.sheet = n; sheetMark(); placePin();
   clearTimeout(setSheet.t); el.classList.remove('snap'); el.style.height = '';
   if (Math.min(was, 1) !== Math.min(n, 1)) { relayout(); if (home) { st.view = homeView(st.view.W, st.view.H); redraw(); } }
   const to = el.offsetHeight;
@@ -63,6 +73,7 @@ $('grab').addEventListener('click', () => setSheet(st.sheet === 1 ? 0 : 1));   /
     if (!d.on) {
       if (Math.abs(e.clientY - d.y) < 8) return;
       d.on = true; d.h = el.offsetHeight; d.y = e.clientY;
+      placePin.drag = true; placePin();   // the docked card is away while the sheet moves
       clearTimeout(setSheet.t); el.classList.remove('snap');
       try { head.setPointerCapture(d.id); } catch (er) { /* the pointer is gone: the release below still ends it */ }
     }
@@ -74,6 +85,7 @@ $('grab').addEventListener('click', () => setSheet(st.sheet === 1 ? 0 : 1));   /
     if (!d || e.pointerId !== d.id) return;
     const q = d; d = null;
     if (!q.on) return;
+    placePin.drag = false;
     dragAt = e.timeStamp;
     const S = sheetStops(), h = el.offsetHeight, a = q.s[0], b = q.s[q.s.length - 1];
     /* the speed over the last few moves, up is positive; a finger that rested before it lifted has none */
@@ -247,13 +259,13 @@ function renderFocus() {
   const F = findingParts(f, S);
   if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
   if (F.acts.length) stats.append(E('div', { class: 'fx-acts' }, F.acts));
-  if (isEmpty(f) && !lensOn()) stats.append(E('p', { class: 'small', text: 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
+  if (isEmpty(f) && !lensOn()) stats.append(E('p', { class: 'small', text: touchy() ? 'Tap a place, a word or a dot, or find a phrase. The panel then shows that one focus, in this same layout.' : 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
   if (stats !== head) secs.push(stats);
   if (f.what && f.what.cmp && cx.on && cx.res) secs.push(ringsSection());
   if (!isEmpty(f)) {
     const ph = phrasesOf(f, 6);
     secs.push(E('section', { class: 'sec', id: 'fx-phrases' }, E('h3', { text: 'Phrases that set it apart' }),
-      ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. Click to narrow to this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase stands out here.' }),
+      ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. ' + (touchy() ? 'Tap' : 'Click') + ' to narrow to this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase stands out here.' }),
       E('p', { class: 'small', text: 'Found by code: phrases far more common in these works than in the other works' + (timeOn() && !weighted() ? ' of this time range' : '') + '. A paper and its preprint count once' + (f.what && f.what.k === 'p' ? '; the phrase itself is left out' : '') + '. The number is how many of these works use the phrase.' })));
   }
   if (wh && (wh.k === 'r' || wh.k === 'c')) { const g = wh.k === 'r' ? REG[wh.id] : CL[wh.id]; if (g.line) secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: g.line }), E('p', { class: 'sub', text: 'Named and summarised by a model.' }))); }
@@ -301,7 +313,10 @@ function aboutParts() {
       E('p', { id: 'about-lic' }, 'Licences: the code is Apache 2.0, the data is CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null, '.'),
       E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
       E('p', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' }), '.')),
-    sec('keys-h', 'Keys and gestures',
+    touchy() ? sec('keys-h', 'Gestures',
+      P('Drag pans the map. A pinch zooms. Tap a dot to pin the work, and tap the open map to let it go. Press and hold opens the Lens under your finger.'),
+      E('p', { id: 'about-lens' }, 'The Lens (the Lens button, or press and hold) lists the works under it. It follows the lens in GUESS by ', out('https://www.cond.org/guess/', 'Eytan Adar'), ' and Excentric Labeling by Fekete and Plaisant (CHI 1999).'))
+    : sec('keys-h', 'Keys and gestures',
       P('Pointer: drag pans. The wheel or a pinch zooms around the pointer. A double click zooms in (with Shift: out). Shift and drag draws a box. Hover a dot to see the work; click or tap to pin it.'),
       P('Keys: arrows pan, + and − zoom, 0 fits the map, B puts a box in the middle, , and . step the time range, P plays it, L opens the Lens, Esc closes the latest card or the Lens, ' + FIND_KEY + ' finds.'),
       E('p', { id: 'about-lens' }, 'The Lens (L, the Lens button, or a long press on a phone) lists the works under it. It follows the lens in GUESS by ', out('https://www.cond.org/guess/', 'Eytan Adar'), ' and Excentric Labeling by Fekete and Plaisant (CHI 1999).')),

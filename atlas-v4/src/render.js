@@ -205,7 +205,14 @@ glc.addEventListener('webglcontextrestored', () => { try { initGL(); hideGLNote(
    brought back from the back-forward cache gets it again */
 let loseExt = null;
 window.addEventListener('pagehide', () => { try { loseExt = gl && gl.getExtension('WEBGL_lose_context'); if (loseExt) loseExt.loseContext(); } catch (e) { /* gone */ } });
-window.addEventListener('pageshow', (e) => { if (e.persisted && loseExt) { try { loseExt.restoreContext(); } catch (err) { /* reload */ } } });
+/* the page can be frozen before the lost event runs, and a restore asked for before that event is refused. So the
+   restore waits for it, and a map that still does not draw is reloaded (the address holds the state). */
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted || !loseExt) return;
+  const go = () => { try { loseExt.restoreContext(); } catch (err) { /* the reload below */ } };
+  if (glOK) glc.addEventListener('webglcontextlost', () => setTimeout(go, 0), { once: true }); else go();
+  setTimeout(() => { if (!glOK) location.reload(); }, 1500);
+});
 function showGLNote(text) { let n = $('glnote'); if (!n) { n = E('p', { class: 'nogl', id: 'glnote' }); mapEl.append(n); } n.textContent = text; n.hidden = false; }
 function hideGLNote() { const n = $('glnote'); if (n) n.hidden = true; }
 
