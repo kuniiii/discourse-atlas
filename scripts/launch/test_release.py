@@ -176,7 +176,7 @@ class RealRelease(unittest.TestCase):
 
     def test_datapackage_names_every_column(self):
         dp = json.loads((REL / "datapackage.json").read_text())
-        self.assertEqual(dp["licenses"], [], "no licence may be set before the maker picks one")
+        self.assertEqual([x["name"] for x in dp["licenses"]], ["CC-BY-4.0"], "the data licence chosen on 5 Dec 2026")
         for res in dp["resources"]:
             with open(REL / res["path"], newline="") as f:
                 head = next(csv.reader(f))
