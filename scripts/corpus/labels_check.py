@@ -42,21 +42,29 @@ def now_hashes(M):
     return out
 
 
-def check():
-    M = json.load(open(MANIFEST))
+def compare(manifest_files, on_disk, got):
+    """The check on data: manifest_files is MANIFEST.json's "files", on_disk the names in labels/, got the sha256 of
+    each file each entry covers ({entry: {file: sha256}}). Returns the problems (empty when all match)."""
     bad = []
-    covered = {f for name in M["files"] for f in files_of(name)} | {"MANIFEST.json"}
-    for f in sorted(set(os.listdir(LABELS)) - covered):
+    covered = set().union(*[set(g) for g in got.values()], {n for n in manifest_files if "*" not in n}, {"MANIFEST.json"})
+    for f in sorted(set(on_disk) - covered):
         bad.append(f"{f}: in labels/ but not in MANIFEST.json")
-    for name, got in now_hashes(M).items():
-        want = M["files"][name].get("sha256")
+    for name in manifest_files:
+        want = manifest_files[name].get("sha256")
         if want is None:
             bad.append(f"{name}: no sha256 in MANIFEST.json (labels_check.py stamp)")
             continue
         want = want if isinstance(want, dict) else {name: want}
-        for f in sorted(set(want) | set(got)):
-            if want.get(f) != got.get(f):
-                bad.append(f"{f}: " + ("missing" if f not in got else "not in the MANIFEST" if f not in want else "changed since it was stamped"))
+        have = got.get(name, {})
+        for f in sorted(set(want) | set(have)):
+            if want.get(f) != have.get(f):
+                bad.append(f"{f}: " + ("missing" if f not in have else "not in the MANIFEST" if f not in want else "changed since it was stamped"))
+    return bad
+
+
+def check():
+    M = json.load(open(MANIFEST))
+    bad = compare(M["files"], os.listdir(LABELS), now_hashes(M))
     if bad:
         print("labels: " + "; ".join(bad))
         return 1

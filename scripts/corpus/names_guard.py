@@ -6,7 +6,8 @@ scripts/context/context_feed.py) calls check(). It fails when:
   2. a named group's members now match the members it was named on (labels/names-members.json) at Jaccard under 0.6
      (map groups: item ids; currents: phrases), the same bar the names rule uses, so a name never rides on a changed
      group after a rebuild;
-  3. a line that says "Mostly <sources>" is not true: the sources it names must hold half the group's items or more.
+  3. a line that says "Mostly <sources>" is not true: the sources it names must hold half the group's items or more;
+     a line that says "mostly" but names no source in SOURCE_WORDS fails too, since its claim cannot be checked.
 After a group is named or renamed and checked, stamp() writes the members it was named on:
   python3 -I scripts/corpus/names_guard.py stamp     # only right after the names were checked against this build
   python3 -I scripts/corpus/names_guard.py           # the check alone
@@ -68,15 +69,12 @@ def mostly_claim(line):
     return srcs or None
 
 
-def check(strict=True):
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(C("items.jsonl"))}
-    G, N = groups(), names()
-    fp = json.load(open(os.path.join(LABELS, "names-members.json")))["groups"]
-    # map-group members are positional item ids: stop if an id now names another item than the one it was checked on
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import idkeys
-    idkeys.check([(i, items[i]["key"] if i in items else None) for g, v in sorted(fp.items()) if not g.startswith("current")
-                  for i in v], "labels/names-members.json")
+MOSTLY = re.compile(r"\bmostly\b", re.I)
+
+
+def judge(items, G, N, fp):
+    """The guard's rules on data already loaded: items {id: item}, G groups(), N names(), fp the stamped members.
+    Returns the list of problems (empty when the names fit)."""
     bad = []
     for k in sorted(set(G) ^ set(N)):
         bad.append(f"{k[0]} {k[1]}: " + ("no name" if k in G else "a name with no group"))
@@ -88,12 +86,29 @@ def check(strict=True):
         j = len(a & b) / max(1, len(a | b))
         if j < BAR:
             bad.append(f"{key} \"{N[k]['name']}\": members match the named group at Jaccard {j:.2f} (bar {BAR}); name it again")
-        srcs = mostly_claim(N[k].get("line", ""))
+        line = N[k].get("line", "")
+        srcs = mostly_claim(line)
         if srcs:
             ids = G[k][1]
             share = sum(1 for i in ids if source(items[i]) in srcs) / max(1, len(ids))
             if share < 0.5:
                 bad.append(f"{key} \"{N[k]['name']}\": line says mostly {sorted(srcs)}, which hold {share:.0%} of its items")
+        elif MOSTLY.search(line):   # a claim the guard cannot read is a claim it cannot check
+            bad.append(f"{key} \"{N[k]['name']}\": line says \"mostly\" but names no source the guard knows "
+                       f"(SOURCE_WORDS): {line[:80]!r}")
+    return bad
+
+
+def check(strict=True):
+    items = {json.loads(l)["id"]: json.loads(l) for l in open(C("items.jsonl"))}
+    G, N = groups(), names()
+    fp = json.load(open(os.path.join(LABELS, "names-members.json")))["groups"]
+    # map-group members are positional item ids: stop if an id now names another item than the one it was checked on
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import idkeys
+    idkeys.check([(i, items[i]["key"] if i in items else None) for g, v in sorted(fp.items()) if not g.startswith("current")
+                  for i in v], "labels/names-members.json")
+    bad = judge(items, G, N, fp)
     if bad and strict:
         sys.exit("names_guard: the names do not fit this build:\n  " + "\n  ".join(bad))
     return bad
