@@ -204,7 +204,7 @@
   "item_fields": "atlas-v4/atlas.v1.json items"
  },
  "seed_measured": true,
- "picks_built": false,
+ "picks_built": true,
  "todo": [
   "Peter decides the maker line",
   "Peter states it",

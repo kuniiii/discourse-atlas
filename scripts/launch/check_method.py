@@ -9,7 +9,8 @@ Fails (exit 1) when:
   4. the page holds a private or banned string (tailnet, workers.dev, employer names, Inter, an em dash);
   5. an objection in method/objections.json has no answer on the page, or points at a missing section;
   6. a script the rerun steps name does not exist, or the map's data ships a text field beyond titles;
-  7. with --public: a choice only Peter makes is still open.
+  7. with --public: a choice only Peter makes is still open (in facts.json, a class="todo" span or "Peter decides" on the page).
+     Without --public the placeholders are listed, and build_site.py --launch fails on them too.
 """
 import base64, collections, glob, html, json, os, re, sys
 
@@ -203,9 +204,12 @@ def main():
     if longest > 300:
         fail(f"a title of {longest} characters: more than a title")
     # 7. Peter's choices
-    if "--public" in sys.argv and FJ["todo"]:
-        fail(f"{len(FJ['todo'])} choices only Peter makes are open: {FJ['todo']}")
-    notes.append(f"{len(FJ['todo'])} choices left to Peter; seed stability {'measured' if FJ['seed_measured'] else 'not measured yet'}")
+    # the page itself, not only facts.json: a placeholder span or "Peter decides" a visitor would read
+    left = re.findall(r'<span class="todo">([^<]*)</span>', page) + \
+        re.findall(r"Peter (?:decides|states)", visible(re.sub(r'<span class="todo">[^<]*</span>', " ", page)))
+    if "--public" in sys.argv and (FJ["todo"] or left):
+        fail(f"{len(set(FJ['todo']) | set(left))} choices only Peter makes are open on the page: {sorted(set(FJ['todo']) | set(left))}")
+    notes.append(f"{len(left)} placeholders on the page ({'; '.join(sorted(set(left)))}); seed stability {'measured' if FJ['seed_measured'] else 'not measured yet'}")
     for x in notes:
         print("  " + x)
     if fails:
