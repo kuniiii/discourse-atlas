@@ -13,51 +13,73 @@ The text of each corpus item, in several shapes, for the rich-text space test (r
 
 Every shape is built from corpus/items.jsonl (read-only). Talk text can be swapped: if an override file exists
 (default research/talk-abstracts/overrides.json, or the path in env RICH_TALK_OVERRIDE), it maps item id to text
+(re-keyed by item key through labels/id-keys.json when read)
 and that text replaces the item's own `text` (for any lens, but meant for talks from conference sites).
 
 Shapes:
-  title    the one line the current map embeds (scripts/corpus/embed.py "short")
+  title    the item's one line (a YC one-liner, a podcast title with its first two key points)
   body     the item's own rich text: paper abstract, YC description, talk description, podcast key points plus
            show notes; empty for Hacker News (the corpus holds no HN post text: every news item is title only)
   full     title + body
   eqN      title + the first N words of body (same shape for every item that has a body)
   chunks   body cut into windows of about CHUNK words (each embedded alone, then mean-pooled)
 """
-import json, os
+import json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import idkeys  # noqa: E402
+import paths  # noqa: E402  the area's output folder (corpus/ for ai-discourse)
 CHUNK = 60
 
 
+def by_key(by_id, what):
+    """A side file keyed by positional item id, re-keyed by the stable item key through labels/id-keys.json, so a
+    rebuilt corpus whose ids moved cannot give one item another item's text."""
+    M = idkeys.load()
+    missing = sorted(i for i in by_id if i not in M)
+    if missing:
+        raise SystemExit(f"{what}: {len(missing)} ids are not in labels/id-keys.json (e.g. {missing[:3]}); the file is "
+                         "newer than the id map: key it by item key, or add its ids with idkeys.add right after making it")
+    return {M[i]: v for i, v in by_id.items() if M[i]}
+
+
 def load_items():
-    return [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+    return [json.loads(l) for l in open(paths.out("items.jsonl"))]
 
 
 def overrides():
     p = os.environ.get("RICH_TALK_OVERRIDE") or os.path.join(ROOT, "research", "talk-abstracts", "overrides.json")
     if os.path.exists(p):
         d = json.load(open(p))
-        return {k: v for k, v in d.items() if isinstance(v, str) and v.strip()}, p
+        return by_key({k: v for k, v in d.items() if isinstance(v, str) and v.strip()}, p), p
     return {}, None
 
-
-OVR, OVR_PATH = overrides()
 
 # Talk abstracts from conference sites (research/talk-abstracts/abstracts.jsonl: id, abstract, confidence).
 # RICH_TALK_MODE: youtube (default: the corpus text), abstract (abstract replaces it), abstract+youtube (both).
 # Only high and medium confidence matches are used; other talks keep the corpus text.
 TALK_MODE = os.environ.get("RICH_TALK_MODE", "abstract+youtube")  # the map's choice (research: "youtube")
-TALK_ABS = {}
-if TALK_MODE != "youtube":
-    _p = os.path.join(ROOT, "research", "talk-abstracts", "abstracts.jsonl")
-    for _l in open(_p):
-        _d = json.loads(_l)
-        if _d.get("confidence") in ("high", "medium") and (_d.get("abstract") or "").strip():
-            TALK_ABS[_d["id"]] = _d["abstract"]
+
+
+def _talk_abs():
+    """by item key"""
+    out = {}
+    if TALK_MODE == "youtube":
+        return out
+    p = os.path.join(ROOT, "research", "talk-abstracts", "abstracts.jsonl")
+    if not os.path.exists(p):
+        raise SystemExit(f"{p} is missing: make it with research/talk-abstracts/fetch.py and match.py, or set "
+                         "RICH_TALK_MODE=youtube (the map will then differ from the published one)")
+    for line in open(p):
+        d = json.loads(line)
+        if d.get("confidence") in ("high", "medium") and (d.get("abstract") or "").strip():
+            out[d["id"]] = d["abstract"]
+    return by_key(out, "research/talk-abstracts/abstracts.jsonl")
 
 # Hacker News text (another agent fetches it into research/hn-text/hn_text.jsonl: id, self_text, comments,
 # link_desc, link_text). RICH_HN_MODE picks what goes into a news item's body, parts joined in this order:
-#   none (default)  title only, as the corpus has today
+#   none            title only (set on purpose: the map then differs)
 #   link            the linked page's description (or its page text when the description is weak, see hn_link)
 #   self+link       self-post text, then the link description
 #   self+link+comments   ... then the first top-level comments (as many as the file holds, up to 5)
@@ -85,8 +107,11 @@ def hn_link(d):
 
 def _hn():
     p = os.environ.get("RICH_HN_TEXT") or os.path.join(ROOT, "research", "hn-text", "hn_text.jsonl")
-    if HN_MODE == "none" or not os.path.exists(p):
+    if HN_MODE == "none":
         return {}
+    if not os.path.exists(p):
+        raise SystemExit(f"{p} is missing: fetch it (scripts/corpus/fetch_hn_text.py hn, links, build), or set RICH_HN_MODE=none on purpose; "
+                         "without it every Hacker News item is placed by its title alone and the map will differ")
     out = {}
     for line in open(p):
         d = json.loads(line)
@@ -100,11 +125,35 @@ def _hn():
             parts += [c if isinstance(c, str) else (c.get("text") or "") for c in cs[:5]]
         t = " ".join(" ".join(parts).split())
         if t:
-            out[d["id"]] = t
+            out["hn:" + str(d["hn_id"])] = t   # by the story's stable key, not the positional id
     return out
 
 
-HN = _hn()
+_SIDE = {}
+
+
+def _side():
+    """The side files, read once on first use (not at import, so phrase_text alone needs none of them)."""
+    if not _SIDE:
+        ovr, path = overrides()
+        _SIDE.update(OVR=ovr, OVR_PATH=path, TALK_ABS=_talk_abs(), HN=_hn())
+    return _SIDE
+
+
+def __getattr__(name):   # T.OVR, T.OVR_PATH, T.TALK_ABS and T.HN, as embed_rich.py reads them
+    if name in ("OVR", "OVR_PATH", "TALK_ABS", "HN"):
+        return _side()[name]
+    raise AttributeError(name)
+
+
+def phrase_text(r):
+    """The text the phrase steps read (phrase_candidates.py and build_phrases.py): talks and podcasts: title, cleaned
+    description or notes, own points, chapter titles; YC: one-liner and description; others: title and text."""
+    if r["lens"] in ("talks", "podcasts"):
+        return ". ".join(x for x in (r["title"], r.get("text"), ". ".join(r.get("points") or []), ". ".join(r.get("chapters") or [])) if x)
+    if r["lens"] == "yc":
+        return ". ".join(x for x in (r.get("one_liner"), r.get("text")) if x)
+    return ". ".join(x for x in (r["title"], r.get("text")) if x)
 
 
 def title(r):
@@ -116,12 +165,15 @@ def title(r):
 
 
 def body(r):
-    t = OVR.get(r["id"]) or r.get("text") or ""
-    if r["id"] in TALK_ABS and r["id"] not in OVR:
-        a = TALK_ABS[r["id"]]
+    S = _side()
+    OVR, TALK_ABS, HN = S["OVR"], S["TALK_ABS"], S["HN"]
+    k = r["key"]
+    t = OVR.get(k) or r.get("text") or ""
+    if k in TALK_ABS and k not in OVR:
+        a = TALK_ABS[k]
         t = a if TALK_MODE == "abstract" else (a + " " + (r.get("text") or "")).strip()
     if r["lens"] == "news" and not t:
-        t = HN.get(r["id"], "")
+        t = HN.get(k, "")
     if r["lens"] == "podcasts":
         pts = [p for p in (r.get("core_points") or []) if p]
         t = ". ".join(pts) + (". " if pts and t else "") + t

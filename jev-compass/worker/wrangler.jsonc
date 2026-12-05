@@ -4,14 +4,16 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // workers.dev only: no route, no custom domain, no DNS (Peter's rule)
+  // workers.dev only: no route, no custom domain, no DNS (a domain needs the maintainer's OK)
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "ALLOWED_ORIGIN": "https://private-shelf.invalid",
+    // ALLOWED_ORIGIN, the page's origin, is set at deploy time, never in this file:
+    //   npx wrangler deploy --var ALLOWED_ORIGIN:https://your.site   (without it only 127.0.0.1 pages may call the worker)
+    // a redeploy needs the maintainer's OK
     "DAILY_CAP_USD": "0.50"
   },
-  // JEV_API_KEY is a secret: wrangler secret put JEV_API_KEY (piped from ~/.config/jev/env, never in a file here)
+  // secrets, never in a file here: wrangler secret put JEV_API_KEY, and VISITOR_SALT (live calls are off until it is set)
   "durable_objects": {
     "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
   },

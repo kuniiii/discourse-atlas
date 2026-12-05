@@ -1,0 +1,65 @@
+{
+ "made": "pipeline/parity.py --snapshot: the golden state the migration must keep (taken 5 Dec 2026, after fix_stranded.py). Files over 20 MB are not copied; their sha256 is the record.",
+ "files": {
+  "corpus/items.jsonl": {
+   "sha256": "c860e28404413e4371e444776f11153a56d6106fc7d2810adb4fa61c810077f3",
+   "bytes": 31625946,
+   "copied": false
+  },
+  "corpus/map.json": {
+   "sha256": "4faf33ad337cf215a86370be82c57d380bb127e1eacdc5d47ce711cf5ec28867",
+   "bytes": 5666313,
+   "copied": true
+  },
+  "corpus/phrases.json": {
+   "sha256": "ab60da9546aef211219fbf34c8c8accf663a3b7bb92e3e950cee26f65bb8280f",
+   "bytes": 10745456,
+   "copied": true
+  },
+  "corpus/item_phrases.json": {
+   "sha256": "7de4e7a052718ae05c98eab03a8f3e7ce96f3e47c7a6e826f5e4e785e59aeb81",
+   "bytes": 2190760,
+   "copied": true
+  },
+  "corpus/currents.json": {
+   "sha256": "541da325eebc81e6f4f007293f6afe7f7cdc342ce053fca18e9355b437143e56",
+   "bytes": 474762,
+   "copied": true
+  },
+  "corpus/counts.json": {
+   "sha256": "31b063a319fd1d842626b1f0b7ecbfae621d762a984f306ddecae5caea7c0151",
+   "bytes": 6786,
+   "copied": true
+  },
+  "corpus/phrase_map.json": {
+   "sha256": "a6f52ceaa0efeea5e7371f7f912912bbb1974464dc10ac034aec0c90d2b51fd4",
+   "bytes": 181572,
+   "copied": true
+  },
+  "corpus/work/names-map.json": {
+   "sha256": "7f76aa7a87aa829abf6ab2de406e2094698f97cbd7b7cbcc4b9bcdb39caaf63e",
+   "bytes": 25841,
+   "copied": true
+  },
+  "corpus/work/names-currents.json": {
+   "sha256": "3f69bb7a838c21a4d58e095f99450e92da2ce016db19ccdf1d1bd77457e27c01",
+   "bytes": 15178,
+   "copied": true
+  },
+  "corpus/work/names-members.json": {
+   "sha256": "8e4dbef9ac12f29567178355dde91043de04486b8eb67131294e099b91bb5b8e",
+   "bytes": 322897,
+   "copied": true
+  },
+  "corpus/work/ai-audit-history.json": {
+   "sha256": "4e7ef2e231d5095ba348dfd2c195d6f46bff2071282a2092111bd64dc241b0a6",
+   "bytes": 4559,
+   "copied": true
+  },
+  "atlas-v3/data.json": {
+   "sha256": "631ffabdfafaee3f7e4ec02bf0ceaefa8f16a0d1a2fd61ff116435a7f1fef657",
+   "bytes": 3708884,
+   "copied": true
+  }
+ }
+}

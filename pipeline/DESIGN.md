@@ -7,7 +7,7 @@ Nothing paid runs by default. Jev and LLM steps sit behind flags, and their answ
 `method.json` is written from the run manifest, so the Method page cannot drift from the pipeline.
 The migration takes 11 small steps. Each one ends with atlas-v3 rebuilding with identical numbers.
 
-## 0. Spot-checks (read only, 4 Dec)
+## 0. Spot-checks (read only, 4 Dec; a snapshot: the first two items were fixed by migration steps 2 and 5)
 
 - **Confirmed: the old seed is still read.** `scripts/corpus/build_corpus.py` lines 190-192 read `data/derived/items.json`, `abstracts.json` and `news_text.json`. Lines 193-195 read the dead `venue-abstracts-s2.json` and `arxiv-abstracts.json`.
 - **Confirmed: the working files are not in git.** `.gitignore` line 21 is `corpus/work/` (855 MB on disk) and line 22 is `corpus/raw/` (71 MB). `atlas-v3/build.py` lines 110-111 and 869 open `work/names-map.json`, `work/names-currents.json` and `work/ai-audit-history.json`. `scripts/context/context_feed.py` lines 138, 172 and 329 read `corpus/work` too. A clean clone of 341dc53 can build neither the page nor the feed.
@@ -242,6 +242,8 @@ Each step ends with `dap parity`. It runs `atlas-v3/build.py` and `atlas-v3/chec
 11. **Split the repo.** Make `discourse-atlas-pipeline` a private repo, with ai-canon-atlas depending on it by path. Check two things:
     - A clean clone plus a copied raw cache reproduces parity.
     - `areas/examples/tiny` runs all 14 stages offline on fixtures in under 2 minutes.
+    (5 Dec 2026: `make demo AREA=examples/tiny` runs eleven stages offline on 480 fixture items in about 20 seconds,
+    `tests/test_demo.py` checks it; README: Make an atlas for another area.)
 
 After that, and not part of parity:
 - refit on gemma with a stability report

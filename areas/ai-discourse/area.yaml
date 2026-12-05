@@ -1,0 +1,288 @@
+# The AI discourse area: what the pipeline reads instead of constants in code (pipeline/DESIGN.md section 3).
+# Every value here is the one the committed outputs were made with; changing one changes the corpus or the map.
+# A private file next to it, area.local.yaml (gitignored), is merged over this one (for example fetch.user_agent).
+area: ai-discourse
+title: AI Discourse Atlas
+outputs: corpus                # every stage writes here (other areas: runs/<area>/, gitignored)
+
+window:                       # the corpus window (fetchers, the corpus build, the page's months and quarters)
+  start: 2025-01-01
+  end: 2026-11-30
+  settle_days: 14             # a month fetched sooner than this after its end may still grow
+
+fetch:
+  # The User-Agent every fetcher sends, with the tool name added in brackets. Set an honest name with a way to reach
+  # you; the fetchers refuse to run without one (DAP_USER_AGENT overrides it).
+  user_agent: canon-atlas/0.4
+
+# The five lenses in the page's index order, and the sides a comparison sets against each other (N named sides).
+lenses: [talks, research, news, yc, podcasts]
+sides:
+  research: {label: Research, lenses: [research]}
+  builders: {label: Industry and builders, lenses: [talks, news, yc, podcasts]}
+
+topic:
+  question: Is this item about AI?
+  words: lexicon/topic-words.yaml          # the word rule (topic.py)
+  classifier: {kind: jev, threshold: 0.5}  # its committed answers are OR-ed with the word rule (labels/jev-about-ai*.json)
+  drop_reason: not about AI by the word rule or Jev, in a source meant to hold AI items
+
+# Sources: which items each entry covers (`match`: item fields; the first entry that matches wins) and how the topic
+# filter treats them (topic_filter): required (items not on topic leave), always_in (on topic by their event), off
+# (kept whole), drop (the whole source leaves, with drop_reason). `cap` limits what a large stream counts in the
+# pooled views (map fit, phrase floor, currents) to a quarter-balanced sample seeded by cap_seed.
+sources:
+  - {id: bluesky, match: {source_kind: Bluesky}, topic_filter: drop,
+     drop_reason: "social post from a personal list, not an AI source"}
+  - {id: hn, label: Hacker News, match: {source_group: Hacker News}, lens: news, kind: hn_algolia, min_points: 150,
+     topic_filter: required, cap: 1500, cap_seed: hn}
+  - {id: newsletters, match: {lens: news}, topic_filter: drop, drop_reason: "newsletter post from a personal feed list"}
+  - {id: uist, label: UIST, match: {lens: research, source_group: UIST}, topic_filter: "off"}
+  - {id: arxiv-hc, label: arXiv cs.HC, venue: arXiv cs.HC, match: {lens: research, venue: arXiv cs.HC}, lens: research,
+     kind: arxiv_api, category: cs.HC, primary_only: true, topic_filter: required, cap: 1500, cap_seed: arxiv,
+     cap_skip_twins: true}
+  - {id: venues, label: "CHI, DIS, IUI, C&C and PACM HCI", match: {lens: research}, topic_filter: required}
+  - {id: yc, label: Y Combinator, match: {lens: yc}, topic_filter: required}
+  - {id: aie-seed, label: AI Engineer talks, match: {lens: talks, taken_whole: false}, topic_filter: always_in}
+  - {id: talks-whole, label: Figma Config and Hatch, match: {lens: talks}, topic_filter: "off"}
+  - {id: podcasts, label: podcasts, match: {lens: podcasts}, topic_filter: "off"}   # AI episodes picked in build_spoken
+
+# Venues taken whole: fetch_venues.py lists each proceedings volume from Crossref by its exact title (and PACM HCI by
+# ISSN); build_corpus.py names each venue's items by its title. The files are corpus/raw/venues/<name>-<year>.json.
+venues:
+- name: CHI
+  title: CHI Conference on Human Factors in Computing Systems
+  proceedings:
+    2025:
+    - 10.1145/3706598
+    - Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems
+    2026:
+    - 10.1145/3772318
+    - Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems
+- name: DIS
+  title: Designing Interactive Systems Conference
+  proceedings:
+    2025:
+    - 10.1145/3715336
+    - Proceedings of the 2025 ACM Designing Interactive Systems Conference
+    2026:
+    - 10.1145/3800645
+    - Proceedings of the 2026 Designing Interactive Systems Conference
+- name: IUI
+  title: ACM International Conference on Intelligent User Interfaces (IUI)
+  proceedings:
+    2025:
+    - 10.1145/3708359
+    - Proceedings of the 30th International Conference on Intelligent User Interfaces
+    2026:
+    - 10.1145/3742413
+    - Proceedings of the 31st International Conference on Intelligent User Interfaces
+- name: C&C
+  title: Creativity and Cognition
+  proceedings:
+    2025:
+    - 10.1145/3698061
+    - Proceedings of the 2025 Conference on Creativity and Cognition
+    2026:
+    - 10.1145/3803784
+    - Proceedings of the 2026 Conference on Creativity and Cognition
+- name: PACM HCI
+  title: Proceedings of the ACM on Human-Computer Interaction
+  issn: 2573-0142
+
+# Currents (build_currents.py): the phrase co-occurrence graph and its consensus communities.
+currents:
+  min_items: 6          # a graph phrase is in at least this many voting items ...
+  max_items: 600        # ... and fewer than this many
+  min_shared: 3         # an edge needs this many shared items
+  npmi: 0.1             # and at least this normalised PMI
+  resolution: 3.0       # Louvain resolution (1.0 gave far fewer, too coarse communities)
+  runs: 30              # consensus runs, each with its own draw of the drawn stream
+  consensus: 0.6        # pairs together in this share of runs stay together
+  min_phrases: 5        # smaller communities are dropped
+  frozen: corpus/currents-frozen.json   # the communities of 3 Dec 2026, kept while the graph is unchanged (build_currents.py)
+  old_overlay: data/currents.json   # round 1's model currents, when on disk (not public): kept as an overlay
+  voters:               # who votes: everyone except these lenses and sources; twins (preprints of venue papers) never
+    exclude_lenses: [podcasts]
+    exclude_sources: [hn]          # titles only: one phrase each, median
+    drawn: arxiv-hc                # votes through a fresh quarter-balanced draw of its cap in every run
+
+# The map (build_map.py): a 2D UMAP layout for the page, a 10D UMAP for the groups, cut by Ward linkage into levels.
+map:
+  umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 14, cluster: 64}}
+  # The keys of the items the map was fitted on (3 Dec 2026). When set, build_corpus.py fits only these (any other item
+  # is placed on the map: place_new.py), so adding a source does not refit the map. Remove it to refit everything.
+  fit_keys: corpus/fit-keys.json
+
+# Spoken sources (build_spoken.py, fetch_podcasts.py): conference playlists taken whole, and podcast feeds.
+# Moved here from scripts/corpus/spoken_sources.json (5 Dec 2026).
+spoken:
+  conferences:
+    config:
+      label: Figma Config
+      host: Figma
+      taken_whole: true
+      playlists:
+        PLXDU_eVOJTx6rKQR1JEIktXodeHUawC_T: Config 2025
+        PLXDU_eVOJTx5c9DxIoWJZVh3dVZwIhBGB: Config 2025
+        PLXDU_eVOJTx7_hOktb1YgvJJAFYFW-nTv: Config 2025
+        PLXDU_eVOJTx4xcCFrRpIjNdEgq_u3sxEs: Config 2025
+        PLXDU_eVOJTx6uhCyqkNRynC6qOZb0cqPU: Config 2025
+        PLXDU_eVOJTx7f3dxn9f-uHOw-ewyIpZgK: Config 2025
+        PLXDU_eVOJTx60zpdtseswz5Ir2pk360E1: Config 2025
+        PLXDU_eVOJTx7aFXR1M0JUek6JBwkcUOso: Config 2025 (Figma deep dive)
+        PLXDU_eVOJTx43g1snggOoMSzqS1AFfWSq: Config 2025 (Figma keynote)
+        PLXDU_eVOJTx4dr_d1vsmf81lj9voCGJUP: Config London 2025
+        PLXDU_eVOJTx4w2uvC2CAoftEUM7V2Scmw: Schema 2025
+        PLXDU_eVOJTx65_s_f3kbLB12X_LB_Qtp1: Config 2026
+        PLXDU_eVOJTx6erPKfFHtCNbyCmcCn4zrp: Config 2026
+        PLfe_xoh6xHLk: Config 2026 (Figma deep dive)
+        PLWlhoP-AXFI8: Config India 2026
+    hatch:
+      label: Hatch
+      host: null
+      taken_whole: true
+      playlists:
+        PL7WbSozefCEzFHwsMbiU4ozLZuxrBP153: Hatch 2025
+        PLHaM8N04zP9w: Hatch 2026
+  # Each show is its own source group. AI episodes only (flag by code), at most `cap` per show per quarter (default 6),
+  # a seeded draw; `taken_whole` keeps every episode in the window (the AI flag is still set, as for the conference
+  # talks). How I AI left on 5 Dec 2026 (Peter: too small; its raw files stay in corpus/raw/spoken/howiai). The shows
+  # added on 5 Dec 2026 (research/podcasts-2026-12-05.md) are placed on the 3 Dec map, not fitted (map.fit_keys).
+  podcasts:
+    lenny:
+      label: Lenny's Podcast
+      family: Lenny's Podcast
+      rss: https://api.substack.com/feed/podcast/10845.rss
+    diveclub:
+      label: Dive Club
+      family: Dive Club
+      rss: https://media.rss.com/diveclub/feed.xml
+      youtube: https://www.youtube.com/channel/UCkCnraWwlnBw1_i7C9-3p0w/videos
+    latentspace:
+      label: Latent Space
+      family: Latent Space
+      rss: https://podcast.latent.space/feed.xml
+      youtube: https://www.youtube.com/@LatentSpacePod/videos
+      taken_whole: true   # Peter, 5 Dec 2026: the podcast in full
+    pragmatic:
+      label: The Pragmatic Engineer
+      family: Pragmatic Engineer   # its source group since 1 Dec (kept, so its draw seed stays)
+      rss: https://api.substack.com/feed/podcast/458709.rss
+    nopriors:
+      label: No Priors
+      family: No Priors
+      rss: https://feeds.megaphone.fm/nopriors
+      apple_id: 1668002688   # its feed gives no episode link: the Apple Podcasts page instead (fetch_podcasts.py)
+    a16z:
+      label: The a16z Show
+      family: The a16z Show
+      rss: https://feeds.simplecast.com/JGE3yC0V
+    syntax:
+      label: Syntax
+      family: Syntax
+      rss: https://feeds.megaphone.fm/FSI1483080183
+    designbetter:
+      label: Design Better
+      family: Design Better
+      rss: https://feeds.megaphone.fm/designbetter
+      apple_id: 1266839739
+
+# Names (names_guard.py): a named group keeps its name while its members match those it was named on at this
+# Jaccard or more; a line saying "Mostly <sources>" must be true. source_groups put each item in one source group
+# (first match wins); source_words are the words a line uses for them (longest first).
+names:
+  keep_if_jaccard: 0.6
+  source_groups:
+  - name: design talks
+    match: {lens: talks, source_group: Figma Config}
+  - name: design talks
+    match: {lens: talks, source_group: Hatch}
+  - name: AI Engineer talks
+    match: {lens: talks}
+  - name: arXiv
+    match: {lens: research, source_group: arXiv}
+  - name: venue papers
+    match: {lens: research}
+  - name: Hacker News
+    match: {lens: news}
+  - name: YC
+    match: {lens: yc}
+  - name: podcasts
+    match: {lens: podcasts}
+  source_words:
+  - - ai engineer talks
+    - [AI Engineer talks]
+  - - design talks
+    - [design talks]
+  - - arxiv preprints
+    - [arXiv]
+  - - arxiv papers
+    - [arXiv]
+  - - venue papers
+    - [venue papers]
+  - - hacker news stories
+    - [Hacker News]
+  - - hacker news
+    - [Hacker News]
+  - - yc companies
+    - [YC]
+  - - yc startups
+    - [YC]
+  - - yc
+    - [YC]
+  - - podcast episodes
+    - [podcasts]
+  - - podcasts
+    - [podcasts]
+  - - talks
+    - [AI Engineer talks, design talks]
+  - - papers
+    - [arXiv, venue papers]
+
+# Duplicates (build_corpus.py): a venue paper and its preprint are linked as twins (DOI first, then normalised title);
+# a news story posted twice is kept once (the most points), except issues of these newsletters, which share a title.
+dedup:
+  twins: [doi, title]
+  news: title
+  news_keep_repeats_from: [AINews]
+
+# The page (atlas-v3/build.py): the source picker's groups in bit order (each a `match` on item fields: a list means one
+# of, `not` must not match; `pool` when the group spans streams of different sizes) and the small maps by source, in
+# the spec's order: builders first, then the venues, then arXiv. built_in: the streams, series, signals and the checks
+# against this area's counts.json rows are written in atlas-v3/build.py for this area.
+page:
+  built_in: ai-discourse
+  groups:
+  - {key: talks, label: Talks, og: Sources, match: {lens: talks}}
+  - {key: research, label: "Research papers, venues and arXiv", og: Sources, match: {lens: research}, pool: true}
+  - {key: news, label: "Hacker News stories, 150+ points", og: Sources, match: {lens: news}}   # sources.hn.min_points
+  - {key: yc, label: YC companies, og: Sources, match: {lens: yc}}
+  - {key: podcasts, label: Podcast episodes, og: Sources, match: {lens: podcasts}}
+  - {key: builders, label: "Builder sources (talks, YC, Hacker News, podcasts)", og: Sources,
+     match: {lens: [talks, news, yc, podcasts]}, pool: true}
+  - {key: uist, label: "UIST main track, all papers", og: Research venues, match: {lens: research, source_group: UIST}}
+  - {key: uist_ai, label: "UIST main track, about AI", og: Research venues, match: {lens: research, source_group: UIST, ai: true}}
+  - {key: uist_noai, label: "UIST main track, not about AI", og: Research venues,
+     match: {lens: research, source_group: UIST, ai: false}}
+  - {key: chi, label: CHI, og: Research venues, match: {lens: research, source_group: CHI}}
+  - {key: iui, label: IUI, og: Research venues, match: {lens: research, source_group: IUI}}
+  - {key: dis, label: DIS, og: Research venues, match: {lens: research, source_group: DIS}}
+  - {key: cscw, label: PACM HCI (CSCW and others), og: Research venues, match: {lens: research, source_group: PACM HCI}}
+  - {key: cc, label: C&C, og: Research venues, match: {lens: research, source_group: C&C}}
+  - {key: venue, label: "All venue papers, no arXiv", og: Research venues, match: {lens: research, not: {source_group: arXiv}}}
+  - {key: arxiv, label: arXiv cs.HC preprints, og: Research venues, match: {lens: research, source_group: arXiv}}
+  - {key: aie, label: AI Engineer talks, og: Talks, match: {lens: talks, not: {source_group: [Figma Config, Hatch]}}}
+  - {key: config, label: Figma Config talks, og: Talks, match: {lens: talks, source_group: Figma Config}}
+  - {key: hatch, label: Hatch talks, og: Talks, match: {lens: talks, source_group: Hatch}}
+  - {key: pod_lenny, label: "Lenny's Podcast", og: Podcast shows, match: {lens: podcasts, source_label: "Lenny's Podcast"}}
+  - {key: pod_ls, label: Latent Space, og: Podcast shows, match: {lens: podcasts, source_label: Latent Space}}
+  - {key: pod_dive, label: Dive Club, og: Podcast shows, match: {lens: podcasts, source_label: Dive Club}}
+  - {key: pod_prag, label: The Pragmatic Engineer, og: Podcast shows, match: {lens: podcasts, source_label: The Pragmatic Engineer}}
+  - {key: pod_nopriors, label: No Priors, og: Podcast shows, match: {lens: podcasts, source_label: No Priors}}
+  - {key: pod_a16z, label: The a16z Show, og: Podcast shows, match: {lens: podcasts, source_label: The a16z Show}}
+  - {key: pod_syntax, label: Syntax, og: Podcast shows, match: {lens: podcasts, source_label: Syntax}}
+  - {key: pod_dbetter, label: Design Better, og: Podcast shows, match: {lens: podcasts, source_label: Design Better}}
+  dishes: [aie, config, hatch, yc, news, podcasts, chi, uist, dis, iui, cc, cscw, arxiv]

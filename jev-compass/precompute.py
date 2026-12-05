@@ -1,4 +1,4 @@
-"""The Jev compass precompute (4 Dec 2026, Peter's OK to spend on it; cap $5.00 for the whole compass task).
+"""The Jev compass precompute (4 Dec 2026; needs a Jev key and costs dollars, capped at CAP).
 
 For every one of the phrase map's 3,475 phrases, taken as the query:
   pool    the nearest N phrases by meaning (N = 250 by default): cosine between phrase vectors, where a phrase's vector
@@ -9,31 +9,39 @@ For every one of the phrase map's 3,475 phrases, taken as the query:
           trial (TERM_LEVELS in research/jev-query/trial.py).
   works   the embedding's nearest works to the phrase vector (works only, no preprint twins).
 
-  systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python -I jev-compass/precompute.py local
-  ... precompute.py pilot [20]           the first Jev calls, on a fixed sample; prints cost per call and the extrapolation
-  ... precompute.py run [--pool N]       every phrase not yet done; refuses to start if the extrapolation passes the cap
+  .venv/bin/python -I jev-compass/precompute.py local      (heavy: run it inside the memory cap, README)
+  ... precompute.py pilot [20] --allow-paid      the first Jev calls, on a fixed sample; prints cost per call and the extrapolation
+  ... precompute.py run [--pool N] --allow-paid  every phrase not yet done; refuses to start if the extrapolation passes the cap
+  ... precompute.py stamp                adds the phrase key and pool hash to cached answers that lack them (once,
+                                         after checking that a new pools.json has the same pool lists as the old one)
   ... precompute.py assemble             writes jev-compass/compass.json from the local pools and the Jev cache
+  ... precompute.py fixed [--check]      writes worker/src/fixed.json (the worker's vocabulary and regions) from
+                                         compass.json and labels/names-map.json; --check only compares (pipeline/parity.py)
 
-Resumable: every answer is appended to work/jev-raw.jsonl as it arrives, and done phrases are skipped. The key is read
-from ~/.config/jev/env at run time and never written anywhere. Every call goes through polite (skill polite-fetch).
-Cost = input tokens x $0.042 per million (the price every Jev script in this project uses); output tokens are logged too.
+Each cached answer records its phrase key and a short hash of the pool it was asked about. An answer whose key or pool
+no longer matches pools.json is ignored and asked again, so a new map or phrase list cannot reuse stale answers.
+
+Resumable: every answer is appended to work/jev-raw.jsonl as it arrives, and done phrases are skipped. The key comes
+from JEV_API_KEY (or JEV_ENV_FILE) at run time and is never written anywhere (scripts/corpus/jev.py). Every call goes
+through scripts/net/polite.py. Cost = input tokens x jev.PRICE_PER_TOKEN; output tokens are logged too.
 """
-import collections, json, math, os, re, sys, threading, time
+import collections, hashlib, json, math, os, re, shutil, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
+import paths  # noqa: E402  the area (areas/<name>/; --area or DAP_AREA)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 WORK = os.path.join(HERE, "work")
 os.makedirs(WORK, exist_ok=True)
 RAW = os.path.join(WORK, "jev-raw.jsonl")
 POOLS = os.path.join(WORK, "pools.json")
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
+import jev  # noqa: E402  endpoint, model, price and key (scripts/corpus/jev.py), and the polite limiter
 
 AGENT = "canon-atlas/0.5 (jev compass precompute)"
-URL = "https://api.typesafe.ai/v1/systemone"
-MODEL = "jev-1.14.0"
-PRICE = 0.042e-6
+URL, MODEL, PRICE = jev.URL, jev.MODEL, jev.PRICE_PER_TOKEN
 CAP = 4.90          # the precompute's share of the $5.00 task cap; $0.10 is left for the worker's tests
 THREADS = 6         # polite's jev bucket allows 6 in flight
 TERM_LEVELS = ["Unrelated to the query, or only shares a word with it",
@@ -96,21 +104,49 @@ def local():
 
 
 # ---------------------------------------------------------------- Jev
-def key():
-    s = open(os.path.expanduser("~/.config/jev/env")).read()
-    return re.search(r"^\s*(?:export\s+)?(?:JEV|TYPESAFE)_API_KEY\s*=\s*[\"']?([^\"'\s]+)", s, re.M).group(1)
+def pool_hash(P, k, n):
+    """Short hash of the first n pool phrases (by key) asked for phrase k: ties a cached answer to its question."""
+    keys = [P["keys"][c] for c in P["pool"][k][:n]]
+    return hashlib.sha1(json.dumps([P["keys"][k], keys]).encode()).hexdigest()[:12]
 
 
-def done():
-    out = {}
+def raw_rows():
     if os.path.exists(RAW):
         for l in open(RAW):
             try:
-                r = json.loads(l)
+                yield json.loads(l)
             except ValueError:
                 continue  # a half-written last line after a kill
-            out[r["k"]] = r
+
+
+def done(P):
+    """Cached answers that still match pools.json: same phrase key, same pool. Others are left out (asked again)."""
+    out, stale = {}, 0
+    for r in raw_rows():
+        k = r["k"]
+        if k < len(P["keys"]) and r.get("key") == P["keys"][k] and r.get("ph") == pool_hash(P, k, r["n"]):
+            out[k] = r
+        else:
+            stale += 1
+    if stale:
+        print(f"note: {stale} cached answers do not match pools.json (other phrase or pool, or no hash: see stamp)")
     return out
+
+
+def stamp(P):
+    """Add key and pool hash to rows without them, in place (the old file is kept as jev-raw.before-stamp.jsonl)."""
+    rows = list(raw_rows())
+    todo = [r for r in rows if "ph" not in r]
+    if not todo:
+        print("every cached answer has a pool hash already"); return
+    shutil.copy2(RAW, RAW[:-6] + ".before-stamp.jsonl")
+    for r in todo:
+        r["key"], r["ph"] = P["keys"][r["k"]], pool_hash(P, r["k"], r["n"])
+    with open(RAW + ".tmp", "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    os.replace(RAW + ".tmp", RAW)
+    print(f"stamped {len(todo)} of {len(rows)} cached answers with the pools.json made {P['made']}")
 
 
 def spent(D):
@@ -126,11 +162,10 @@ def body(PH, P, k, n):
 
 class Runner:
     def __init__(self, PH, P, n, cap):
-        import polite
-        self.polite, self.PH, self.P, self.n, self.cap = polite, PH, P, n, cap
-        self.K = key()
+        self.polite, self.PH, self.P, self.n, self.cap = jev.polite, PH, P, n, cap
+        self.K = jev.key()
         self.lock = threading.Lock()
-        self.D = done()
+        self.D = done(P)
         self.reserved = 0.0
         self.stop = None
         self.f = open(RAW, "a")
@@ -167,7 +202,7 @@ class Runner:
             a = A.get(f"t{i}") or {}
             pr = a.get("probabilities")
             p.append([round(pr.get(str(L), 0) * 1000) for L in range(3)] if pr else None)
-        rec = {"k": k, "n": len(p), "p": p, "tok": u.get("input_tokens") or 0, "out": u.get("output_tokens") or 0,
+        rec = {"k": k, "key": self.P["keys"][k], "ph": pool_hash(self.P, k, len(p)), "n": len(p), "p": p, "tok": u.get("input_tokens") or 0, "out": u.get("output_tokens") or 0,
                "ms": ms, "model": res.get("model"), "bytes": len(b), "t": time.strftime("%Y-%m-%d %H:%M:%S")}
         with self.lock:
             self.reserved -= est
@@ -216,17 +251,44 @@ def extrapolate(PH, P, D, n):
     return spent(D), est, len(rest), tpb
 
 
+FIXED = os.path.join(HERE, "worker", "src", "fixed.json")
+
+
+def fixed(check=False):
+    """The worker's fixed lists: every compass phrase as shown (sorted), and each region's name and line (by id)."""
+    C = json.load(open(os.path.join(HERE, "compass.json")))
+    names = json.load(open(os.path.join(LABELS, "names-map.json")))["regions"]
+    out = json.dumps({"regions": {v["name"]: v["line"] for _, v in sorted(names.items(), key=lambda x: int(x[0]))},
+                      "vocab": sorted(p[1] for p in C["phrases"])})
+    now = open(FIXED).read() if os.path.exists(FIXED) else ""
+    if check:
+        if now != out:
+            a, b = json.loads(now or "{}"), json.loads(out)
+            print("fixed.json differs from what compass.json and names-map.json give:",
+                  {k: (len(a.get(k) or []), len(b[k])) for k in b if a.get(k) != b[k]})
+            return 1
+        print("fixed.json matches compass.json and names-map.json")
+        return 0
+    open(FIXED, "w").write(out)
+    print("wrote", FIXED)
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "local":
         return local()
+    if cmd == "fixed":
+        sys.exit(fixed(check="--check" in sys.argv))
     PH = phrases()
     P = json.load(open(POOLS))
     assert P["keys"] == [p["key"] for p in PH], "pools.json is stale: run local again"
+    if cmd in ("pilot", "run") and "--allow-paid" not in sys.argv:
+        sys.exit(f"`{cmd}` calls Jev and costs money (cap ${CAP}): rerun with --allow-paid")
     if cmd == "pilot":
         m = int(sys.argv[2]) if len(sys.argv) > 2 else 20
         stop = Runner(PH, P, 250, cap=0.25).go(pilot_sample(PH, m))
-        D = done()
+        D = done(P)
         report(D, "pilot")
         for n in (250, 200, 150):
             s, e, nr, tpb = extrapolate(PH, P, D, n)
@@ -235,17 +297,19 @@ def main():
             print(stop)
     elif cmd == "run":
         n = int(sys.argv[sys.argv.index("--pool") + 1]) if "--pool" in sys.argv else 250
-        D = done()
+        D = done(P)
         s, e, nr, _ = extrapolate(PH, P, D, n)
         print(f"pool {n}: spent ${s:.4f}, rest {nr} phrases about ${e:.4f}, total about ${s + e:.4f}, cap ${CAP}")
         if s + e > CAP:
             sys.exit("refusing to start: the extrapolation passes the cap; pass a smaller --pool")
         stop = Runner(PH, P, n, cap=CAP).go(range(len(PH)))
-        report(done(), "all")
+        report(done(P), "all")
         if stop:
             print(stop)
+    elif cmd == "stamp":
+        stamp(P)
     elif cmd == "assemble":
-        assemble(PH, P)
+        assemble(PH, P, allow_missing="--allow-missing" in sys.argv)
     else:
         print(__doc__)
 
@@ -259,8 +323,12 @@ def enc_id(k):
     return B64[k // 64] + B64[k % 64]
 
 
-def assemble(PH, P):
-    D = done()
+def assemble(PH, P, allow_missing=False):
+    D = done(P)
+    missing = len(PH) - len(D)
+    if missing and not allow_missing:
+        sys.exit(f"refusing to assemble: {missing} of {len(PH)} phrases have no matching Jev answer; run `run` "
+                 "(costs money) or pass --allow-missing to ship them without a compass ring")
     W = os.path.join(ROOT, "corpus", "work")
     names = json.load(open(os.path.join(LABELS, "names-map.json")))
     items = {}
@@ -328,7 +396,7 @@ def assemble(PH, P):
         "regions": {k: [v["name"], P["groups"]["region"].get(k, [])] for k, v in names["regions"].items()},
         "clusters": {k: [v["name"], P["groups"]["cluster"].get(k, [])] for k, v in names["clusters"].items()},
         "cost": {"calls": len(D), "input_tokens": sum(r["tok"] for r in D.values()), "output_tokens": sum(r["out"] for r in D.values()),
-                 "usd": round(spent(D), 4), "price_per_m_input": 0.042},
+                 "usd": round(spent(D), 4), "price_per_m_input": round(PRICE * 1e6, 6)},
     }
     path = os.path.join(HERE, "compass.json")
     json.dump(out, open(path, "w"), ensure_ascii=False, separators=(",", ":"))

@@ -1,0 +1,40 @@
+{
+ "made": "pipeline/parity.py --refit, 2026-12-05",
+ "machine": "x86_64",
+ "python": "3.14.5",
+ "numba_threads": "4",
+ "space": "space-gemma-rich-full-coral0.3.npy",
+ "runs": {
+  "run1_seconds": 124,
+  "run2_seconds": 118
+ },
+ "map_run1_vs_run2": {
+  "bytes_identical": true,
+  "ari_region": 1.0,
+  "ari_cluster": 1.0,
+  "share_moved_over_1pct_of_width": 0.0
+ },
+ "currents_run1_vs_run2": {
+  "bytes_identical": true,
+  "same_communities": true,
+  "n": [
+   49,
+   49
+  ]
+ },
+ "map_run1_vs_committed_fit": {
+  "bytes_identical": true,
+  "ari_region": 1.0,
+  "ari_cluster": 1.0,
+  "share_moved_over_1pct_of_width": 0.0
+ },
+ "currents_run1_vs_committed": {
+  "bytes_identical": true,
+  "same_communities": true,
+  "n": [
+   49,
+   49
+  ]
+ },
+ "note": "measured on one machine; nothing is claimed for other architectures or thread counts until measured there"
+}

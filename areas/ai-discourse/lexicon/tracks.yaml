@@ -1,0 +1,19 @@
+# Venue DOI proceedings prefixes and their track (container titles checked on Crossref on 1 Dec 2026).
+# build_corpus.py and freeze_seed.py read it: companion and adjunct papers leave the corpus, main stays.
+tracks:
+  '3708557': companion
+  '3742414': companion
+  '3715668': companion
+  '3802974': companion
+  '3746058': adjunct
+  '3830397': adjunct
+  '3708359': main
+  '3742413': main
+  '3715336': main
+  '3800645': main
+  '3746059': main
+  '3830398': main
+  '3706598': main
+  '3772318': main
+  '3698061': main
+  '3803784': main

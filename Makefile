@@ -1,0 +1,128 @@
+# The AI Discourse Atlas pipeline, in run order. Every target is free and needs no key, except `paid`.
+#
+#   make fetch      public sources into corpus/raw/ (slow: polite rate limits; months already on disk are skipped)
+#   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)
+#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> check
+#   make update     corpus -> phrases -> place -> stranded -> currents -> check: new items on the frozen map (area.yaml
+#                   map.fit_keys), no refit, so groups and names stay (place: embed only new items, place_new.py)
+#   make page       only the page and its checks, from the committed corpus files (seconds)
+#   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards: anyone can pass it
+#   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data)
+#   make serve      the page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default)
+#   make test       the offline unit tests (about 30 s, with the tiny demo; `uv sync --frozen` installs pytest with the dev group)
+#   make browser-check   the browser checks (Node 22; npm ci, then verify.mjs on its own local server)
+#   make export DEST=../atlas-public   the public repository from the allowlist (fresh history; publishing needs the maintainer's OK)
+#   make demo AREA=examples/tiny   another area from its committed fixtures to runs/<area>/export/atlas.v1.json (offline)
+#   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
+#
+# Not targets: the phrase review and the names of regions, clusters and currents are a model's judgement, committed
+# under areas/ai-discourse/labels/; a rebuild reuses them, and the guards stop the build when they no longer fit.
+#
+# Options:
+#   ALLOW_MISSING_RAW=1  build the corpus without corpus/raw/hn, arxiv-hc or venues (keeps the seed's samples; differs)
+#   NO_SPOKEN_TEXT=1     build the corpus without the YouTube text cache (talks keep titles only; differs; README: Talks)
+#   RICH_HN_MODE=none    embed news items by title only when research/hn-text/ is missing (`make enrich` makes it)
+#   CAP=                 run the heavy steps without the memory cap (the default uses systemd-run when it exists)
+#   AREA=name            another area under areas/ (README: Another area)
+
+# the area under areas/ (area.yaml, lexicon/, labels/); ai-discourse writes to corpus/ and atlas-v3/, any other area
+# to runs/<area>/ (scripts/corpus/paths.py)
+AREA ?= ai-discourse
+export DAP_AREA := $(AREA)
+PY   ?= .venv/bin/python -I
+CAP  ?= $(if $(shell command -v systemd-run 2>/dev/null),systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10,)
+PORT ?= 8000
+ALLOW_MISSING_RAW ?=
+NO_SPOKEN_TEXT ?=
+SPACE = space-gemma-rich-full-coral0.3.npy
+CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
+
+.PHONY: update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
+
+fetch:
+	$(PY) scripts/corpus/fetch_history.py hn
+	$(PY) scripts/corpus/fetch_history.py arxiv
+	$(PY) scripts/corpus/fetch_venues.py
+	$(PY) scripts/corpus/fetch.py uist
+	$(PY) scripts/corpus/fetch.py yc
+	$(PY) scripts/corpus/fetch_podcasts.py
+	@echo "Talks come from the frozen seed and the cached corpus/raw/spoken files (fetch_spoken.py needs --allow-terms-risk; README: Talks)."
+
+enrich:
+	$(PY) scripts/corpus/fetch_hn_text.py hn
+	$(PY) scripts/corpus/fetch_hn_text.py links
+	$(PY) scripts/corpus/fetch_hn_text.py build
+
+build: corpus phrases embed space map stranded currents check
+
+# the frozen map (area.yaml map.fit_keys): items that are not in the fit are embedded alone and placed on it
+update: corpus phrases place stranded currents check
+
+place:   # heavy-ish: embeds only the items without a saved row, then places them (place_new.py)
+	$(CAP) $(PY) scripts/corpus/embed_rich.py --add-new
+	$(CAP) $(PY) scripts/corpus/place_new.py
+
+corpus:
+	$(PY) scripts/corpus/build_corpus.py $(CORPUS_FLAGS)
+	$(PY) scripts/corpus/counts.py
+
+# phrase_candidates.py and phrase_review_prep.py make review files for new candidates; the review itself is a model's
+# (labels/review-out-*.tsv). Candidates without a review are not kept.
+phrases:
+	$(CAP) $(PY) scripts/corpus/build_phrases.py
+
+embed:   # heavy: about 95 minutes on CPU, peak about 3.6 GB
+	$(CAP) $(PY) scripts/corpus/embed_rich.py
+
+space:
+	$(CAP) $(PY) scripts/corpus/make_space.py
+
+map:     # heavy
+	$(CAP) $(PY) scripts/corpus/build_map.py --space $(SPACE)
+
+stranded:
+	$(CAP) $(PY) scripts/corpus/fix_stranded.py
+
+currents:
+	$(CAP) $(PY) scripts/corpus/build_currents.py
+
+page: check
+
+check:   # atlas-v3/build.py (with names_guard), recompute.py, the label hashes; no golden comparison
+	$(CAP) $(PY) pipeline/parity.py --check
+
+parity:  # check, then atlas-v3/data.json against the golden copy (or pipeline/golden-hashes.json)
+	$(CAP) $(PY) pipeline/parity.py
+
+serve:
+	@echo "open http://127.0.0.1:$(PORT)/ (Ctrl-C stops it)"
+	$(PY) -m http.server $(PORT) --bind 127.0.0.1 --directory atlas-v3
+
+test:    # the tiny demo test fits a small UMAP: under the cap too
+	$(CAP) $(PY) -m pytest
+
+browser-check:
+	cd atlas-v3/checks && npm ci && node verify.mjs
+
+# a generic area (README: Make an atlas for another area): every stage of scripts/corpus/stages.py, in order, under the cap
+DEMO_STAGES = normalise select text phrases embed space map currents export check method
+demo:
+ifeq ($(AREA),ai-discourse)
+	$(error make demo is for another area (make demo AREA=examples/tiny); this area builds with make build)
+endif
+	@for s in $(DEMO_STAGES); do echo "== $$s"; $(CAP) $(PY) scripts/corpus/stages.py $$s || exit 1; done
+	@echo "the page data: runs/$(AREA)/export/atlas.v1.json (open it with the v4 page: README, Make an atlas for another area)"
+
+export:
+ifndef DEST
+	$(error give the folder: make export DEST=../atlas-public)
+endif
+	$(PY) scripts/export_public.py $(DEST)
+
+paid:
+ifneq ($(ALLOW_PAID),1)
+	$(error the Jev steps cost money: run `make paid ALLOW_PAID=1` with JEV_API_KEY set)
+endif
+	$(PY) scripts/corpus/jev_ai_test.py raw --allow-paid
+	$(PY) scripts/corpus/jev_ai_test.py all --allow-paid
+	$(PY) scripts/corpus/jev_contribution.py --allow-paid

@@ -1,19 +1,20 @@
 """Fetch the new public sources for the atlas corpus into corpus/raw/. Free, keyless endpoints only.
 
-  python3 -I scripts/corpus/fetch.py uist       all UIST 2025 and 2026 papers (Semantic Scholar bulk search)
-  python3 -I scripts/corpus/fetch.py abstracts  full abstracts for the venue papers in data/ (Semantic Scholar batch by DOI)
-  python3 -I scripts/corpus/fetch.py arxiv      full abstracts for the arXiv cs.HC papers in data/ (arXiv API)
-  python3 -I scripts/corpus/fetch.py yc         Y Combinator companies (yc-oss public mirror of the YC directory)
-Every request goes through polite (skill polite-fetch): it keeps each host's gap, retries 429/503 and stops for good on 403.
+  .venv/bin/python -I scripts/corpus/fetch.py uist   all UIST 2025 and 2026 papers (Semantic Scholar bulk search)
+  .venv/bin/python -I scripts/corpus/fetch.py yc     Y Combinator companies (yc-oss public mirror of the YC directory)
+The round-1 modes (abstracts and arxiv, for the papers in data/) are kept in attic/code/scripts/corpus/fetch-with-round1-modes.py.
+Every request goes through polite (scripts/net/polite.py): it keeps each host's gap, retries 429/503 and stops for good on 403.
 """
-import json, os, re, sys, urllib.parse
-import xml.etree.ElementTree as ET
+import json, os, sys, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "corpus", "raw")
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch)
-AGENT = "canon-atlas/0.4 (fetch)"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+import window  # noqa: E402  the corpus window (area.yaml)
+AGENT = paths.user_agent("fetch")   # area.yaml fetch.user_agent; refuses to run without one
 S2 = "https://api.semanticscholar.org/graph/v1"
 
 
@@ -29,14 +30,10 @@ def save(name, obj):
     print(f"  wrote corpus/raw/{name}", flush=True)
 
 
-def research_items():
-    return [json.loads(l) for l in open(os.path.join(ROOT, "data", "research.jsonl"))]
-
-
 def uist():
     fields = "title,abstract,externalIds,publicationDate,year,citationCount,url,venue,publicationVenue,publicationTypes,authors"
     out = []
-    for year in (2025, 2026):
+    for year in window.YEARS:
         token = None
         while True:
             q = {"query": "*", "venue": "UIST", "year": str(year), "fields": fields}
@@ -51,37 +48,6 @@ def uist():
     save("uist-s2.json", out)
 
 
-def abstracts():
-    venue = [r for r in research_items() if r["source"] != "arXiv cs.HC"]
-    dois = sorted({re.sub(r"^https?://(dx\.)?doi\.org/", "", r["url"]).lower() for r in venue if "doi.org" in (r["url"] or "")})
-    out = {}
-    for i in range(0, len(dois), 400):
-        chunk = dois[i:i + 400]
-        d = json.loads(get(f"{S2}/paper/batch?fields=title,abstract,externalIds,publicationDate,citationCount",
-                           data={"ids": [f"DOI:{x}" for x in chunk]}))
-        for doi, p in zip(chunk, d):
-            out[doi] = p
-        print(f"  abstracts {min(i + 400, len(dois))}/{len(dois)}, found {sum(1 for v in out.values() if v and v.get('abstract'))}", flush=True)
-    save("venue-abstracts-s2.json", out)
-
-
-def arxiv():
-    ns = {"a": "http://www.w3.org/2005/Atom"}
-    ids = sorted({re.sub(r"v\d+$", "", r["url"].rsplit("/abs/", 1)[-1]) for r in research_items() if r["source"] == "arXiv cs.HC"})
-    out = {}
-    for i in range(0, len(ids), 100):
-        chunk = ids[i:i + 100]
-        x = get("http://export.arxiv.org/api/query?" + urllib.parse.urlencode({"id_list": ",".join(chunk), "max_results": 100}))
-        for e in ET.fromstring(x).findall("a:entry", ns):
-            aid = re.sub(r"v\d+$", "", e.find("a:id", ns).text.rsplit("/abs/", 1)[-1])
-            out[aid] = {"title": " ".join(e.find("a:title", ns).text.split()),
-                        "abstract": " ".join((e.find("a:summary", ns).text or "").split()),
-                        "published": e.find("a:published", ns).text,
-                        "categories": [c.get("term") for c in e.findall("a:category", ns)]}
-        print(f"  arXiv {min(i + 100, len(ids))}/{len(ids)}, found {len(out)}", flush=True)
-    save("arxiv-abstracts.json", out)
-
-
 def yc():
     d = json.loads(get("https://yc-oss.github.io/api/companies/all.json"))
     meta = json.loads(get("https://yc-oss.github.io/api/meta.json"))
@@ -91,7 +57,7 @@ def yc():
 if __name__ == "__main__":
     os.makedirs(RAW, exist_ok=True)
     try:
-        {"uist": uist, "abstracts": abstracts, "arxiv": arxiv, "yc": yc}[sys.argv[1]]()
-    except polite.Blocked as e:  # the host refused us: stop this source, never retry (skill polite-fetch)
+        {"uist": uist, "yc": yc}[sys.argv[1]]()
+    except polite.Blocked as e:  # the host refused us: stop this source, never retry (scripts/net/polite.py)
         sys.exit(f"stopped {sys.argv[1]}: {e}\nNothing was written for it. Nothing more goes to this host until a "
                  f"person runs `polite unblock HOST` after the service says it is fine.")

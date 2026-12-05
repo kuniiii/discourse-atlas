@@ -8,14 +8,17 @@ Two gold sets, both a model's judgment:
   G2  the 1,012 items the word rule called not about AI before the clean-up, each judged by one of three Sonnet
       checkers (yes, no, unsure; unsure left out). Only the word rule's misses, so its recall here is 0 by design.
 Methods: the word rule (the `ai` flag before the clean-up, in work/items.before-ai-clean.jsonl); Jev asked "How
-central is AI?" (work/jev-labels.json, subject or component); Jev asked "Is this item about AI?" (work/jev-about-ai.json,
+central is AI?" (labels/jev-labels.json, subject or component); Jev asked "Is this item about AI?" (labels/jev-about-ai.json,
 p >= 0.5); and the rule now in use, word rule OR Jev direct.
 """
 import collections, json, os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 W = os.path.join(ROOT, "corpus", "work")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 
 
 def main():

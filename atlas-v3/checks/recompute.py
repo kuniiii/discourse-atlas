@@ -19,11 +19,15 @@ import collections, functools, json, math, pathlib, re, subprocess, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 C = ROOT / "corpus"
-MONTHS = [f"{y}-{m:02d}" for y in (2025, 2026) for m in range(1, 13)][:23]
+sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
+import window  # noqa: E402  the corpus window (area.yaml)
+MONTHS = window.MONTHS
 STREAMS = ["talks", "venue", "arxiv", "news", "yc", "podcasts"]
 PRIOR, MIN_IN, ZMIN, LIFT_MIN, LIFT_FLOOR, THIN = 0.1, 3, 1.96, 10, 1.5, 8
 HEX_S = (1 / 20) / math.sqrt(3)
-LENSES = ["talks", "research", "news", "yc", "podcasts"]
+import paths  # noqa: E402  the area config (area.yaml)
+LENSES = paths.config()["lenses"]
+SIDES = paths.config()["sides"]
 
 
 def r9(x):
@@ -212,7 +216,7 @@ def main():
         if key == "research":
             pred, pool = (lambda r: r["lens"] == "research"), True
         elif key == "builders":
-            pred, pool = (lambda r: r["lens"] in ("talks", "yc", "news", "podcasts")), True
+            pred, pool = (lambda r: r["lens"] in SIDES["builders"]["lenses"]), True
         elif key == "arxiv":
             pred, pool = (lambda r: r["s"] == 2), False
         elif key == "news":
@@ -407,6 +411,7 @@ def main():
     for k, (g, e) in enumerate(zip(got["boxes"], exp["boxes"])):
         for f in ("n", "stTot", "total", "nItems", "lift", "phrases", "tops", "lists", "months", "idsHash"):
             same(g[f], e[f], f"box {k} {f}")
+    same(len(got["dishes"]), len(exp["dishes"]), "dishes cases")   # zip would stop at the shorter list
     for k, (g, e) in enumerate(zip(got["dishes"], exp["dishes"])):
         for f, v in e.items():
             if f in ("w", "B", "q", "side"):
@@ -416,14 +421,17 @@ def main():
                     same(g[f][x], v[x], f"dish {k} {f}.{x}")
             else:
                 same(g[f], v, f"dish {k} {f}")
+    same(len(got["change"]), len(exp["change"]), "change cases")   # zip would stop at the shorter list
     for k, (g, e) in enumerate(zip(got["change"], exp["change"])):
         same(g["base"], e["base"], f"change {k} base")
         same(g["lr"], e["lr"], f"change {e['key']} {e['w']} lr")
         same(g["thin"], e["thin"], f"change {e['key']} {e['w']} thin")
         same(g.get("empty"), e["empty"], f"change {e['key']} {e['w']} empty")
+    same(len(got["compare"]), len(exp["compare"]), "compare cases")   # zip would stop at the shorter list
     for k, (g, e) in enumerate(zip(got["compare"], exp["compare"])):
         for f in ("lr", "wtotA", "wtotB"):
             same(g[f], e[f], f"compare {e['w']} {f}")
+    same(len(got["clusters"]), len(exp["clusters"]), "clusters cases")   # zip would stop at the shorter list
     for g, e in zip(got["clusters"], exp["clusters"]):
         gs = {s["name"]: s["pts"] for s in g["series"]}
         same(sorted(gs), sorted(e["series"]), f"cluster {e['code']} series names")

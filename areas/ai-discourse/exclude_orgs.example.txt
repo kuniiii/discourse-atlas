@@ -1,0 +1,4 @@
+# Organisations whose items leave the corpus (the maintainer's exclusion list).
+# Copy this file to exclude_orgs.local.txt (gitignored) and add one Python regex per line; write case flags inline,
+# for example (?i:acme corp). Blank lines and lines starting with # are ignored. An empty list excludes nothing.
+# build_corpus.py stops when exclude_orgs.local.txt is missing, so a build never runs without the list by accident.
