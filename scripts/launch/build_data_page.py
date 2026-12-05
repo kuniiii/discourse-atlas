@@ -16,7 +16,7 @@ from collections import Counter
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
-from release_fields import RELEASE, FILES, RIGHTS, LEFT_OUT, LICENCE_OPTIONS  # noqa: E402
+from release_fields import RELEASE, FILES, RIGHTS, LEFT_OUT, LICENCE_OPTIONS, LICENCE  # noqa: E402
 
 E = html.escape
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -120,7 +120,7 @@ def data_page(m, w, st, notai, months, zip_name):
 <p class="lede">Everything on the map, as files you can check: {n(len(w))} works from {months[0]} to {months[-1]}, where each one sits,
 which group it falls in, the phrases found in it and its 8 nearest neighbours. The names of groups were written by a model,
 and the columns that hold them say so.</p>
-<div class="banner">Draft. The licence is not chosen yet, and nothing here is published.</div>
+<div class="banner">Draft. Nothing here is published yet.</div>
 <div class="stats">{''.join(f'<div><div class="stat">{n(st.get(k, 0))}</div><div class="statl">{E(l)}</div></div>' for k, l in S)}</div>
 <div class="grid">
 <section class="box c8"><h2>Download</h2>
@@ -128,8 +128,10 @@ and the columns that hold them say so.</p>
 <p class="small">CSV files in UTF-8 with a <span class="mono">datapackage.json</span> that names the type and the rights of every column.
 SHA-256 <span class="mono">{m["zip"]["sha256"][:16]}...</span></p>
 <div class="scroll"><table><tr><th>File</th><th class="n">Rows</th><th class="n">Size</th><th></th></tr>{rows}</table></div></section>
-<section class="box c4"><h2>Licence</h2><p><b>Not chosen yet.</b> Third-party fields keep their own rights whatever is picked.</p>
-<h2 style="margin-top:14px">Code</h2><p>The app and the pipeline go in a public repo built from an allowlist, with a fresh history.
+<section class="box c4"><h2>Licence</h2><p><b><a href="{E(LICENCE['data']['url'])}">{E(LICENCE['data']['name'])}</a>.</b> {E(LICENCE['data']['plain'])}
+Third-party fields keep their own rights.</p>
+<h2 style="margin-top:14px">Code</h2><p><b><a href="{E(LICENCE['code']['url'])}">{E(LICENCE['code']['name'])}</a>.</b> {E(LICENCE['code']['plain'])}
+The app and the pipeline go in a public repo built from an allowlist, with a fresh history.
 Link to come.</p>
 <h2 style="margin-top:14px">Good to know</h2>
 <ul><li><span class="mono">id</span> holds within this release only; join on <span class="mono">key</span>.</li>

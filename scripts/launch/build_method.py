@@ -15,13 +15,22 @@ corpus/map.json. Not in git (big or fetched): corpus/work/ (audits, the naming r
 <repo>/corpus/work and <main checkout>/corpus/work that exists. method/data/seed-stability.json comes from
 scripts/launch/seed_stability.py (heavy); without it the page says "not measured yet".
 
+The page is a short illustrated chapter (method-textbook, 5 Dec 2026). Its pictures are drawn here as inline SVG by
+scripts/launch/method_svg.py: schematics carry no number; figures draw from the facts and from method/data/figures.json,
+which scripts/launch/method_figures.py computes (heavy, about two minutes; run it inside the memory cap after the map
+changes, and the build stops when figures.json belongs to another map).
+
+--map-base URL   where the map is, seen from this page (default ../, as the public build serves it)
+--out DIR        write only DIR/index.html (a preview, for instance the shelf copy with --map-base map/)
 --public leaves the build failing while a {{todo:...}} (a choice only Peter makes) is left in the page.
 """
 import base64, collections, glob, html, json, os, re, subprocess, sys
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # method_svg.py (python -I leaves the script's folder out)
 OUT = os.path.join(ROOT, "method")
+MAP_BASE = ["../"]   # the map's address from this page; --map-base changes it for a preview
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December"]
 
@@ -55,6 +64,10 @@ def pc(x, digits=0):
     return f"{100 * x:.{digits}f}"
 
 
+def ordinal(k):
+    return f"{k}{'th' if 10 <= k % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(k % 10, 'th')}"
+
+
 def month_name(ym):
     y, m = ym.split("-")
     return f"{MONTHS[int(m) - 1]} {y}"
@@ -72,6 +85,7 @@ def load(path):
 
 def facts(work, raw):
     F, SRC = {}, {}
+    WORK[0] = work
 
     def put(key, value, src):
         F[key] = value
@@ -297,43 +311,157 @@ def facts(work, raw):
 
     # 8. rights: what a work ships as
     put("item_fields", ", ".join(sorted(A["items"])), a_json + " items")
+
+    # 9. the chapter's pictures (method/data/figures.json, from scripts/launch/method_figures.py)
+    figure_facts(A, put, F)
     return F, SRC
 
 
-def pipeline_figure(F):
-    """the one picture: from text to a place, five steps, every number from the facts"""
-    steps = [
-        ("Text", f"{F['items_total']} items", "an abstract, a description, show notes, or a post with its linked page and top comments"),
-        ("Numbers", f"{F['dim']} per item", f"from a text model, {F['model']}"),
-        ("Even out sources", f"CORAL {F['coral']}", "each source centred and its spread matched, so style does not decide the place"),
-        ("Fit", f"{F['fit_n']} items", f"arXiv and Hacker News capped at {F['cap']} each; the other {F['rest']} placed onto the fit"),
-        ("Place and group", f"{F['regions']} regions, {F['clusters']} clusters",
-         f"UMAP in {F['dims_map']}D draws the map; UMAP in {F['dims_groups']}D and Ward linkage make the groups"),
-        ("Check", f"{F['st_moved']} moved", "a work stranded far from the works it reads like moves to them"),
-    ]
-    out = ['<figure class="flow" aria-labelledby="flow-cap"><ol>']
-    for i, (h, num, txt) in enumerate(steps):
-        out.append(f'<li><span class="step">{html.escape(h)}</span><b class="num">{html.escape(num)}</b>'
-                   f'<span class="txt">{html.escape(txt)}</span></li>')
-    out.append('</ol><figcaption id="flow-cap">From a text to a place on the map. Near means similar text. '
-               'Far does not mean unrelated, and the axes mean nothing.</figcaption></figure>')
-    return "\n".join(out)
+WORK = [None]   # corpus/work, set by facts()
+
+
+def figure_facts(A, put, F):
+    meta = A["meta"]
+    fj = "method/data/figures.json"
+    G = load(os.path.join(OUT, "data", "figures.json"))
+    assert G["space"] == meta["space"] and G["atlas_works"] == meta["works"], "figures.json was computed on another map: rerun method_figures.py"
+    F["_G"], F["_A"] = G, A
+    put("map", MAP_BASE[0], "build option --map-base (the map's address relative to this page)")
+    kp = G["keep"]
+    put("keep_k", n(kp["K"]), fj + " keep.K")
+    for k, u, fl, ch in zip(kp["ks"], kp["umap"], kp["flat"], kp["chance"]):
+        put(f"keep_n_{k}", n(k), fj + " keep.ks")
+        put(f"keep_umap_{k}", pc(u), fj + f" keep.umap at {k}")
+        put(f"keep_flat_{k}", pc(fl), fj + f" keep.flat at {k}")
+        put(f"keep_chance_{k}", pc(ch, 1), fj + f" keep.chance at {k}")
+    put("keep_works", n(kp["works"]), fj + " keep.works")
+    put("flat_spread", pc(kp["flat_spread"]), fj + " keep.flat_spread")
+    put("flat_lost", str(100 - int(pc(kp["flat_spread"]))), fj + " 100 - keep.flat_spread")
+    names = {int(k): v for k, v in G["pairs"]["names"].items()}
+    put("pairs_n", n(len(G["pairs"]["list"])), fj + " pairs.list")
+    put("pairs_rho", f"{G['pairs']['rho']:.2f}", fj + " pairs.rho")
+    P = G["pairs"]["list"]
+    rk = lambda key: {id(p): r for r, p in enumerate(sorted(P, key=lambda q: q[key]))}
+    rt, rm = rk("text"), rk("map")
+    near_far = max(P, key=lambda p: rm[id(p)] - rt[id(p)])   # close by text, far on the map
+    far_near = max(P, key=lambda p: rt[id(p)] - rm[id(p)])   # far by text, close on the map
+    F["_hi"] = {(near_far["a"], near_far["b"]): "close by text, far on the map", (far_near["a"], far_near["b"]): "far by text, close on the map"}
+    for tag, p in (("nf", near_far), ("fn", far_near)):
+        put(f"pair_{tag}_a", names[p["a"]], fj + " pairs (largest gap between the two ranks)")
+        put(f"pair_{tag}_b", names[p["b"]], fj + " pairs")
+        put(f"pair_{tag}_text_rank", ordinal(rt[id(p)] + 1), fj + " pairs (rank by text distance, 1 the closest)")
+        put(f"pair_{tag}_map_rank", ordinal(rm[id(p)] + 1), fj + " pairs (rank by map distance, 1 the closest)")
+    D = G["density"]
+    put("grid", n(D["grid"]), fj + " density.grid")
+    per = sorted(D["regions"], key=lambda r: r["works"] / r["cells"])
+    for tag, r in (("dense", per[-1]), ("sparse", per[0])):
+        put(f"{tag}_name", names[r["region"]], fj + " density")
+        put(f"{tag}_per", f"{r['works'] / r['cells']:.1f}", fj + " density (works per occupied cell)")
+        put(f"{tag}_works", n(r["works"]), fj + " density")
+    put("dense_ratio", f"{(per[-1]['works'] / per[-1]['cells']) / (per[0]['works'] / per[0]['cells']):.1f}", fj + " density")
+    st = G["stranded"]
+    w = st["work"]
+    put("case_title", w["title"], fj + " stranded.work.title")
+    put("case_key", st["key"], fj + " stranded.key (atlas-v4/keys.v1.json)")
+    put("case_from", names[w["region_before"]], fj + " stranded.work.region_before")
+    put("case_to", names[w["region_after"]], fj + " stranded.work.region_after")
+    put("case_from_code", A["regions"][w["region_before"]]["code"], "atlas-v4/atlas.v1.json regions[].code")
+    put("case_to_code", A["regions"][w["region_after"]]["code"], "atlas-v4/atlas.v1.json regions[].code")
+    put("case_far", f"{st['far']:.2f}", fj + " stranded.far")
+    put("st_far_max", f"{max(m['far'] for m in load(os.path.join(WORK[0], 'stranded.json'))['moves']):.2f}", "corpus/work/stranded.json moves[].far (the largest)")
+    put("case_same", n(round(st["same"] * len(st["neighbours"]))), fj + " stranded.same x K")
+    put("case_nb_to_before", n(sum(1 for x in st["neighbours"] if x["region_before"] == w["region_after"])), fj + " stranded.neighbours")
+    put("case_nb_to_after", n(sum(1 for x in st["neighbours"] if x["region_after"] == w["region_after"])), fj + " stranded.neighbours")
+    put("case_nb_hf", n(sum(1 for x in st["neighbours"] if re.search(r"nvidia|hugging", x["title"], re.I))), fj + " stranded.neighbours (titles naming Nvidia or Hugging Face)")
+    for i, x in enumerate(st["neighbours"][:3]):
+        put(f"case_nb{i}", x["title"], fj + f" stranded.neighbours[{i}]")
+    put("beside_title", st["beside"]["title"], fj + " stranded.beside")
+    put("beside_cos", f"{st['beside']['cos']:.2f}", fj + " stranded.beside.cos")
+    put("nearest_cos", f"{st['neighbours'][0]['cos']:.2f}", fj + " stranded.neighbours[0].cos")
+    V = G["vectors"]
+    put("raw_cos_near", f"{V['cos_raw'][0]:.2f}", fj + " vectors.cos_raw")
+    put("raw_cos_beside", f"{V['cos_raw'][1]:.2f}", fj + " vectors.cos_raw")
+    # the picks of one place, as the map shows them (atlas-v4/picks.v1.json)
+    PJ = load(os.path.join(ROOT, "atlas-v4", "picks.v1.json"))
+    pl = next((v for v in PJ["places"].values() if v["kind"] == "cluster" and v["name"].startswith("Voice")),
+              max((v for v in PJ["places"].values() if v["kind"] == "cluster"), key=lambda v: v["works"]))
+    F["_place"] = pl
+    put("ex_name", pl["name"], "atlas-v4/picks.v1.json places")
+    put("ex_code", pl["code"], "atlas-v4/picks.v1.json places")
+    put("ex_works", n(pl["works"]), "atlas-v4/picks.v1.json places")
+    put("ex_picks", n(len(pl["picks"])), "atlas-v4/picks.v1.json places")
+    for i, p in enumerate(pl["picks"]):
+        put(f"ex_pick{i}_title", p["title"], "atlas-v4/picks.v1.json")
+        put(f"ex_pick{i}_reason", p["reason"], "atlas-v4/picks.v1.json")
+        put(f"ex_pick{i}_source", p["source"], "atlas-v4/picks.v1.json")
+    put("pick_rule", " ".join(PJ["rule"]), "atlas-v4/picks.v1.json rule (PICKS.RULE in atlas-v4/src/picks.js)")
+    # works per month per stream
+    sm = meta["stream_month"]
+    for name, row in zip(A["streams"], sm):
+        put(f"sm_{name}_total", n(sum(row)), "atlas-v4/atlas.v1.json meta.stream_month")
+        put(f"sm_{name}_max", n(max(row)), "atlas-v4/atlas.v1.json meta.stream_month")
+        put(f"sm_{name}_months", ", ".join(n(v) for v in row), "atlas-v4/atlas.v1.json meta.stream_month (the hover notes)")
+
+
+def short_month(ym):
+    y, m = ym.split("-")
+    return f"{MONTHS[int(m) - 1][:3]} {y}"
+
+
+def picture_blocks(F):
+    """the chapter's pictures: schematics (no numbers) and figures (numbers from the facts only)"""
+    import method_svg as S
+    G, A = F["_G"], F["_A"]
+    st = G["stranded"]
+    src_rows = [("AI Engineer talks", "b", "aie"), ("Config and Hatch talks", "b", "design_talks"), ("UIST papers", "r", "uist"),
+                ("Other HCI venue papers", "r", "venue_kept"), ("arXiv cs.HC preprints", "r", "arxiv_ai"),
+                ("Hacker News stories", "b", "hn_ai"), ("YC companies", "b", "yc_kept"), ("Podcast episodes", "b", "podcasts")]
+    rows = [(lab, side, int(F[k].replace(",", "")), F[k]) for lab, side, k in src_rows]
+    stream_names = {"talks": "Talks", "venue": "Venue papers", "arxiv": "arXiv preprints", "news": "Hacker News",
+                    "yc": "YC companies", "podcasts": "Podcasts"}
+    side = {"venue": "r", "arxiv": "r"}
+    mrows = [(stream_names[s], side.get(s, "b"), row, F[f"sm_{s}_total"], F[f"sm_{s}_max"])
+             for s, row in zip(A["streams"], A["meta"]["stream_month"])]
+    lab = [F["case_title"], "Its nearest work by text: " + st["neighbours"][0]["title"], "The dot beside it before the fix: " + st["beside"]["title"]]
+    lab = [x if len(x) <= 74 else x[:72].rstrip() + "..." for x in lab]
+    notes = ["", "cosine " + F["nearest_cos"], "cosine " + F["beside_cos"]]
+    names = G["pairs"]["names"]
+    hi = F["_hi"]
+    picks = "".join(
+        f'<li><a href="{html.escape(p["url"])}">{html.escape(p["title"])}</a>'
+        f'<span class="src">{html.escape(p["source"])}</span><span class="why">{html.escape(p["reason"])}</span></li>'
+        for p in F["_place"]["picks"])
+    return {
+        "FIG_SOURCES": S.fig_sources(rows),
+        "FIG_BARCODE": S.fig_barcodes(G["vectors"]["values"], lab, notes),
+        "SCH_CENTRE": S.sch_centring(),
+        "SCH_SHADOW": S.sch_shadow(),
+        "SCH_UMAP": S.sch_umap(),
+        "FIG_KEEP": S.fig_keep(G["keep"], lambda key, x: pc(x, 1) if key == "chance" else pc(x), n),   # as the keep_* facts
+        "FIG_PAIRS": S.fig_pairs(G["pairs"]["list"], names, hi),
+        "FIG_BEFORE": S.fig_stranded(st, G["sample"], "before"),
+        "FIG_AFTER": S.fig_stranded(st, G["sample"], "after"),
+        "SCH_TREE": S.sch_tree(),
+        "SCH_CORE": S.sch_core(),
+        "PICKS_LIST": f'<ol class="picks">{picks}</ol>',
+        "FIG_MONTHS": S.fig_months(mrows, A["meta"]["months"], short_month),
+    }
 
 
 def render(F):
     t = open(os.path.join(OUT, "template.html")).read()
-    blocks = {
-        "FIGURE": pipeline_figure(F),
+    blocks = picture_blocks(F)
+    blocks.update({
         "SEED": (
             f"Refitted with {F['seeds_n']} seeds ({F['seed_list']}) and nothing else changed, the regions agree at an "
-            f"adjusted Rand index of {F['reg_ari']} on average (from {F['reg_ari_min']} to {F['reg_ari_max']}; 1 is the same "
-            f"grouping, 0 is chance). Paired up one to one, {F['reg_same']}% of works land in the matching region "
+            f"adjusted Rand index of {F['reg_ari']} on average (from {F['reg_ari_min']} to {F['reg_ari_max']}). "
+            f"Paired up one to one, {F['reg_same']}% of works land in the matching region "
             f"(at worst {F['reg_same_min']}%). Clusters agree at {F['cl_ari']}, with {F['cl_same']}% of works in the matching cluster."
         ) if F["_seed"] else
         ('How much the regions move under another seed: <span class="todo">not measured yet</span>.'),
         "PICKS_NOTE": "" if F["_picks_built"] else
         '<p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>',
-    }
+    })
     for k, v in blocks.items():
         t = t.replace("{{%s}}" % k, v)
 
@@ -351,19 +479,25 @@ def render(F):
 
 
 def main():
+    if "--map-base" in sys.argv:
+        MAP_BASE[0] = sys.argv[sys.argv.index("--map-base") + 1]
+    out_dir = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else OUT
     work, raw = data_dir("--work", "work"), data_dir("--raw", "raw")
     F, SRC = facts(work, raw)
     page = render(F)
     todo = re.findall(r'<span class="todo">([^<]*)</span>', page)
-    os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, "index.html"), "w") as f:
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "index.html"), "w") as f:
         f.write(page)
+    if out_dir != OUT:   # a preview elsewhere (the shelf): the page only, facts stay with the real build
+        print(f"{out_dir}/index.html, map at {MAP_BASE[0]}")
+        return
     with open(os.path.join(OUT, "facts.json"), "w") as f:
         json.dump({"facts": {k: v for k, v in F.items() if not k.startswith("_")}, "from": SRC,
                    "seed_measured": F["_seed"], "picks_built": F["_picks_built"], "todo": todo}, f, indent=1, ensure_ascii=False)
     text = re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script|head)[^>]*>.*?</\1>", " ", page, flags=re.S))
     words = len(re.findall(r"[A-Za-z0-9][\w'.,%-]*", html.unescape(text)))
-    print(f"method/index.html {len(page) / 1e3:.0f} kB, about {words} words, {len(F) - 2} facts, "
+    print(f"method/index.html {len(page) / 1e3:.0f} kB, about {words} words, {sum(1 for k in F if not k.startswith('_'))} facts, "
           f"seed stability {'measured' if F['_seed'] else 'not measured yet'}, {len(todo)} choices left to Peter")
     if "--public" in sys.argv and todo:
         raise SystemExit(f"--public: {len(todo)} choices only Peter makes are still open: {todo}")

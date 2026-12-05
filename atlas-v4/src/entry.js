@@ -2,13 +2,15 @@
    curated"). The picks come from picks.js (scripts/launch/build_picks.mjs wrote them for every region and cluster into
    picks.v1.json; any other set, a box, a spot, a phrase, a work's neighbourhood, gets them live by the same rule).
    They are computed once per focus over all months (a sources filter picks again among its works), and then stay still.
-   The empty focus opens on one of three entries, picked by the address (#entry=a|b|c) for Peter's comparison:
-     a  three findings by code, each one line with three place links and the top pick of the three (the default)
+   The empty focus opens on one of four entries, picked by the address (#entry=e|a|b|c) for Peter's comparison:
+     e  echoes (the default since 5 Dec 2026): recent works, each with the nearest work by text on the other side
+        (Builders or research), months earlier (build_picks.mjs's buildFresh has the rule and the reader panel behind it)
+     a  three findings by code, each one line with three place links and the top pick of the three
      b  the whole map as before: its count, its sides, its highest-signal works, the compass's examples
      c  six place links by signal, no findings: the six places whose best work stands highest in its own group
-   Exports: ENTRY_OK, picksOf, picksSection, entryParts, shortWhy, FINDINGS, SIX. */
-const ENTRY_OK = ['a', 'b', 'c'];
-st.entry = 'a';
+   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, shortWhy, FINDINGS, SIX. */
+const ENTRY_OK = ['e', 'a', 'b', 'c'], ENTRY_DEF = 'e';
+st.entry = ENTRY_DEF;
 /* a model's grab-bag clusters ("Mixed: ...") are never a door from the entry */
 const mixedPlace = (k) => /^Mixed\b/i.test((PK && PK.places[k] && PK.places[k].name) || '');
 const PLACE_PICKS = new Map();
@@ -88,8 +90,39 @@ const SIX = !PK ? [] : [...PLACE_PICKS.entries()].filter(([k, P]) => k[0] === 'c
 const placeLink = (p, extra) => E('a', { class: 'placelink', href: '#pl=' + p.kind + (p.kind === 'r' ? REG : CL)[p.id].code, dataset: { place: p.place }, title: 'Go to ' + p.name + ' (' + int(p.works) + ' works)', onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openPlace(p.kind, p.id, 'entry'); } }, p.name, extra || null);
 /* a top pick: its title (long ones clipped; the whole title and the full reason on hover) and its count */
 const topLink = (q) => E('span', { class: 'entry-top' }, E('a', { class: 'item-title', href: urlOf(q.i), target: '_blank', rel: 'noopener', title: titleOf(q.i) + '\n' + q.reason, text: CA.clip(titleOf(q.i), 46) }), E('span', { class: 'entry-why', text: ' ' + shortWhy(q.i) }));
+/* the echoes: picks.v1.json's fresh pairs whose two works are in the data, the first SHOW on screen and the rest behind
+   one button. Each row: the recent work (title, where from, month), then the older one on the other side and how many
+   months earlier; the words are the data's (build.py's static start prints the same). The pin frames both works on the
+   map (a box around the two). */
+const ECHO_NOW = 120, ECHO_THEN = 120;   // whole titles that wrap, not an early ellipsis (Peter, 5 Dec 2026: "the ellipsis cuts useful stuff very early")
+const ECHOES = !(PK && PK.fresh) ? [] : PK.fresh.pairs.filter((p) => ID_INDEX.has(p.now.id) && ID_INDEX.has(p.then.id))
+  .map((p) => ({ ...p, i: ID_INDEX.get(p.now.id), j: ID_INDEX.get(p.then.id) }));
+const ECHO_SHOW = PK && PK.fresh ? PK.fresh.rule.SHOW : 0;
+const monthLong = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+const ECHO_HEAD = !(PK && PK.fresh) ? null : { kick: 'ECHOES, ' + monthLong(PK.fresh.from).slice(0, 3).toUpperCase() + ' TO ' + monthLong(PK.fresh.to).toUpperCase(),
+  lede: 'New works beside the nearest older work by text from the other side.', foot: 'Paired by text, not by hand; data from ' + monthLong(PK.fresh.start) + '.' };
+/* the box around a pair, padded, at least a few percent of the map wide */
+function pairBox(p) {
+  const x0 = Math.min(M.X[p.i], M.X[p.j]), x1 = Math.max(M.X[p.i], M.X[p.j]), y0 = Math.min(M.Y[p.i], M.Y[p.j]), y1 = Math.max(M.Y[p.i], M.Y[p.j]);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = Math.max(0.02, (x1 - x0) / 2 + 0.01), hh = Math.max(0.02, (y1 - y0) / 2 + 0.01);
+  return [cx - hw, cy - hh, cx + hw, cy + hh].map((v) => Math.round(Math.min(1, Math.max(0, v)) * 1e4) / 1e4);
+}
+const PIN_SVG = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 0v2.4M6 9.6V12M0 6h2.4M9.6 6H12" stroke="currentColor" stroke-width="1.4"/></svg>';
+function echoRow(p, k) {
+  const pin = E('a', { class: 'echo-map', href: '#pl=b' + pairBox(p).map((v) => Math.round(v * 1e4)).join(','), title: 'Show the two on the map', 'aria-label': 'Show the two on the map', onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setWhere({ k: 'b', B: pairBox(p), how: 'entry' }, { fly: true }); } });
+  pin.innerHTML = PIN_SVG;
+  return E('li', { class: 'echo', hidden: k >= ECHO_SHOW, dataset: { dir: p.dir, now: p.now.id, then: p.then.id }, title: 'Nearest by text: cosine ' + p.cos.toFixed(3) + ' by full text, ' + p.tcos.toFixed(3) + ' by title' },
+    E('span', { class: 'echo-now' }, E('a', { class: 'item-title', href: p.now.url, target: '_blank', rel: 'noopener', title: p.now.title, text: CA.clip(p.now.title, ECHO_NOW) }), E('span', { class: 'entry-why', text: ' ' + p.now.what + ', ' + p.now.month })),
+    E('span', { class: 'echo-then' }, E('span', { class: 'echo-lead', text: p.then.lead + ' ' }), E('a', { class: 'item-title', href: p.then.url, target: '_blank', rel: 'noopener', title: p.then.title, text: CA.clip(p.then.title, ECHO_THEN) }), E('span', { class: 'entry-why', text: ' ' + p.then.what + ' ' }), pin));
+}
+function echoParts(head) {
+  const list = E('ol', { class: 'entry-echoes' }, ECHOES.map(echoRow)), more = ECHOES.length - ECHO_SHOW;
+  head.append(E('p', { class: 'eyebrow', text: ECHO_HEAD.kick }), E('p', { class: 'small entry-lede', text: ECHO_HEAD.lede }), list,
+    E('p', { class: 'sub entry-foot' }, more > 0 ? E('button', { class: 'echo-more', type: 'button', text: more + ' more', onclick: (e) => { for (const li of list.children) li.hidden = false; e.currentTarget.remove(); } }) : null, ECHO_HEAD.foot));
+}
 function entryParts() {
   const head = E('section', { class: 'sec entry', id: 'entry', dataset: { entry: st.entry } });
+  if (st.entry === 'e' && ECHOES.length) { echoParts(head); return [head]; }
   if (st.entry === 'c') {
     head.append(E('p', { class: 'eyebrow', text: 'SIX PLACES TO START' }),
       E('p', { class: 'small', text: 'The places whose best work stands highest in its own group.' }),
