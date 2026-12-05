@@ -9,7 +9,7 @@ decide "about AI" later with the same flag as every other item (word rule or Jev
 Hacker News: Algolia's search_by_date, one query per UTC day (a day has about 30 such stories, under the 1,000 cap),
 stories only (Show HN and Ask HN included). Points are a snapshot at fetch time, recorded as fetched_at.
 arXiv: the export API, cat:cs.HC by submittedDate (first version), one month at a time, 500 per page. Every request
-goes through polite (skill polite-fetch): it keeps each host's gap, retries 429/503 and stops for good on 403.
+goes through polite (scripts/net/polite.py): it keeps each host's gap, retries 429/503 and stops for good on 403.
 Keeps the primary category and all categories so the rule can be primary-only or not.
 Writes corpus/raw/hn/YYYY-MM.json and corpus/raw/arxiv-hc/YYYY-MM.json; months already on disk are skipped.
 """
@@ -18,8 +18,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "corpus", "raw")
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
 AGENT = "canon-atlas/0.4 (fetch_history)"
 START, END = datetime.date(2025, 1, 1), datetime.date(2026, 11, 30)
 
@@ -106,6 +106,6 @@ def arxiv():
 if __name__ == "__main__":
     try:
         {"hn": hn, "arxiv": arxiv}[sys.argv[1]]()
-    except polite.Blocked as e:  # the host refused us: stop this source, never retry (skill polite-fetch)
+    except polite.Blocked as e:  # the host refused us: stop this source, never retry (scripts/net/polite.py)
         sys.exit(f"stopped {sys.argv[1]}: {e}\nMonths already on disk are kept. Nothing more goes to this host until a "
                  f"person runs `polite unblock HOST` after the service says it is fine.")

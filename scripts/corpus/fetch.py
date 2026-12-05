@@ -4,15 +4,15 @@
   python3 -I scripts/corpus/fetch.py abstracts  full abstracts for the venue papers in data/ (Semantic Scholar batch by DOI)
   python3 -I scripts/corpus/fetch.py arxiv      full abstracts for the arXiv cs.HC papers in data/ (arXiv API)
   python3 -I scripts/corpus/fetch.py yc         Y Combinator companies (yc-oss public mirror of the YC directory)
-Every request goes through polite (skill polite-fetch): it keeps each host's gap, retries 429/503 and stops for good on 403.
+Every request goes through polite (scripts/net/polite.py): it keeps each host's gap, retries 429/503 and stops for good on 403.
 """
 import json, os, re, sys, urllib.parse
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "corpus", "raw")
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
 AGENT = "canon-atlas/0.4 (fetch)"
 S2 = "https://api.semanticscholar.org/graph/v1"
 
@@ -92,6 +92,6 @@ if __name__ == "__main__":
     os.makedirs(RAW, exist_ok=True)
     try:
         {"uist": uist, "abstracts": abstracts, "arxiv": arxiv, "yc": yc}[sys.argv[1]]()
-    except polite.Blocked as e:  # the host refused us: stop this source, never retry (skill polite-fetch)
+    except polite.Blocked as e:  # the host refused us: stop this source, never retry (scripts/net/polite.py)
         sys.exit(f"stopped {sys.argv[1]}: {e}\nNothing was written for it. Nothing more goes to this host until a "
                  f"person runs `polite unblock HOST` after the service says it is fine.")

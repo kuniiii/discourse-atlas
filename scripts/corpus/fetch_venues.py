@@ -8,14 +8,14 @@ journal article (CSCW, CHI PLAY, MobileHCI and others publish there) registered 
 Companion and adjunct proceedings are not fetched. UIST is already whole (corpus/raw/uist-s2.json). Crossref gives
 title and date; abstracts and citation counts come from Semantic Scholar's paper batch endpoint by DOI (Crossref's
 own abstract is used when Semantic Scholar has none). About AI is decided later, as for every source.
-Every request goes through polite (skill polite-fetch): it keeps each host's gap, retries 429/503 and stops for good on 403.
+Every request goes through polite (scripts/net/polite.py): it keeps each host's gap, retries 429/503 and stops for good on 403.
 """
 import datetime, html, json, os, re, sys, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "corpus", "raw", "venues")
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
 AGENT = "canon-atlas/0.4 (fetch_venues)"
 PROCEEDINGS = {  # (venue, year): (volume DOI, exact proceedings title in Crossref)
     ("CHI", 2025): ("10.1145/3706598", "Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems"),
@@ -96,6 +96,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except polite.Blocked as e:  # Crossref or Semantic Scholar refused us: stop, never retry (skill polite-fetch)
+    except polite.Blocked as e:  # Crossref or Semantic Scholar refused us: stop, never retry (scripts/net/polite.py)
         sys.exit(f"stopped the venue fetch: {e}\nFiles already on disk are kept; the venue being fetched was not written. "
                  f"Nothing more goes to this host until a person runs `polite unblock HOST` after the service says it is fine.")

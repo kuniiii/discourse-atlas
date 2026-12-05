@@ -20,7 +20,7 @@ Each cached answer records its phrase key and a short hash of the pool it was as
 no longer matches pools.json is ignored and asked again, so a new map or phrase list cannot reuse stale answers.
 
 Resumable: every answer is appended to work/jev-raw.jsonl as it arrives, and done phrases are skipped. The key is read
-from ~/.config/jev/env at run time and never written anywhere. Every call goes through polite (skill polite-fetch).
+from ~/.config/jev/env at run time and never written anywhere. Every call goes through polite (scripts/net/polite.py).
 Cost = input tokens x $0.042 per million (the price every Jev script in this project uses); output tokens are logged too.
 """
 import collections, hashlib, json, math, os, re, shutil, sys, threading, time
@@ -33,7 +33,7 @@ WORK = os.path.join(HERE, "work")
 os.makedirs(WORK, exist_ok=True)
 RAW = os.path.join(WORK, "jev-raw.jsonl")
 POOLS = os.path.join(WORK, "pools.json")
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "net"))  # scripts/net/polite.py, the shared rate limiter
 
 AGENT = "canon-atlas/0.5 (jev compass precompute)"
 URL = "https://api.typesafe.ai/v1/systemone"
