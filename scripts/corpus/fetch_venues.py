@@ -21,16 +21,9 @@ import paths  # noqa: E402
 import window  # noqa: E402  the corpus window (area.yaml)
 from parse_venues import paper_row  # noqa: E402  (no network: tested on fixtures)
 AGENT = paths.user_agent("fetch_venues")   # area.yaml fetch.user_agent; refuses to run without one
-PROCEEDINGS = {  # (venue, year): (volume DOI, exact proceedings title in Crossref)
-    ("CHI", 2025): ("10.1145/3706598", "Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems"),
-    ("CHI", 2026): ("10.1145/3772318", "Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems"),
-    ("DIS", 2025): ("10.1145/3715336", "Proceedings of the 2025 ACM Designing Interactive Systems Conference"),
-    ("DIS", 2026): ("10.1145/3800645", "Proceedings of the 2026 Designing Interactive Systems Conference"),
-    ("IUI", 2025): ("10.1145/3708359", "Proceedings of the 30th International Conference on Intelligent User Interfaces"),
-    ("IUI", 2026): ("10.1145/3742413", "Proceedings of the 31st International Conference on Intelligent User Interfaces"),
-    ("C&C", 2025): ("10.1145/3698061", "Proceedings of the 2025 Conference on Creativity and Cognition"),
-    ("C&C", 2026): ("10.1145/3803784", "Proceedings of the 2026 Conference on Creativity and Cognition"),
-}
+# (venue, year): (volume DOI, exact proceedings title in Crossref), from area.yaml `venues:`
+PROCEEDINGS = {(v["name"], int(y)): tuple(p) for v in paths.config().get("venues") or [] for y, p in (v.get("proceedings") or {}).items()}
+JOURNALS = [(v["name"], v["issn"]) for v in paths.config().get("venues") or [] if v.get("issn")]   # by ISSN, e.g. PACM HCI
 
 
 def get(url, data=None):
@@ -55,7 +48,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     jobs = [((v, y), f"container-title:{t}", vol) for (v, y), (vol, t) in PROCEEDINGS.items()]
     end = window.END.isoformat()
-    jobs += [(("PACM HCI", int(y)), f"issn:2573-0142,from-pub-date:{y}-01-01,until-pub-date:{min(f'{y}-12-31', end)}", None) for y in window.YEARS]
+    jobs += [((name, int(y)), f"issn:{issn},from-pub-date:{y}-01-01,until-pub-date:{min(f'{y}-12-31', end)}", None)
+             for name, issn in JOURNALS for y in window.YEARS]
     for (venue, year), filt, vol in jobs:
         path = os.path.join(OUT, f"{venue.replace('&', 'and').replace(' ', '-')}-{year}.json")
         if os.path.exists(path):

@@ -6,7 +6,7 @@
  "space": "space-gemma-rich-full-coral0.3.npy",
  "runs": {
   "run1_seconds": 124,
-  "run2_seconds": 159
+  "run2_seconds": 118
  },
  "map_run1_vs_run2": {
   "bytes_identical": true,
@@ -29,7 +29,7 @@
   "share_moved_over_1pct_of_width": 0.0
  },
  "currents_run1_vs_committed": {
-  "bytes_identical": false,
+  "bytes_identical": true,
   "same_communities": true,
   "n": [
    49,

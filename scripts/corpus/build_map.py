@@ -24,11 +24,18 @@ from scipy.cluster.hierarchy import linkage, fcluster
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
-LEVELS = {"region": 14, "cluster": 64}
-
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from logodds import log_odds  # noqa: E402  (Monroe et al. style, flat prior)
+import paths  # noqa: E402  the area config (area.yaml)
+
+MAP = paths.config()["map"]
+U2, U10, GROUPING = MAP["umap2"], MAP["umap10"], MAP["grouping"]
+assert GROUPING["kind"] == "ward", "only Ward grouping is written so far (a codebook is planned: DESIGN.md section 3)"
+LEVELS = dict(GROUPING["levels"])   # {"region": 14, "cluster": 64}: coarse to fine
+LAYOUT = f"UMAP 2D, {U2['metric']}, n_neighbors {U2['n_neighbors']}, min_dist {U2['min_dist']:g}, seed {U2['seed']}"
+GROUPS = (f"UMAP {U10['n_components']}D then Ward linkage, cut at "
+          + " and ".join(f"{k} {lv}s" if not lv.endswith("s") else f"{k} {lv}" for lv, k in LEVELS.items())
+          + "; found by code, named later by a model")
 
 
 def main():
@@ -52,8 +59,9 @@ def main():
             E[lens == L] -= E[(lens == L) & fit].mean(0)  # the centre comes from the fitted items
         E /= np.linalg.norm(E, axis=1, keepdims=True)
     fi, ri = np.where(fit)[0], np.where(~fit)[0]
-    u2 = umap.UMAP(n_components=2, n_neighbors=30, min_dist=0.08, metric="cosine", random_state=42).fit(E[fi])
-    u10 = umap.UMAP(n_components=10, n_neighbors=30, min_dist=0.0, metric="cosine", random_state=42).fit(E[fi])
+    u2 = umap.UMAP(n_components=2, n_neighbors=U2["n_neighbors"], min_dist=U2["min_dist"], metric=U2["metric"], random_state=U2["seed"]).fit(E[fi])
+    u10 = umap.UMAP(n_components=U10["n_components"], n_neighbors=U10["n_neighbors"], min_dist=U10["min_dist"],
+                    metric=U10["metric"], random_state=U10["seed"]).fit(E[fi])
     xy, z = np.zeros((len(items), 2)), np.zeros((len(items), 10))
     xy[fi], z[fi] = u2.embedding_, u10.embedding_
     Z = linkage(z[fi], method="ward")
@@ -96,7 +104,7 @@ def main():
             nn = np.argpartition(-S[k], 8)[:8]
             nn = nn[np.argsort(-S[k][nn])]
             other = {}
-            for L in ("talks", "research", "news", "yc", "podcasts"):
+            for L in paths.config()["lenses"]:
                 if L != r["lens"] and (lens == L).any():
                     v = np.where(lens == L, S[k], -9)
                     t = np.argpartition(-v, 3)[:3]
@@ -128,8 +136,7 @@ def main():
     meta = {"space": emb, "centred_by_lens": centre or is_space,
             **({"transform": space_meta["tf"], "embedding": space_meta["emb"], "model": space_meta["emb_meta"]["model"],
                 "text": "full text per item (scripts/corpus/rich_text.py)"} if is_space else {}),
-            "layout": "UMAP 2D, cosine, n_neighbors 30, min_dist 0.08, seed 42",
-            "clusters": "UMAP 10D then Ward linkage, cut at 14 regions and 64 clusters; found by code, named later by a model"}
+            "layout": LAYOUT, "clusters": GROUPS}
     # a new fit makes the old pre-stranded backup stale: move it aside (never delete), so fix_stranded.py starts
     # from this map and cannot fall back to the old one
     keep = os.path.join(W, "map.before-stranded.json")

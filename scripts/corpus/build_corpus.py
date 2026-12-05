@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 import window  # noqa: E402  the corpus window (area.yaml): HN stories and venue papers after its end are left out
+import sources  # noqa: E402  the area's sources (area.yaml): topic filter, caps, ids
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 RAW = os.path.join(ROOT, "corpus", "raw")
 LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
@@ -34,36 +35,14 @@ def exclude_orgs():
     pats = [l.strip() for l in open(EXCLUDE) if l.strip() and not l.lstrip().startswith("#")]
     return re.compile("|".join(pats)) if pats else None
 
-# DOI proceedings prefixes, container titles checked on Crossref on 1 Dec 2026.
-TRACK = {"3708557": "companion", "3742414": "companion", "3715668": "companion", "3802974": "companion",
-         "3746058": "adjunct", "3830397": "adjunct",
-         "3708359": "main", "3742413": "main", "3715336": "main", "3800645": "main", "3746059": "main",
-         "3830398": "main", "3706598": "main", "3772318": "main", "3698061": "main", "3803784": "main"}
-VENUE = {"CHI": "CHI", "UIST": "UIST", "IUI": "IUI", "DIS": "DIS", "C&C": "C&C", "PACM HCI": "PACM HCI", "arXiv": "arXiv cs.HC"}
-
-# AI flag: a fixed list, matched case-insensitively on title + text (abbreviations case-sensitively).
-AI_WORDS = re.compile(r"\b(artificial intelligence|machine[- ]learning|deep[- ]learning|neural networks?|large language models?|"
-                      r"language models?|foundation models?|vision[- ]language|generative|gen-?ai|chat-?bots?|chatgpt|gpt-?\d*\w*|claude|gemini|"
-                      r"copilots?|agentic|ai[- ]agents?|llm[- ]agents?|conversational agents?|autonomous agents?|coding agents?|"
-                      r"diffusion models?|text-to-(image|video|speech|3d|music)|retrieval[- ]augmented|reinforcement learning|"
-                      r"computer vision|transformers?-based|prompt(ing)? (engineering|an? llm|the model)|human-ai|ai-(assisted|powered|driven|generated|based|mediated|enabled|infused)|"
-                      r"multimodal models?|speech recognition|natural language processing|embeddings?|fine-?tun\w+|inference|agents?|"
-                      r"openai|anthropic|deepmind|mistral|deepseek|llama|qwen|codex|sora|midjourney|hugging ?face|perplexity|grok|xai|"
-                      r"vibe[- ]coding|cursor ide|claude code|model context protocol|superintelligence|alignment research)\b", re.I)
-AI_ABBR = re.compile(r"\b(AI|A\.I\.|LLMs?|VLMs?|MLLMs?|GenAI|NLP|RAG|ML|GPT|AGI|MCP)\b")
+# Venue tracks by DOI proceedings prefix (lexicon/tracks.yaml) and the area's sources (area.yaml, sources.py)
+TRACK = __import__("yaml").safe_load(open(os.path.join(paths.LEXICON, "tracks.yaml")))["tracks"]
+ARXIV = sources.by_id("arxiv-hc")      # its venue name ("arXiv cs.HC") marks its items
+HN = sources.by_id("hn")               # its label ("Hacker News") is the items' source_group
 
 
-# Words that also have non-AI meanings in HCI (haptic embedding, statistical inference, a software agent)
-# count only with a second, different signal.
-WEAK = re.compile(r"^(embeddings?|inference|agents?|transformers?-based|fine-?tun\w+|computer vision|speech recognition)$", re.I)
-
-
-def ai_flag(*texts):
-    s = " ".join(t for t in texts if t)
-    hits = [m.group(0).lower() for m in AI_WORDS.finditer(s)] + [m.group(0) for m in AI_ABBR.finditer(s)]
-    c = collections.Counter(hits)
-    strong = [w for w in c if not WEAK.match(w)]
-    return bool(strong) or len(c) >= 2, [w for w, _ in c.most_common(5)]
+# The about-AI word rule lives in topic.py, its words in lexicon/topic-words.yaml (the names stay importable from here)
+from topic import AI_ABBR, AI_WORDS, TALK_TITLE, WEAK, YC_TAGS, ai_flag  # noqa: E402,F401
 
 
 TAIL_SEP = re.compile(r"\s+(?:\u2014|\u2013|-)\s+")
@@ -107,8 +86,7 @@ def doi_of(url):
 # History (maintainer decision, 1 Dec 2026): Hacker News and arXiv cs.HC are taken whole over the
 # corpus window by one rule each, replacing the 90- and 120-day samples inherited from data/. About AI is decided later
 # by the same flag as every item. Existing ids stay with their story or paper; new ones get H (stories) and A (papers).
-ARXIV_PRIMARY_ONLY = True      # only papers filed under cs.HC first (the venue-like rule; cross-lists stay in raw)
-CAP = 1500                     # in pooled views (map fit, phrase floor, currents) arXiv and HN count as at most this many items
+ARXIV_PRIMARY_ONLY = ARXIV.get("primary_only", True)   # only papers filed under the category first (cross-lists stay in raw)
 
 
 def add_history(out, stats):
@@ -128,9 +106,9 @@ def add_history(out, stats):
         gap = sorted(want - {os.path.basename(f) for f in files})
         if gap and "--allow-missing-raw" not in sys.argv:
             sys.exit(f"corpus/raw/{name} lacks months {gap}: run fetch_history.py, or pass --allow-missing-raw")
-    old_hn = {r["url"].rsplit("=", 1)[-1]: r for r in out if r.get("source_group") == "Hacker News"}
-    old_ax = {re.sub(r"v\d+$", "", r["url"].rsplit("/abs/", 1)[-1]): r for r in out if r.get("venue") == "arXiv cs.HC"}
-    out[:] = [r for r in out if r.get("source_group") != "Hacker News" and r.get("venue") != "arXiv cs.HC"]
+    old_hn = {r["url"].rsplit("=", 1)[-1]: r for r in out if r.get("source_group") == HN["label"]}
+    old_ax = {re.sub(r"v\d+$", "", r["url"].rsplit("/abs/", 1)[-1]): r for r in out if r.get("venue") == ARXIV["venue"]}
+    out[:] = [r for r in out if r.get("source_group") != HN["label"] and r.get("venue") != ARXIV["venue"]]
     stories = [h for f in hn_files for h in json.load(open(f))["stories"]]
     stories = [h for h in stories if (h.get("title") or "").strip() and h["created_at"][:10] <= window.END.isoformat()]
     n = 0
@@ -147,7 +125,7 @@ def add_history(out, stats):
                     "title": title, "raw_title": f"{title} ({h['points']} points)", "text": "", "text_kind": "title only",
                     "source_key": "hn:" + h["objectID"], "theme_old": o.get("theme_old") if o else None,
                     "currents_old": o.get("currents_old") if o else []})
-    stats["HN stories (150+ points, whole)"] = len(stories)
+    stats[f"HN stories ({HN['min_points']}+ points, whole)"] = len(stories)
     stats["HN kept old ids"] = sum(1 for h in stories if h["objectID"] in old_hn)
     stats["HN old stories not refetched"] = len(set(old_hn) - {h["objectID"] for h in stories})
     papers = {}
@@ -157,29 +135,29 @@ def add_history(out, stats):
             f"{f}: {len(month['papers'])} papers of {month['total_reported']} reported; refetch it (fetch_history.py arxiv --refresh)"
         for p in month["papers"]:
             papers[p["id"]] = p
-    keep = [p for p in papers.values() if not ARXIV_PRIMARY_ONLY or p["primary"] == "cs.HC"]
+    keep = [p for p in papers.values() if not ARXIV_PRIMARY_ONLY or p["primary"] == ARXIV["category"]]
     n = 0
     for p in sorted(keep, key=lambda p: (p["published"], p["id"])):
         o = old_ax.get(p["id"])
         if not o:
             n += 1
         date = p["published"][:10]
-        out.append({"id": o["id"] if o else f"A{n}", "lens": "research", "source": "arXiv cs.HC", "source_label": "arXiv",
-                    "source_kind": "preprint", "source_group": "arXiv", "venue": "arXiv cs.HC", "track": "preprint",
+        out.append({"id": o["id"] if o else f"A{n}", "lens": "research", "source": ARXIV["venue"], "source_label": "arXiv",
+                    "source_kind": "preprint", "source_group": "arXiv", "venue": ARXIV["venue"], "track": "preprint",
                     "date": date, "month": date[:7], "url": f"https://arxiv.org/abs/{p['id']}", "ext_url": None,
                     "views": None, "cites": None, "hn_points": None, "speakers": None, "org": None,
                     "title": p["title"], "raw_title": p["title"], "text": p["summary"], "text_kind": "title and full abstract",
                     "primary_category": p["primary"], "categories": p["categories"], "source_key": "arxiv:" + p["id"],
                     "doi": (p.get("doi") or "").lower() or None, "journal_ref": p.get("journal_ref"),
                     "theme_old": o.get("theme_old") if o else None, "currents_old": o.get("currents_old") if o else []})
-    stats["arXiv cs.HC papers (whole)"] = len(keep)
+    stats[f"{ARXIV['venue']} papers (whole)"] = len(keep)
     stats["arXiv kept old ids"] = sum(1 for p in keep if p["id"] in old_ax)
     stats["arXiv old papers not kept"] = len(set(old_ax) - {p["id"] for p in keep})
 
 
-VENUE_NAME = {"CHI": "CHI Conference on Human Factors in Computing Systems", "DIS": "Designing Interactive Systems Conference",
-              "IUI": "ACM International Conference on Intelligent User Interfaces (IUI)", "C&C": "Creativity and Cognition",
-              "PACM HCI": "Proceedings of the ACM on Human-Computer Interaction"}
+VENUES = paths.config().get("venues") or []
+VENUE_NAME = {v["name"]: v["title"] for v in VENUES}                                  # "C&C" -> "Creativity and Cognition"
+VENUE_FILE = {v["name"].replace("&", "and").replace(" ", "-"): v["name"] for v in VENUES}  # file stem -> venue
 
 
 def add_venues(out, stats):
@@ -200,7 +178,7 @@ def add_venues(out, stats):
     rows = []
     for f in files:
         name = os.path.basename(f)[:-5]
-        venue = {"CHI": "CHI", "DIS": "DIS", "IUI": "IUI", "CandC": "C&C", "PACM-HCI": "PACM HCI"}[name.rsplit("-", 1)[0]]
+        venue = VENUE_FILE[name.rsplit("-", 1)[0]]
         papers = json.load(open(f))["papers"]
         dates = collections.Counter(p["date"] for p in papers if p.get("date") and len(p["date"]) == 10)
         mode = dates.most_common(1)[0][0] if dates else None
@@ -272,7 +250,7 @@ def load_seed(uist_by_doi):
 def preflight():
     """Name every missing input, with what makes it, before any work (a fresh clone has no corpus/raw/)."""
     from preflight import need
-    src = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
+    src = paths.config()["spoken"]
     fetch_raw = "make fetch, or build without it: make corpus ALLOW_MISSING_RAW=1 (keeps the seed's samples; the corpus differs)"
     inputs = [("corpus/raw/uist-s2.json", "make fetch (fetch.py uist)"), ("corpus/raw/yc-all.json", "make fetch (fetch.py yc)"),
               (paths.rel(EXCLUDE), f"cp {paths.rel(paths.AREA)}/exclude_orgs.example.txt {paths.rel(EXCLUDE)}"),
@@ -299,12 +277,12 @@ def link_twins(out):
     Each counts in its own series at its own date; pooled views (map, phrases, currents) use the venue paper only.
     Matched by DOI first, then by normalised title; when two venue papers share a title the later one in `out` wins.
     Sets preprint_url and twin on the venue paper and twin_of on the preprint. Returns the number of links."""
-    venues = [r for r in out if r["lens"] == "research" and r.get("venue") != "arXiv cs.HC"]
+    venues = [r for r in out if r["lens"] == "research" and r.get("venue") != ARXIV["venue"]]
     venue_titles = {norm_title(r["title"]): r for r in venues}
     venue_dois = {doi_of(r["url"]): r for r in venues if doi_of(r["url"])}
     n = 0
     for r in out:
-        if r.get("venue") == "arXiv cs.HC":
+        if r.get("venue") == ARXIV["venue"]:
             v = venue_dois.get(r.get("doi") or "") or venue_titles.get(norm_title(r["title"]))
             if v:
                 v["preprint_url"], v["twin"], r["twin_of"] = r["url"], r["id"], v["id"]
@@ -312,14 +290,17 @@ def link_twins(out):
     return n
 
 
+KEEP_REPEATS = set((paths.config().get("dedup") or {}).get("news_keep_repeats_from") or [])   # area.yaml
+
+
 def dedup_news(out):
     """A news story posted twice is kept once: the one with the most points (ties keep `out` order); the kept row
-    lists the others' source labels in also_in. AINews issues with one title are all kept. Returns (ids to drop,
+    lists the others' source labels in also_in. Issues of a newsletter in dedup.news_keep_repeats_from (AINews) are all kept. Returns (ids to drop,
     the dropped rows for dropped-not-ai.jsonl)."""
     seen_news, drop, dup_rows = {}, set(), []
     for r in sorted((r for r in out if r["lens"] == "news"), key=lambda r: -(r.get("hn_points") or 0)):
         k = norm_title(r["title"])
-        if k in seen_news and not (r["source_label"] == seen_news[k]["source_label"] == "AINews"):
+        if k in seen_news and not (r["source_label"] == seen_news[k]["source_label"] and r["source_label"] in KEEP_REPEATS):
             seen_news[k].setdefault("also_in", []).append(r["source_label"])
             drop.add(r["id"])
             dup_rows.append({"id": r["id"], "source_key": r.get("source_key"), "lens": r["lens"], "source_group": r.get("source_group"),
@@ -342,7 +323,7 @@ def decide_ai(r, jev, jevr):
     j = p is not None and p >= JEV_YES
     r["ai_word"], r["jev_p"] = w, p
     r["ai"] = w or j
-    if r["lens"] == "talks" and not r.get("taken_whole"):
+    if sources.source_of(r)["topic_filter"] == "always_in":
         r["ai_by"] = "event"
     else:
         r["ai_by"] = "word rule and Jev" if w and j else "word rule" if w else "Jev" if j else None
@@ -350,18 +331,18 @@ def decide_ai(r, jev, jevr):
 
 
 def ai_only(r):
-    """Sources meant to hold only AI items: news, YC, and papers outside UIST (UIST and the design conferences stay whole)."""
-    return r["lens"] in ("news", "yc") or (r["lens"] == "research" and r["source_group"] != "UIST")
+    """Sources meant to hold only on-topic items (topic_filter: required in area.yaml): news, YC, papers outside UIST."""
+    return sources.source_of(r)["topic_filter"] == "required"
 
 
 def why_out(r):
-    """Why the clean-up drops this item (the reason string goes into dropped-not-ai.jsonl), or None when it stays."""
-    if r.get("source_kind") == "Bluesky":
-        return "social post from a personal list, not an AI source"
-    if r["lens"] == "news" and r["source_group"] != "Hacker News":
-        return "newsletter post from a personal feed list"
-    if ai_only(r) and not r["ai"]:
-        return "not about AI by the word rule or Jev, in a source meant to hold AI items"
+    """Why the clean-up drops this item (the reason string goes into dropped-not-ai.jsonl), or None when it stays:
+    a source set to drop leaves whole with its drop_reason; in a required source an item not on topic leaves."""
+    s = sources.source_of(r)
+    if s["topic_filter"] == "drop":
+        return s["drop_reason"]
+    if s["topic_filter"] == "required" and not r["ai"]:
+        return sources.TOPIC["drop_reason"]
     return None
 
 
@@ -451,13 +432,13 @@ def main():
             continue  # flagged in build_spoken on title, notes, points and chapters
         if r["lens"] == "talks" and r.get("taken_whole"):
             r["ai"], r["ai_why"] = ai_flag(r["title"], r.get("text"), " ".join(r.get("points") or []), " ".join(r.get("chapters") or []))
-            m = re.search(r"\b(mcps?|cursor|lovable|claude|codex|vibe[- ]?cod\w*|agents?|agentic|evals?|prompts?|llms?)\b", r["title"], re.I)
+            m = TALK_TITLE.search(r["title"])
             if not r["ai"] and m:
                 r["ai"], r["ai_why"] = True, [m.group(0).lower()]
         elif r["lens"] == "talks":
             r["ai"], r["ai_why"] = True, ["AI Engineer conference"]
         elif r["lens"] == "yc":
-            tagged = [t for t in r["tags"] + r["industries"] if re.search(r"\bAI\b|artificial|generative|machine learning|LLM|agent|computer vision|NLP|conversational", t, re.I)]
+            tagged = [t for t in r["tags"] + r["industries"] if YC_TAGS.search(t)]
             f, why = ai_flag(r["title"], r["one_liner"], r["text"])
             r["ai"], r["ai_why"] = bool(tagged) or f, (["tag: " + t for t in tagged[:2]] + why)[:5]
         else:
@@ -511,9 +492,9 @@ def main():
     from sampling import quarter_sample
     for r in out:
         r["in_fit"], r["pool_weight"] = not r.get("twin_of"), 0.0 if r.get("twin_of") else 1.0
-    for stream, pred in (("arxiv", lambda r: r.get("venue") == "arXiv cs.HC" and not r.get("twin_of")),
-                         ("hn", lambda r: r.get("source_group") == "Hacker News")):
-        S = [r for r in out if pred(r)]
+    for src in sources.capped():   # area.yaml: cap, cap_seed, cap_skip_twins
+        stream, CAP = src["cap_seed"], src["cap"]
+        S = [r for r in out if sources.source_of(r) is src and not (src.get("cap_skip_twins") and r.get("twin_of"))]
         if len(S) <= CAP:
             continue
         byq = collections.defaultdict(list)

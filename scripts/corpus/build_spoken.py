@@ -18,8 +18,9 @@ from spoken_text import clean, core_points, repeated_lines, strip_repeated_sente
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "corpus", "raw", "spoken")
-SRC = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
-SPOKEN_AI = re.compile(r"\b(mcps?|cursor|lovable|openclaw|claude|codex|windsurf|replit|bolt\.new|v0|vibe[- ]?cod\w*|agents?|agentic|evals?|copilots?|prompts?|chatgpt|gpt|llms?|ai)\b", re.I)
+import paths  # noqa: E402
+SRC = paths.config()["spoken"]   # area.yaml: conference playlists and podcast feeds
+from topic import SPOKEN_AI  # noqa: E402  in AI-heavy shows, a tool or "agents" in the title is enough (lexicon/topic-words.yaml)
 CAP = {"Lenny": 8}  # per family per quarter; others 6
 CAP_DEFAULT = 6
 NAME = r"[A-Z][\w'’.-]+(?:\s+(?:de |van |von |da )?[A-Z][\w'’.-]+){0,3}"

@@ -19,7 +19,9 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
-LENSES = ["talks", "research", "news", "yc", "podcasts"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+LENSES = paths.config()["lenses"]   # area.yaml
 
 
 def _sqrts(C):

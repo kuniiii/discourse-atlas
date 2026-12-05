@@ -210,6 +210,7 @@ def refit():
         T = pathlib.Path(tmp)
         (T / "corpus" / "work").mkdir(parents=True)
         (T / "scripts").symlink_to(ROOT / "scripts")
+        (T / "areas").symlink_to(ROOT / "areas")   # the area config and lexicon
         if (ROOT / "data").exists():   # build_currents.py reads round 1's currents for its optional overlay
             (T / "data").symlink_to(ROOT / "data")
         for f in ("items.jsonl", "phrases.json", "item_phrases.json"):

@@ -19,14 +19,26 @@ graph and runs Louvain once, so the currents do not hang on one draw (a first bu
 between draws, ARI 0.55, than between 90% resamples, 0.68; sources-history.md). The described graph (edges, core
 phrases) averages the 30 graphs.
 """
-import json, os, math, collections, itertools
+import json, os, math, collections, itertools, sys
 import networkx as nx
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+import sources  # noqa: E402
+
+CFG = paths.config().get("currents") or {}
+VOTERS = CFG.get("voters") or {}
+EX_LENSES, EX_SOURCES = set(VOTERS.get("exclude_lenses") or []), set(VOTERS.get("exclude_sources") or [])
+DRAWN = sources.by_id(VOTERS["drawn"]) if VOTERS.get("drawn") else None
+RUNS = int(CFG.get("runs", 30))
+CAP = int(DRAWN["cap"]) if DRAWN else 0
+MIN_ITEMS, MAX_ITEMS, MIN_SHARED = int(CFG.get("min_items", 6)), int(CFG.get("max_items", 600)), int(CFG.get("min_shared", 3))
+NPMI_MIN, KEEP_TOGETHER, MIN_PHRASES = float(CFG.get("npmi", 0.1)), float(CFG.get("consensus", 0.6)), int(CFG.get("min_phrases", 5))
 
 
-RUNS = 30
-CAP = 1500
+def source_id(r):
+    return sources.source_of(r)["id"]
 
 
 def capped_draw(items, seed, cap=CAP):
@@ -34,25 +46,30 @@ def capped_draw(items, seed, cap=CAP):
     list (sampling.quarter_sample; the seed strings are the ones every committed currents.json was made with)."""
     from sampling import quarter_sample
     byq = collections.defaultdict(list)
+    if DRAWN is None:
+        return []
     for i, r in items.items():
-        if r.get("venue") == "arXiv cs.HC" and not r.get("twin_of"):
+        if source_id(r) == DRAWN["id"] and not r.get("twin_of"):
             byq[r["quarter"]].append(i)
     return quarter_sample(byq, cap, seed)
 
 
 def base_voters(items):
-    """Items that always vote: not podcasts, not Hacker News titles, not preprints of venue papers, not arXiv."""
-    return {i for i, r in items.items() if r["lens"] != "podcasts" and r.get("source_group") != "Hacker News"
-            and not r.get("twin_of") and r.get("venue") != "arXiv cs.HC"}
+    """Items that always vote (area.yaml currents.voters): not the excluded lenses (podcasts) or sources (Hacker News
+    titles), not preprints of venue papers, not the drawn stream (arXiv, which votes through its draw)."""
+    drawn = DRAWN["id"] if DRAWN else None
+    return {i for i, r in items.items() if r["lens"] not in EX_LENSES and source_id(r) not in EX_SOURCES
+            and not r.get("twin_of") and source_id(r) != drawn}
 
 
 def graph_keys(items, P):
     """The graph's phrases: kept topic and product phrases in 6 to 599 fitted voting items. The phrase set is fixed on
     the fitted voters (arXiv at its fitted sample), so every draw uses the same nodes; podcasts and Hacker News do not
     count. Shared with the checks that describe the graph (corpus/work/chapter-fix-2026-12-02/shapes.py)."""
-    voter = lambda i: items[i]["lens"] not in ("podcasts",) and items[i].get("source_group") != "Hacker News" and items[i].get("in_fit", True)
+    sid = {i: source_id(r) for i, r in items.items()}
+    voter = lambda i: items[i]["lens"] not in EX_LENSES and sid[i] not in EX_SOURCES and items[i].get("in_fit", True)
     nonpod = lambda k: sum(1 for i in P[k]["ids"] if voter(i))
-    return [k for k, p in P.items() if p["keep"] and p["type"] in ("topic", "product") and 6 <= nonpod(k) < 600]
+    return [k for k, p in P.items() if p["keep"] and p["type"] in ("topic", "product") and MIN_ITEMS <= nonpod(k) < MAX_ITEMS]
 
 
 def build_graph(P, keys, voters, fractional=True):
@@ -77,11 +94,11 @@ def build_graph(P, keys, voters, fractional=True):
     G = nx.Graph()
     G.add_nodes_from(keys)
     for (a, b), c in co.items():
-        if c < 3 or not dfn[a] or not dfn[b]:
+        if c < MIN_SHARED or not dfn[a] or not dfn[b]:
             continue
         pa, pb, pab = dfn[a] / N, dfn[b] / N, c / N
         npmi = math.log(pab / (pa * pb)) / -math.log(pab)
-        if npmi >= 0.1:
+        if npmi >= NPMI_MIN:
             G.add_edge(a, b, weight=npmi * (math.log1p(cof[(a, b)] * 10) if fractional else math.log1p(c)), npmi=round(npmi, 3), n=c)
     return G
 
@@ -110,7 +127,7 @@ def consensus_draws(items, P, keys, res, seeds, base=None, fractional=True):
     H = nx.Graph()
     H.add_nodes_from(keys)
     for e, f in together.items():
-        if f >= 0.6:
+        if f >= KEEP_TOGETHER:
             H.add_edge(*e, weight=f * U[e[0]][e[1]]["weight"])
     comms = nx.community.louvain_communities(H, weight="weight", resolution=res, seed=1)
     stab = {}
@@ -137,7 +154,7 @@ def consensus(G, res):
     H = nx.Graph()
     H.add_nodes_from(G.nodes())
     for (a, b), f in together.items():
-        if f >= 0.6:
+        if f >= KEEP_TOGETHER:
             H.add_edge(a, b, weight=f * G[a][b]["weight"])
     comms = nx.community.louvain_communities(H, weight="weight", resolution=res, seed=1)
     stab = {}
@@ -189,10 +206,10 @@ def main():
     PJ = json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))
     P = {p["key"]: p for p in PJ["phrases"]}
     keys = graph_keys(items, P)
-    res = float(os.environ.get("RES", "3.0"))
+    res = float(os.environ.get("RES", CFG.get("resolution", 3.0)))
     comms, stab, run_agree, G = consensus_draws(items, P, keys, res, [f"run{n}" for n in range(RUNS)])
     N = len(base_voters(items)) + CAP
-    comms = [c for c in comms if len(c) >= 5]
+    comms = [c for c in comms if len(c) >= MIN_PHRASES]
     denom = collections.Counter((it["lens"], it["period"]) for it in items.values())
     old_path = os.path.join(ROOT, "data", "currents.json")   # round 1's model currents: optional, not public
     old = json.load(open(old_path)) if os.path.exists(old_path) else None
@@ -206,7 +223,7 @@ def main():
                "denominators": {f"{a}|{b}": n for (a, b), n in denom.items()},
                "graph": {"phrases": G.number_of_nodes(), "edges": G.number_of_edges(), "voters_per_run": N,
                          "counting": "fractional: each pair within an item counts 1/(k-1); floor and NPMI on whole counts"},
-               "consensus": {"runs": RUNS, "arxiv_draw_per_run": CAP, "keep_pair_if_together": 0.6, "single_run_agreement_ari": run_agree},
+               "consensus": {"runs": RUNS, "arxiv_draw_per_run": CAP, "keep_pair_if_together": KEEP_TOGETHER, "single_run_agreement_ari": run_agree},
                **({} if old is not None else {"old_overlay": "skipped: data/currents.json missing"}),
                "communities": out},
               open(os.path.join(ROOT, "corpus", "currents.json"), "w"), ensure_ascii=False)

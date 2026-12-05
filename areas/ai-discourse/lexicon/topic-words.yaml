@@ -1,0 +1,127 @@
+# What "on topic" (about AI) means for this area's word rule, read by scripts/corpus/topic.py.
+# Each list is a set of regex alternatives; topic.py joins them with | inside word boundaries.
+#
+# strong         one of these alone makes an item about AI (case-insensitive)
+# abbreviations  the same, matched case-sensitively (so "AI" counts and "ai" in a word does not)
+# weak           words with non-AI meanings in HCI (haptic embedding, statistical inference, a software agent):
+#                they count only with a second, different signal; each entry must match a whole found word
+# spoken_title   in AI-heavy shows and taken-whole talk events, one of these in the title is enough
+#                (build_spoken.py for podcast episodes)
+# talk_title     the same for talks of taken-whole conferences (build_corpus.py)
+# yc_tags        a YC company whose tags or industries match this is about AI
+# Known faults (tests/test_ai_flag.py, strict xfails): one weak word in two forms (agent, agents) counts as two signals,
+# and bare MCP also means a finger joint. Fixing them changes the corpus; that waits for the maintainer.
+strong:
+- artificial intelligence
+- machine[- ]learning
+- deep[- ]learning
+- neural networks?
+- large language models?
+- language models?
+- foundation models?
+- vision[- ]language
+- generative
+- gen-?ai
+- chat-?bots?
+- chatgpt
+- gpt-?\d*\w*
+- claude
+- gemini
+- copilots?
+- agentic
+- ai[- ]agents?
+- llm[- ]agents?
+- conversational agents?
+- autonomous agents?
+- coding agents?
+- diffusion models?
+- text-to-(image|video|speech|3d|music)
+- retrieval[- ]augmented
+- reinforcement learning
+- computer vision
+- transformers?-based
+- prompt(ing)? (engineering|an? llm|the model)
+- human-ai
+- ai-(assisted|powered|driven|generated|based|mediated|enabled|infused)
+- multimodal models?
+- speech recognition
+- natural language processing
+- embeddings?
+- fine-?tun\w+
+- inference
+- agents?
+- openai
+- anthropic
+- deepmind
+- mistral
+- deepseek
+- llama
+- qwen
+- codex
+- sora
+- midjourney
+- hugging ?face
+- perplexity
+- grok
+- xai
+- vibe[- ]coding
+- cursor ide
+- claude code
+- model context protocol
+- superintelligence
+- alignment research
+abbreviations:
+- AI
+- A\.I\.
+- LLMs?
+- VLMs?
+- MLLMs?
+- GenAI
+- NLP
+- RAG
+- ML
+- GPT
+- AGI
+- MCP
+weak:
+- embeddings?
+- inference
+- agents?
+- transformers?-based
+- fine-?tun\w+
+- computer vision
+- speech recognition
+spoken_title:
+- mcps?
+- cursor
+- lovable
+- openclaw
+- claude
+- codex
+- windsurf
+- replit
+- bolt\.new
+- v0
+- vibe[- ]?cod\w*
+- agents?
+- agentic
+- evals?
+- copilots?
+- prompts?
+- chatgpt
+- gpt
+- llms?
+- ai
+talk_title:
+- mcps?
+- cursor
+- lovable
+- claude
+- codex
+- vibe[- ]?cod\w*
+- agents?
+- agentic
+- evals?
+- prompts?
+- llms?
+yc_tags: \bAI\b|artificial|generative|machine learning|LLM|agent|computer vision|NLP|conversational
