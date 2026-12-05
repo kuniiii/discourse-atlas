@@ -6,6 +6,7 @@
 <title>AI Discourse Atlas</title>
 <meta name="description" content="{{DESC}}">
 <link rel="preload" href="atlas.v1.json" as="fetch" crossorigin>
+<link rel="preload" href="picks.v1.json" as="fetch" crossorigin>
 {{FONTS}}
 <style>
 /* The AI Discourse Atlas map (atlas-v4, 5 Dec 2026): atlas-v3's look, rebuilt. The map is WebGL2 (ground, dots, words, names, the focus and its
@@ -230,6 +231,24 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .more { justify-self: start; }
 .wtag { font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--ink); padding: 0 5px; background: var(--white); letter-spacing: .03em; }
 .rank { color: var(--ink-2); }
+/* the start (entry.js) and the picks of a focus */
+.entry { gap: 10px; }
+.entry .finding { display: grid; gap: 3px; padding-top: 2px; }
+.entry .finding h3 { font-size: 14px; }
+.entry .finding h3 .sub { font-size: 11px; font-weight: 400; }
+.entry-places { margin: 0; font-size: 13px; line-height: 1.45; }
+.entry-places .sep { color: var(--muted); }
+.placelink { font: inherit; font-weight: 500; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.placelink:hover { text-decoration-color: var(--ink); }
+.entry-top { font-size: 12.5px; line-height: 1.4; }
+.entry-top .item-title { font-size: 12.5px; }
+.entry-why { color: var(--muted-2); }
+.entry-six { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.entry-six li { display: grid; gap: 1px; font-size: 13px; }
+.sec.picks .item.pick { padding: 8px 0 9px; gap: 3px 10px; }
+.pick .item-title { font-size: 14px; line-height: 1.38; }
+.pick .pick-why { grid-column: 2; font-size: 12.5px; line-height: 1.45; color: var(--muted-2); }
+.sec.picks h3 { font-size: 13px; }
 .about p { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .about code { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 11.5px; }
 .guide-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; font-size: 13px; line-height: 1.45; }

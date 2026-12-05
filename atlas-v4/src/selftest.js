@@ -154,7 +154,28 @@ window.atlasSelfTest = async function () {
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
-  ok('opens on the whole map: no starting box, an empty bar', loadKey === '|' && !$('f-chips').children.length && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, $('fx-title') && $('fx-title').textContent]);
+  ok('opens on the whole map: no starting box, an empty bar, the start in the panel', loadKey === '|' && !$('f-chips').children.length && (PK ? !!$('entry') : $('fx-title') && $('fx-title').textContent === 'The whole map') && !st.treat.length, [loadKey, !!$('entry')]);
+  // the start (entry.js): three findings, each three place links and one top pick with its link; no "Mixed:" door
+  if (PK) {
+    const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
+    ok('the start: three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
+    const pl = document.querySelector('#entry .placelink'), key = pl.dataset.place; pl.click(); await frame2();
+    const P = picksOf(st.focus), rows = [...document.querySelectorAll('#fx-picks-list .pick')], sec = $('fx-picks'), head = $('fx-head');
+    ok('a place link opens the place: its picks come first, 3 to 5 with a reason each, as picks.v1.json has them, and the long list waits behind one button', focusKey(st.focus) === key[0] + key.slice(2) + '|' && rows.length >= 3 && rows.length <= 5 && rows.every((li, k) => li.querySelector('.pick-why').textContent === PK.places[key].picks[k].reason && li.dataset.id === PK.places[key].picks[k].id) && head.nextElementSibling === sec && !!$('fx-all') && !$('fx-items'), [key, rows.length]);
+    $('fx-all').click(); await frame2();
+    ok('“All N works” opens the long list', !!$('fx-items') && $('fx-items').children.length === 8);
+    const kA = focusKey(st.focus); window.atlasDo.back(); await frame2(); const backOk = isEmpty(st.focus) && !!$('entry'); goHist(1); await frame2();
+    ok('Back from a place returns to the start; Forward to the place', backOk && focusKey(st.focus) === kA, [backOk, focusKey(st.focus)]);
+    // live picks for a set that is not a place: a box, the same rule; still after the window moves
+    commit({ where: { k: 'b', B: [0.44, 0.44, 0.56, 0.56], how: 'drawn' }, what: null }, {}); await frame2();
+    const b1 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join();
+    setWindow([NM - 6, LASTM]); await frame2(); const b2 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join(); setWindow([0, LASTM]);
+    ok('a box gets live picks by the same rule (picks.js), and they stay still when the window moves', b1.split(',').length >= 3 && b1 === b2, b1);
+    st.entry = 'c'; commit({ where: null, what: null }, {}); await frame2();
+    const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-items'); st.entry = 'a'; renderPanel();
+    ok('the three starts for the comparison: a (findings), b (the whole map as before), c (six places by signal)', !!$('entry') && six === 6 && old, [six, old]);
+    commit({ where: null, what: null }, { fromHist: true });
+  }
   ok('the panel has no Box, Place or Found tab: Focus, Compass, About', [...document.querySelectorAll('.tab')].map((b) => b.dataset.tab).join() === 'focus,compass,about');
   ok('the map is WebGL2, words are GPU sprites rastered once', !!gl && gl instanceof WebGL2RenderingContext && sprites.size > 0 && spritePages.length >= 1 && AW <= 4096, [sprites.size, spritePages.length]);
   // 1. layout

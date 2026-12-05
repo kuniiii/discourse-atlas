@@ -76,5 +76,6 @@ window.atlasApi = {
     flyTo(fitTo([q(xs, 0.05) - pad, q(ys, 0.05) - pad, q(xs, 0.95) + pad, q(ys, 0.95) + pad]), 320);
   },
   openTab(t) { setPanelOpen(true); setTab(t); },
+  picks: (key) => picksOf(focusFromKey(key, 'api')).map((p) => ({ id: M.ID[p.i], source: p.source, reason: p.reason })), coreSources,
   view: () => ({ ...st.view }), slot: () => compassSlot, asked: () => st.compassAsked || '',
 };
