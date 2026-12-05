@@ -407,6 +407,7 @@ def main():
     for k, (g, e) in enumerate(zip(got["boxes"], exp["boxes"])):
         for f in ("n", "stTot", "total", "nItems", "lift", "phrases", "tops", "lists", "months", "idsHash"):
             same(g[f], e[f], f"box {k} {f}")
+    same(len(got["dishes"]), len(exp["dishes"]), "dishes cases")   # zip would stop at the shorter list
     for k, (g, e) in enumerate(zip(got["dishes"], exp["dishes"])):
         for f, v in e.items():
             if f in ("w", "B", "q", "side"):
@@ -416,14 +417,17 @@ def main():
                     same(g[f][x], v[x], f"dish {k} {f}.{x}")
             else:
                 same(g[f], v, f"dish {k} {f}")
+    same(len(got["change"]), len(exp["change"]), "change cases")   # zip would stop at the shorter list
     for k, (g, e) in enumerate(zip(got["change"], exp["change"])):
         same(g["base"], e["base"], f"change {k} base")
         same(g["lr"], e["lr"], f"change {e['key']} {e['w']} lr")
         same(g["thin"], e["thin"], f"change {e['key']} {e['w']} thin")
         same(g.get("empty"), e["empty"], f"change {e['key']} {e['w']} empty")
+    same(len(got["compare"]), len(exp["compare"]), "compare cases")   # zip would stop at the shorter list
     for k, (g, e) in enumerate(zip(got["compare"], exp["compare"])):
         for f in ("lr", "wtotA", "wtotB"):
             same(g[f], e[f], f"compare {e['w']} {f}")
+    same(len(got["clusters"]), len(exp["clusters"]), "clusters cases")   # zip would stop at the shorter list
     for g, e in zip(got["clusters"], exp["clusters"]):
         gs = {s["name"]: s["pts"] for s in g["series"]}
         same(sorted(gs), sorted(e["series"]), f"cluster {e['code']} series names")
