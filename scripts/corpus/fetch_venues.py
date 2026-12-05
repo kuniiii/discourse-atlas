@@ -1,4 +1,4 @@
-"""Venue papers taken whole (Peter's go, 1 Dec 2026, overnight): free, public, no keys.
+"""Venue papers taken whole (maintainer decision, 1 Dec 2026): free, public, no keys.
 
   python3 -I scripts/corpus/fetch_venues.py         -> corpus/raw/venues/<venue>-<year>.json
 

@@ -1,4 +1,4 @@
-"""Move the works the map stranded back to their text neighbours (5 Dec 2026, Peter: "do it").
+"""Move the works the map stranded back to their text neighbours (maintainer decision, 5 Dec 2026).
 
 UMAP (2D for the map, 10D for the regions and clusters) now and then places a work far from its nearest works by
 text: "Nvidia agrees to acquire Hugging Face for $13B" (H17477) sat in XR, inside 4b EEG, while its 15 nearest works

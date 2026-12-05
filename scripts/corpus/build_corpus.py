@@ -94,7 +94,7 @@ def doi_of(url):
     return m.group(1).lower() if m else None
 
 
-# History (Peter's go, 1 Dec 2026; research/sources-history.md): Hacker News and arXiv cs.HC are taken whole over the
+# History (maintainer decision, 1 Dec 2026): Hacker News and arXiv cs.HC are taken whole over the
 # corpus window by one rule each, replacing the 90- and 120-day samples inherited from data/. About AI is decided later
 # by the same flag as every item. Existing ids stay with their story or paper; new ones get H (stories) and A (papers).
 HN_END = "2026-11-30"          # last story day kept (points are a snapshot at fetch time; see sources-history.md)
@@ -287,7 +287,7 @@ def main():
 
     add_history(out, stats)
     add_venues(out, stats)
-    # companion and adjunct tracks leave (Peter, 1 Dec night): they were keyword samples, and every venue is main track only
+    # companion and adjunct tracks leave (maintainer decision, 1 Dec 2026): they were keyword samples, and every venue is main track only
     n0 = len(out)
     out[:] = [r for r in out if not (r["lens"] == "research" and r.get("track") in ("companion", "adjunct"))]
     stats["companion and adjunct papers dropped"] = n0 - len(out)
@@ -379,7 +379,7 @@ def main():
             r["ai"], r["ai_why"] = bool(tagged) or f, (["tag: " + t for t in tagged[:2]] + why)[:5]
         else:
             r["ai"], r["ai_why"] = ai_flag(r["title"], r["text"])
-    # About AI (Peter's go, 1 Dec 2026): the word rule OR Jev's answer to "Is this item about AI?" (p >= 0.5), cached by
+    # About AI (maintainer decision, 1 Dec 2026): the word rule OR Jev's answer to "Is this item about AI?" (p >= 0.5), cached by
     # id in work/jev-about-ai.json (scripts/corpus/jev_ai_test.py all). Each catches what the other misses: on the
     # 1,012 items the word rule called not AI, Jev agreed with three model checkers on 95%; where Jev alone said "not
     # AI" against the word rule it was right about half the time (it sees only 600 characters). See corpus/README.md.

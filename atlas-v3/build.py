@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Atlas, open map (atlas-v3, 4 Dec 2026): a copy of atlas-v2/build.py with the terms layer added; before that, atlas-v2 was a copy of atlas/build.py (Cluster Atlas) with, added on 3 Dec 2026:
-terrain contours (design/round-4/render_v4.py's levels), each region's top phrases and works, the five reading marks
-(design/round-4/render.py reading_marks()), and its own assembly (Schibsted Grotesk and Spline Sans Mono).
-Run with the project venv (numpy, scipy, contourpy).
+"""Atlas, open map (atlas-v3, 4 Dec 2026): the page's data and its assembled page. It computes the map's grounds and
+outlines, terrain contours, each region's top phrases and works, cell and term labels, the five reading marks, the time
+series and the currents, checks them against corpus/counts.json, and assembles the page with its fonts (Schibsted
+Grotesk and Spline Sans Mono). Run with the project venv (numpy, scipy, contourpy).
 
   .venv/bin/python atlas-v3/build.py
 
@@ -11,8 +11,6 @@ Reads   corpus/items.jsonl, corpus/map.json, corpus/phrases.json, corpus/item_ph
         ai-audit-history.json (the about-AI flag's recall on Hacker News titles, for the foot)
 Writes  atlas-v3/data.json, then assembles atlas-v3/index.html (shared system CSS and JS, the page's own fonts)
 
-Built from sketch B (sketches/b-cluster-atlas/build.py: grounds, codes, labels by code, pooled weights, guards)
-and proposal 06 (proposals/06-field-by-meaning/build.py: cell labels by log-odds, small-map hexagons).
 
 What it computes
 - Every item: map position, cluster, lens, the light-up groups it belongs to (a bit mask), title, link (a prefix
@@ -22,17 +20,19 @@ What it computes
   (item_phrases.json, as indexes into the phrase list, packed as base64).
 - A venue paper and its arXiv preprint are one dot: the preprint sits on its paper (`twins`), ships without its
   own title (the page shows its paper's) and counts in arXiv's own series at its own date.
-- Grounds and outlines exactly as sketch B (weighted binning, owner grid, contours).
+- Grounds and outlines: the works binned on a grid with their pooled weights, each cell owned by the cluster that
+  weighs most there, and the owner grid traced as contours.
 - Cell labels (the Phrases zoom level): the map is cut into 12 x 12 and 24 x 24 cells; each cell with at least
   CELL_MIN items that carry a phrase gets up to three phrases that set it apart from all other items: weighted
   log-odds with an informative Dirichlet prior (Monroe, Colaresi and Quinn 2008), prior 0.1 x pooled counts,
   z >= 1.96, in at least 3 items of the cell. A phrase whose word stems are all in phrases already listed is
   skipped. The page runs the same test on a box.
-- The currents (corpus/currents.json; 48 since 2 Dec 2026): phrases, core, stability and member items, labelled by their top core
-  phrases (code); a model's names (work/names-currents.json) ride along for the names switch, tagged on the page.
-- The opening cluster (sketch B's rule) and the starting box around its label anchor.
+- The currents (corpus/currents.json, which holds their number): phrases, core, stability and member items, labelled
+  by their top core phrases (code); a model's names (areas/ai-discourse/labels/names-currents.json) ride along for the
+  names switch, tagged on the page.
+- The opening cluster and the starting box around its label anchor.
 
-Guards: every count against corpus/counts.json (sketch B's), plus: every item has a month in Jan 2025 to Nov 2026;
+Guards: every count against corpus/counts.json, plus: every item has a month in Jan 2025 to Nov 2026;
 per-item months match counts.json's monthly counts; monthly totals per source sum to the source totals; series
 totals sum to their streams; every lit set the picker offers is non-empty; the pooled weights follow the cap; the
 data and the assembled page stay under their size limits.
@@ -51,7 +51,7 @@ OUT = HERE / "data.json"
 
 LENSES = ["talks", "research", "news", "yc", "podcasts"]  # index order used by the page
 
-# grid for territories (sketch B): covers the unit square plus a margin, cell ~0.005 of the map
+# grid for territories: covers the unit square plus a margin, cell ~0.005 of the map
 PAD, G = 0.03, 212
 SIGMA = 2.0
 FLOOR = 0.012
@@ -71,17 +71,17 @@ PRIOR_SCALE = 0.1     # the prior of scripts/build_terms.py: 0.1 x pooled counts
 HEX_W = 1 / 20        # small maps: hexagon width (flat side to flat side) as a share of the map's width (06)
 FEW_DISH = 100        # a small map with fewer items than this says "few items" (06)
 BOX_HALF = 0.05       # the starting box: the opening cluster's label anchor +- this
-EVEN_RATIO = 1.3      # sketch B: a cluster where research and builders, pooled, are within this ratio is "even"
+EVEN_RATIO = 1.3      # a cluster where research and builders, pooled, are within this ratio is "even"
 FAR_RATIO = 8         # ... and one that leans this many times or more one way is "far"
 DATA_MAX = 4.8e6      # bytes
-# terrain (board 20/22, design/round-4/render_v4.py): density of the works, 15 contour levels at density quantiles
+# terrain: density of the works, 15 contour levels at density quantiles
 # 0.08 to 0.98 of the cells above 1% of the peak; every fifth level (4, 9, 14) is an index contour
 TG = 320              # terrain grid over the padded square
 TSIGMA = 3.0          # cells
 T_LEVELS = 15
 T_INDEX = [4, 9, 14]
 T_SIMPLIFY = 0.45     # cells, Douglas-Peucker
-BRIDGE = "human-ai team"   # the bridge mark's phrase (board 22)
+BRIDGE = "human-ai team"   # the bridge mark's phrase
 PAGE_MAX = 6e6
 # terms (atlas-v3): the words on the map
 TERM_MIN = 8          # works that carry the phrase, on the map
@@ -89,7 +89,7 @@ TERM_R = 0.035        # radius of "there", in map units (the map is the unit squ
 TERM_LOCAL = 6        # works with the phrase within TERM_R of its spot
 TERM_LIFT = 2.5       # its share there against its share of the map
 TERM_MAX = 700
-# finer levels (4 Dec 2026, Peter: "a zoomed-in view is well labelled rather than sparse"): the same rule at a smaller
+# finer levels (4 Dec 2026: a zoomed-in view should be well labelled, not sparse): the same rule at a smaller
 # radius, and a phrase may sit in several places (each a local peak of its works). (radius, works there at least, most kept)
 TERM_FINE = [(0.018, 5, 1400), (0.009, 3, 2600), (0.0045, 2, 3600)]
 TERM_SAME = 0.12      # the same phrase again only this far (map units) from any place it has, or 5 x the level's radius
@@ -114,7 +114,7 @@ def load():
     return items, m, ph, iph, cur, names, cnames, counts
 
 
-# ---------------- light-up groups (sketch B's list, plus each podcast show) ----------------
+# ---------------- light-up groups (each source and stream, plus each podcast show) ----------------
 def is_aie(it):
     return it["lens"] == "talks" and it["source_group"] not in ("Figma Config", "Hatch")
 
@@ -158,7 +158,7 @@ assert len(GROUPS) <= 30
 DISHES = ["aie", "config", "hatch", "yc", "news", "podcasts", "chi", "uist", "dis", "iui", "cc", "cscw", "arxiv"]
 
 
-# ---------------- sketch B's geometry helpers ----------------
+# ---------------- geometry helpers ----------------
 def dp(points, tol):
     """Douglas-Peucker on an (n, 2) array, iterative."""
     n = len(points)
@@ -354,7 +354,7 @@ def main():
         for k, c in enumerate(kids):
             code[c["id"]] = f"{r['id'] + 1}{'abcdefghijklmnop'[k]}"
 
-    # ---------------- pooled weights and the fitted set (sketch B) ----------------
+    # ---------------- pooled weights and the fitted set ----------------
     wvals = {0: 0.0, 1: 1.0}
     for code_, src in ((2, "arXiv"), (3, "Hacker News")):
         vals = {it["pool_weight"] for it in items.values() if it["source_group"] == src and not it.get("twin_of")}
@@ -500,7 +500,7 @@ def main():
     assert not any(INVISIBLE.search(t) for t in cols["t"]), "a title keeps an invisible character"
     assert int(ph_off[-1]) == sum(len(v) for v in iph.values())
 
-    # group counts against counts.json rows (sketch B's guards)
+    # group counts against counts.json rows
     rows, lensc = counts["rows"], counts["lens"]
     venue_rows = {"uist": "UIST", "chi": "CHI", "iui": "IUI", "dis": "DIS", "cscw": "PACM HCI", "cc": "C&C"}
     for gk, v in venue_rows.items():
@@ -526,7 +526,7 @@ def main():
     for gk, _, _, _, _ in GROUPS:  # every source the picker offers lights something
         assert gcount[gk] > 0, gk
 
-    # ---------------- territories (sketch B) ----------------
+    # ---------------- territories ----------------
     X = np.array([mi["x"] for mi in mitems]); Y = np.array([mi["y"] for mi in mitems])
     CI = np.array([mi["cluster"] for mi in mitems])
     WT = np.array([wvals[w & 3] for w in cols["w"]])
@@ -605,7 +605,7 @@ def main():
     if no_ground:
         print("clusters with no ground of their own (no outline):", no_ground)
 
-    # ---------------- cell labels: phrases that set a cell apart (06's test) ----------------
+    # ---------------- cell labels: phrases that set a cell apart (weighted log-odds, informative prior) ----------------
     VN = len(vkeys)
     item_ph = [ph_flat[ph_off[k]:ph_off[k + 1]] for k in range(N)]
     df = np.zeros(VN, np.int64)
@@ -802,7 +802,7 @@ def main():
     inb = (xs4 >= box[0]) & (xs4 <= box[2]) & (ys4 >= box[1]) & (ys4 <= box[3])
     assert inb.sum() > 100, int(inb.sum())
 
-    # ---------------- terrain: density contours of the works (board 20) ----------------
+    # ---------------- terrain: density contours of the works ----------------
     WX, WY = X[dots], Y[dots]
     H2t, _, _ = np.histogram2d(WX, WY, bins=TG, range=[[-PAD, 1 + PAD], [-PAD, 1 + PAD]])
     tot = ndimage.gaussian_filter(H2t, TSIGMA)
@@ -812,7 +812,7 @@ def main():
     terrain = {"n": TG, "pad": PAD, "sigma": TSIGMA, "levels": T_LEVELS, "index": T_INDEX, "grid": b64(tq)}
     assert tq.max() == 65535 and (tq > 0).sum() > TG * TG // 10
 
-    # ---------------- the five reading marks (design/round-4/render.py reading_marks(), on this map's works) ----------------
+    # ---------------- the five reading marks, on this map's works ----------------
     Hm, xe, ye = np.histogram2d(WX, WY, bins=[60, 41])
     ci_, cj_ = np.unravel_index(np.argmax(Hm), Hm.shape)
     knot = ((xe[ci_] + xe[ci_ + 1]) / 2, (ye[cj_] + ye[cj_ + 1]) / 2)
@@ -939,7 +939,7 @@ def assemble():
     print(f"atlas-v3: index.html written")
 
 def copy_compass():
-    """The Jev compass (jev-compass/, agent C, 4 Dec 2026): compass.js and its precompute, compass.json, sit next to
+    """The Jev compass (jev-compass/, 4 Dec 2026): compass.js and its precompute, compass.json, sit next to
     index.html, so the page works from the shelf. The page loads them only when the find field is first used."""
     src = ROOT / "jev-compass"
     for name in ("compass.js", "compass.json"):
