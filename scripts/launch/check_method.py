@@ -4,7 +4,8 @@
 
 Fails (exit 1) when:
   1. the template types a number of its own (a digit outside {{...}}, outside <code> and the section numbers);
-  2. a number on the built page is not a number of a fact in method/facts.json;
+  2. a number on the built page is not a number of a fact in method/facts.json (axis tick labels, class="tick" in the
+     pictures, are a scale and not read);
   3. a fact differs from the value recomputed here from the data, by other code than the build's;
   4. the page holds a private or banned string (tailnet, workers.dev, employer names, Inter, an em dash);
   5. an objection in method/objections.json has no answer on the page, or points at a missing section;
@@ -31,7 +32,8 @@ def visible(page):
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))
 
 
-NAMES = re.compile(r"\bCC0\b")  # names that hold a digit (a licence), not numbers
+NAMES = re.compile(r"\bCC0\b|\bCC BY 4\.0\b")  # names that hold a digit (a licence), not numbers
+TICKS = re.compile(r"<text\b[^>]*\bclass=\"tick\"[^>]*>.*?</text>", re.S)  # axis tick labels: a scale, not a finding
 
 
 def numbers(text):
@@ -124,8 +126,22 @@ def recompute(work, raw):
     sg = it["sg"]
     R["sig_talks"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("talks") and (sg[i] or 0) > 0))
     yt = A["url_prefixes"].index("https://www.youtube.com/watch?v=")
-    R["sig_pods"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("podcasts") and it["p"][i] == yt))  # views come from YouTube
+    R["sig_pods"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("podcasts") and it["p"][i] == yt and (sg[i] or 0) > 0))  # views come from YouTube; a few episodes there show none
     R["sig_yc"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("yc") and (sg[i] or 0) > 0))
+    # the chapter's pictures: the stranded case from stranded.json, the streams from meta.stream_n, the example place
+    mv = {m["id"]: m for m in sj["moves"]}
+    case = mv["H17477"]
+    R["case_from"] = A["regions"][case["from"]["region"]]["name"]
+    R["case_to"] = A["regions"][case["to"]["region"]]["name"]
+    R["case_far"] = f"{case['far']:.2f}"
+    R["st_far_max"] = f"{max(m['far'] for m in sj['moves']):.2f}"
+    for name, tot in zip(A["streams"], A["meta"]["stream_n"]):
+        R[f"sm_{name}_total"] = B.n(tot)
+    fg = json.load(open(os.path.join(ROOT, "method", "data", "figures.json")))
+    if fg["space"] != A["meta"]["space"] or fg["atlas_works"] != N - len(twin):
+        fail("method/data/figures.json was computed on another map: rerun scripts/launch/method_figures.py")
+    ex = json.load(open(os.path.join(ROOT, "method", "facts.json")))["facts"].get("ex_code")
+    R["ex_works"] = B.n(next(c["works"] for c in A["clusters"] if c["code"] == ex))
     # seed stability: the means again from the pairs
     sp = os.path.join(ROOT, "method", "data", "seed-stability.json")
     if os.path.exists(sp):
@@ -155,7 +171,7 @@ def main():
     # 2. every number on the page is a number of a fact
     allowed = {x for v in F.values() for x in numbers(str(v))}
     allowed |= {x.replace(",", "") for x in allowed}
-    pv = visible(re.sub(r"<code>.*?</code>", " ", re.sub(r'<span class="no">\d+</span>', " ", page)))
+    pv = visible(re.sub(r"<code>.*?</code>", " ", re.sub(r'<span class="no">\d+</span>', " ", TICKS.sub(" ", page))))
     pv = pv.replace("1 is the same grouping, 0 is chance", " ")  # the definition of the index, not a measurement
     stray = sorted({d for d in numbers(pv) if d not in allowed})
     for d in stray:

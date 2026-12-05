@@ -1,0 +1,394 @@
+"""The pictures of the Method page, drawn as inline SVG (method-textbook, 5 Dec 2026).
+
+Two kinds. A schematic (sch_*) explains an idea with made-up shapes: it carries no number and says "Schematic" in its
+caption. A figure (fig_*) draws data: every value comes from method/data/figures.json or atlas-v4/atlas.v1.json,
+through the facts build_method.py puts on the page, and every number it prints is a fact (scripts/launch/check_method.py
+checks this). Axis tick labels are marked class="tick"; the check reads them as a scale, not as a finding.
+
+No script, no style attribute (the public build's content security policy allows neither): looks come from classes the
+page's <style> defines. Every figure has a <title> and a <desc>, and each data mark a <title> for a hover note.
+"""
+import base64, html, math, random
+
+import numpy as np
+
+esc = html.escape
+
+
+def svg(w, h, body, label, desc, cls="fig-svg"):
+    return (f'<svg class="{cls}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="t-{label} d-{label}">'
+            f'<title id="t-{label}">{esc(desc[0])}</title><desc id="d-{label}">{esc(desc[1])}</desc>{body}</svg>')
+
+
+def text(x, y, s, cls="lab", anchor="start"):
+    return f'<text x="{x:.1f}" y="{y:.1f}" class="{cls}" text-anchor="{anchor}">{esc(s)}</text>'
+
+
+def dots_path(pts, r=1.0):
+    """many small dots as one path of zero-length strokes (round caps draw the dot)"""
+    return "".join(f"M{x:.1f} {y:.1f}h0" for x, y in pts)
+
+
+def figure(inner, caption, kind="fig", fid=None):
+    idattr = f' id="{fid}"' if fid else ""
+    return f'<figure class="{kind}"{idattr}>{inner}<figcaption>{caption}</figcaption></figure>'
+
+
+# ---------- schematics: shapes, no data ----------
+
+def _cloud(rng, cx, cy, n, sx, sy):
+    return [(cx + rng.gauss(0, sx), cy + rng.gauss(0, sy)) for _ in range(n)]
+
+
+def sch_shadow():
+    """Seen from above, two groups sit far apart in depth; flattened onto the front, one hides behind the other."""
+    rng = random.Random(3)
+    W, H = 640, 250
+    a_top = _cloud(rng, 150, 70, 14, 14, 9)
+    b_top = _cloud(rng, 160, 185, 14, 14, 9)
+    # front view: same across position, height from a third coordinate that both groups share
+    a_front = [(x + 300, 120 + rng.gauss(0, 12)) for x, _ in a_top]
+    b_front = [(x + 300, 124 + rng.gauss(0, 12)) for x, _ in b_top]
+    out = [f'<rect x="40" y="22" width="230" height="200" class="panel"/>',
+           text(40, 14, "Seen from above", "cap"),
+           text(255, 238, "depth: front to back", "lab mute", "end"),
+           f'<path d="M30 40 V205" class="axis-arrow" marker-end="url(#ah)"/>',
+           f'<rect x="370" y="22" width="230" height="200" class="panel"/>',
+           text(370, 14, "Flattened onto the front", "cap"),
+           f'<path d="M290 122 H350" class="flow-arrow" marker-end="url(#ah)"/>',
+           text(320, 112, "flatten", "lab mute", "middle")]
+    for pts, cls in ((a_top, "d-a"), (b_top, "d-b")):
+        out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="{cls}"/>' for x, y in pts]
+    out += [text(205, 74, "A", "big"), text(215, 190, "B", "big")]
+    for pts, cls in ((b_front, "d-b"), (a_front, "d-a")):
+        out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="{cls}"/>' for x, y in pts]
+    out.append(text(530, 126, "A on B", "big"))
+    defs = '<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" class="ah"/></marker></defs>'
+    return svg(W, H, defs + "".join(out), "shadow",
+               ("Schematic: a shadow loses depth",
+                "Two groups of dots, A and B, sit far apart from front to back. Flattened onto the front, B lands right behind A."))
+
+
+def _groups(rng, centres, n, spread):
+    pts, lab = [], []
+    for g, (cx, cy) in enumerate(centres):
+        for _ in range(n):
+            pts.append((cx + rng.gauss(0, spread), cy + rng.gauss(0, spread)))
+            lab.append(g)
+    return pts, lab
+
+
+def sch_umap():
+    """UMAP in three panels: ties to nearest neighbours, a random start, the settled layout."""
+    rng = random.Random(11)
+    W, H, PW = 640, 250, 196
+    # the "true" groups, used only to decide the ties
+    base, lab = _groups(rng, [(0.25, 0.3), (0.72, 0.28), (0.5, 0.75)], 7, 0.07)
+    n = len(base)
+    ties = set()
+    for i in range(n):
+        d = sorted(range(n), key=lambda j: (base[i][0] - base[j][0]) ** 2 + (base[i][1] - base[j][1]) ** 2)
+        for j in d[1:4]:
+            ties.add((min(i, j), max(i, j)))
+    ties.add((0, 7))   # one tie across two groups, as real data has
+    start = [(rng.uniform(0.08, 0.92), rng.uniform(0.1, 0.9)) for _ in range(n)]
+    # the settled layout: groups pulled together; their places are arbitrary (not the true ones)
+    settled_c = [(0.22, 0.7), (0.5, 0.25), (0.8, 0.72)]
+    end = [(settled_c[lab[i]][0] + (base[i][0] - [0.25, 0.72, 0.5][lab[i]]) * 0.9,
+            settled_c[lab[i]][1] + (base[i][1] - [0.3, 0.28, 0.75][lab[i]]) * 0.9) for i in range(n)]
+    cls = ["d-a", "d-b", "d-c"]
+    out = []
+    titles = ["First: tie each work", "Then: scatter the dots", "Last: pull ties together"]
+    subs = ["to its nearest works by text", "on a flat sheet, at random", "push the rest apart; repeat"]
+    for p, pts in enumerate((base, start, end)):
+        ox = 12 + p * (PW + 20)
+        out.append(f'<rect x="{ox}" y="44" width="{PW}" height="190" class="panel"/>')
+        out.append(text(ox, 16, titles[p], "cap"))
+        out.append(text(ox, 32, subs[p], "lab mute"))
+        P = [(ox + 8 + x * (PW - 16), 52 + y * 174) for x, y in pts]
+        if p == 0:
+            out.append(text(ox + PW - 6, 228, "not a picture of the space", "lab mute", "end"))
+        for i, j in sorted(ties):
+            out.append(f'<line x1="{P[i][0]:.1f}" y1="{P[i][1]:.1f}" x2="{P[j][0]:.1f}" y2="{P[j][1]:.1f}" class="tie"/>')
+        out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.2" class="{cls[lab[i]]}"/>' for i, (x, y) in enumerate(P)]
+    return svg(W, H, "".join(out), "umap",
+               ("Schematic: how UMAP draws a map",
+                "First each work is tied to its nearest works by text. Then the dots are scattered on a sheet. Last, tied dots are "
+                "pulled together and the rest pushed apart until the layout settles. Where each group ends up is not set by the text."))
+
+
+def sch_centring():
+    """Two sources each in their own corner; centring each on its own middle lets topics, not sources, decide."""
+    rng = random.Random(5)
+    W, H = 640, 230
+    topics = [(-0.5, -0.3), (0.45, -0.25), (0.0, 0.5)]
+    out = []
+    for p, shift in enumerate(((-0.22, -0.12), (0.0, 0.0))):
+        ox = 20 + p * 330
+        out.append(f'<rect x="{ox}" y="40" width="290" height="180" class="panel"/>')
+        out.append(text(ox, 16, ["Before: each source in its own corner", "After: each source centred on its own middle"][p], "cap"))
+        out.append(text(ox, 32, ["papers near papers, stories near stories", "now a topic decides who is near"][p], "lab mute"))
+        for side, (sx, sy), cls in ((0, shift, "d-r"), (1, (-shift[0], -shift[1]), "d-bld")):
+            for tx, ty in topics:
+                for _ in range(5):
+                    x = ox + 145 + (tx * 0.62 + sx + rng.gauss(0, 0.05)) * 200
+                    y = 130 + (ty * 0.62 + sy + rng.gauss(0, 0.05)) * 150
+                    out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="{cls}"/>')
+    out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "research", "lab mute"))
+    out.append(f'<circle cx="470" cy="222" r="4" class="d-bld"/>' + text(478, 226, "builders", "lab mute"))
+    return svg(W, H + 10, "".join(out), "centre",
+               ("Schematic: centring each source",
+                "Before, research dots and builder dots each sit in their own corner, whatever their topic. After each source is "
+                "centred on its own middle, dots about the same topic sit together whatever their source."))
+
+
+def sch_tree():
+    """Ward linkage as a tree cut at two heights."""
+    W, H = 640, 250
+    leaves = 12
+    xs = [40 + i * (560 / (leaves - 1)) for i in range(leaves)]
+    # merges: (a, b, height); nodes 0..11 leaves, then new ids
+    merges = [(0, 1, 40), (2, 3, 50), (4, 5, 35), (6, 7, 45), (8, 9, 38), (10, 11, 55),
+              (12, 13, 95), (14, 15, 90), (16, 17, 100), (18, 19, 160), (21, 20, 200)]
+    pos = {i: (xs[i], 0) for i in range(leaves)}
+    out = []
+    base_y = 215
+    nid = leaves
+    for a, b, h in merges:
+        (xa, ha), (xb, hb) = pos[a], pos[b]
+        ya, yb, y = base_y - ha, base_y - hb, base_y - h
+        out.append(f'<path d="M{xa:.1f} {ya:.1f}V{y:.1f}H{xb:.1f}V{yb:.1f}" class="tree"/>')
+        pos[nid] = ((xa + xb) / 2, h)
+        nid += 1
+    for x in xs:
+        out.append(f'<circle cx="{x:.1f}" cy="{base_y + 6}" r="4.2" class="d-a"/>')
+    for y, lab in ((base_y - 125, "cut high: a few regions"), (base_y - 70, "cut low: more clusters")):
+        out.append(f'<line x1="20" x2="620" y1="{y}" y2="{y}" class="cut"/>')
+        out.append(text(620, y - 6, lab, "lab", "end"))
+    out.append(text(20, 16, "Merge the two closest groups, again and again; cut the tree where you want it", "cap"))
+    out.append(text(20, base_y + 28, "each dot a work (in the map they are thousands)", "lab mute"))
+    return svg(W, H + 10, "".join(out), "tree",
+               ("Schematic: a tree of merges, cut at two heights",
+                "Works are merged into groups step by step, closest first. Cutting the tree high gives a few big regions; "
+                "cutting it lower gives more, smaller clusters inside them."))
+
+
+def sch_core():
+    """A place, its core, and a work that sits central but whose neighbours live elsewhere."""
+    rng = random.Random(9)
+    W, H = 640, 262
+    cx, cy = 150, 130
+    out = [text(20, 16, "Who can be a pick", "cap")]
+    out.append(f'<circle cx="{cx}" cy="{cy}" r="100" class="place"/>')
+    out.append(f'<circle cx="{cx}" cy="{cy}" r="52" class="core"/>')
+    pts = []
+    for _ in range(46):
+        r = 98 * math.sqrt(rng.random())
+        t = rng.random() * 2 * math.pi
+        pts.append((cx + r * math.cos(t), cy + r * math.sin(t), r))
+    for x, y, r in pts:
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" class="{"d-in" if r < 52 else "d-out"}"/>')
+    # the loner: central, but its neighbours elsewhere
+    lx, ly = cx + 18, cy - 14
+    out.append(f'<circle cx="{lx}" cy="{ly}" r="5" class="d-x"/>')
+    for k in range(3):
+        out.append(f'<line x1="{lx}" y1="{ly}" x2="{lx + 190 + k * 18}" y2="{ly - 40 + k * 22}" class="tie dashed"/>')
+        out.append(f'<circle cx="{lx + 190 + k * 18}" cy="{ly - 40 + k * 22}" r="3.6" class="d-out"/>')
+    out.append(text(lx + 226, ly - 52, "its nearest works by text", "lab mute"))
+    out.append(text(lx + 226, ly - 38, "are in another place", "lab mute"))
+    out.append(text(cx, cy + 118, "the place", "lab mute", "middle"))
+    out.append(f'<path d="M{cx + 40} {cy + 52} L{cx + 140} {cy + 92}" class="lead"/>')
+    out.append(text(cx + 146, cy + 88, "the core: the third of its works", "lab"))
+    out.append(text(cx + 146, cy + 102, "closest to its middle by text", "lab"))
+    out.append(f'<path d="M{lx + 6} {ly + 4} L{cx + 140} {cy + 30}" class="lead"/>')
+    out.append(text(cx + 146, cy + 28, "central, yet not a pick: most of its", "lab"))
+    out.append(text(cx + 146, cy + 42, "neighbours by text live elsewhere", "lab"))
+    return svg(W, H, "".join(out), "core",
+               ("Schematic: the core of a place",
+                "A place drawn as a disc. Its core is the inner third of its works by closeness to the middle. A work can sit in "
+                "the core and still be passed over, when most of its nearest works by text belong to another place."))
+
+
+# ---------- figures: data ----------
+
+def fig_sources(rows):
+    """rows: [(label, side 'r'|'b', value int, value text)] works on the map per source"""
+    W, rowh, left = 640, 26, 210
+    H = len(rows) * rowh + 26
+    vmax = max(v for _, _, v, _ in rows)
+    out = []
+    for i, (lab, side, v, vt) in enumerate(rows):
+        y = 8 + i * rowh
+        w = max(2, (W - left - 70) * v / vmax)
+        out.append(text(left - 10, y + 15, lab, "lab", "end"))
+        out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.1f}" height="14" rx="2" class="bar-{side}"><title>{esc(lab)}: {esc(vt)} works</title></rect>')
+        out.append(text(left + w + 6, y + 15, vt, "val"))
+    out.append(f'<circle cx="{left + 4}" cy="{H - 8}" r="4" class="d-r"/>' + text(left + 12, H - 4, "research", "lab mute"))
+    out.append(f'<circle cx="{left + 86}" cy="{H - 8}" r="4" class="d-bld"/>' + text(left + 94, H - 4, "builders", "lab mute"))
+    return svg(W, H, "".join(out), "sources", ("Works on the map by source",
+                                              "A bar per source, longest for arXiv and Hacker News; research sources in purple, builder sources in orange."))
+
+
+def _vec(b64):
+    return np.frombuffer(base64.b64decode(b64), dtype="<f4")
+
+
+def fig_barcodes(vecs, labels, notes):
+    """the text vectors of three works as barcodes: one thin bar per number, up for above zero, down for below"""
+    W, rowh = 640, 74
+    H = rowh * len(vecs) + 6
+    vs = [_vec(b) for b in vecs]
+    m = max(float(np.abs(v).max()) for v in vs)
+    out = []
+    for r, (v, lab, note) in enumerate(zip(vs, labels, notes)):
+        y0 = 8 + r * rowh
+        out.append(text(0, y0 + 10, lab, "lab strong"))
+        if note:
+            out.append(text(W, y0 + 10, note, "val", "end"))
+        mid = y0 + 44
+        step = W / len(v)
+        d = "".join(f"M{(i + .5) * step:.2f} {mid}V{mid - x / m * 26:.1f}" for i, x in enumerate(v))
+        out.append(f'<path d="{d}" class="code-{r}"/>')
+        out.append(f'<line x1="0" x2="{W}" y1="{mid}" y2="{mid}" class="base"/>')
+    return svg(W, H, "".join(out), "barcode", ("Three works as their text vectors",
+                                               "Each work's vector drawn as a barcode of thin bars, one per number. The first two, both about "
+                                               "Nvidia and Hugging Face, have similar patterns; the third, about something else, does not."))
+
+
+def _scale(v, a, b, A, B):
+    return A + (v - a) / (b - a) * (B - A)
+
+
+def fig_keep(keep, fmt_pct, fmt_n):
+    """share of each work's text neighbours among its k nearest dots, for the map, a flat shadow and chance"""
+    W, H = 640, 300
+    L, R, T, Bm = 46, 128, 16, 44
+    ks = keep["ks"]
+    lx = lambda k: _scale(math.log10(k), math.log10(ks[0]), math.log10(ks[-1]), L, W - R)
+    ly = lambda s: _scale(s, 0, 1, H - Bm, T)
+    out = []
+    for s in (0, .25, .5, .75, 1):
+        out.append(f'<line x1="{L}" x2="{W - R}" y1="{ly(s):.1f}" y2="{ly(s):.1f}" class="grid"/>')
+        out.append(text(L - 6, ly(s) + 4, f"{int(s * 100)}%", "tick", "end"))
+    for k in ks:
+        out.append(text(lx(k), H - Bm + 16, fmt_n(k), "tick", "middle"))
+    out.append(text((L + W - R) / 2, H - 8, "nearest dots looked at (each step about three times more)", "lab mute", "middle"))
+    series = [("umap", "The map (UMAP)", "s-umap"), ("flat", "A flat shadow (PCA)", "s-flat"), ("chance", "Chance", "s-chance")]
+    for key, name, cls in series:
+        ys = keep[key]
+        d = "M" + " L".join(f"{lx(k):.1f} {ly(s):.1f}" for k, s in zip(ks, ys))
+        out.append(f'<path d="{d}" class="line {cls}"/>')
+        for k, s in zip(ks, ys):
+            out.append(f'<circle cx="{lx(k):.1f}" cy="{ly(s):.1f}" r="4" class="pt {cls}"><title>{esc(name)}: '
+                       f'{fmt_pct(key, s)}% of the nearest works by text are among the {fmt_n(k)} nearest dots</title></circle>')
+        out.append(text(W - R + 10, ly(ys[-1]) + 4, name, "lab " + cls + "-t"))
+        out.append(text(W - R + 10, ly(ys[-1]) + 18, fmt_pct(key, ys[-1]) + "%", "val"))
+    # one direct label at the smallest step for the map
+    out.append(text(lx(ks[0]) + 8, ly(keep["umap"][0]) - 8, fmt_pct("umap", keep["umap"][0]) + "%", "val"))
+    return svg(W, H, "".join(out), "keep", ("How many text neighbours the map keeps nearby",
+                                            "Three rising lines. The map's line rises fastest, well above a flat shadow's, which is "
+                                            "above chance. Looking at more nearby dots finds more of a work's nearest works by text."))
+
+
+def fig_pairs(pairs, names, hi):
+    """the regions in pairs: text distance against map distance; hi = {(a, b): label}"""
+    W, H = 640, 330
+    L, R, T, Bm = 50, 20, 16, 48
+    tx = [p["text"] for p in pairs]
+    mp = [p["map"] for p in pairs]
+    x0, x1 = min(tx) * 0.95, max(tx) * 1.02
+    y0, y1 = 0, max(mp) * 1.08
+    sx = lambda v: _scale(v, x0, x1, L, W - R)
+    sy = lambda v: _scale(v, y0, y1, H - Bm, T)
+    out = []
+    for t in _ticks(y0, y1, 4):
+        out.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(t):.1f}" y2="{sy(t):.1f}" class="grid"/>')
+        out.append(text(L - 6, sy(t) + 4, f"{t:g}", "tick", "end"))
+    for t in _ticks(x0, x1, 5):
+        out.append(text(sx(t), H - Bm + 16, f"{t:g}", "tick", "middle"))
+    out.append(text((L + W - R) / 2, H - 10, "how different their texts are (cosine distance of the two regions' mean vectors)", "lab mute", "middle"))
+    out.append(f'<text x="14" y="{(T + H - Bm) / 2:.0f}" class="lab mute" text-anchor="middle" transform="rotate(-90 14 {(T + H - Bm) / 2:.0f})">how far apart on the map</text>')
+    for p in pairs:
+        key = (p["a"], p["b"])
+        cls = "pt pair hi" if key in hi else "pt pair"
+        out.append(f'<circle cx="{sx(p["text"]):.1f}" cy="{sy(p["map"]):.1f}" r="{5 if key in hi else 4}" class="{cls}">'
+                   f'<title>{esc(names[str(p["a"])])} and {esc(names[str(p["b"])])}</title></circle>')
+    for (a, b), lab in hi.items():
+        p = next(q for q in pairs if q["a"] == a and q["b"] == b)
+        x, y = sx(p["text"]), sy(p["map"])
+        anchor = "start" if x < (L + W - R) / 2 else "end"
+        dx = 10 if anchor == "start" else -10
+        dy = 22 if "close on the map" in lab else -12   # a low dot is labelled below it, where the cloud is empty
+        out.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{x + dx * 0.8:.1f}" y2="{y + dy * 0.6:.1f}" class="lead"/>')
+        out.append(text(x + dx, y + dy, lab, "lab strong halo", anchor))
+    return svg(W, H, "".join(out), "pairs", ("Region pairs: distance by text against distance on the map",
+                                             "A loose cloud of dots rising only slightly from left to right: regions far apart by text "
+                                             "are not reliably far apart on the map."))
+
+
+def _ticks(a, b, n):
+    span = b - a
+    step = 10 ** math.floor(math.log10(span / n))
+    for m in (1, 2, 2.5, 5, 10):
+        if span / (step * m) <= n:
+            step *= m
+            break
+    t = math.ceil(a / step) * step
+    out = []
+    while t <= b + 1e-9:
+        out.append(round(t, 6))
+        t += step
+    return out
+
+
+def fig_stranded(st, sample, side):
+    """one panel of the stranded case: side 'before' or 'after'"""
+    W, H = 310, 310
+    pad = 8
+    sx = lambda v: pad + v * (W - 2 * pad)
+    sy = lambda v: pad + v * (H - 2 * pad)
+    out = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" class="panel"/>']
+    out.append(f'<path d="{dots_path([(sx(x), sy(y)) for x, y in sample[side]])}" class="bg-dots"/>')
+    nb = [(sx(w[side][0]), sy(w[side][1])) for w in st["neighbours"]]
+    out.append(f'<path d="{dots_path(nb)}" class="nb-dots"/>')
+    me = st["work"][side]
+    mx, my = sx(me[0]), sy(me[1])
+    if side == "before":
+        med = np.median(np.array([w["before"] for w in st["neighbours"]]), axis=0)
+        qx, qy = sx(float(med[0])), sy(float(med[1]))
+        out.append(f'<line x1="{mx:.1f}" y1="{my:.1f}" x2="{qx:.1f}" y2="{qy:.1f}" class="far"/>')
+        out.append(f'<circle cx="{qx:.1f}" cy="{qy:.1f}" r="3" class="median"/>')
+        out.append(text((mx + qx) / 2 + 8, (my + qy) / 2, "far", "lab strong"))
+    out.append(f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="7" class="case"><title>{esc(st["work"]["title"])}</title></circle>')
+    return svg(W, H, "".join(out), "strand-" + side,
+               (("Before the fix" if side == "before" else "After the fix") + ": where the story and its nearest works by text sit",
+                "Grey dots are a sample of the map. Dark dots are the story's nearest works by text. The ringed dot is the story."
+                + (" A line runs from it to the middle of its neighbours, far away." if side == "before" else " It now sits among them.")),
+               cls="fig-svg strand")
+
+
+def fig_months(rows, months, month_label):
+    """small multiples: works per month per stream, each row its own scale. rows: [(name, side, [counts], total text, max text)]"""
+    W, rowh, left = 640, 46, 150
+    H = rowh * len(rows) + 24
+    n = len(months)
+    bw = (W - left - 8) / n
+    out = []
+    for r, (name, side, vals, tot, mx) in enumerate(rows):
+        y0 = 6 + r * rowh
+        m = max(vals) or 1
+        out.append(text(left - 12, y0 + 18, name, "lab", "end"))
+        out.append(text(left - 12, y0 + 32, tot + " works", "val mute", "end"))
+        for i, v in enumerate(vals):
+            h = 34 * v / m
+            if v:
+                out.append(f'<rect x="{left + i * bw + 1:.1f}" y="{y0 + 36 - h:.1f}" width="{bw - 2:.1f}" height="{h:.1f}" rx="1" class="bar-{side}">'
+                           f'<title>{esc(name)}, {esc(month_label(months[i]))}: {v:,}</title></rect>')
+        out.append(f'<line x1="{left}" x2="{W - 8}" y1="{y0 + 36.5}" y2="{y0 + 36.5}" class="base"/>')
+        out.append(text(W - 8, y0 + 8, "tallest " + mx, "val mute", "end"))
+    for i, mo in enumerate(months):
+        if mo.endswith("-01") or i == n - 1:
+            out.append(text(left + (i + .5) * bw, H - 6, month_label(mo), "tick", "end" if i == n - 1 else "middle"))
+    return svg(W, H, "".join(out), "months", ("Works per month, by stream",
+                                              "Six rows of monthly bars. arXiv and Hacker News are steady; venue papers and talks come in "
+                                              "a few tall spikes when a conference publishes or an event happens."))

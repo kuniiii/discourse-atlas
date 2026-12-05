@@ -1,44 +1,116 @@
 {
  "what": "Hostile-reader objections to the Method page, five per reader. Each is answered by a sentence on the page (answer, matched as written) or listed under limits. open: the answer waits for a choice only Peter makes. scripts/launch/check_method.py fails when an answer is missing from the page.",
- "written": "5 Dec 2026, by the method-page builder (Claude), playing each reader in turn",
+ "written": "5 Dec 2026, by the method-page builder (Claude), playing each reader in turn; sections and answers moved to the textbook chapter (method-textbook, 5 Dec 2026)",
  "readers": {
   "hn": "A random visitor from Hacker News: technical, sceptical of AI-made things, reads the method before the map",
   "academic": "An HCI or ML researcher: checks sampling, bias and whether the groups are real",
   "startup": "A startup or innovation person: wants to know if it covers them and if it is current"
  },
  "objections": [
-  {"reader": "hn", "says": "UMAP pictures are pretty noise. The distance between two blobs means nothing.",
-   "section": "place", "answer": "Far does not mean unrelated, and the axes mean nothing."},
-  {"reader": "hn", "says": "Change the random seed and your regions change, so the map is arbitrary.",
-   "section": "stable", "answer": "So a region's edge is not a finding."},
-  {"reader": "hn", "says": "'About AI' is a keyword grep. It misses half the stories.",
-   "section": "in", "answer": "They are models too, so the figures measure agreement with a second, closer reading, not with a person."},
-  {"reader": "hn", "says": "The region names are LLM slop dressed up as findings.",
-   "section": "names", "answer": "a checker pass by code measured how well each name fits its place"},
-  {"reader": "hn", "says": "Your curated picks are just whatever got the most upvotes.",
-   "section": "picks", "answer": "Signal is attention, not quality."},
-  {"reader": "academic", "says": "arXiv swamps everything. Thousands of preprints against a few hundred talks.",
-   "section": "place", "answer": "Uncapped, the two biggest streams would decide the layout."},
-  {"reader": "academic", "says": "No NeurIPS, no ACL: 'research' here is a narrow slice.",
-   "section": "in", "answer": "Machine learning venues such as NeurIPS, ICML and ACL: the research side is HCI."},
-  {"reader": "academic", "says": "A ten-word HN title and a 200-word abstract cannot be placed on the same scale.",
-   "section": "place", "answer": "Each work is placed by its full text, not its title.",
-   "limit": "The words on the map lean toward what papers spell out."},
-  {"reader": "academic", "says": "Citation counts for 2026 papers mean nothing yet.",
-   "section": "limits", "answer": "New papers have had little time to be cited."},
-  {"reader": "academic", "says": "Can I reproduce it? Where are the seeds, the code and the data?",
-   "section": "rerun", "answer": "The pipeline is a chain of scripts, each writing a file the next one reads.",
-   "open": "the data download, the code link and their licences are Peter's decision"},
-  {"reader": "startup", "says": "My company is not in YC, so it is invisible here.",
-   "section": "in", "answer": "Startups outside YC, unless a talk or a story is about them."},
-  {"reader": "startup", "says": "This moves weekly. A map from last month is already stale.",
-   "section": "limits", "answer": "The map is not live."},
-  {"reader": "startup", "says": "YouTube views reward famous speakers, not good talks.",
-   "section": "limits", "answer": "Views, citations and points measure attention."},
-  {"reader": "startup", "says": "Is this tracking me?",
-   "section": "visitors", "answer": "The map and this page set no cookies and run no analytics or tracking script."},
-  {"reader": "startup", "says": "Who made this, and do they have a stake in any of these companies?",
-   "section": "rights", "answer": "Affiliation with any source:",
-   "open": "the maker line and the affiliation sentence are Peter's to write"}
+  {
+   "reader": "hn",
+   "says": "UMAP pictures are pretty noise. The distance between two blobs means nothing.",
+   "section": "umap",
+   "answer": "Far does not mean unrelated, and near regions are not always the most alike."
+  },
+  {
+   "reader": "hn",
+   "says": "Neighbourhoods on a UMAP plot are an illusion; dots next to each other need not be alike.",
+   "section": "umap",
+   "answer": "So the neighbourhood around a dot is mostly real."
+  },
+  {
+   "reader": "hn",
+   "says": "One visibly wrong dot, like an acquisition story among EEG papers, and I stop trusting the map.",
+   "section": "umap",
+   "answer": "A check now finds such works by rule."
+  },
+  {
+   "reader": "hn",
+   "says": "Change the random seed and your regions change, so the map is arbitrary.",
+   "section": "stable",
+   "answer": "So a region's edge is not a finding."
+  },
+  {
+   "reader": "hn",
+   "says": "'About AI' is a keyword grep. It misses half the stories.",
+   "section": "what",
+   "answer": "They are models too, so the figures measure agreement with a second, closer reading, not with a person."
+  },
+  {
+   "reader": "hn",
+   "says": "The region names are LLM slop dressed up as findings.",
+   "section": "names",
+   "answer": "a checker pass by code measured how well each name fits its place"
+  },
+  {
+   "reader": "hn",
+   "says": "Your curated picks are just whatever got the most upvotes.",
+   "section": "picks",
+   "answer": "Signal is attention, not quality."
+  },
+  {
+   "reader": "academic",
+   "says": "arXiv swamps everything. Thousands of preprints against a few hundred talks.",
+   "section": "text",
+   "answer": "Uncapped, the two biggest streams would decide the layout."
+  },
+  {
+   "reader": "academic",
+   "says": "No NeurIPS, no ACL: 'research' here is a narrow slice.",
+   "section": "what",
+   "answer": "Machine learning venues such as NeurIPS, ICML and ACL: the research side is HCI."
+  },
+  {
+   "reader": "academic",
+   "says": "A ten-word HN title and a 200-word abstract cannot be placed on the same scale.",
+   "section": "text",
+   "answer": "Each work is placed by its full text, not its title",
+   "limit": "The words on the map lean toward what papers spell out."
+  },
+  {
+   "reader": "academic",
+   "says": "Citation counts for 2026 papers mean nothing yet.",
+   "section": "limits",
+   "answer": "New papers have had little time to be cited."
+  },
+  {
+   "reader": "academic",
+   "says": "Can I reproduce it? Where are the seeds, the code and the data?",
+   "section": "rerun",
+   "answer": "The pipeline is a chain of scripts, each writing a file the next one reads.",
+   "open": "the data download and the code link wait for a public address; the licences are set (data CC BY 4.0, code MIT)"
+  },
+  {
+   "reader": "startup",
+   "says": "My company is not in YC, so it is invisible here.",
+   "section": "what",
+   "answer": "Startups outside YC, unless a talk or a story is about them."
+  },
+  {
+   "reader": "startup",
+   "says": "This moves weekly. A map from last month is already stale.",
+   "section": "limits",
+   "answer": "The map is not live."
+  },
+  {
+   "reader": "startup",
+   "says": "YouTube views reward famous speakers, not good talks.",
+   "section": "limits",
+   "answer": "Views, citations and points measure attention."
+  },
+  {
+   "reader": "startup",
+   "says": "Is this tracking me?",
+   "section": "visitors",
+   "answer": "The map and this page set no cookies and run no analytics or tracking script."
+  },
+  {
+   "reader": "startup",
+   "says": "Who made this, and do they have a stake in any of these companies?",
+   "section": "contact",
+   "answer": "Made by Peter Kun and his agent buddies.",
+   "limit": "No affiliation with any source."
+  }
  ]
 }
