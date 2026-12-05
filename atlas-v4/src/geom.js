@@ -31,7 +31,7 @@ function terrain() {
   ter = { key, smooth: J.smooth, grid: g, fogA, levels, med, gridChanged: !ter || ter.smooth !== J.smooth };
   return ter;
 }
-/* the lean tint (Peter's default: on): works in the window (or weighted by recency) on a 128 x 128 grid, research and
+/* the lean tint (on by default): works in the window (or weighted by recency) on a 128 x 128 grid, research and
    industry apart with pooled weights, blurred. log2 of research's share of all research against industry's share of
    all industry; neutral under 2 times, full at about 5.7 times; faded where under about five pooled works sit close;
    side colours mixed 50% toward the paper, at most 40% opaque times the strength, faded with the fog's density */
@@ -122,7 +122,7 @@ function pieceStats(rings, works) {
   pieces.sort((a, b) => b.n - a.n || b.area - a.area);
   return { pieces, inside, n: works.length, share: works.length ? inside / works.length : 1 };
 }
-/* where a set of works actually is (agent H's ruling, 4 Dec 2026): the works on a 168 x 168 grid, blurred (about a
+/* where a set of works actually is: the works on a 168 x 168 grid, blurred (about a
    Gaussian of sigma 0.025 to 0.05 map units, wider for fewer works), contoured at the density the 90th percentile work
    sits at, so about nine in ten fall inside */
 const OG = 168, OLO = -0.1, OSPAN = 1.2, OCS = OSPAN / OG, OWN_COVER = 0.9;

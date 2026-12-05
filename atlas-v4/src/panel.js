@@ -1,5 +1,5 @@
 /* panel.js: the panel island (a bottom sheet on a phone): tabs Focus, Compass and About. The Focus tab is one template
-   for any focus (board 41): the trail with Back and Forward, how it was made, the sentence, the count, the sides with a
+   for any focus: the trail with Back and Forward, how it was made, the sentence, the count, the sides with a
    tick for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
    Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheetMin, relayout, timeOn, timeLabel, lensWords. */
@@ -38,7 +38,7 @@ const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-lif
 const lensWords = () => [st.lens.side === 'r' ? 'research only' : st.lens.side === 'b' ? 'industry and builders only' : '', st.lens.src ? gByKey.get(st.lens.src).label + ' only' : ''].filter(Boolean).join(', ');
 const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'WEIGHTED' }) : null);
 const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' });
-/* the lean, by board 41's rule: within 5 points of the whole map in the same window is "about as common" */
+/* the lean: within 5 points of the whole map in the same window is "about as common" */
 function leanText(S) {
   const r = S.share, m = S.mapShare;
   if (!S.n) return '';

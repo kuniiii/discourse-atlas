@@ -38,8 +38,22 @@ const CA = (() => {
       for (let k = off[t]; k < off[t + 1]; k++) if (!a.includes(flat[k])) a.push(flat[k]);
       WPH.set(v, a);
     }
-    const M = { D, N, K, NM, V, X, Y, C, L, MO, MP, SE, MASK, WC, WT, STR, TW, TWON, TWOF, off, flat, pn, pitems, REGOF, gBit, WPH,
-      gmemo: new Map(), SG: IT.sg, DT: IT.d, ID: IT.id, curMem: D.currents.map((c) => new Uint16Array(b64u8(c.members).buffer)) };
+    const M = {
+      D,                  // the data as loaded (atlas.v1.json)
+      N, K, NM, V,        // counts: items, clusters, months, phrases in the vocabulary
+      X, Y,               // an item's place on the map, 0..1
+      C, L,               // its cluster; its lens (0 talks, 1 research, 2 Hacker News, 3 YC, 4 podcasts)
+      MO, MP,             // its month; the pooled month (a venue paper with a preprint: the earlier of the two)
+      SE, MASK,           // its series (a venue and year, an event, a show); the bit mask of its groups
+      WC, WT, STR,        // its weight class and weight (pooled sides); its stream (0 talks, 1 venue, 2 arXiv, 3 HN, 4 YC, 5 podcasts)
+      TW, TWON, TWOF,     // 1 for a preprint folded into its paper; the paper's preprint (or -1); the preprint's paper (or -1)
+      off, flat,          // the phrases of item i: flat[off[i] .. off[i + 1]]
+      pn, pitems,         // the items carrying phrase t: pitems[pn[t] .. pn[t + 1]]
+      REGOF, gBit, WPH,   // a cluster's region; a group key's bit; a paper's phrases with its preprint's, each once
+      gmemo: new Map(),   // group masks, by key
+      SG: IT.sg, DT: IT.d, ID: IT.id,   // an item's signal (views, citations, points), date, id
+      curMem: D.currents.map((c) => new Uint16Array(b64u8(c.members).buffer)),   // each current's members
+    };
     ranks(M);
     return M;
   }

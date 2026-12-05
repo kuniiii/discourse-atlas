@@ -1,4 +1,4 @@
-/* focus.js: one focus = a where plus an optional what (board 41). Same kind replaces, the other kind combines.
+/* focus.js: one focus = a where plus an optional what. Same kind replaces, the other kind combines.
    where: null (the whole map), a region { k: 'r', id }, a cluster { k: 'c', id }, a box { k: 'b', B }, a work and its
    NEIGH_K nearest { k: 'n', i, ids }, a spot { k: 's', j } (the works under the word j). what: a phrase { k: 'p', t, cmp },
    a current { k: 'k', id }, a set handed over { k: 'x', id, name, cmp }. Lenses (time, side, source) filter every
@@ -80,7 +80,7 @@ function focusTitle(f, short) {
   return q + (wh.k === 'n' ? ' near a work' : ' in ' + whereName(wh, short || 20));
 }
 
-/* ---------- the shape the map draws for a focus, with the rule that made it (agent H's ruling, 4 Dec 2026) ----------
+/* ---------- the shape the map draws for a focus, with the rule that made it ----------
    a box is the box, a work's neighbourhood its circle, a spot its word's circle (exact); a region or a cluster, alone
    or narrowed by a what, is outlined where its counted works are (ownShape); a what alone is its dots (an unstroked
    contour of them only places the tag). The tag goes on the piece that holds most of the counted works. */
@@ -135,7 +135,7 @@ function phrasePos(t) {
   return p;
 }
 
-/* ---------- spots (board 44, Peter's round 16) ---------- */
+/* ---------- spots: a word's place on the map, the works under it within its radius ---------- */
 function spotCluster(j) {
   const by = new Map(); for (const v of spotWhere(j).ids) by.set(M.C[v], (by.get(M.C[v]) || 0) + 1);
   let best = -1, bn = 0; for (const [c, n] of by) if (n > bn || (n === bn && c < best)) { best = c; bn = n; }
@@ -264,7 +264,7 @@ function clickWork(i, how) {
   if (FJ.work === 'focus') { const v = CA.workOf(M, i); st.picked = -1; renderPin(); setWhere({ k: 'n', i: v, ids: CA.nearestWorks(M, v, NEIGH_K), how: how || 'work' }); }
   else pick(i);
 }
-/* Esc closes the latest opened thing (Peter, 4 Dec 2026): a menu, then the lens or the pinned card (whichever opened
+/* Esc closes the latest opened thing: a menu, then the lens or the pinned card (whichever opened
    last), then the question, then the what, then the where */
 function escape() {
   if (closePop()) return;

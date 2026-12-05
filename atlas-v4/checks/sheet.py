@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent
 S = HERE / "shots"
 F = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", n)
-ROWS = [("whole", "The whole map"), ("peter", "Peter's region state: “visualizations” in Society (r9)"), ("spot", "A spot with its titles: collaboration near … (s741), zoomed"),
+ROWS = [("whole", "The whole map"), ("peter", "A region with a phrase: “visualizations” in Society (r9)"), ("spot", "A spot with its titles: collaboration near … (s741), zoomed"),
         ("lens", "The lens held, a hover card on one of its titles"), ("pinned", "A pinned card beside its dot (s741)"), ("phone", "Phone width, 390 x 844 (v3 was never laid out for it)")]
 
 
@@ -25,7 +25,7 @@ def sheet():
     H = sum(max(a.height, b.height) + head for a, b in ims) + 60
     out = Image.new("RGB", (2 * cw + 3 * gap, H), "#E6E1D2")
     d = ImageDraw.Draw(out)
-    d.text((gap, 14), "Atlas, open map (v3, Canvas2D)   against   Atlas v4 (WebGL2, sprites)  ·  laptop-browser, Peter's Mac, Chrome", fill="#1E1E2E", font=F(26))
+    d.text((gap, 14), "Atlas, open map (v3, Canvas2D)   against   Atlas v4 (WebGL2, sprites)  ·  Chrome", fill="#1E1E2E", font=F(26))
     y = 60
     for (a, b), (k, t) in zip(ims, rows):
         d.text((gap, y + 10), t, fill="#1E1E2E", font=F(22))
