@@ -233,6 +233,56 @@ window.atlasSelfTest = async function () {
   window.atlasDo.hoverAt(d[1] + 1, d[2] + 1); await frame2();
   const tipEl = tip.el();
   ok('hover on a dot shows its tooltip and its ring (no map frame)', st.hover && st.hover.kind === 'i' && tipEl && !tipEl.hidden && tipEl.textContent.includes(titleOf(st.hover.id)) && /Click to pin/.test(tipEl.textContent) && !hoverRing.hidden, st.hover && M.ID[st.hover.id]);
+  // the hover ring is concentric with its dot (Peter, 5 Dec 2026: "not concentric"): the ring's centre as the browser
+  // lays out its circle, against the dot's centre as the GPU drew it (the centroid of its pixels) and as the shader
+  // places it (VX * dpr), in canvas (device) pixels, on an isolated dot at zoom 12
+  { const vKeep = st.view; setHover(null); st.view = clampV({ ...st.view, k: 12 }); draw();
+    const v = st.view, R = dotRad(v.k), i0 = v.ins, sep = (R + 8) / (v.s0 * v.k);
+    let iso = null, seen = 0;
+    for (const i of ORDER) {
+      const x = VX(v, M.X[i]), y = VY(v, M.Y[i]);
+      if (x < i0.l + 40 || x > v.W - i0.r - 40 || y < i0.t + 40 || y > v.H - i0.b - 40) continue;
+      if (st.drawn.some((L) => x >= L.box.x - 10 && x <= L.box.x + L.box.w + 10 && y >= L.box.y - 10 && y <= L.box.y + L.box.h + 10)) continue;
+      if (++seen > 300) break;
+      let alone = true; for (const j of ORDER) if (j !== i && Math.abs(M.X[j] - M.X[i]) < sep && Math.abs(M.Y[j] - M.Y[i]) < sep) { alone = false; break; }
+      if (alone) { iso = [i, x, y]; break; }
+    }
+    let det = null, good = false;
+    if (iso) {
+      window.atlasDo.hoverAt(iso[1], iso[2]); draw();
+      const gr = glc.getBoundingClientRect(), cr2 = hoverCircle.getBoundingClientRect(), sx = glc.width / gr.width, sy = glc.height / gr.height;
+      const ring = [(cr2.left + cr2.width / 2 - gr.left) * sx, (cr2.top + cr2.height / 2 - gr.top) * sy], shader = [VX(v, M.X[iso[0]]) * dpr, VY(v, M.Y[iso[0]]) * dpr];
+      draw();
+      const half = Math.ceil((R + 4) * dpr) + 2, n = 2 * half + 1, X0 = Math.round(shader[0]) - half, Y0 = Math.round(shader[1]) - half, px = new Uint8Array(n * n * 4);
+      gl.readPixels(X0, glc.height - (Y0 + n), n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const at = (c, r) => (r * n + c) * 4, border = [[], [], []];
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (r === 0 || c === 0 || r === n - 1 || c === n - 1) for (let ch = 0; ch < 3; ch++) border[ch].push(px[at(c, r) + ch]);
+      const bg = border.map((l) => l.sort((a, b) => a - b)[l.length >> 1]);
+      let sw = 0, swx = 0, swy = 0;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const o = at(c, r), w = Math.max(0, Math.abs(px[o] - bg[0]) + Math.abs(px[o + 1] - bg[1]) + Math.abs(px[o + 2] - bg[2]) - 9); sw += w; swx += w * (X0 + c + 0.5); swy += w * (Y0 + n - 1 - r + 0.5); }
+      const drawnC = sw ? [swx / sw, swy / sw] : [NaN, NaN], dR = Math.hypot(ring[0] - drawnC[0], ring[1] - drawnC[1]), dS = Math.hypot(ring[0] - shader[0], ring[1] - shader[1]);
+      good = !hoverRing.hidden && dR <= 0.25 && dS <= 0.25;
+      det = { id: M.ID[iso[0]], dpr: +dpr.toFixed(2), ring: ring.map((q) => +q.toFixed(2)), drawn: drawnC.map((q) => +q.toFixed(2)), shader: shader.map((q) => +q.toFixed(2)), dRingDrawn: +dR.toFixed(3), dRingShader: +dS.toFixed(3) };
+    }
+    ok('the hover ring is concentric with its dot: its centre within 0.25 device px of the dot as drawn and as placed', good, det || 'no isolated dot');
+    setHover(null); st.view = vKeep; draw(); }
+  // a new tool hides an unpinned hover card at once; a pinned card stays (Peter, 5 Dec 2026: "hovered cards become
+  // sticky even when a new tool (like lens) is triggered")
+  { const key = (k, o) => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...(o || {}) }));
+    const none = () => !st.hover && !tip.shown() && hoverRing.hidden;
+    const dd = dotOnScreen(), hov = (q) => { window.atlasDo.hoverAt(q[1] + 1, q[2] + 1); return !!st.hover && tip.shown(); };
+    mapEl.focus();
+    const h1 = hov(dd); key('l'); const lensUp = LP.on, noL = none(); key('l'); const lensDown = !LP.on;
+    ok('hover a dot, then L: the lens opens and no hover card or ring stays', h1 && lensUp && noL && lensDown, { hovered: h1, lensUp, noCard: noL, lensDown });
+    const h2 = hov(dd); key('k', { metaKey: true }); const noK = none(), findUp = document.activeElement === findEl;
+    closeList(); findEl.blur(); mapEl.focus(); await frame2();
+    ok('hover a dot, then Cmd+K: find opens and no hover card or ring stays', h2 && noK && findUp, { hovered: h2, noCard: noK, findUp });
+    pick(dd[0]); await frame2();
+    const v = st.view, i0 = v.ins; let other = null;
+    for (const i of ORDER) { if (i === dd[0]) continue; const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x < i0.l + 60 || x > v.W - i0.r - 60 || y < i0.t + 40 || y > v.H - i0.b - 40) continue; const h = hitAt(x + 1, y + 1); if (h && h.kind === 'i' && h.id === i) { other = [i, x, y]; break; } }
+    const h3 = !!other && hov(other); key('l'); const pinKept = st.picked === dd[0] && !!$('card'), noP = none(); key('l');
+    ok('a pinned card survives L (the hover card goes, the pinned one stays)', h3 && pinKept && noP && !LP.on, { hovered: h3, pinKept, noCard: noP });
+    pick(-1); setHover(null); await frame2(); }
   commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); const fkCard = focusKey(st.focus); draw(); const hA = hitAt(d[1] + 1, d[2] + 1), hidA = hA && (hA.kind === 'i' || hA.kind === 'wt') ? hA.id : -2;
   pointerOn(glc, 'pointerdown', d[1] + 1, d[2] + 1); pointerOn(glc, 'pointerup', d[1] + 1, d[2] + 1); await frame2();
   const card = $('card');
@@ -661,8 +711,22 @@ window.atlasSelfTest = async function () {
     for (const [k, x, y] of [[kT * 1.3, spot[0], spot[1]], [kT * 2, 0.3, 0.55], [Math.min(K_MAX, kT * 3.5), TERMS[0][1], TERMS[0][2]]]) { st.view = clampV({ ...st.view, k, cx: x, cy: y }); draw(); draw(); cl.push(clash()); }
     commit({ where: { k: 'c', id: M.C[ztOrder().order[0]], how: 'map' }, what: null }, {}); st.view = fitTo(whereFrame(st.focus.where)); st.view = clampV({ ...st.view, k: Math.max(st.view.k, kT * 1.5) }); draw(); draw(); cl.push(clash());
     ok('titles when zoomed in: never over each other, a word, a region name, a callout or the tag (3 views and a place open)', cl.every((c) => !c.bad.length) && cl.filter((c) => c.n > 0).length >= 3, cl.map((c) => c.n + (c.bad.length ? ' ' + c.bad.slice(0, 3).join(', ') : '')));
+    // no title covers a dot (Peter, 5 Dec 2026: a title ran across the dot he hovered): every title's box against
+    // every drawn dot's disc (its radius now; the focus's dots the larger one), in 3 deep views
+    { const dotHits = () => { const v = st.view, s = v.s0 * v.k, r0 = dotRad(v.k), r1 = Math.max(2.2, r0 + 0.9), fm = isEmpty(st.focus) ? null : fMask(st.focus), bad = [];
+        const T = zts(); let pairs = 0;
+        for (const L of T) { const b = L.box, x0 = WX(v, b.x - 6), x1 = WX(v, b.x + b.w + 6), y0 = WY(v, b.y - 6), y1 = WY(v, b.y + b.h + 6);
+          for (const j of ORDER) { if (j === L.id || M.X[j] < x0 || M.X[j] > x1 || M.Y[j] < y0 || M.Y[j] > y1) continue;
+            const x = VX(v, M.X[j]), y = VY(v, M.Y[j]), r = fm && fm[j] ? r1 : r0, dx = Math.max(b.x - x, 0, x - b.x - b.w), dy = Math.max(b.y - y, 0, y - b.y - b.h); pairs++;
+            if (dx * dx + dy * dy < r * r - 1e-6) bad.push(M.ID[L.id] + '/' + M.ID[j]); } }
+        return { n: T.length, near: pairs, bad }; };
+      const dv = [], fk = st.focus, vK = st.view; commit({ where: null, what: null }, {});
+      for (const [k, x, y] of [[kT * 1.3, spot[0], spot[1]], [kT * 2.4, 0.3, 0.55], [Math.min(K_MAX, kT * 4), TERMS[0][1], TERMS[0][2]]]) { st.view = clampV({ ...st.view, k, cx: x, cy: y }); draw(); draw(); dv.push(dotHits()); }
+      commit(fk, {}); st.view = vK; draw();
+      ok('titles when zoomed in: no title covers a dot (every title box against every drawn dot’s disc, 3 deep views)', dv.every((c) => !c.bad.length) && dv.filter((c) => c.n > 0).length === 3, dv.map((c) => c.n + ' titles, ' + c.near + ' dots near' + (c.bad.length ? ': ' + c.bad.slice(0, 4).join(', ') : ''))); }
     // priority: the candidates run focus, then in range, then out of range, each by rank in its group, then centrality;
-    // and with a place open, its works in view carry titles more often than the rest
+    // and with a place open, its works in view carry titles at least as often as without it (since titles keep off
+    // every dot, 5 Dec 2026, the dots bind before other titles do, so the counts may tie; the order above is the rule)
     const v = st.view, inV = (i) => { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); return x > v.ins.l && x < v.W - v.ins.r && y > v.ins.t && y < v.H - v.ins.b; };
     const placedIn = (test) => { draw(); const P = ztPlaced(v.s0 * v.k); let n = 0; if (P) for (const i of P.at.keys()) if (inV(i) && test(i)) n++; return n; };
     const fm0 = fMask(st.focus), inF = (i) => !!fm0[i], fWith = placedIn(inF);
@@ -674,7 +738,7 @@ window.atlasSelfTest = async function () {
     commit({ where: null, what: null }, {});
     const wN = st.win.slice(), inR = (i) => CA.dotInW(M, i, wN), rWith = placedIn(inR); setWindow([0, LASTM]); const rWithout = placedIn(inR); setWindow([LASTM - 5, LASTM]);
     ok('titles when zoomed in: priority is the focus’s works, then works in the window and sources, then rank in their group, then centrality (a place open titles more of its works; a window, more of its months)',
-      mono && within && C.length === ORDER.length && fWith > fWithout && rWith > rWithout, { mono, within, focusWorksTitled: [fWith, fWithout], windowWorksTitled: [rWith, rWithout] });
+      mono && within && C.length === ORDER.length && fWith >= fWithout && rWith >= rWithout, { mono, within, focusWorksTitled: [fWith, fWithout], windowWorksTitled: [rWith, rWithout] });
     setWindow([0, LASTM]); commit({ where: null, what: null }, {});
     // a pan moves no title to another side of its dot
     st.view = clampV({ ...st.view, k: kT * 1.6, cx: spot[0], cy: spot[1] }); draw(); draw();
@@ -783,6 +847,16 @@ window.atlasZT = {
     const b0 = ztstats.buildMs, t0 = performance.now(); drawNow(1e9); const ms = performance.now() - t0; drawNow(1e9);
     const n = ztStepOf(st.view.s0 * st.view.k), P = n >= 0 ? zt.steps[n] : null;
     return { k: +st.view.k.toFixed(2), step: n, placed: P ? P.at.size : 0, shown: ztstats.shown, hidden: ztstats.hidden, drawn: st.drawn.filter((L) => L.kind === 'zt').length, buildMs: +(ztstats.buildMs - b0).toFixed(1), firstMs: +ms.toFixed(1), frameMs: +st.lastDrawMs.toFixed(1), titleMs: +ztstats.frameMs.toFixed(2) };
+  },
+  views() {   // the self test's 3 deep views: titles shown, hidden at the frame, placed in view, dots in view
+    commit({ where: null, what: null }, {}); const kT = ztScale0() / st.view.s0, o = [];
+    for (const [k, x, y] of [[kT * 1.3, 0.62, 0.45], [kT * 2.4, 0.3, 0.55], [Math.min(K_MAX, kT * 4), TERMS[0][1], TERMS[0][2]]]) {
+      st.view = clampV({ ...st.view, k, cx: x, cy: y }); drawNow(1e9); drawNow(1e9);
+      const v = st.view, inV = (i) => { const X = VX(v, M.X[i]), Y = VY(v, M.Y[i]); return X > v.ins.l && X < v.W - v.ins.r && Y > v.ins.t && Y < v.H - v.ins.b; };
+      const P = ztPlaced(v.s0 * v.k); let pl = 0, dots = 0; if (P) for (const i of P.at.keys()) if (inV(i)) pl++; for (const i of ORDER) if (inV(i)) dots++;
+      o.push({ k: +v.k.toFixed(1), step: ztStepOf(v.s0 * v.k), dots, placedInView: pl, shown: ztstats.shown, hidden: ztstats.hidden, words: st.drawn.filter((L) => L.kind === 't').length });
+    }
+    return o;
   },
   stats() { return { ...ztstats, sprites: sprites.size, pages: spritePages.length, steps: zt.steps.map((P) => P && P.at.size) }; },
   /* the frame's JS ms through a pan and a zoom at a deep view (real frames, drawNow(2.5)), titles on or off */

@@ -126,7 +126,7 @@ function paintJig() {
   }
   for (const b of $('jig-presets').children) b.setAttribute('aria-pressed', String(JSON.stringify(J) === JSON.stringify({ ...JDEF, ...PRESETS_J[b.dataset.p] })));
 }
-function setJigOpen(on) { st.jig = !!on; if (st.jig) document.body.classList.add('jig-avail'); document.body.classList.toggle('jig-on', st.jig); $('jig-open').setAttribute('aria-pressed', String(st.jig)); relayout(); }
+function setJigOpen(on) { if (!!on !== !!st.jig) dropHover(on ? 'the jig opened' : 'the jig closed'); st.jig = !!on; if (st.jig) document.body.classList.add('jig-avail'); document.body.classList.toggle('jig-on', st.jig); $('jig-open').setAttribute('aria-pressed', String(st.jig)); relayout(); }
 $('jig-open').addEventListener('click', () => setJigOpen(!st.jig));
 $('jig-tab').addEventListener('click', () => setJigOpen(true));
 $('jig-close').addEventListener('click', () => setJigOpen(false));
@@ -143,4 +143,4 @@ $('jig-link').addEventListener('click', () => {
 });
 /* the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on a Mac); debug: Cmd+Shift+D (Ctrl elsewhere) */
 document.addEventListener('keydown', (e) => { if (!BUILD.public && e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
-document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); if (BUILD.public) setJigOpen(st.debug); } });   // the public build has no ` key: Cmd+Shift+D brings the jig with the debug view (Peter, 5 Dec 2026)
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); setJigOpen(st.debug); } });   // Cmd+Shift+D opens the jig with the debug view and closes both, in every build (Peter, 5 Dec 2026: "make sure the jig opens with debug"); ` still toggles the jig alone where it exists

@@ -180,7 +180,7 @@ function openList() {
   if (active >= 0) findEl.setAttribute('aria-activedescendant', 'opt-0');
 }
 function closeList() { optsEl.hidden = true; findEl.setAttribute('aria-expanded', 'false'); findEl.removeAttribute('aria-activedescendant'); }
-document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); findEl.focus(); findEl.select(); openList(); } });
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); dropHover('find opened (Cmd+K)'); findEl.focus(); findEl.select(); openList(); } });
 function moveActive(d) {
   if (!shownRows.length) return;
   active = (active + d + shownRows.length) % shownRows.length;
@@ -214,7 +214,7 @@ findEl.addEventListener('input', openList);
 if (COMPASS) findEl.addEventListener('input', () => { clearTimeout(pauseT); pauseT = setTimeout(compassPause, 420); });
 /* the compass (when the build has it) loads the first time the find field is used, and never before */
 if (COMPASS) findEl.addEventListener('focus', () => { compassCore().then(() => { if (!optsEl.hidden && document.activeElement === findEl) openList(); }).catch(() => {}); });
-findEl.addEventListener('focus', openList);
+findEl.addEventListener('focus', () => { dropHover('find opened'); openList(); });
 findEl.addEventListener('blur', () => setTimeout(closeList, 120));
 $('combo').addEventListener('focusout', (e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) closeList(); });
 findEl.addEventListener('keydown', (e) => {
