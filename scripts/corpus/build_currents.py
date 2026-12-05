@@ -1,12 +1,12 @@
 """Step 5: currents from the bottom up. Phrases that turn up together in the same items form a community; the
 community is a candidate current. Its time line is the share of items in each lens and half-year that use any of
-its phrases. The model's 14 currents from AI currents are kept as an overlay: for each old current, how many of its
-items each new community holds.
+its phrases. When the round-1 model currents (data/currents.json, not public) are on disk, they are kept as an
+overlay: for each old current, how many of its items each new community holds; without that file old_overlay is empty.
 
 Graph: kept topic and product phrases in 6 or more items. Edge when two phrases share 3 or more items and their
 normalised PMI is 0.1 or more; weight = NPMI x log(1 + shared items). An item belongs to a community when it
-carries two of its phrases or one multi-word phrase of it. Communities: Louvain (networkx, seed 1, resolution 3.0: 44 communities on the final corpus; 1.0 gave 11, too coarse);
-communities under 5 phrases are dropped. Writes corpus/currents.json (names come later from a model, labelled).
+carries two of its phrases or one multi-word phrase of it. Communities: Louvain (networkx, seed 1, resolution 3.0; 1.0 gave far fewer, too coarse communities); communities under
+5 phrases are dropped (the count is in corpus/currents.json). Writes corpus/currents.json (names come later from a model, labelled).
 
 Voters (sources-history.md): only items fitted in the pooled views (in_fit: arXiv capped at a quarter-balanced sample,
 preprints of venue papers left to the venue paper); podcasts and Hacker News titles (one phrase each, median) do not
@@ -169,9 +169,12 @@ def main():
     N = len(base_voters(items)) + CAP
     comms = [c for c in comms if len(c) >= 5]
     denom = collections.Counter((it["lens"], it["period"]) for it in items.values())
-    old = json.load(open(os.path.join(ROOT, "data", "currents.json")))
+    old_path = os.path.join(ROOT, "data", "currents.json")   # round 1's model currents: optional, not public
+    old = json.load(open(old_path)) if os.path.exists(old_path) else None
+    if old is None:
+        print("note: data/currents.json is missing, so old_overlay is empty for every current")
     old_items = {}
-    for ci, c in enumerate(old["currents"] if isinstance(old, dict) else old):
+    for ci, c in enumerate((old["currents"] if isinstance(old, dict) else old) or []):
         old_items[ci] = {"name": c["name"], "ids": {i for i in items if ci in (items[i].get("currents_old") or [])}}
     out = []
     for c in sorted(comms, key=lambda c: -sum(P[k]["df"] for k in c)):
@@ -198,6 +201,7 @@ def main():
                "graph": {"phrases": G.number_of_nodes(), "edges": G.number_of_edges(), "voters_per_run": N,
                          "counting": "fractional: each pair within an item counts 1/(k-1); floor and NPMI on whole counts"},
                "consensus": {"runs": RUNS, "arxiv_draw_per_run": CAP, "keep_pair_if_together": 0.6, "single_run_agreement_ari": run_agree},
+               **({} if old is not None else {"old_overlay": "skipped: data/currents.json missing"}),
                "communities": out},
               open(os.path.join(ROOT, "corpus", "currents.json"), "w"), ensure_ascii=False)
     print("graph", G.number_of_nodes(), "phrases", G.number_of_edges(), "edges;", len(out), "communities; single-run agreement (ARI)", run_agree)
