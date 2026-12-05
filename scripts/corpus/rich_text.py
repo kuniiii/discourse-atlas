@@ -109,7 +109,7 @@ def _hn():
     if HN_MODE == "none":
         return {}
     if not os.path.exists(p):
-        raise SystemExit(f"{p} is missing: fetch it (research/hn-text/fetch.py), or set RICH_HN_MODE=none on purpose; "
+        raise SystemExit(f"{p} is missing: fetch it (scripts/corpus/fetch_hn_text.py hn, links, build), or set RICH_HN_MODE=none on purpose; "
                          "without it every Hacker News item is placed by its title alone and the map will differ")
     out = {}
     for line in open(p):
