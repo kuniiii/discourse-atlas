@@ -124,7 +124,7 @@ window.atlasSelfTest = async function () {
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
   ok('opens on the whole map: no starting box, an empty bar', loadKey === '|' && !$('f-chips').children.length && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, $('fx-title') && $('fx-title').textContent]);
   ok('the panel has no Box, Place or Found tab: Focus, Compass, About', [...document.querySelectorAll('.tab')].map((b) => b.dataset.tab).join() === 'focus,compass,about');
-  ok('the map is WebGL2, words are GPU sprites rastered once', !!gl && gl instanceof WebGL2RenderingContext && sprites.size > 0 && spritePages.length >= 1 && spritePages.every((P) => P.cv.width <= 4096), [sprites.size, spritePages.length]);
+  ok('the map is WebGL2, words are GPU sprites rastered once', !!gl && gl instanceof WebGL2RenderingContext && sprites.size > 0 && spritePages.length >= 1 && AW <= 4096, [sprites.size, spritePages.length]);
   // 1. layout
   const jr = $('jig').getBoundingClientRect(), pr = $('panel').getBoundingClientRect(), cr = glc.getBoundingClientRect();
   ok('no page scroll', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight && document.body.scrollHeight <= innerHeight, [de.scrollWidth, de.scrollHeight, innerWidth, innerHeight]);

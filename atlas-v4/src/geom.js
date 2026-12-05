@@ -76,20 +76,24 @@ function leanLayer() {
   leanCache = { key, data: d, tinted };
   return leanCache;
 }
-/* the ground the page paints at a map point (paper, fog, lean tint), bilinear as the GPU samples it */
-function bilin(A, n, stride, off, gx, gy) {
-  const x = Math.max(0, Math.min(n - 1.001, gx - 0.5)), y = Math.max(0, Math.min(n - 1.001, gy - 0.5)), i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
-  const at = (a, b) => A[(b * n + a) * stride + off];
-  return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy;
+/* the ground the page paints at a map point (paper, fog, lean tint), sampled as the GPU does: a cubic B-spline over the
+   grid's cells, clamped at the edge, the tint premultiplied */
+function bspline(A, n, stride, off, u, v, pm) {
+  const x = u * n - 0.5, y = v * n - 0.5, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+  const w = (f) => [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6], wx = w(fx), wy = w(fy);
+  let s = 0;
+  for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
+    const ia = Math.max(0, Math.min(n - 1, i - 1 + a)), jb = Math.max(0, Math.min(n - 1, j - 1 + b)), o = (jb * n + ia) * stride;
+    s += wx[a] * wy[b] * (pm ? Math.round(A[o + off] * A[o + 3] / 255) : A[o + off]);
+  }
+  return s;
 }
 function groundRGB(wx, wy) {
-  const x = (wx + TPAD) / TSPAN, y = (wy + TPAD) / TSPAN, bg = hex3(COL.mapbg), T = terrain(), lean = leanLayer();
-  let [r, g, b] = bg;
-  if (J.fog && x >= 0 && y >= 0 && x <= 1 && y <= 1) { const a = bilin(T.fogA, TG, 1, 0, x * TG, y * TG) / 255; r += (COL.fog[0] - r) * a; g += (COL.fog[1] - g) * a; b += (COL.fog[2] - b) * a; }
-  if (lean && x >= 0 && y >= 0 && x <= 1 && y <= 1) {
-    const d = lean.data, a = bilin(d, LG, 4, 3, x * LG, y * LG) / 255;
-    if (a > 0.004) { const pa = (o) => bilin(d, LG, 4, o, x * LG, y * LG); r += (pa(0) - r) * a; g += (pa(1) - g) * a; b += (pa(2) - b) * a; }
-  }
+  const x = (wx + TPAD) / TSPAN, y = (wy + TPAD) / TSPAN, T = terrain(), lean = leanLayer();
+  let [r, g, b] = hex3(COL.mapbg);
+  if (x < 0 || y < 0 || x > 1 || y > 1) return [r, g, b];
+  if (J.fog) { const a = bspline(T.fogA, TG, 1, 0, x, y) / 255; r += (COL.fog[0] - r) * a; g += (COL.fog[1] - g) * a; b += (COL.fog[2] - b) * a; }
+  if (lean) { const d = lean.data, a = bspline(d, LG, 4, 3, x, y) / 255; r = r * (1 - a) + bspline(d, LG, 4, 0, x, y, 1); g = g * (1 - a) + bspline(d, LG, 4, 1, x, y, 1); b = b * (1 - a) + bspline(d, LG, 4, 2, x, y, 1); }
   return [r, g, b];
 }
 
