@@ -97,7 +97,7 @@ const histWait = async () => { await wait(90); await frame2(); };
 function rowOf(lit) { findEl.value = lit[0] === 'p' ? phDisp(+lit.slice(2)) : ''; openList(); return shownRows.findIndex((e) => e.lit === lit); }
 window.atlasStory = async function () {
   const T = VKEY.get(STORY.phrase), steps = [], put = (name) => { draw(); steps.push({ step: name, title: focusTitle(st.focus), n: fStats().n, key: focusKey(st.focus), ask: !!st.ask, offer: !!st.offer, treat: st.treat.map((t) => t.of + ':' + t.kind) }); };
-  stopPlay(); setTimeMode('win'); setWindow([0, LASTM]); setLens('side', 'all'); setLens('src', ''); pick(-1);
+  stopPlay(); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test'); pick(-1);
   commit({ where: null, what: null }, {}); stopFly(); st.view = homeView(st.view.W, st.view.H); await frame2(); put('01 the whole map');
   activate({ kind: 'r', id: STORY.region }); await frame2(); put('02 click the region');
   const i = rowOf('p:' + T); choose(i); findEl.blur(); await frame2(); put('03 find “designers”');
@@ -149,9 +149,9 @@ window.atlasSelfTest = async function () {
   // visitor mode (board 43), before the test opens the jig: closed and debug off unless the address asks; the bar
   const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
-  ok('visitor mode: the bar is the name, back and forward, find, one Filter chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
+  ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
   ok('visitor mode: the tab is called AI Discourse Atlas, with a description', document.title === 'AI Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
-  setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setLens('side', 'all'); setLens('src', '');
+  setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
@@ -181,7 +181,7 @@ window.atlasSelfTest = async function () {
     ok('the three starts for the comparison: a (findings), b (the whole map as before), c (six places by signal)', !!$('entry') && six === 6 && old, [six, old]);
     commit({ where: null, what: null }, { fromHist: true });
   }
-  ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About', [...document.querySelectorAll('.tab')].map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
+  ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About (Sources only on a phone)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
   // the compass switch (INTENT-AND-PLAN 3.13): off, nothing of it loads; on, nothing loads before the find field is used
   { const fetched = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /compass/.test(u));
     if (!COMPASS) { let rejected = false; try { await compassCore(); } catch (e) { rejected = true; } ok('the compass is off in this build: no tab, nothing fetched, it never loads', rejected && !corePromise && !core && !fetched.length && !document.querySelector('.tab[data-tab="compass"]'), fetched); }
@@ -276,10 +276,69 @@ window.atlasSelfTest = async function () {
   // 10. lenses filter, never focus
   commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {});
   const fk0 = focusKey(st.focus), atH = hist.at;
-  setLens('side', 'r'); const nR = fStats().n; setLens('side', 'all');
-  setLens('src', 'chi'); const nC = fStats().n, chiChip = $('f-lenses').textContent; setLens('src', '');
+  const preset = (k) => SRC_PRESETS.find((p) => p.key === k).units;
+  setSources(preset('research')); const nR = fStats().n; setSources([]);
+  setSources([SRC.byKey.get('chi')]); const nC = fStats().n, chiChip = $('f-lenses').textContent; setSources([]);
   setWindow([NM - 6, LASTM]); const chip = document.querySelector('.lchip[data-lens="time"] .lv').textContent, strip = $('win-text').textContent; setWindow([0, LASTM]);
   okFx('lenses: research only ' + int(FX.research) + ' of ' + int(FX.region) + '; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === FX.research && nC > 0 && nC < FX.region && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
+  // 10b. the sources filter: any set of sources, every count recomputed the long way
+  { commit({ where: null, what: null }, {}); setWindow([NM - 6, LASTM]);
+    const names = ['CHI', 'UIST'], two = SRC.units.map((u, k) => k).filter((k) => names.includes(SRC.units[k].label));
+    setSources(two, 'self test'); await frame2();
+    /* the long way: an item whose source, year dropped, is CHI or UIST; a preprint counts as its paper; in the window
+       when either of the two appeared in it */
+    const nameOf = (i) => D.sources[IT.s[i]].replace(/\s+online$/, '').replace(/\s+\d{4}$/, ''), inWin = (i) => IT.mo[i] >= NM - 6;
+    const lit = new Set(), win = new Set();
+    for (let i = 0; i < N; i++) if (names.includes(nameOf(i))) { const v = M.TWOF[i] >= 0 ? M.TWOF[i] : i; lit.add(v); }
+    for (const v of lit) if (inWin(v) || (M.TWON[v] >= 0 && inWin(M.TWON[v]))) win.add(v);
+    const faded = (() => { let n = 0; for (let k = 0; k < ND; k++) if (dotAttr[4 * k + 1] === 1 && !lit.has(ORDER[k])) n++; return n; })(), outside = ORDER.filter((v) => !lit.has(v)).length;
+    openPop('filter'); const pop = popEl.querySelector('.srcl'), rowN = (sel) => { const r = pop && pop.querySelector(sel); return r ? +r.querySelector('.n').textContent.replace(/,/g, '') : -1; };
+    const chi = SRC.byKey.get('chi'), uist = SRC.byKey.get('uist'), papers = SRC_KINDS.find((K) => K.kind === 1).units;
+    const longN = (units) => { const set = new Set(units.flatMap((k) => SRC.units[k].srcs)), out = new Set(); for (let i = 0; i < N; i++) if (set.has(IT.s[i])) { const v = M.TWOF[i] >= 0 ? M.TWOF[i] : i; if (inWin(v) || (M.TWON[v] >= 0 && inWin(M.TWON[v]))) out.add(v); } return out.size; };
+    const checked = [...pop.querySelectorAll('.srcl-row')].filter((r) => r.querySelector('input').checked).map((r) => r.dataset.units).sort().join(' ');
+    const half = [...pop.querySelectorAll('.srcl-row')].filter((r) => r.querySelector('input').indeterminate).map((r) => r.dataset.units);
+    ok('sources: CHI and UIST only, ' + int(win.size) + ' works in the last six months, counted the long way; the chip, the count line, the list and the faded dots agree',
+      fStats().n === win.size && fStats().mapN === win.size && /CHI and UIST only/.test($('f-lenses').textContent) && new RegExp(int(win.size).replace(',', '\\,') + ' works').test($('fx-count').textContent) &&
+      rowN('[data-units="' + chi + '"]') === longN([chi]) && rowN('[data-units="' + uist + '"]') === longN([uist]) && rowN('[data-units="' + papers.join(',') + '"]') === longN(papers) &&
+      checked === [String(chi), String(uist)].sort().join(' ') && half.length === 1 && half[0] === papers.join(',') && faded === outside,
+      { n: fStats().n, long: win.size, chip: $('f-lenses').textContent, chiRow: rowN('[data-units="' + chi + '"]'), papers: [rowN('[data-units="' + papers.join(',') + '"]'), longN(papers)], checked, half, faded, outside });
+    // a checkbox adds a source; a kind's box takes all of it in, then out; a preset sets the list
+    const hn = SRC.byKey.get('news'), cb = (units) => pop.querySelector('.srcl-row[data-units="' + units + '"] input');
+    cb(String(hn)).click(); const three = srcWords(), n3 = fStats().n;
+    cb(papers.join(',')).click(); const allPapers = srcIdx().filter((k) => papers.includes(k)).length;
+    cb(papers.join(',')).click(); const noPapers = srcIdx().join(',');
+    pop.querySelector('.srcp[data-preset="podcasts"]').click(); const pods = srcWords(), podOn = pop.querySelector('.srcp[data-preset="podcasts"]').getAttribute('aria-pressed');
+    ok('sources: a checkbox adds Hacker News, a kind takes all its sources in and out, a preset sets the list', three === 'CHI, UIST and Hacker News' && n3 === win.size + longN([hn]) && allPapers === papers.length && noPapers === String(hn) && pods === 'podcasts' && podOn === 'true',
+      [three, n3, win.size + longN([hn]), allPapers, noPapers, pods, podOn]);
+    closePop(); setWindow([0, LASTM]);
+    // picks under the filter: every pick from the filter; a place with fewer than 3 says so
+    setSources(two); let few = null, many = null;
+    for (const c of CL) { const P = picksOf({ where: { k: 'c', id: c.id }, what: null }); if (!few && P.length < 3) few = c.id; if (!many && P.length >= 3) many = c.id; if (few != null && many != null) break; }
+    commit({ where: { k: 'c', id: many, how: 'map' }, what: null }, {}); await frame2();
+    const rows = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => ID_INDEX.get(li.dataset.id)), lm = lensMask();
+    const headOk = /from CHI and UIST/.test(($('fx-picks') || {}).textContent || '');
+    commit({ where: { k: 'c', id: few, how: 'map' }, what: null }, {}); await frame2();
+    const fewEl = $('fx-picks-few'), fewN = document.querySelectorAll('#fx-picks-list .pick').length;
+    ok('sources: a place picks again among CHI and UIST (3 to 5, all from them); one with fewer than 3 says so plainly', rows.length >= 3 && rows.length <= 5 && rows.every((i) => lm[i] && lit.has(i)) && headOk && few != null && !!fewEl && fewN < 3 && /here from CHI and UIST/.test(fewEl.textContent),
+      [rows.length, headOk, few, fewEl && fewEl.textContent, fewN]);
+    // one source alone still gets up to 5 picks (the cap per source rises), from that source
+    const hnC = new Float64Array(CL.length); for (const v of ORDER) if (M.STR[v] === 3) hnC[M.C[v]]++;
+    const hnPlace = hnC.indexOf(Math.max(...hnC));
+    setSources([hn]); commit({ where: { k: 'c', id: hnPlace, how: 'map' }, what: null }, {}); await frame2();
+    const hnPicks = picksOf(st.focus);
+    ok('sources: Hacker News alone: the place’s picks are Hacker News stories, more than the usual 2 per source', hnPicks.length >= 3 && hnPicks.every((p) => M.STR[p.i] === 3), hnPicks.map((p) => p.source));
+    // find follows the filter: works from the filter only, and its counts
+    setSources(two); findEl.value = 'CHI 2026'; openList(); const fw = shownRows.filter((e) => e.work != null);
+    const hnT = titleOf(ORDER.find((v) => M.STR[v] === 3)).split(/\s+/).slice(0, 3).join(' '); findEl.value = hnT; openList(); const hnHits = shownRows.filter((e) => e.work != null && M.STR[e.work] === 3).length; closeList(); findEl.value = '';
+    ok('sources: find lists works from the filter only', fw.length > 0 && fw.every((e) => lm[e.work]) && hnHits === 0, [fw.length, hnT, hnHits]);
+    // the address: #src=chi,uist round trip; a group's key stands for its sources; an older side still opens
+    const keep = { jig: st.jig, panel: st.panel, view: { ...st.view } };
+    writeHash(); const hs = location.hash; setSources([]); applyHash(hs); await frame2(); const back = srcIdx().join(',');
+    setSources(SRC.dishes.find((d) => d.key === 'aie').units); writeHash(); const haie = location.hash; setSources([]); applyHash(haie); const aieBack = srcIdx().length;
+    applyHash('#in=0&sd=r'); const old = srcWords(); applyHash('#in=0&src=podcasts'); const podA = srcWords();
+    setSources([]); commit({ where: null, what: null }, {}); setJigOpen(keep.jig); setPanelOpen(keep.panel); st.view = keep.view; draw();
+    ok('sources: the address round trip (#src=chi,uist), a group key for all of a group (#src=aie), an older side (#sd=r)', /[#&]src=chi,uist(&|$)/.test(hs) && back === two.join(',') && /[#&]src=aie(&|$)/.test(haie) && aieBack === SRC.dishes.find((d) => d.key === 'aie').units.length && old === 'research' && podA === 'podcasts',
+      [hs, back, haie, aieBack, old, podA]); }
   // 11. Back and Forward
   commit({ where: null, what: null }, {}); activate({ kind: 'r', id: 3 }); setWhat({ k: 'p', t: T, how: 'find' }); await frame2();
   const kA = focusKey(st.focus);
@@ -478,14 +537,14 @@ window.atlasSelfTest = async function () {
   ok('atlasApi.lightWorks: the set is the what', st.focus.what && st.focus.what.k === 'x' && fStats().nAll === 2 && /test set/.test($('f-chips').textContent));
   commit({ where: null, what: null }, {});
   // 19. the address
-  setJ('pal', 'red'); setJ('lean', true); setTM('tm', 'decay'); setF('draw', 'halo'); setF('phr', 'replace'); setLens('side', 'b');
+  setJ('pal', 'red'); setJ('lean', true); setTM('tm', 'decay'); setF('draw', 'halo'); setF('phr', 'replace'); setSources(SRC_PRESETS.find((p) => p.key === 'builders').units);
   commit({ where: { k: 'c', id: 3, how: 'map' }, what: { k: 'p', t: T, how: 'find' } }, {}); setJigOpen(false);
   writeHash(); const h = location.hash, kH = focusKey(st.focus);
-  applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setLens('side', 'all'); commit({ where: null, what: null }, { fromHist: true }); setJigOpen(true);
+  applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); commit({ where: null, what: null }, { fromHist: true }); setJigOpen(true);
   applyHash(h); await frame2();
-  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && st.lens.side === 'b' && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
+  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'industry and builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
   ok('no page scroll with the jig closed', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight);
-  applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setLens('side', 'all'); setJigOpen(true); commit({ where: null, what: null }, {});
+  applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); setJigOpen(true); commit({ where: null, what: null }, {});
   st.view = homeView(st.view.W, st.view.H); draw(); writeHash();
   ok('at most one focus treatment was drawn at any time', st.treatMax <= 1, st.treatMax);
   // 20. speed: frames are uniforms and positions
@@ -587,7 +646,7 @@ window.atlasSelfTest = async function () {
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };
-window.atlasState = () => ({ view: { ...st.view, ins: undefined }, focus: focusKey(st.focus), title: focusTitle(st.focus), n: fStats().n, F: { ...FJ }, lens: { ...st.lens }, ask: !!st.ask, offer: !!st.offer,
+window.atlasState = () => ({ view: { ...st.view, ins: undefined }, focus: focusKey(st.focus), title: focusTitle(st.focus), n: fStats().n, F: { ...FJ }, src: st.lens.src.slice(), ask: !!st.ask, offer: !!st.offer,
   treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheetMin: st.sheetMin,
   drawn: st.drawn.length, drawnKinds: [...new Set(st.drawn.map((L) => L.kind))], lastDrawMs: st.lastDrawMs, J: { ...J }, dpr, cw: glc.width, ch: glc.height,
   sprites: sprites.size, pages: spritePages.length, lstats: { ...lstats }, titles: st.titles.length, tool: st.tool, lens: { on: LP.on, held: LP.held, stats: LP.stats },
