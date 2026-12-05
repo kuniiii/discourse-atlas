@@ -167,6 +167,13 @@ body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .sq { width: 32px; height: 32px; border: 1.5px solid var(--ink); background: var(--white); box-shadow: 2px 2px 0 var(--ink); font-size: 17px; cursor: pointer; padding: 0; }
 .sq.wide { width: auto; padding: 0 9px; font-size: 12.5px; }
 .sq:active, .sq[aria-pressed="true"] { background: var(--sel); box-shadow: none; transform: translate(2px, 2px); }
+/* the maker line: one quiet line in the bottom right corner of the open map, under the zoom buttons, its baseline on the
+   time strip's bottom edge. view.js places it and picks the longest form that fits beside the strip (data-fit: 2 the
+   whole line, 1 without the licences, 0 the name alone). Only the links take the pointer: the map under the rest drags */
+.attrib { margin: 0; bottom: 10px; font-size: 11px; line-height: 14px; color: var(--muted-2); white-space: nowrap; pointer-events: none; user-select: none; -webkit-user-select: none; text-shadow: 0 0 4px var(--mapbg), 0 0 2px var(--mapbg); }
+.attrib a { pointer-events: auto; color: inherit; text-decoration: none; }
+.attrib a:hover, .attrib a:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.attrib[data-fit="0"] .at-pre, .attrib:not([data-fit="2"]) .at-more { display: none; }
 .hint { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px 12px; pointer-events: none; }
 .tstrip { bottom: 14px; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px 10px 4px; display: grid; gap: 4px; }
 .tstrip .ts-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); white-space: nowrap; min-width: 0; }
@@ -354,6 +361,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .grab { display: block; flex: none; width: 44px; border: 0; border-right: 1.5px solid var(--ink); background: var(--surface-2); cursor: pointer; font-size: 15px; }
   .dock-tab.right { top: auto; bottom: 120px; }
   .intro, .legend, .where { display: none; }
+  .attrib .at-pre, .attrib .at-more { display: none; }
   .tstrip { padding: 4px 8px 3px; }
   .tstrip #presets { display: none; }
   .tl { height: 30px; }
@@ -369,7 +377,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .dbg-log { left: 8px; width: calc(100vw - 16px); }
 }
 /* while the data loads: the intro and a loading line; no controls that cannot work yet */
-body.loading .combo, body.loading .fnav, body.loading #jig-open, body.loading #legend, body.loading #zoomctl, body.loading #time,
+body.loading .combo, body.loading .fnav, body.loading #jig-open, body.loading #legend, body.loading #zoomctl, body.loading #attrib, body.loading #time,
 body.loading #jig, body.loading .side-head, body.loading .dock-tab, body.loading #how-to, body.loading #intro-x { visibility: hidden; }
 /* the first paint: the poster sits where the map will draw, under the canvas, and fades once the map is up */
 .poster { position: absolute; z-index: 0; pointer-events: none; user-select: none; transition: opacity .35s ease-out; }
@@ -429,6 +437,7 @@ body:not(.loading) .loading-note { display: none; }
     <button class="sq" type="button" data-z="out" aria-label="Zoom out">&minus;</button>
     <button class="sq wide" type="button" data-z="fit" title="Show the whole map (key 0)">Fit</button>
   </div>
+  <p class="ov attrib" id="attrib" data-fit="1"><span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a><span class="at-more" id="attrib-more" hidden> · <a id="attrib-lic">Licences</a></span></p>
   <p class="ov hint" id="hint" hidden></p>
   <div class="ov tstrip" id="time" role="group" aria-label="Time">
     <div class="ts-row">

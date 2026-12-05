@@ -140,6 +140,36 @@ function barWords() {
   const words = out.join(' ').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
   return { n: words.length, words: words.join(' ') };
 }
+/* the maker line (the corner note that links to the maker's site): what a visitor reads in it, where it sits and what it
+   touches. The open map is the stage without the jig and the panel; a chrome box counts 3 px wider for its hard shadow */
+const ATTRIB_FORMS = ['Made by Peter Kun · Licences', 'Made by Peter Kun', 'Peter Kun'];
+const ATTRIB_CHROME = ['.topbar', '#time', '#zoomctl', '#panel', '#jig', '#jig-tab', '#panel-tab', '#legend', '#intro', '#crumb', '#hint'];
+function attribLook() {
+  const at = $('attrib'), a = at && at.querySelector('a');
+  if (!a) return { there: false, good: false, clear: false, shown: false, text: '' };
+  const shows = (el) => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+  const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, rnd = (q) => q.map((v) => Math.round(v * 10) / 10);
+  const cs = getComputedStyle(at), shown = shows(at), r = R(at), m = R(mapEl), i = insets(), ts = R($('time'));
+  const text = shown ? at.innerText.replace(/\s+/g, ' ').trim() : '';
+  const rel = (a.getAttribute('rel') || '').split(/\s+/);
+  const link = /^https:\/\/peterkun\.com\/?$/.test(a.href) && a.getAttribute('href') === 'https://peterkun.com' && a.target === '_blank' && rel.includes('noopener') && rel.includes('author') && at.querySelector('a') === a;
+  const quiet = at.tagName === 'P' && at.parentElement === mapEl && cs.pointerEvents === 'none' && getComputedStyle(a).pointerEvents === 'auto' && parseFloat(cs.fontSize) >= 10 && parseFloat(cs.fontSize) <= 12 && !/\bInter\b/.test(cs.fontFamily) && cs.fontFamily === getComputedStyle(document.body).fontFamily && cs.backgroundColor === 'rgba(0, 0, 0, 0)';
+  const o = { there: true, shown, text, fit: at.dataset.fit, link, quiet, href: a.getAttribute('href'), box: rnd(r), room: Math.round(m[2] - i.r - 14 - (ts[2] + 3) - 8) };
+  if (!shown) return { ...o, good: link && quiet, clear: true };
+  o.form = ATTRIB_FORMS.includes(text) && !/\d/.test(text) && r[3] - r[1] <= 16;
+  o.inside = r[0] >= m[0] + i.l && r[2] <= m[2] - i.r && r[1] >= m[1] && r[3] <= m[3];
+  o.corner = phone() || (Math.abs(m[2] - i.r - 14 - r[2]) < 1 && Math.abs(m[3] - 10 - r[3]) < 1);
+  o.touches = [];
+  for (const sel of ATTRIB_CHROME) for (const el of document.querySelectorAll(sel)) { if (!shows(el)) continue; const q = R(el); if (r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 3 && r[3] > q[1] - 3) o.touches.push(sel); }
+  const ar = R(a), top = document.elementFromPoint((ar[0] + ar[2]) / 2, (ar[1] + ar[3]) / 2), pre = at.querySelector('.at-pre');
+  o.linkOnTop = top === a;
+  /* beside the link the map takes the pointer: under the plain words, and just left of the line, lies the map's canvas */
+  const under = (x, y) => { const el = document.elementFromPoint(x, y); return el === glc ? true : (el && (el.id || el.className)) || 'nothing'; };
+  o.mapUnder = [under(r[0] - 3, (r[1] + r[3]) / 2), pre && shows(pre) ? under((R(pre)[0] + R(pre)[2]) / 2, (r[1] + r[3]) / 2) : true];
+  o.clear = o.inside && !o.touches.length && o.linkOnTop && o.mapUnder.every((v) => v === true);
+  o.good = link && quiet && o.form && o.corner && o.clear;
+  return o;
+}
 window.atlasSelfTest = async function () {
   const out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); };
   const okFx = (name, pass, detail) => { if (FX_OK) ok(name, pass, detail); };
@@ -151,6 +181,9 @@ window.atlasSelfTest = async function () {
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
   ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
   ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
+  // the maker line on the first screen, before the test touches the layout (the jig closed, the panel open on the start)
+  { const a0 = attribLook(), wide = innerWidth >= 1280 && !st.jig && st.panel;
+    ok('the maker line on the first screen: one quiet line in the bottom right corner of the open map, its first link Peter Kun to https://peterkun.com in a new tab, on no other chrome, the map still under its plain words', a0.good && a0.shown && (!wide || a0.text.startsWith('Made by Peter Kun')), a0); }
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
@@ -813,6 +846,20 @@ window.atlasSelfTest = async function () {
     findEl.value = 'agent'; openList(); look('find list'); closeList(); findEl.value = '';
     commit({ where: null, what: null }, {}); renderPanel();
     ok('visitor mode: no internal ids, rank lines, WEIGHTED, file names or private hosts in ' + seen.length + ' views', !bad.length, bad.slice(0, 6)); }
+  // the maker line through the layouts: a place open in the panel, the panel folded, the jig beside the panel, and with
+  // the Licences link a build with the Method page adds (shown here by hand: the test build has no Method page)
+  { const j0 = st.jig, p0 = st.panel, more = $('attrib-more'), h0 = more.hidden, wide = innerWidth >= 1280, at = async () => { await frame2(); return attribLook(); };
+    pick(-1); setHover(null); setTab('focus', true); setJigOpen(false); setPanelOpen(true);
+    commit({ where: { k: 'c', id: 3, how: 'map' }, what: null }, {}); const place = await at();
+    setPanelOpen(false); const folded = await at();
+    setJigOpen(true); setPanelOpen(true); const both = await at();
+    ok('the maker line with a place open in the panel: in the corner of the open map, on no other chrome', place.good && place.shown && (!wide || place.text.startsWith('Made by Peter Kun')), place);
+    ok('the maker line with the panel folded: it moves to the corner of the wider map, on no other chrome', folded.good && folded.shown && folded.box[2] > place.box[2] + 100 && (!wide || folded.text.startsWith('Made by Peter Kun')), folded);
+    ok('the maker line with the jig beside the panel: the name alone, or nothing when even that does not fit; never on the time strip or the zoom buttons', both.good && both.clear && (!both.shown || !wide || both.text === 'Peter Kun'), both);
+    more.hidden = false; setJigOpen(false); setPanelOpen(false); layoutOverlays(st.view.W); const full = await at();
+    setPanelOpen(true); layoutOverlays(st.view.W); const part = await at();
+    ok('the maker line with the Licences link: the whole line where it fits beside the time strip (the panel folded), the shorter form where it does not', full.good && part.good && (!wide || (full.text === ATTRIB_FORMS[0] && part.text === ATTRIB_FORMS[1] && part.room < full.room)), { full, part });
+    more.hidden = h0; setJigOpen(j0); setPanelOpen(p0); layoutOverlays(st.view.W); commit({ where: null, what: null }, {}); renderPanel(); await frame2(); }
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };
