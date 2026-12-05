@@ -1,8 +1,8 @@
 import os, re, sys, json, statistics
 import xml.etree.ElementTree as ET
-sys.path.insert(0, "/home/pk/worktrees/ai-canon-atlas-podcasts/scripts/net")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts", "net"))
 import polite
-D = "/home/pk/Development/ai-canon-atlas/research/podcasts-2026-12-05"
+D = os.path.dirname(os.path.abspath(__file__))
 C = os.path.join(D, "cache", "ytrss"); os.makedirs(C, exist_ok=True)
 AG = "canon-atlas/0.4 (podcast research)"
 NS = {"a": "http://www.w3.org/2005/Atom", "media": "http://search.yahoo.com/mrss/", "yt": "http://www.youtube.com/xml/schemas/2015"}

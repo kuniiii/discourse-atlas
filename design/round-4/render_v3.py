@@ -46,7 +46,8 @@ for k, v in FLAVOURS.items():
 # the full-size light map for the brief
 flavour_map("r6-map-latte-large", *FLAVOURS["latte"], w=1360, h=760)
 
-UP = pathlib.Path("/home/pk/.local/state/rex/uploads/5548-fb5530454dfd0a48/01a22e04-cb33-76d8-8072-5b6ecdc1bc87")
+# screenshots pasted into the design talk; they are not in the repo (set ROUND4_UPLOADS to their folder)
+UP = pathlib.Path(__import__("os").environ.get("ROUND4_UPLOADS", "uploads"))
 COPIES = {
     "lin-r1-field.png": ROOT / "proposals" / "06-field-by-meaning" / "screenshot.png",
     "lin-atlas.png": UP / "0e312e99-3f3c-4955-8bb3-60958dc667ba" / "rex-clipboard-ABD0A79E-9A5B-4B68-8182-423790DF2872.png",

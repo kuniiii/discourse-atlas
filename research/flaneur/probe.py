@@ -121,7 +121,13 @@ for g in set(REG.tolist()):
 PH = {p["key"]: p for p in json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))["phrases"]}
 IP = json.load(open(os.path.join(ROOT, "corpus", "item_phrases.json")))
 PM = json.load(open(A.phrase_map))["phrases"]
-EMPLOYER = re.compile(r"EMPLOYER_REDACTED|EMPLOYER_REDACTED", re.I)
+def _excluded():  # the maintainer's exclusion list: one regex per line in a gitignored local file (scripts/corpus/build_corpus.py)
+    f = os.path.join(ROOT, "areas", "ai-discourse", "exclude_orgs.local.txt")
+    pats = [l.strip() for l in open(f) if l.strip() and not l.lstrip().startswith("#")] if os.path.exists(f) else []
+    return re.compile("|".join(pats)) if pats else None
+
+
+EXCLUDED = _excluded()
 
 
 def short(r):  # the one line that was embedded (scripts/corpus/embed.py)
@@ -144,7 +150,7 @@ def label(i, n=92):
 
 SHORT = [short(r) for r in items]
 FULL = [full(r) for r in items]
-assert not any(EMPLOYER.search(t) for t in FULL), "an employer item is in the corpus"
+assert not (EXCLUDED and any(EXCLUDED.search(t) for t in FULL)), "an item on the exclusion list is in the corpus"
 
 # codebook v2 regions (cached answers, keyed by the hash of the text that was asked; no call is made here)
 HEAD = {"talks": "Conference talk", "research": "Research paper", "news": "News item", "yc": "Y Combinator company",

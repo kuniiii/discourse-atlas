@@ -1,5 +1,5 @@
-import json, csv
-D = "/home/pk/Development/ai-canon-atlas/research/podcasts-2026-12-05/"
+import os, json, csv
+D = os.path.dirname(os.path.abspath(__file__)) + "/"
 A = {o["key"]: o for o in json.load(open(D + "analysis.json"))}
 R = json.load(open(D + "apple-ratings.json")); V = json.load(open(D + "vidiq.json")); Y = json.load(open(D + "ytrss.json"))
 V.pop("diveclub", None)   # vidIQ's @diveclub is another channel
