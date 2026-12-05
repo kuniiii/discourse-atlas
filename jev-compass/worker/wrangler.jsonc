@@ -8,8 +8,9 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    // the page's origin; before a public launch set it to the public site's origin (a redeploy needs the maintainer's OK)
-    "ALLOWED_ORIGIN": "https://private-shelf.invalid",
+    // ALLOWED_ORIGIN, the page's origin, is set at deploy time, never in this file:
+    //   npx wrangler deploy --var ALLOWED_ORIGIN:https://your.site   (without it only 127.0.0.1 pages may call the worker)
+    // a redeploy needs the maintainer's OK
     "DAILY_CAP_USD": "0.50"
   },
   // secrets, never in a file here: wrangler secret put JEV_API_KEY, and VISITOR_SALT (live calls are off until it is set)
