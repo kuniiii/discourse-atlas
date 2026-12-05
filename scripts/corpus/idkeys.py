@@ -35,12 +35,14 @@ def load():
 
 
 def check(pairs, what):
-    """pairs: (id, key it names now). Stops the run when an id is unknown or now names another item."""
+    """pairs: (id, key it names now; None when the item has left the corpus). Stops the run when an id is unknown or
+    now names another item. An id whose item has left names nothing, so it cannot give its label to another item: it
+    is not a stop (a source dropped from area.yaml, such as How I AI on 5 Dec 2026); readers skip ids not in the corpus."""
     M, bad = load(), []
     for i, k in pairs:
         if i not in M:
             bad.append(f"{i}: not in id-keys.json")
-        elif M[i] != k:
+        elif M[i] != k and k is not None:
             bad.append(f"{i}: was {M[i]}, now {k}")
     if bad:
         raise SystemExit(f"{what}: {len(bad)} item ids no longer name the item their label was made for, e.g. "

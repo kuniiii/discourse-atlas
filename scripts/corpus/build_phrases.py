@@ -89,6 +89,8 @@ def main():
     import idkeys
     idkeys.check([(i, items[i]["key"] if i in items else None) for i in sorted({i for c in cands for i in c["ids"]})],
                  "labels/candidates_merged.json")
+    for c in cands:   # an item that has left the corpus (a dropped source) leaves its candidates too
+        c["ids"] = [i for i in c["ids"] if i in items]
     rev = {}
     import glob
     for f in sorted(glob.glob(os.path.join(LABELS, "review-out-*.tsv"))):  # first round 1..4, then new1..N for later sources
@@ -162,6 +164,13 @@ def main():
             p["type"], p["note"] = "generic", "podcast-only phrase from a single show"
             n_pod_only += 1
     print("podcast-only phrases from one show, not kept:", n_pod_only)
+    # a reviewed phrase whose every item has left the corpus (a dropped source) has nothing to stand for
+    n_empty = 0
+    for k, p in out.items():
+        if not p["ids"] and p["type"] in KEEP:
+            p["type"], p["note"] = "generic", "no item left in the corpus"
+            n_empty += 1
+    print("kept phrases with no item left, not kept:", n_empty)
     # names of a show, its sponsors and its host: an org or product phrase whose spoken items come mostly from one
     # show (or one conference) is that source talking about itself, not a subject
     n_self = 0
