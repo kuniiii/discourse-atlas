@@ -11,6 +11,9 @@ frequency per lens and the item ids, keeping phrases in 3 or more items.
 import json, os, re, sys, collections
 import spacy
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rich_text import phrase_text  # noqa: E402  the one text recipe for the phrase steps
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WORD = re.compile(r"[a-z0-9][a-z0-9\-\+\.']*[a-z0-9\+]|[a-z0-9]")
 LEAD_STOP = set("""a an the this that these those our their its his her my your we they it i you he she them us
@@ -44,14 +47,6 @@ def singular(w):
     return w[:-1]
 
 
-def item_text(r):
-    if r["lens"] in ("talks", "podcasts"):  # spoken: title, cleaned description or notes, own points, chapter titles
-        return ". ".join(x for x in (r["title"], r.get("text"), ". ".join(r.get("points") or []), ". ".join(r.get("chapters") or [])) if x)
-    if r["lens"] == "yc":
-        return ". ".join(x for x in (r.get("one_liner"), r.get("text")) if x)
-    return ". ".join(x for x in (r["title"], r.get("text")) if x)
-
-
 def main():
     items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
     names = set()
@@ -63,7 +58,7 @@ def main():
     wdf = collections.Counter()  # weighted floor: arXiv and HN items count CAP / stream size, twins 0 (sources-history.md)
     ids = collections.defaultdict(set)
     surface = collections.defaultdict(collections.Counter)
-    texts = [item_text(r).replace("’", "'")[:6000] for r in items]
+    texts = [phrase_text(r).replace("’", "'")[:6000] for r in items]
     for r, doc in zip(items, nlp.pipe(texts, batch_size=64)):
         seen = set()
         for ch in doc.noun_chunks:

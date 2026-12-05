@@ -8,6 +8,9 @@ counts per lens / half-year / quarter, and its place in the hierarchy (head pare
 """
 import csv, json, os, re, sys, collections
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rich_text import phrase_text  # noqa: E402  the one text recipe for the phrase steps
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
 LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
@@ -42,21 +45,13 @@ def pretty(display):
     return " ".join(out)
 
 
-def item_text(r):
-    if r["lens"] in ("talks", "podcasts"):
-        return ". ".join(x for x in (r["title"], r.get("text"), ". ".join(r.get("points") or []), ". ".join(r.get("chapters") or [])) if x)
-    if r["lens"] == "yc":
-        return ". ".join(x for x in (r.get("one_liner"), r.get("text")) if x)
-    return ". ".join(x for x in (r["title"], r.get("text")) if x)
-
-
 CURSOR_CAP = re.compile(r"(?<![A-Za-z0-9])Cursor(?![A-Za-z])")
 CURSOR_CTX = re.compile(r"\b(IDEs?|Windsurf|Copilot|Claude Code|VS ?Code|Codex|Antigravity|code agents?|coding|code editors?|Rules)\b")
 
 
 def cursor_product(r):
     """Does this item mean Cursor the AI code editor (not the mouse pointer)? See the note in main()."""
-    t = item_text(r)
+    t = phrase_text(r)
     hits = list(CURSOR_CAP.finditer(t))
     if r["lens"] != "research":
         return bool(hits)
@@ -135,7 +130,7 @@ def main():
             out[nk] = p
     # recount multi-word kept phrases by text match, so a phrase used as a modifier counts too
     # ("virtual reality headset" counts for "virtual reality"); the noun-chunk ids stay, matches are added
-    texts = {i: item_text(it).lower() for i, it in items.items()}
+    texts = {i: phrase_text(it).lower() for i, it in items.items()}
     merged_from = collections.defaultdict(list)  # target key -> multi-word keys merged into it ("large language model" -> "llm")
     for k0, p0 in P.items():
         if p0.get("merged_into") and " " in k0:

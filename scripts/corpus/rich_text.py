@@ -55,23 +55,26 @@ def overrides():
     return {}, None
 
 
-OVR, OVR_PATH = overrides()
-
 # Talk abstracts from conference sites (research/talk-abstracts/abstracts.jsonl: id, abstract, confidence).
 # RICH_TALK_MODE: youtube (default: the corpus text), abstract (abstract replaces it), abstract+youtube (both).
 # Only high and medium confidence matches are used; other talks keep the corpus text.
 TALK_MODE = os.environ.get("RICH_TALK_MODE", "abstract+youtube")  # the map's choice (research: "youtube")
-TALK_ABS = {}   # by item key
-if TALK_MODE != "youtube":
-    _p = os.path.join(ROOT, "research", "talk-abstracts", "abstracts.jsonl")
-    if not os.path.exists(_p):
-        raise SystemExit(f"{_p} is missing: make it with research/talk-abstracts/fetch.py and match.py, or set "
+
+
+def _talk_abs():
+    """by item key"""
+    out = {}
+    if TALK_MODE == "youtube":
+        return out
+    p = os.path.join(ROOT, "research", "talk-abstracts", "abstracts.jsonl")
+    if not os.path.exists(p):
+        raise SystemExit(f"{p} is missing: make it with research/talk-abstracts/fetch.py and match.py, or set "
                          "RICH_TALK_MODE=youtube (the map will then differ from the published one)")
-    for _l in open(_p):
-        _d = json.loads(_l)
-        if _d.get("confidence") in ("high", "medium") and (_d.get("abstract") or "").strip():
-            TALK_ABS[_d["id"]] = _d["abstract"]
-    TALK_ABS = by_key(TALK_ABS, "research/talk-abstracts/abstracts.jsonl")
+    for line in open(p):
+        d = json.loads(line)
+        if d.get("confidence") in ("high", "medium") and (d.get("abstract") or "").strip():
+            out[d["id"]] = d["abstract"]
+    return by_key(out, "research/talk-abstracts/abstracts.jsonl")
 
 # Hacker News text (another agent fetches it into research/hn-text/hn_text.jsonl: id, self_text, comments,
 # link_desc, link_text). RICH_HN_MODE picks what goes into a news item's body, parts joined in this order:
@@ -125,7 +128,31 @@ def _hn():
     return out
 
 
-HN = _hn()
+_SIDE = {}
+
+
+def _side():
+    """The side files, read once on first use (not at import, so phrase_text alone needs none of them)."""
+    if not _SIDE:
+        ovr, path = overrides()
+        _SIDE.update(OVR=ovr, OVR_PATH=path, TALK_ABS=_talk_abs(), HN=_hn())
+    return _SIDE
+
+
+def __getattr__(name):   # T.OVR, T.OVR_PATH, T.TALK_ABS and T.HN, as embed_rich.py reads them
+    if name in ("OVR", "OVR_PATH", "TALK_ABS", "HN"):
+        return _side()[name]
+    raise AttributeError(name)
+
+
+def phrase_text(r):
+    """The text the phrase steps read (phrase_candidates.py and build_phrases.py): talks and podcasts: title, cleaned
+    description or notes, own points, chapter titles; YC: one-liner and description; others: title and text."""
+    if r["lens"] in ("talks", "podcasts"):
+        return ". ".join(x for x in (r["title"], r.get("text"), ". ".join(r.get("points") or []), ". ".join(r.get("chapters") or [])) if x)
+    if r["lens"] == "yc":
+        return ". ".join(x for x in (r.get("one_liner"), r.get("text")) if x)
+    return ". ".join(x for x in (r["title"], r.get("text")) if x)
 
 
 def title(r):
@@ -137,6 +164,8 @@ def title(r):
 
 
 def body(r):
+    S = _side()
+    OVR, TALK_ABS, HN = S["OVR"], S["TALK_ABS"], S["HN"]
     k = r["key"]
     t = OVR.get(k) or r.get("text") or ""
     if k in TALK_ABS and k not in OVR:
