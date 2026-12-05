@@ -29,3 +29,8 @@ research/talk-abstracts/raw/
 jev-compass/work/
 corpus/table/
 research/map-stability/**/out/
+
+# the public build (scripts/launch/build_site.py): generated, never committed, never deployed without Peter's go
+public-site/
+public-site.rejected/
+public-review/

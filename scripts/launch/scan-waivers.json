@@ -1,0 +1,8 @@
+[
+  {
+    "rule": "bluesky",
+    "file": "assets/atlas\\.v1\\.[0-9a-f]{10}\\.json",
+    "context": "Discourse on Bluesky Across Trump",
+    "why": "the title of a public arXiv paper about Bluesky, not a post from Peter's follow lists (ruling 5 Dec 2026, open for Peter)"
+  }
+]
