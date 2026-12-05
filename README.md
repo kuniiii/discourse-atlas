@@ -159,8 +159,9 @@ is fetched. A line of the tiny example's papers:
 The stages (`scripts/corpus/stages.py`, one Python process each, every input from `areas/<name>/`, every output under
 `runs/<name>/`): `normalise` (each source through its adapter), `select` (the window, the topic rule, empty and repeated
 titles; why each item left is in `work/dropped.jsonl`), `text`, `phrases`, `embed`, `space` (each lens centred, then
-CORAL), `map`, `currents`, `export` (`atlas-v3/build.py` with the area's `page` section) and `method` (what made each
-output, with sha256). `tests/test_demo.py` runs them all behind a guard that fails any network connection, in under two
+CORAL), `map`, `currents`, `export` (`atlas-v3/build.py` with the area's `page` section), `check` (the export's counts,
+groups, places, phrases and currents recounted from the stage files by other code) and `method` (what made each output,
+with sha256). `tests/test_demo.py` runs them all behind a guard that fails any network connection, in under two
 minutes, and checks that `corpus/` is unchanged.
 
 **Opening the result.** `export/atlas.v1.json` is the data contract of the v4 page (`atlas-v4/`, on the branch
