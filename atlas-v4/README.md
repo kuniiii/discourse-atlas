@@ -17,7 +17,9 @@ python3 build.py                 # writes index.html, index.test.html and _heade
 python3 -m http.server 8000      # in this folder, then open http://localhost:8000/
 ```
 
-`build.py --public` builds with live Jev readings off, so the page sends nothing anywhere but its own host.
+The default build leaves the Jev compass out: no Compass tab, no compass files, nothing sent anywhere but the page's own
+host; find matches places, phrases and works on the page. `build.py --compass` puts it in (its rings from the
+precompute, loaded the first time the find field is used); `--compass --live` adds live readings by the Jev Worker.
 `build.py --data` remakes `atlas.v1.json` from the corpus first (it imports `../atlas-v3/build.py`'s data code).
 
 ## Files
@@ -31,7 +33,7 @@ python3 -m http.server 8000      # in this folder, then open http://localhost:80
 | `index.test.html` | the built page plus `src/selftest.js`, for the checks (not in git) |
 | `_headers` | Content-Security-Policy with the inline script's hash, nosniff, a referrer policy (for a static host) |
 | `fonts/` | Schibsted Grotesk and Spline Sans Mono, woff2, OFL 1.1 (licences beside them) |
-| `compass.js`, `compass.json` | the Jev compass, copied from `../jev-compass/` by build.py (not in git) |
+| `compass.js`, `compass.json` | the Jev compass, copied from `../jev-compass/` by `build.py --compass` (not in git) |
 | `checks/` | the checks (below) |
 | `HISTORY.md` | why v4 exists and the decisions behind it |
 
@@ -102,7 +104,9 @@ only once (build.py checks). A function can call a name declared later, because 
 | `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected) |
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
 | `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 31 states, each with its trace, invariants and a picture |
-| `node checks/phone.mjs --cdp PORT --url ...` | a Chrome with `--remote-debugging-port` | 390 x 844, touch: pan, pinch, tap, lens, sheet |
+| `node checks/phone.mjs --cdp PORT --url ... [--no-shots]` | a Chrome with `--remote-debugging-port` (agent-browser's: `get cdp-url`) | 390 x 844, touch: pan, pinch, tap, lens, sheet |
+| `node checks/j1.mjs --url ... [--entry a\|b\|c] [--all]` | agent-browser | the J1 test: links on a cold open, picks after one click, a dot's card, word budgets, every place's picks |
+| `node checks/find.mjs --url ...` | agent-browser | finding yourself: 30 titles per source by their first three words, a venue and year, Enter pins |
 
 `--url` can also come from `ATLAS_URL`. The self test's story counts live in `checks/story.fixture.json` with a hash
 of the data they belong to; after a data change the self test says the fixture is out of date instead of failing.

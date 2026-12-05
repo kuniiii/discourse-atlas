@@ -1,7 +1,6 @@
 /* main.js: start. WebGL2 or a clear message; the layout (on a phone the jig closed and the panel a folded sheet);
-   the address; the first frame; fonts (the sprites are rastered again once the web fonts are in); the compass ahead
-   of the first ⌘K when the page is idle (on a desktop; a phone or a slow link loads it on first use); a change of
-   screen resolution; window.atlasApi for other tools.
+   the address; the first frame; fonts (the sprites are rastered again once the web fonts are in); the find index
+   ahead of the first ⌘K when the page is idle; a change of screen resolution; window.atlasApi for other tools.
    Exports: atlasApi (window). */
 if (!initGL()) {
   showGLNote('This map needs WebGL2, which this browser or device does not offer (or it is switched off). Try a current Chrome, Edge, Firefox or Safari.');
@@ -32,19 +31,15 @@ fontsReady.then(() => {
   mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;
   drawNow(1e9); booted = true; window.atlasReady = true;
 });
-/* the find bar's slow first use made ahead: after 3 s without input, when the page is idle. Not on a phone, with
-   Save-Data or on a 2G or 3G link: there the compass (about 2.5 MB) loads on first use (find.js: focus, pointer or touch on the bar). */
-const slowLink = () => { const c = navigator.connection; return !!(c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))); };
+/* the find bar's slow first use made ahead: the works' search index, after 3 s without input, when the page is idle.
+   The compass (when the build has it) is never fetched ahead: it loads the first time the find field is used. */
 {
   let lastInput = performance.now();
   for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true, capture: true });
   const ahead = () => {
-    if (corePromise && WSEARCH) return;
-    if (phone() || slowLink()) return;
+    if (WSEARCH) return;
     if (performance.now() - lastInput < 3000) { setTimeout(ahead, 1000); return; }
-    const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1000 }) : setTimeout(f, 0));
-    idle(() => { workIndex(); });
-    idle(() => { if (!corePromise && performance.now() - lastInput >= 3000) compassCore().catch(() => {}); else if (!corePromise) setTimeout(ahead, 1000); });
+    (window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1000 }) : (f) => setTimeout(f, 0))(() => workIndex());
   };
   setTimeout(ahead, 3000);
 }

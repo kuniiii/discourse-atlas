@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """Atlas v4: bundle the map page from src/ into one HTML file. No npm, no bundler.
 
-  python3 atlas-v4/build.py              write index.html (the page), index.test.html (the page plus the self test),
-                                         _headers (CSP and security headers for a static host), and copy the compass
-  python3 atlas-v4/build.py --public     the same, with live Jev readings off (no request leaves the page's own host)
+  python3 atlas-v4/build.py              write index.html (the page), index.test.html (the page plus the self test) and
+                                         _headers (CSP and security headers for a static host). The Jev compass is off:
+                                         no Compass tab, no compass files, no Worker; find matches places, phrases and
+                                         works on the page
+  python3 atlas-v4/build.py --compass    the compass on: its rings from the precompute (compass.js, compass.json, copied
+                                         from jev-compass/), loaded the first time the find field is used
+  python3 atlas-v4/build.py --compass --live   also live readings of whole sentences by the Jev Worker (its daily cap
+                                         and its allowed origin are Peter's to set; INTENT-AND-PLAN 3.13)
+  python3 atlas-v4/build.py --public     accepted for older callers: the default build sends nothing anywhere already
   python3 atlas-v4/build.py --data       first make atlas.v1.json from corpus/, then bundle
   python3 atlas-v4/build.py --data-only  only make atlas.v1.json
 
 How the bundle works: src/page.html holds the markup and CSS. The modules in src/ (MODULES, in this order) are joined
 into one script inside one async closure, so each module sees every top-level name the modules before it declare.
 There are no imports between modules; the README lists which module declares what. A BUILD constant comes first:
-{worker, test, data} (the Jev Worker URL or '', whether this is the test page, a hash of atlas.v1.json).
+{worker, test, data, compass} (the Jev Worker URL or '', whether this is the test page, a hash of atlas.v1.json, the
+compass's two files or null when it is off).
 
 The data is a separate file, atlas.v1.json ({"version": "atlas.v1", ...}), fetched by the page.
 
@@ -106,7 +113,7 @@ def month_name(s):
     return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(s[5:]) - 1] + " " + s[:4]
 
 
-def page(js, d, raw):
+def page(js, d, raw, compass=False):
     meta = d["meta"]
     p = (HERE / "src" / "page.html").read_text()
     fills = {
@@ -122,6 +129,9 @@ def page(js, d, raw):
     }
     for k, v in fills.items():
         p = p.replace(k, v)
+    if not compass:   # no Compass tab in the markup
+        p = re.sub(r'\s*<button class="tab"[^>]*data-tab="compass"[^>]*>Compass</button>', "", p)
+        p = p.replace('aria-label="The focus, the compass and about the map"', 'aria-label="The focus and about the map"')
     assert "{{" not in p.replace("/*{{JS}}*/", ""), "a placeholder is left"
     p = p.replace("/*{{JS}}*/", js.replace("</script", "<\\/script"))
     assert not re.search(r"['\"]Inter( Tight)?['\"]|family=Inter", p), "Inter named in the page"
@@ -140,32 +150,43 @@ def csp(html, worker):
             "frame-ancestors 'none'")
 
 
-def bundle(public):
+COMPASS_FILES = {"js": "compass.js", "json": "compass.json"}
+COMPASS_OFF = ("compass.js", "compass.json", "workers.dev", "data-tab=\"compass\"")   # none of them in an off build
+
+
+def bundle(compass, live):
     raw = DATA.read_bytes()
     d = json.loads(raw)
     assert d.get("version") == "atlas.v1", "atlas.v1.json has no version atlas.v1"
-    worker = "" if public else JEV_WORKER
+    worker = JEV_WORKER if compass and live else ""
+    cfiles = COMPASS_FILES if compass else None
     dh = data_hash(raw)
     pk = json.loads(PICKS.read_bytes())
     assert pk.get("version") == "picks.v1" and pk["atlas"]["sha256"].startswith(dh), \
         f"picks.v1.json was made for data {pk.get('atlas')}, this is {dh}: run node scripts/launch/build_picks.mjs"
-    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh}), d, raw)
+    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles}), d, raw, compass)
+    if not compass:
+        for word in COMPASS_OFF:
+            assert word not in html, f"the compass is off, yet the page names {word!r}"
     for word in VISITOR_BANNED:   # the page only: the test page names them to look for them
         assert word not in html, f"the page says {word!r}: a visitor never sees an internal word"
     (HERE / "index.html").write_text(html)
     fixture = json.loads(FIXTURE.read_text()) if FIXTURE.exists() else {}
-    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture})
-    (HERE / "index.test.html").write_text(page(test_js, d, raw))
+    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles})
+    (HERE / "index.test.html").write_text(page(test_js, d, raw, compass))
     (HERE / "_headers").write_text("# written by build.py: the inline script's hash changes with every build\n/*\n"
                                    f"  Content-Security-Policy: {csp(html, worker)}\n"
                                    "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")
-    for name in ("compass.js", "compass.json"):
+    for name in COMPASS_FILES.values():   # copies of jev-compass/'s files: here only when the compass is on
+        if not compass:
+            (HERE / name).unlink(missing_ok=True)
+            continue
         b = (ROOT / "jev-compass" / name).read_bytes()
         if not (HERE / name).exists() or (HERE / name).read_bytes() != b:
             (HERE / name).write_bytes(b)
     stale = fixture and fixture.get("data") != dh
     print(f"atlas-v4/index.html {len(html) / 1e3:.0f} kB, {len(MODULES)} modules; index.test.html with the self test; "
-          f"atlas.v1.json {len(raw) / 1e6:.2f} MB (data {dh}){'; live Jev off' if public else ''}"
+          f"atlas.v1.json {len(raw) / 1e6:.2f} MB (data {dh}){'; compass on' + (', live' if worker else ', no live readings') if compass else '; compass off'}"
           + ("; checks/story.fixture.json is for other data: the self test will say the fixture is out of date" if stale else ""))
 
 
@@ -173,4 +194,4 @@ if __name__ == "__main__":
     if "--data" in sys.argv or "--data-only" in sys.argv:
         make_data()
     if "--data-only" not in sys.argv:
-        bundle(public="--public" in sys.argv)
+        bundle(compass="--compass" in sys.argv, live="--live" in sys.argv)

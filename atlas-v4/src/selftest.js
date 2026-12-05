@@ -119,7 +119,7 @@ window.atlasStory = async function () {
 const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
 /* what a visitor reads: the visible text of the bar, the panel, the cards, the legend and the intro, without the
    works' own titles (a title may say anything) */
-const VISITOR_BAD = [/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/];
+const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/]);
 function visibleWords() {
   const parts = [];
   for (const el of [document.querySelector('.topbar'), $('scroll'), $('card'), tip.el(), $('legend'), $('intro'), $('crumb'), optsEl]) {
@@ -176,7 +176,11 @@ window.atlasSelfTest = async function () {
     ok('the three starts for the comparison: a (findings), b (the whole map as before), c (six places by signal)', !!$('entry') && six === 6 && old, [six, old]);
     commit({ where: null, what: null }, { fromHist: true });
   }
-  ok('the panel has no Box, Place or Found tab: Focus, Compass, About', [...document.querySelectorAll('.tab')].map((b) => b.dataset.tab).join() === 'focus,compass,about');
+  ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About', [...document.querySelectorAll('.tab')].map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
+  // the compass switch (INTENT-AND-PLAN 3.13): off, nothing of it loads; on, nothing loads before the find field is used
+  { const fetched = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /compass/.test(u));
+    if (!COMPASS) { let rejected = false; try { await compassCore(); } catch (e) { rejected = true; } ok('the compass is off in this build: no tab, nothing fetched, it never loads', rejected && !corePromise && !core && !fetched.length && !document.querySelector('.tab[data-tab="compass"]'), fetched); }
+    else ok('the compass is on: nothing of it fetched before the find field is used', !corePromise && !core && !fetched.length, fetched); }
   ok('the map is WebGL2, words are GPU sprites rastered once', !!gl && gl instanceof WebGL2RenderingContext && sprites.size > 0 && spritePages.length >= 1 && AW <= 4096, [sprites.size, spritePages.length]);
   // 1. layout
   const jr = $('jig').getBoundingClientRect(), pr = $('panel').getBoundingClientRect(), cr = glc.getBoundingClientRect();
@@ -233,8 +237,8 @@ window.atlasSelfTest = async function () {
   ok('Shift-drag draws a box: the where, counted the long way, the camera unmoved', bw && bw.k === 'b' && fStats().n === countIn(bw.B, st.win) && Math.abs(st.view.k - 4) < 1e-9 && dragTreat === 'drag', bw && [fStats().n, countIn(bw.B, st.win), dragTreat]);
   // 6. the story (the phrase narrows the place); its counts from the fixture
   st.selfTesting = true;
-  try { await compassCore(); } catch (e) { /* reported below */ }
-  ok('the compass loads (compass.js, compass.json)', !!core && core.data.phrases.length > 3000, core && core.data.phrases.length);
+  if (COMPASS) { try { await compassCore(); } catch (e) { /* reported below */ }
+    ok('the compass loads (its module and its data)', !!core && core.data.phrases.length > 3000, core && core.data.phrases.length); }
   setF('phr', 'narrow');
   const S1 = await window.atlasStory(), sn = (k) => S1.find((s) => s.step.startsWith(k));
   okFx('story: whole map ' + int(FX.whole) + '; the region ' + int(FX.region), sn('01').n === FX.whole && sn('02').n === FX.region && /^r0\|$/.test(sn('02').key), S1.map((s) => s.n).join(' '));
@@ -368,7 +372,8 @@ window.atlasSelfTest = async function () {
     ok('with the lens open, a plain scroll zooms the map', st.view.k > k1, [k1, st.view.k]);
     pick(-1); setTool('pan'); stopFly(); draw();
   }
-  // 16. the compass
+  // 16. the compass (a build with it on)
+  if (COMPASS) {
   await jevCompassHook('agents that write code'); await frame2();
   ok('compass hook: the compass fills the what, its rings in the Focus panel', st.tab === 'focus' && cx.on && st.focus.what && st.focus.what.cmp && !!$('fx-rings') && compassSlot.dataset.hook === 'jev-compass', [st.tab, cx.on, cx.status, focusKey(st.focus)]);
   if (core) {
@@ -404,6 +409,7 @@ window.atlasSelfTest = async function () {
     await wait(700);
     ok('typing in find: Enter flies the map to the term', cx.on && vk.k === 1 && st.view.k >= 1.8 && (st.view.cx !== vk.cx || st.view.cy !== vk.cy), [vk.k, st.view.k.toFixed(2), cx.label]);
     findEl.blur(); closeCompass(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
+  }
   }
   st.selfTesting = false;
   // 17. dots
