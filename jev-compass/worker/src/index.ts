@@ -14,9 +14,10 @@
 import { DurableObject } from "cloudflare:workers";
 import fixed from "./fixed.json";
 
+// URL, model and price copy scripts/corpus/jev.py, the source of truth: change them there first.
 const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 const MODEL = "jev-1.14.0";
-const PRICE = 0.042e-6; // USD per input token, as every Jev script in the project counts it
+const PRICE = 0.042e-6; // USD per input token (jev.PRICE_PER_TOKEN)
 const TOKENS_PER_BYTE = 0.3; // measured 0.275 on the precompute's 3,475 calls; rounded up for the estimate
 const MAX_Q = 200;
 const MAX_CAND = 250;
