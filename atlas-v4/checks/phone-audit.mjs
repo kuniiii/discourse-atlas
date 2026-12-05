@@ -1,0 +1,36 @@
+// The phone audit in a Chrome over CDP: at four screen sizes (three phones upright, one on its side), every control a finger can hit (hit area on both axes, by elementFromPoint,
+// so a padded or pseudo-element target counts), inputs under 16 px type, sideways scroll, controls covering controls
+import { connect, openTab, sleep } from './cdp.mjs';
+//   node atlas-v4/checks/phone-audit.mjs PORT BASE_URL [-v]   (BASE_URL ends in index.test.html; -v lists each control)
+const [port, url, mode] = process.argv.slice(2); const B = await connect(port);
+const AUDIT = `(() => { const MIN = 44, bad = [], inputs = [], cover = [];
+  const vis = (el) => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05 || cs.pointerEvents === 'none') return null; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return null;
+    /* the middle of the control must be inside every box that clips it: a row scrolled out of a list is not on screen */
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2; for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a); if (/(auto|scroll|hidden|clip)/.test(o.overflow + o.overflowX + o.overflowY)) { const q = a.getBoundingClientRect(); if (cx < q.left || cx > q.right || cy < q.top || cy > q.bottom) return null; } }
+    return r; };
+  const own = (el, x, y) => { if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true; const h = document.elementFromPoint(x, y); return !!h && (el === h || el.contains(h) || (h.closest && h.closest('label') && h.closest('label').contains(el))); };
+  const els = [...document.querySelectorAll('a[href], button, input, select, summary, [role=button], [tabindex]:not([tabindex="-1"])')].filter((e) => !e.matches('canvas, .stage, #stage') && !e.closest('#jig, .dbg-log'));
+  let n = 0;
+  for (const el of els) { let r = vis(el); if (!r) continue; n++;
+    if (getComputedStyle(el).display.startsWith('inline') && el.getClientRects().length > 1) r = el.getClientRects()[0];   // a link that wraps: its first line is the target
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (!own(el, cx, cy)) { cover.push((el.id || el.className || el.tagName) + ' @' + Math.round(cx) + ',' + Math.round(cy) + ' under ' + ((document.elementFromPoint(cx, cy) || {}).id || (document.elementFromPoint(cx, cy) || {}).className || '?')); continue; }
+    let w = 1, h = 1; for (let d = 1; d <= 30; d++) { if (own(el, cx - d, cy) && own(el, cx + d, cy)) w = 2 * d + 1; else break; } for (let d = 1; d <= 30; d++) { if (own(el, cx, cy - d) && own(el, cx, cy + d)) h = 2 * d + 1; else break; }
+    const inText = el.tagName === 'A' && getComputedStyle(el).display.startsWith('inline') && !el.matches('.btn, .tab');   // a link inside running text: the line is its target
+    if (Math.min(w, h) < MIN) bad.push({ el: (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '')).slice(0, 34), hit: [w, h], box: [Math.round(r.width), Math.round(r.height)], text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24), inText });
+    if (el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(getComputedStyle(el).fontSize) < 16) inputs.push((el.id || el.name || el.tagName) + ' ' + getComputedStyle(el).fontSize); }
+  return { vw: innerWidth, vh: innerHeight, sideways: document.documentElement.scrollWidth > innerWidth, pageScroll: document.documentElement.scrollHeight > innerHeight, controls: n, small: bad.filter((b) => !b.inText), smallInText: bad.filter((b) => b.inText).length, inputs, cover }; })()`;
+const SIZES = [[390, 844], [360, 640], [430, 932], [844, 390]];
+const STATES = [['fresh', ''], ['place', '#pl=c3a']];
+let fails = 0;
+for (const [W, H] of SIZES) for (const [name, hash] of STATES) {
+  const P = await openTab(B, 'about:blank', { W, H, DPR: 3 });
+  await P.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 3, mobile: true });
+  await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await P.send('Page.navigate', { url: url + '?a=' + W + name + hash });
+  for (let k = 0; k < 100; k++) { await sleep(200); try { if (await P.ev('!!window.atlasReady')) break; } catch (e) {} } await sleep(1500);
+  const r = await P.ev(AUDIT); const ok = !r.sideways && !r.small.length && !r.inputs.length && !r.cover.length; if (!ok) fails++;
+  console.log((ok ? 'pass ' : 'FAIL ') + W + 'x' + H + ' ' + name + ': controls ' + r.controls + ', under 44 px: ' + r.small.length + ', inputs under 16 px: ' + r.inputs.length + ', covered: ' + r.cover.length + ', sideways ' + r.sideways + (r.smallInText ? ', links in text ' + r.smallInText : ''));
+  if (mode === '-v') { for (const b of r.small) console.log('    ' + b.el.padEnd(35) + ' hit ' + b.hit.join('x').padEnd(6) + ' box ' + b.box.join('x').padEnd(8) + ' ' + b.text); for (const c of r.cover) console.log('    covered: ' + c); for (const c of r.inputs) console.log('    input: ' + c); }
+  await P.send('Page.close').catch(() => {});
+}
+console.log(fails ? 'audit: ' + fails + ' states fail' : 'audit: all pass'); process.exit(fails ? 1 : 0);

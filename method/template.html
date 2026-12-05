@@ -161,6 +161,12 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
   th, td { padding: 6px 7px; }
   .hide-s { display: none; }
   h2 { font-size: 24px; }
+  /* a 640-unit drawing squeezed into a phone column leaves its labels at 6 px: keep the drawing at a readable size
+     and let the figure scroll sideways; the caption stays put under it */
+  figure { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .fig-svg[viewBox^="0 0 640"] { width: 600px; max-width: none; }
+  figure figcaption { position: sticky; left: 0; }
+  .top a { padding: 16px 0 16px 12px; margin: -16px 0; }
 }
 /* on paper: black on white, no page chrome, pictures and boxes kept whole, outside links spelled out */
 @media print {
