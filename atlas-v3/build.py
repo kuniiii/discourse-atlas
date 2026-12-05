@@ -45,18 +45,29 @@ import contourpy
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
-C = ROOT / "corpus"
 sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
 import paths  # noqa: E402  the area (areas/<name>/; --area or DAP_AREA)
 import window  # noqa: E402  the corpus window (area.yaml)
 import sources  # noqa: E402  the area's sources (area.yaml): caps, labels, min points
+C = pathlib.Path(paths.out_dir())  # the area's outputs: corpus/ for this area, runs/<area>/ for any other (paths.py)
 LAB = pathlib.Path(paths.LABELS)   # committed model answers (pipeline/DESIGN.md step 2)
-OUT = HERE / "data.json"
+
+# A generic area (one with a `page:` section in area.yaml, like areas/examples/tiny) gets its groups, small maps,
+# streams, series and link prefixes from that section, its names from code when `names: {kind: code}`, and its data
+# as <outputs>/export/atlas.v1.json (the v4 page's contract) without the v3 page. The AI discourse area has no `page:`
+# section: its page is written below in code, with the checks against its own counts.json rows.
+PAGE = paths.config().get("page")
+GENERIC = PAGE is not None
+CODE_NAMES = (paths.config().get("names") or {}).get("kind") == "code"
+OUT = C / "export" / "atlas.v1.json" if GENERIC else HERE / "data.json"
 
 LENSES = paths.config()["lenses"]  # index order used by the page (area.yaml)
 SIDES = paths.config()["sides"]     # the named sides a comparison sets against each other (area.yaml)
-HN_SRC, ARXIV_SRC = sources.by_id("hn"), sources.by_id("arxiv-hc")
-CAPPED = {"arXiv": ARXIV_SRC["cap"], HN_SRC["label"]: HN_SRC["cap"]}   # source_group -> its pooled-view cap
+if GENERIC:
+    HN_SRC, ARXIV_SRC, CAPPED = None, None, {}
+else:
+    HN_SRC, ARXIV_SRC = sources.by_id("hn"), sources.by_id("arxiv-hc")
+    CAPPED = {"arXiv": ARXIV_SRC["cap"], HN_SRC["label"]: HN_SRC["cap"]}   # source_group -> its pooled-view cap
 
 # grid for territories: covers the unit square plus a margin, cell ~0.005 of the map
 PAD, G = 0.03, 212
@@ -115,8 +126,8 @@ def load():
     ph = json.load(open(C / "phrases.json"))
     iph = json.load(open(C / "item_phrases.json"))
     cur = json.load(open(C / "currents.json"))
-    names = json.load(open(LAB / "names-map.json"))
-    cnames = json.load(open(LAB / "names-currents.json"))
+    names = {} if CODE_NAMES else json.load(open(LAB / "names-map.json"))
+    cnames = {} if CODE_NAMES else json.load(open(LAB / "names-currents.json"))
     counts = json.load(open(C / "counts.json"))
     return items, m, ph, iph, cur, names, cnames, counts
 
@@ -136,7 +147,7 @@ show = lambda s: (lambda it: it["lens"] == "podcasts" and it["source_label"] == 
 GROUPS = [
     ("talks", "Talks", "Sources", lambda it: it["lens"] == "talks", False),
     ("research", "Research papers, venues and arXiv", "Sources", lambda it: it["lens"] == "research", True),
-    ("news", f"Hacker News stories, {HN_SRC['min_points']}+ points", "Sources", lambda it: it["lens"] == "news", False),
+    ("news", f"Hacker News stories, {HN_SRC['min_points'] if HN_SRC else 0}+ points", "Sources", lambda it: it["lens"] == "news", False),
     ("yc", "YC companies", "Sources", lambda it: it["lens"] == "yc", False),
     ("podcasts", "Podcast episodes", "Sources", lambda it: it["lens"] == "podcasts", False),
     ("builders", "Builder sources (talks, YC, Hacker News, podcasts)", "Sources",
@@ -160,9 +171,31 @@ GROUPS = [
     ("pod_dive", "Dive Club", "Podcast shows", show("Dive Club"), False),
     ("pod_prag", "The Pragmatic Engineer", "Podcast shows", show("The Pragmatic Engineer"), False),
 ]
-assert len(GROUPS) <= 30
 # the small maps by source, in the spec's order: builders first, then the venues, then arXiv
 DISHES = ["aie", "config", "hatch", "yc", "news", "podcasts", "chi", "uist", "dis", "iui", "cc", "cscw", "arxiv"]
+
+
+def page_match(m, it):
+    """A `page.groups` match: every field equal, a list means one of, a `not` mapping must not match."""
+    for k, v in m.items():
+        if k == "not":
+            if page_match(v, it):
+                return False
+        elif isinstance(v, list):
+            if it.get(k) not in v:
+                return False
+        elif it.get(k) != v:
+            return False
+    return True
+
+
+if GENERIC:
+    GROUPS = [(g["key"], g["label"], g.get("og", "Sources"), (lambda m: lambda it: page_match(m, it))(g["match"]),
+               bool(g.get("pool"))) for g in PAGE["groups"]]
+    DISHES = PAGE.get("dishes") or [g[0] for g in GROUPS]
+    assert {"research", "builders"} <= {g[0] for g in GROUPS}, "page.groups needs `research` and `builders` (the side lens)"
+    assert set(DISHES) <= {g[0] for g in GROUPS}, "page.dishes names a group that page.groups lacks"
+assert len(GROUPS) <= 30
 
 
 # ---------------- geometry helpers ----------------
@@ -259,9 +292,14 @@ def pick_label(phr, disp, k=3):
 URL_PREFIXES = ["https://arxiv.org/abs/", "https://news.ycombinator.com/item?id=", "https://doi.org/",
                 "https://www.youtube.com/watch?v=", "https://www.ycombinator.com/companies/", "https://", "http://"]
 STREAMS = ["talks", "venue", "arxiv", "news", "yc", "podcasts"]  # research split in two
+if GENERIC:
+    URL_PREFIXES = list(PAGE.get("url_prefixes") or []) + [p for p in ("https://", "http://") if p not in (PAGE.get("url_prefixes") or [])]
+    STREAMS = list(PAGE.get("streams") or LENSES)   # a generic area: one stream per lens unless page.streams says
 
 
 def stream_of(it):
+    if GENERIC:
+        return it["lens"]
     if it["lens"] == "research":
         return "arxiv" if it["source_group"] == "arXiv" else "venue"
     return it["lens"]
@@ -291,6 +329,10 @@ def clean_title(t):
 
 def series_of(it):
     """the item's series on the time charts: (stream, name, kind)"""
+    if GENERIC:   # area.yaml sources.series: `line` (one series for the source) or `event` (one per source label)
+        src = sources.source_of(it)
+        return (it["lens"], src.get("label", it["source_label"]), "line") if src.get("series") == "line" else \
+            (it["lens"], it["source_label"], "event")
     l = it["lens"]
     if l == "talks":
         lab = it["source_label"]
@@ -338,15 +380,38 @@ def distinct(yi, df, keys, k, min_in=TERM_MIN_IN):
     return out
 
 
+def code_name(label, lens_counts):
+    """A place's name and line by code (area.yaml names: {kind: code}): its top phrases, and the lenses it holds most of."""
+    tot = sum(lens_counts.values()) or 1
+    top = sorted(lens_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:2]
+    name = ", ".join(label) if label else "(no distinct phrase)"
+    return {"name": name[:1].upper() + name[1:],
+            "line": "Named by code from its top phrases. " + ", ".join(f"{round(100 * n / tot)}% {l}" for l, n in top) + "."}
+
+
+def bridge_phrase(vkeys, item_ph, twins, dots, CI, region_of):
+    """A generic area's bridge mark: the phrase whose works split most evenly between two regions (most works in the
+    second region; ties by the phrase's index), by code."""
+    twin_of_k = {v: t for t, v in twins}
+    by = collections.defaultdict(collections.Counter)
+    for k in np.where(dots)[0]:
+        s_ = set(item_ph[k].tolist()) | (set(item_ph[twin_of_k[k]].tolist()) if k in twin_of_k else set())
+        for t in s_:
+            by[t][region_of[int(CI[k])]] += 1
+    best = max(by, key=lambda t: ((by[t].most_common(2) + [(None, 0)])[1][1], -t))
+    return int(best)
+
+
 def main():
     sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
     from preflight import need
-    need("atlas-v3/build.py", [(f"corpus/{f}", "committed; or make " + t) for f, t in (
+    need("atlas-v3/build.py", [(f"{paths.rel(C)}/{f}", "committed; or make " + t) for f, t in (
         ("items.jsonl", "corpus"), ("counts.json", "corpus"), ("phrases.json", "phrases"), ("item_phrases.json", "phrases"),
         ("map.json", "map stranded"), ("currents.json", "currents"))] +
-        [(f"{paths.rel(paths.LABELS)}/{f}", "committed: the model's names") for f in ("names-map.json", "names-currents.json", "names-members.json")])
-    import names_guard  # the model's names must fit this build (fails it otherwise)
-    names_guard.check()
+        ([] if CODE_NAMES else [(f"{paths.rel(paths.LABELS)}/{f}", "committed: the model's names") for f in ("names-map.json", "names-currents.json", "names-members.json")]))
+    if not CODE_NAMES:
+        import names_guard  # the model's names must fit this build (fails it otherwise)
+        names_guard.check()
     items, m, ph, iph, cur, names, cnames, counts = load()
     disp = {p["key"]: p["display"] for p in ph["phrases"]}
     mitems = m["items"]
@@ -357,7 +422,7 @@ def main():
     clus = sorted([c for c in m["clusters"] if c["level"] == "cluster"], key=lambda c: c["id"])
     want = paths.config()["map"]["grouping"]["levels"]   # area.yaml: the levels the map was cut at
     assert len(regs) == want["region"] and len(clus) == want["cluster"], (len(regs), len(clus), want)
-    assert [c["id"] for c in clus] == list(range(64))
+    assert [c["id"] for c in clus] == list(range(len(clus)))
     assert sum(c["n"] for c in clus) == TOTAL
     K = len(clus)
 
@@ -368,8 +433,8 @@ def main():
             code[c["id"]] = f"{r['id'] + 1}{'abcdefghijklmnop'[k]}"
 
     # ---------------- pooled weights and the fitted set ----------------
-    wvals = {0: 0.0, 1: 1.0}
-    for code_, src in ((2, "arXiv"), (3, "Hacker News")):
+    wvals = {0: 0.0, 1: 1.0, 2: 0.0, 3: 0.0} if GENERIC else {0: 0.0, 1: 1.0}
+    for code_, src in (() if GENERIC else ((2, "arXiv"), (3, "Hacker News"))):
         vals = {it["pool_weight"] for it in items.values() if it["source_group"] == src and not it.get("twin_of")}
         assert len(vals) == 1, (src, vals)
         wvals[code_] = vals.pop()
@@ -404,6 +469,8 @@ def main():
 
     def row_key(it):  # the counts.json row an item belongs to
         l = it["lens"]
+        if GENERIC:
+            return f"{l}|{it['source_label']}"
         if l == "research":
             return "research|arXiv cs.HC|preprint" if it["source_group"] == "arXiv" else f"research|{it['source_group']}|main"
         if l == "news":
@@ -445,7 +512,7 @@ def main():
     for it in items.values():
         stream_month[STREAMS.index(stream_of(it))][month_ix[it["month"]]] += 1
     for l in LENSES:
-        js = [STREAMS.index("venue"), STREAMS.index("arxiv")] if l == "research" else [STREAMS.index(l)]
+        js = [STREAMS.index("venue"), STREAMS.index("arxiv")] if l == "research" and not GENERIC else [STREAMS.index(l)]
         for k, mo in enumerate(MONTHS):
             assert sum(stream_month[j][k] for j in js) == counts["months"].get(f"{l}|{mo}", 0), (l, mo)
 
@@ -497,7 +564,7 @@ def main():
             assert items[it["twin_of"]].get("twin") == it["id"], it["id"]
             twins.append([k, idx[it["twin_of"]]])
             title = ""  # the page shows its venue paper's title
-        sig = (it["views"] if it["lens"] in ("talks", "podcasts") else it["cites"] if is_venue(it)
+        sig = (it.get("signal") if GENERIC else it["views"] if it["lens"] in ("talks", "podcasts") else it["cites"] if is_venue(it)
                else it["hn_points"] if it["lens"] == "news" else None)
         pk, rest = split_url(it["url"])
         cols["id"].append(it["id"]); cols["x"].append(int(round(mi["x"] * 10000))); cols["y"].append(int(round(mi["y"] * 10000)))
@@ -513,28 +580,36 @@ def main():
     assert not any(INVISIBLE.search(t) for t in cols["t"]), "a title keeps an invisible character"
     assert int(ph_off[-1]) == sum(len(v) for v in iph.values())
 
-    # group counts against counts.json rows
+    # group counts against counts.json rows (the AI discourse area's own rows; a generic area checks its groups below)
     rows, lensc = counts["rows"], counts["lens"]
-    venue_rows = {"uist": "UIST", "chi": "CHI", "iui": "IUI", "dis": "DIS", "cscw": "PACM HCI", "cc": "C&C"}
-    for gk, v in venue_rows.items():
-        assert gcount[gk] == rows[f"research|{v}|main"]["n"], (gk, gcount[gk])
-    assert gcount["uist_ai"] == rows["research|UIST|main"]["ai"]
-    assert gcount["uist_noai"] == rows["research|UIST|main"]["n"] - rows["research|UIST|main"]["ai"]
-    assert gcount["venue"] == sum(rows[f"research|{v}|main"]["n"] for v in venue_rows.values())
-    assert gcount["arxiv"] == rows["research|arXiv cs.HC|preprint"]["n"]
-    assert gcount["news"] == rows["news|Hacker News"]["n"] == lensc["news"]
-    assert gcount["yc"] == lensc["yc"] == sum(v["n"] for k, v in rows.items() if k.startswith("yc|"))
-    assert gcount["podcasts"] == lensc["podcasts"] == sum(v["n"] for k, v in rows.items() if k.startswith("podcasts|"))
-    for gk, show_name in (("pod_lenny", "Lenny's Podcast"), ("pod_howi", "How I AI"), ("pod_ls", "Latent Space"),
-                          ("pod_dive", "Dive Club"), ("pod_prag", "The Pragmatic Engineer")):
-        assert gcount[gk] == rows[f"podcasts|{show_name}"]["n"], gk
-    assert gcount["talks"] == lensc["talks"] == gcount["aie"] + gcount["config"] + gcount["hatch"]
-    assert gcount["config"] == sum(v["n"] for k, v in rows.items() if k.startswith("talks|") and ("Config" in k or "Schema" in k))
-    assert gcount["hatch"] == sum(v["n"] for k, v in rows.items() if k.startswith("talks|Hatch"))
-    assert gcount["venue"] + gcount["arxiv"] == gcount["research"] == lensc["research"]
-    assert gcount["builders"] == TOTAL - lensc["research"]
+    if not GENERIC:
+        venue_rows = {"uist": "UIST", "chi": "CHI", "iui": "IUI", "dis": "DIS", "cscw": "PACM HCI", "cc": "C&C"}
+        for gk, v in venue_rows.items():
+            assert gcount[gk] == rows[f"research|{v}|main"]["n"], (gk, gcount[gk])
+        assert gcount["uist_ai"] == rows["research|UIST|main"]["ai"]
+        assert gcount["uist_noai"] == rows["research|UIST|main"]["n"] - rows["research|UIST|main"]["ai"]
+        assert gcount["venue"] == sum(rows[f"research|{v}|main"]["n"] for v in venue_rows.values())
+        assert gcount["arxiv"] == rows["research|arXiv cs.HC|preprint"]["n"]
+        assert gcount["news"] == rows["news|Hacker News"]["n"] == lensc["news"]
+        assert gcount["yc"] == lensc["yc"] == sum(v["n"] for k, v in rows.items() if k.startswith("yc|"))
+        assert gcount["podcasts"] == lensc["podcasts"] == sum(v["n"] for k, v in rows.items() if k.startswith("podcasts|"))
+        for gk, show_name in (("pod_lenny", "Lenny's Podcast"), ("pod_howi", "How I AI"), ("pod_ls", "Latent Space"),
+                              ("pod_dive", "Dive Club"), ("pod_prag", "The Pragmatic Engineer")):
+            assert gcount[gk] == rows[f"podcasts|{show_name}"]["n"], gk
+        assert gcount["talks"] == lensc["talks"] == gcount["aie"] + gcount["config"] + gcount["hatch"]
+        assert gcount["config"] == sum(v["n"] for k, v in rows.items() if k.startswith("talks|") and ("Config" in k or "Schema" in k))
+        assert gcount["hatch"] == sum(v["n"] for k, v in rows.items() if k.startswith("talks|Hatch"))
+        assert gcount["venue"] + gcount["arxiv"] == gcount["research"] == lensc["research"]
+        assert gcount["builders"] == TOTAL - lensc["research"]
     assert len(twins) == sum(1 for it in items.values() if it.get("twin")), len(twins)
-    assert abs(gweight["research"] - (gcount["venue"] + CAPPED["arXiv"])) < 1 and abs(gweight["news"] - CAPPED[HN_SRC["label"]]) < 1
+    if not GENERIC:
+        assert abs(gweight["research"] - (gcount["venue"] + CAPPED["arXiv"])) < 1 and abs(gweight["news"] - CAPPED[HN_SRC["label"]]) < 1
+    else:   # a generic area's sides and source groups: each side is its lenses; groups by lens match counts.json
+        for side in ("research", "builders"):
+            assert gcount[side] == sum(lensc.get(l, 0) for l in SIDES[side]["lenses"]), side
+        for gk, _, _, _, _ in GROUPS:
+            if gk in LENSES:
+                assert gcount[gk] == lensc[gk], gk
     assert abs(sum(gweight[g] for g in ("research", "builders")) - fit_n) < 1
     for gk, _, _, _, _ in GROUPS:  # every source the picker offers lights something
         assert gcount[gk] > 0, gk
@@ -580,7 +655,7 @@ def main():
             ids = (c.get("central") or {}).get(l) or []
             if ids:
                 central[l] = [idx[i] for i in ids[:3]]
-        nm = names["clusters"][str(cid)]
+        nm = names["clusters"][str(cid)] if not CODE_NAMES else code_name(pick_label(c["phrases"], disp), c["lens"])
         out_clusters.append({
             "id": cid, "code": code[cid], "region": c["parent"], "n": c["n"], "works": int((members & dots).sum()),
             "twins": ntw, "n_fit": c["n_fit"], "lens": lens, "streams": [st_n.get(s_, 0) for s_ in STREAMS],
@@ -596,7 +671,7 @@ def main():
     for r in regs:
         mask = rowner == r["id"]
         anc = deepest(mask)
-        nm = names["regions"][str(r["id"])]
+        nm = names["regions"][str(r["id"])] if not CODE_NAMES else code_name(pick_label(r["phrases"], disp, 2), r["lens"])
         out_regions.append({
             "id": r["id"], "code": str(r["id"] + 1), "n": r["n"],
             "lens": [r["lens"].get(l, 0) for l in LENSES],
@@ -614,7 +689,7 @@ def main():
     # a small cluster spread thinly over the map can own no cell of the grounds (3 Dec 2026, the full-text map: one
     # 64-item mixed cluster); it then has no outline, its label sits at its items' centre and its dots count as outside
     no_ground = [c["code"] for c in out_clusters if not c["rings"]]
-    assert len(no_ground) <= 2, no_ground
+    assert len(no_ground) <= (max(2, K // 4) if GENERIC else 2), no_ground
     if no_ground:
         print("clusters with no ground of their own (no outline):", no_ground)
 
@@ -772,7 +847,7 @@ def main():
         level_n.append(added)
         print(f"terms, level {lv} (radius {R}): {added} of {len(cand)} passing places; left out: {dict(why)}")
     terms = [q[:7] + [q[8] if len(q) > 8 else 0] for q in terms]
-    assert len(terms) >= 200, len(terms)
+    assert len(terms) >= (1 if GENERIC else 200), len(terms)
     print(f"terms: {n0} of {len(terms_raw)} passing at level 0 (works there {terms[n0 - 1][3]} to {terms[0][3]}); {len(terms)} places in all")
 
     # ---------------- currents (code-built phrase communities) ----------------
@@ -791,7 +866,7 @@ def main():
             lab.append(disp.get(p, p)); used |= s
             if len(lab) == 3:
                 break
-        nm = cnames["currents"][str(cid)]
+        nm = cnames["currents"][str(cid)] if not CODE_NAMES else code_name(lab, cm["lens"])
         out_cur.append({"id": cid, "label": lab, "phrases": [v_ix[p] for p in cm["phrases"]], "core": core,
                         "stability": cm["stability"], "n": len(mem), "members": b64(np.array(mem, np.uint16)),
                         "name": nm["name"], "line": nm["line"]})
@@ -813,7 +888,7 @@ def main():
     box = [round(a[0] - BOX_HALF, 4), round(a[1] - BOX_HALF, 4), round(a[0] + BOX_HALF, 4), round(a[1] + BOX_HALF, 4)]
     xs4, ys4 = np.array(cols["x"]) / 1e4, np.array(cols["y"]) / 1e4
     inb = (xs4 >= box[0]) & (xs4 <= box[2]) & (ys4 >= box[1]) & (ys4 <= box[3])
-    assert inb.sum() > 100, int(inb.sum())
+    assert inb.sum() > (min(100, N // 20) if GENERIC else 100), int(inb.sum())
 
     # ---------------- terrain: density contours of the works ----------------
     WX, WY = X[dots], Y[dots]
@@ -831,7 +906,7 @@ def main():
     knot = ((xe[ci_] + xe[ci_ + 1]) / 2, (ye[cj_] + ye[cj_ + 1]) / 2)
     near_knot = [k for k in np.where(dots)[0] if abs(X[k] - knot[0]) < (xe[1] - xe[0]) and abs(Y[k] - knot[1]) < (ye[1] - ye[0])]
     knot_cl = collections.Counter(int(CI[k]) for k in near_knot).most_common(1)[0][0]
-    cl40 = [c for c in clus if c["n"] >= 40]
+    cl40 = [c for c in clus if c["n"] >= (min(40, max(c_["n"] for c_ in clus)) if GENERIC else 40)]
     edge = max(cl40, key=lambda c: (c["x"] - WX.mean()) ** 2 + (c["y"] - WY.mean()) ** 2)
     best = None
     for i in range(3, 57):
@@ -844,7 +919,7 @@ def main():
     _, gi_, gj_ = best
     # the bridge: works whose phrases (a paper's and its preprint's) carry the phrase; where they sit by region
     twin_of_k = {v: t for t, v in twins}
-    bt = v_ix[BRIDGE]
+    bt = v_ix[BRIDGE] if not GENERIC else bridge_phrase(vkeys, item_ph, twins, dots, CI, region_of)
     team = [k for k in np.where(dots)[0] if bt in item_ph[k].tolist() or (k in twin_of_k and bt in item_ph[twin_of_k[k]].tolist())]
     team_reg = collections.Counter(region_of[int(CI[k])] for k in team).most_common()
     marks = {
@@ -869,7 +944,7 @@ def main():
             "names_by": names.get("made_by", ""), "cnames_by": cnames.get("made_by", ""), "phrases_by": ph.get("made_by", ""), "currents_by": cur.get("made_by", ""),
             "grid": {"pad": PAD, "n": G, "sigma": SIGMA, "floor": FLOOR, "smooth": SMOOTH_MASK},
             "in_sea": in_sea, "inside_total": inside_total, "works": works, "total": TOTAL, "fit_n": fit_n,
-            "cap": ARXIV_SRC["cap"], "weights": [wvals[0], wvals[1], wvals[2], wvals[3]],
+            "cap": ARXIV_SRC["cap"] if ARXIV_SRC else 0, "weights": [wvals[0], wvals[1], wvals[2], wvals[3]],
             "stream_n": [stream_tot[s_] for s_ in STREAMS], "twins_n": len(twins),
             "months": MONTHS, "quarters": QUARTERS,
             "cells": {"grids": GRIDS, "min": CELL_MIN, "min_in": TERM_MIN_IN, "z": Z_MIN, "per_cell": TERMS_PER_CELL, "prior": PRIOR_SCALE},
@@ -880,7 +955,7 @@ def main():
             "box": box, "box_half": BOX_HALF, "stream_month": stream_month,
             "ph_items": int(has_ph.sum()), "ph_links": int(ph_off[-1]),
             "term_min": TERM_MIN, "term_local": TERM_LOCAL, "term_lift": TERM_LIFT, "term_max": TERM_MAX,
-            "hn_recall": json.load(open(LAB / "ai-audit-history.json"))["hn"]["recall"],
+            "hn_recall": None if GENERIC else json.load(open(LAB / "ai-audit-history.json"))["hn"]["recall"],
         },
         "lenses": LENSES,
         "lens_n": [lens_n[l] for l in LENSES],
@@ -906,14 +981,25 @@ def main():
         "term_r": TERM_R,
         "term_levels": [[TERM_R, TERM_LOCAL, n0]] + [[R, L, n] for (R, L, _), n in zip(TERM_FINE, level_n[1:])],
     }
+    if GENERIC:   # the v4 page's contract (atlas-v4/build.py --data writes the same wrapper for this area)
+        data["meta"]["made"] = f"atlas-v3/build.py from {paths.rel(C)}/ (area {paths.NAME}, area.yaml page section)"
+        data["meta"]["area"] = {"name": paths.NAME, "title": paths.config().get("title", paths.NAME),
+                                "names_by": "code: each place by its top phrases" if CODE_NAMES else "labels/"}
+        data = {"version": "atlas.v1", "made": "atlas-v3/build.py (generic area)", **data}
     s = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     assert len(s.encode()) < DATA_MAX, len(s.encode())
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(s)
     print(f"data.json {len(s.encode()) / 1e6:.2f} MB; {N} items, {works} dots ({len(twins)} preprints on their venue paper); "
           f"{len(series)} series; {len(vkeys)} phrases, {int(ph_off[-1])} item-phrase links; "
           f"cells {[len(cells[str(g)]) for g in GRIDS]}; {in_sea} dots in open sea; {inside_total} of {works} inside their own outline")
     print(f"opening cluster {meet['code']} ({meet['n']} items); {len(even)} of {K} within 1.3 times; starting box {box} holds {int(inb.sum())} items")
 
+    if GENERIC:   # the page is the v4 reader (atlas-v4 on its branch); no v3 page or compass for a generic area
+        import leak_guard
+        leak_guard.check([str(OUT)], release=os.environ.get("RELEASE") == "1")
+        print(f"{paths.rel(OUT)} written (atlas.v1); every guard passed")
+        return
     # ---------------- assemble the page and check its size ----------------
     assemble()
     copy_compass()
