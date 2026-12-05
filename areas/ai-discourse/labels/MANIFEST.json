@@ -14,7 +14,12 @@
    "written_by": "a naming session (by hand); checked by scripts/corpus/names_guard.py",
    "keyed_by": "group id",
    "publishable": true,
-   "why": "model text about public items; no fetched text"
+   "why": "model text about public items; no fetched text",
+   "sha256": "7f76aa7a87aa829abf6ab2de406e2094698f97cbd7b7cbcc4b9bcdb39caaf63e",
+   "input_sha256": {
+    "corpus/work/naming-brief.json": "6b06ad0e5629b43e7eb1a1dd25857ad23c3a7d62d9f518576c93c3bfd8d5fa5c",
+    "recorded": "2026-12-05, after the fact: the brief on disk then"
+   }
   },
   "names-currents.json": {
    "what": "names and lines of the 49 currents",
@@ -28,7 +33,8 @@
    "written_by": "a naming session (by hand)",
    "keyed_by": "current id",
    "publishable": true,
-   "why": "model text; no fetched text"
+   "why": "model text; no fetched text",
+   "sha256": "3f69bb7a838c21a4d58e095f99450e92da2ce016db19ccdf1d1bd77457e27c01"
   },
   "names-members.json": {
    "what": "the members (item ids, or phrases for currents) each name was checked on",
@@ -39,7 +45,8 @@
    "written_by": "scripts/corpus/names_guard.py stamp",
    "keyed_by": "group, then item id",
    "publishable": true,
-   "why": "ids and phrases only"
+   "why": "ids and phrases only",
+   "sha256": "8e4dbef9ac12f29567178355dde91043de04486b8eb67131294e099b91bb5b8e"
   },
   "ai-audit-history.json": {
    "what": "precision and recall of the about-AI flag on HN and arXiv, from a stratified hand-checked sample",
@@ -51,7 +58,8 @@
    "written_by": "scripts/corpus/ai_flag_audit_history.py",
    "keyed_by": "stratum",
    "publishable": true,
-   "why": "counts and rates only"
+   "why": "counts and rates only",
+   "sha256": "4e7ef2e231d5095ba348dfd2c195d6f46bff2071282a2092111bd64dc241b0a6"
   },
   "jev-about-ai.json": {
    "what": "Jev's answer to 'Is this item about AI?' (probability of yes) for 7,038 items",
@@ -63,7 +71,8 @@
    "written_by": "scripts/corpus/jev_ai_test.py all",
    "keyed_by": "item id",
    "publishable": true,
-   "why": "probabilities only; check that Jev's terms allow publishing its answers before a public release"
+   "why": "probabilities only; check that Jev's terms allow publishing its answers before a public release",
+   "sha256": "4c8142ee0b83f69808e64cbe166abc5df5e3f47c621d5777cbf11192fc718627"
   },
   "jev-about-ai-raw.json": {
    "what": "the same question for 39,423 fetched HN stories and arXiv papers, before selection",
@@ -75,7 +84,8 @@
    "written_by": "scripts/corpus/jev_ai_test.py raw",
    "keyed_by": "source key (hn:ID, arxiv:ID), already stable",
    "publishable": true,
-   "why": "probabilities only; same Jev terms check"
+   "why": "probabilities only; same Jev terms check",
+   "sha256": "778e986c2f21f4afce26f9cb9f639e36fb23598ef88c8ce0f73d442351781cab"
   },
   "jev-labels.json": {
    "what": "Jev's ai_role (subject, component, passing, none) for every item and contribution type for papers",
@@ -87,7 +97,8 @@
    "written_by": "scripts/corpus/jev_trial.py, scripts/corpus/jev_contribution.py",
    "keyed_by": "item id",
    "publishable": true,
-   "why": "probabilities only; same Jev terms check"
+   "why": "probabilities only; same Jev terms check",
+   "sha256": "dd9cf1930cdb9de203080123d3919dee5666a2dffdad0fdd68f72770dbfb07c4"
   },
   "candidates_merged.json": {
    "what": "phrase candidates (noun phrases) with document counts per lens and the item ids that hold them",
@@ -99,7 +110,8 @@
    "written_by": "scripts/corpus/phrase_review_prep.py",
    "keyed_by": "phrase key; item ids inside",
    "publishable": true,
-   "why": "short phrases and counts, not running text"
+   "why": "short phrases and counts, not running text",
+   "sha256": "3142ec9760d12ed9dc32701afdd2ad9278d50b41f93b1a1e4048c95986f88566"
   },
   "review-out-*.tsv": {
    "what": "the phrase review: each candidate's type (topic, fragment, person, ...) and merges, 20 files (1-4, then new1-new16 for later sources)",
@@ -112,7 +124,52 @@
    "written_by": "a review session (by hand)",
    "keyed_by": "phrase key",
    "publishable": true,
-   "why": "phrases and types; the person rows name public figures from public talks and papers"
+   "why": "phrases and types; the person rows name public figures from public talks and papers",
+   "sha256": {
+    "review-out-1.tsv": "767706994996ac4c027608af71856a43c69520367006febbf7ea1be550e3c00a",
+    "review-out-2.tsv": "50dcad820aaaf48c56b2834ec844a6c7a725c04be90d7784725e6d6344dc0c75",
+    "review-out-3.tsv": "42573dca2270b5bea1696d0288b9af3241c4872f4017522385ef6097338932c1",
+    "review-out-4.tsv": "3adc7d99aad60f9af43ded13ece0f971e70418ceefabe519bf8444c64dde4a80",
+    "review-out-new1.tsv": "5aeec37708ca754aac0fa11aad6efff510d7cf1539cad6ee6df8679243a67f09",
+    "review-out-new10.tsv": "6940f7ec778f5749652cba23533c62d44c6b2b67e484ca508e4d35c2aa2488be",
+    "review-out-new11.tsv": "8e1d0f2714973ed0de75eb78ea7e6e2c8bdc9beb64fdf131bea2d6cd9dd2ba99",
+    "review-out-new12.tsv": "aad2eae9d97be3cd1c6d1af80d0baf4bcb5b132d05fc0208f1d5b999b061327b",
+    "review-out-new13.tsv": "1277fa5eb174868d787705b62ce7e6dd6f3f312af7190fc47e6dd724641368a2",
+    "review-out-new14.tsv": "2f19c96b748c24c2be4df3b19dcb90d055ef0824268223317fb4de9f3fc8a265",
+    "review-out-new15.tsv": "21e6868860392f2a5bf607e1851ddb1d17bd8cb94d0518c59f11384d5fb84008",
+    "review-out-new16.tsv": "6e10c8ab80ba82ea6e8a0fdebc132c8796f4fa30c822b4f45beb733ddf982f7b",
+    "review-out-new2.tsv": "2667b1faf7954754071e39875a70a6c4a2eac7b5283e4c79a9e2c18a36328b0b",
+    "review-out-new3.tsv": "ec5e000b3c048e6cffe0f4d9482ad3f935ebe39309485b048ee8d2398d08ab67",
+    "review-out-new4.tsv": "ed5ead429e48071ced59b48ffa5238dc255d6f739abc87ac5fc3429f23141601",
+    "review-out-new5.tsv": "92a7a34304a1384a2e95f790fa8a7fe42ac776ceadaa887be661709c0d7eb9c7",
+    "review-out-new6.tsv": "f288997979fb11829407b3d33d403483af380e9684bfecb409c75937603f828c",
+    "review-out-new7.tsv": "e6c2c3869f47aa3829fc963f9412610f255074d02c00d4518e3e250bd759c68d",
+    "review-out-new8.tsv": "d33dea40bda907fb2e36f56801273acb515a4bf1a21cc85dde2904627ac3e326",
+    "review-out-new9.tsv": "42fb1229830c3a8f05b06fe0580871c189e299a6e790d60f2c4dd48f64fed479"
+   },
+   "input_sha256": {
+    "corpus/work/review-in-1.tsv": "b424dd32e2767e0b62fd1f89892628ae2ec2875f50e180554743e46ccbec7a96",
+    "corpus/work/review-in-2.tsv": "53043cbfa2f7753ee3dc465ec388e543e46f6d846ce56efa09ac17e6879358c3",
+    "corpus/work/review-in-3.tsv": "fb81c601790bcac9a2bb49762f1ffb66165d926f00dd42840d35ff7b2e1366a1",
+    "corpus/work/review-in-4.tsv": "3157eb444e0ada79519d904d70e8a7a2821b4ca5b5c30a51aca90e2551614913",
+    "corpus/work/review-in-leftover.tsv": "bd46353c9f887f0f9468b31214ad57300fc9b7680459f1eb8cdbc18df4d20a9d",
+    "corpus/work/review-in-new10.tsv": "1972594643aff42825f7083d6bbf3048e468ecabed444f8b9176a3303750ce76",
+    "corpus/work/review-in-new11.tsv": "8c450f337f2baf5bfaf492d2735228a8798e548655c805be5dd5a5f54e270212",
+    "corpus/work/review-in-new12.tsv": "bd9976f77ef8337643906b1e3cf063ee88a4a1cb7d9b15551e63b18897795826",
+    "corpus/work/review-in-new13.tsv": "c1265b7a6772fccecd5c6310d0574b4689fafde6172420cf24bbececb7d67bf3",
+    "corpus/work/review-in-new14.tsv": "2c08e14994330f1c7cf813df0728bce2765da1f4ff33ac4518bc272537121c9a",
+    "corpus/work/review-in-new15.tsv": "43ce5177f77a7dff523d2944b94588167eea526474ef5a2506c34ad5738bcf73",
+    "corpus/work/review-in-new16.tsv": "b2b353b1a85dcb0b4a630c7acb6f9c22b9d6984e5120fb4a9a702244bdafc800",
+    "corpus/work/review-in-new2.tsv": "a06b993e1f7ade787aa65540400ba2d143d1ecb879e27a711ba150e68aba6bf0",
+    "corpus/work/review-in-new3.tsv": "3f50d0a115a8a8c8cee0a7f136a0177d78c5a57e4d29452b9dd668b8d1116a3e",
+    "corpus/work/review-in-new4.tsv": "d5695cde000bb0c10548e953bdc75aeb3e8dfae41af26b205c9d8fe275dab902",
+    "corpus/work/review-in-new5.tsv": "e878cd12384dbf3017a61ad8bbfd3120b12033f53c0613bd6f2b2c9ec9746350",
+    "corpus/work/review-in-new6.tsv": "f0866c0ced9b4dbdf2421cca7005d78dc4232028cbe689887648c3bf5c686f19",
+    "corpus/work/review-in-new7.tsv": "6f2e277c4b4c184c24a7f7b565ae89d3245ded154ee7b9cf5881d27deee3df56",
+    "corpus/work/review-in-new8.tsv": "d1d602101faf21e50ee931ef5eb05b8908d8460bf9f1933f234554a53cedbbc8",
+    "corpus/work/review-in-new9.tsv": "175e2e8f361a0a67cc2aba36d64f92ef0f13b3d2c37d4feb92c126249447092d",
+    "recorded": "2026-12-05, after the fact: the briefs on disk then (not every review-out file has its review-in file any more)"
+   }
   },
   "seed-2026-11-30.jsonl": {
    "what": "the round-1 seed, frozen: 1,359 AI Engineer talks, 196 UIST papers with their old ids, 3,126 slim rows that keep old ids and the old theme overlay with the HN, arXiv and venue papers that replaced them, and 89 newsletter posts (titles only) that set also_in on HN stories",
@@ -123,7 +180,8 @@
    "written_by": "scripts/corpus/freeze_seed.py (one-off; --check compares)",
    "keyed_by": "positional item id (the key is computed by build_corpus.py)",
    "publishable": false,
-   "why": "titles, urls and metadata only, except one inline Semantic Scholar abstract (a UIST paper missing from uist-s2.json); drop or re-fetch that text before a public release. The 136 Bluesky posts from Peter's follow lists are left out on purpose"
+   "why": "titles, urls and metadata only, except one inline Semantic Scholar abstract (a UIST paper missing from uist-s2.json); drop or re-fetch that text before a public release. The 136 social posts from a personal list are left out on purpose",
+   "sha256": "22266675ea607f06b0dd7c21bac5e8b39a25ba1ca8ba3f8d28358265e8a3b004"
   },
   "id-keys.json": {
    "what": "for every positional item id that an id-keyed file uses, the stable item key it named when that file was made (null: no key, or no longer in the corpus)",
@@ -140,7 +198,8 @@
    "written_by": "scripts/corpus/idkeys.py make (once); idkeys.add when a script labels new ids",
    "keyed_by": "item id",
    "publishable": true,
-   "why": "ids and keys only (keys are public URLs' ids)"
+   "why": "ids and keys only (keys are public URLs' ids)",
+   "sha256": "d34a92e96e6eafba622dafc130df3d024d36583ae1a6b2ce829b43f9ca1b5709"
   }
  }
 }
