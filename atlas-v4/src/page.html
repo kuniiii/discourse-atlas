@@ -466,6 +466,8 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   :root { --bar: 52px; }
   .topbar { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
   .side { right: max(12px, env(safe-area-inset-right, 0px)); }
+  .intro { margin-left: env(safe-area-inset-left, 0px); }   /* the notch on the left, the home bar below */
+  .tstrip, .zoomctl, .attrib { margin-bottom: env(safe-area-inset-bottom, 0px); }
 }
 /* while the data loads: the intro and a loading line; no controls that cannot work yet (on a phone the sheet is up
    with the start in it, its handle and tabs come with the script) */
