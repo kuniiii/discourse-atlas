@@ -14,12 +14,14 @@ Fitted on the items with in_fit (the map's capped set), applied to every item. W
   space-<...>.ids.json, space-<...>.json   row ids; how it was made
   space-<...>-tf.npz                       lens means and per-lens maps, to place a free query as an item of each lens
 """
-import argparse, json, os
+import argparse, json, os, sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-W = os.path.join(ROOT, "corpus", "work")
-LENSES = ["talks", "research", "news", "yc", "podcasts"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+W = paths.out("work")
+LENSES = paths.config()["lenses"]   # area.yaml
 
 
 def _sqrts(C):
@@ -54,7 +56,7 @@ def apply(X, lens, mu, M):
 
 def load(emb):
     """The embedding rows aligned to corpus/items.jsonl, with the items."""
-    items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+    items = [json.loads(l) for l in open(paths.out("items.jsonl"))]
     stem = emb[:-4]
     idf = os.path.join(W, stem + ".ids.json")
     ids = json.load(open(idf if os.path.exists(idf) else os.path.join(W, "emb-ids.json")))
@@ -68,6 +70,9 @@ def main():
     ap.add_argument("emb", nargs="?", default="emb-gemma-rich-full.npy")
     ap.add_argument("--shrink", type=float, default=0.3)
     a = ap.parse_args()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from preflight import need
+    need("make_space.py", [(paths.out_rel("items.jsonl"), "make corpus"), (paths.out_rel("work", a.emb), "make embed (about 95 minutes on CPU)")])
     items, X = load(a.emb)
     lens = np.array([r["lens"] for r in items])
     fitmask = np.array([bool(r.get("in_fit")) for r in items])

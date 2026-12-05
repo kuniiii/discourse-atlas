@@ -1,6 +1,6 @@
 # Atlas corpus (data round 2, 1 Dec 2026)
 
-The material for the next round of AI canon atlas, after Peter's verdict on the nine proposals: phrases instead of
+The material for the next round of AI canon atlas, after the maintainer's verdict on the nine proposals: phrases instead of
 single words, a map of the field as the main direction, UIST covered well, Y Combinator companies added, currents
 rebuilt from the bottom up. `data/` stays untouched (it belongs to AI currents); everything new lives here.
 The table's numbers come from `scripts/corpus/counts.py` (`counts.json`); every other number from the script or work file
@@ -8,8 +8,10 @@ named where it appears.
 
 ## What is in it
 
-16,967 items in five lenses: 1,539 talks, 9,226 research papers (2,867 venue papers and 6,359 arXiv preprints),
-4,696 Hacker News stories, 1,322 YC companies and 184 podcast episodes, 1 Jan 2025 to 30 Nov 2026. The spoken sources
+17,248 items in five lenses: 1,539 talks, 9,226 research papers (2,867 venue papers and 6,359 arXiv preprints),
+4,696 Hacker News stories, 1,322 YC companies and 465 podcast episodes, 1 Jan 2025 to 30 Nov 2026 (5 Dec 2026, branch
+data/podcasts: How I AI out; Latent Space whole; No Priors, The a16z Show, Syntax and Design Better in; placed on the
+3 Dec map without a refit; `research/podcasts-2026-12-05.md`). The spoken sources
 (talk descriptions, design conferences, podcasts) were added on 1 Dec 2026 (`research/spoken.md`). That evening the
 "about AI" flag became the word rule or Jev, and Bluesky posts and non-AI items left (`research/ai-flag.md`). That
 night Hacker News and arXiv were taken whole for the whole window by one rule each, newsletters left, the pooled
@@ -34,7 +36,7 @@ corpus is rebuilt; the `key` does not. `build_corpus.py` fails if a key is missi
 | research | arXiv cs.HC (filed under cs.HC first, whole) | preprint | 6,359 | 2,922 | 3,437 | 6,359 |
 | news | Hacker News, stories with 150+ points (whole) | | 4,696 | 1,945 | 2,751 | 4,696 |
 | yc | Y Combinator AI companies, Winter 2025 to Fall 2026 batches | | 1,322 | 560 | 762 | 1,322 |
-| podcasts | Lenny's Podcast, How I AI, Dive Club, Latent Space, The Pragmatic Engineer (AI episodes, capped) | | 184 | 90 | 94 | 184 |
+| podcasts | Latent Space (whole); Lenny's Podcast, Dive Club, The Pragmatic Engineer, No Priors, The a16z Show, Syntax, Design Better (AI episodes, capped) | | 465 | 218 | 247 | 418 |
 
 What changed against `data/`:
 
@@ -59,10 +61,10 @@ What changed against `data/`:
   The word rule (`ai_word`, hits in `ai_why`) is a fixed word list in `build_corpus.py` (model and lab names, LLM,
   agentic, generative, and so on); words with other meanings in HCI (embedding, inference, agent) count only with a
   second signal; YC companies also count by their tags. Jev (a model, jev-1.14.0) answered "Is this item about AI?"
-  for every item (`jev_p`, yes at 0.5; cached in `work/jev-about-ai.json`, $0.1458). `ai_by` says which said yes:
+  for every item (`jev_p`, yes at 0.5; cached in `areas/ai-discourse/labels/jev-about-ai.json`, $0.1458). `ai_by` says which said yes:
   word rule and Jev 12,083, word rule only 756, Jev only 2,467, event (every AI Engineer talk) 1,339; 322 are not
   about AI, all in UIST and the design conferences. History and venue items were asked by source key
-  (`work/jev-about-ai-raw.json`). Why both, and how each scored: `research/ai-flag.md`.
+  (`areas/ai-discourse/labels/jev-about-ai-raw.json`). Why both, and how each scored: `research/ai-flag.md`.
 - **History (`research/sources-history.md`).** Hacker News: every story with 150+ points, 1 Jan 2025 to 30 Nov
   2026 (20,568; Algolia, one day per query), about AI by the word rule or Jev: 4,696. arXiv: every paper filed under
   cs.HC first (8,968 of the 13,725 listed in cs.HC; cross-lists stay in the raw files), about AI: 6,359. Both replace
@@ -80,9 +82,9 @@ What changed against `data/`:
   0 for a preprint of a venue paper). Counts and time use every item.
 - **Dropped:** the 198 companion and adjunct papers (IUI and DIS companions, UIST posters and demos), 25 items with
   no words (talks whose video title is empty in the source, emoji-only posts), Hacker
-  News stories posted twice (kept once, with `also_in`), and three items that name Peter's employer (one talk, two
-  arXiv papers). In the clean-ups: all 135 Bluesky posts and all 85 newsletter posts (both came from Peter's own lists
-  in the social media agent), and in Hacker News, arXiv, YC and the venues other than UIST every item that neither the
+  News stories posted twice (kept once, with `also_in`), and three items dropped by the maintainer's exclusion list
+  (one talk, two arXiv papers). In the clean-ups: all 135 social posts and all 85 newsletter posts (both came from
+  personal lists, not from AI sources), and in Hacker News, arXiv, YC and the venues other than UIST every item that neither the
   word rule nor Jev calls about AI. Items that left are in `work/dropped-not-ai.jsonl` (in full for items that were in
   the corpus before). YC companies that share a name are different companies.
 - **Talk titles** lose an attribution tail the speaker parser missed ("... - swyx", "... - Braintrust & Trainline";
@@ -109,14 +111,17 @@ What changed against `data/`:
   Figma's main Config 2025 playlist and carry that label and date; the raw list keeps both editions.
 - **Podcasts, a fifth lens.** One episode is one item. Its text is the show's own: title, cleaned notes, its key
   point list and its chapter titles. No transcripts (their links are kept in `transcript_url`) and nothing written
-  by a model. 675 episodes since 2025 in the five feeds; 446 count as AI (title flagged by the word list or naming
-  a builder tool or agents, or two of its core points flagged); at most 6 per show per quarter, except that Lenny's
-  Podcast and How I AI share one family cap of 8 per quarter (so How I AI alone can have 7), drawn with a fixed
-  seed: 184 kept. Each has up to 5 `core_points` picked by code: the show's own list where it has one (56), else its
-  longest chapters after dropping intro, sponsor, lightning-round, outro and biography chapters (98); 30 have
-  neither. All 768 points appear verbatim in the source (checked by code on 2 Dec 2026; an independent agent checked
-  the 818 points of 1 Dec). Dive Club and Latent
-  Space text comes from YouTube where an upload matches the feed episode (74 episodes).
+  by a model. Since 5 Dec 2026 (`research/podcasts-2026-12-05.md`): 1,371 episodes in the window in the eight feeds;
+  703 count as AI (title flagged by the word list or naming a builder tool or agents, or two of its core points
+  flagged); Latent Space is taken whole (all 197; Peter's call), every other show keeps at most 6 AI episodes per
+  quarter (area.yaml `cap`), drawn with a fixed seed: 465 kept. Each show is its own source group. A kept episode
+  keeps its id; new ones are numbered from P185. Each has up to 5 `core_points` picked by code: the show's own list
+  where it has one (79), else its longest chapters after dropping intro, sponsor, lightning-round, outro and biography
+  chapters (220); 166 have neither. (On 2 Dec, all 768 points of the 184 episodes then were checked verbatim in the
+  source by code; an independent agent checked the 818 points of 1 Dec.) Dive Club and Latent Space text comes from
+  YouTube where an upload matches the feed episode (172 episodes); the other shows' text is their feed notes, and
+  they have no public per-episode count (views come only from that YouTube match). No Priors and Design Better give
+  no episode link in their feeds: the link is the episode's Apple Podcasts page (fetch_podcasts.py).
 - **Guards.** A phrase found only in podcasts needs two shows (3 single-show phrases dropped); a phrase that names
   its own show, conference or sponsor is not kept (19, such as "AI Engineer Europe" or "Latent Space"); podcasts do
   not shape the currents in this round: they neither count toward a phrase's item floor nor vote in the graph, and
@@ -141,11 +146,11 @@ headset" counts for "virtual reality"), and so are the multi-word forms merged i
 counts for "LLM"): 12,078 links added.
 
 Claude Opus reviewers typed every candidate and merged exact synonyms: four for the first 7,349
-(`work/review-out-1..4.tsv`), four more for the 3,624 that the spoken sources added (`work/review-out-new1..4.tsv`),
-two more for 92 that appeared after later cleaning fixes (`work/review-out-new5.tsv`, `new6`), and three more for
-the 627 that the Hacker News and arXiv history added (`work/review-out-new7..12.tsv`), and three more for the 1,294
-that the whole venues added (`work/review-out-new13..15.tsv`), and one more for the 7 that the chapter fix of 2 Dec
-added (`work/review-out-new16.tsv`). Kept: 3,402 topic, 314 product, 210 method, 178 org
+(`areas/ai-discourse/labels/review-out-1..4.tsv`), four more for the 3,624 that the spoken sources added (`areas/ai-discourse/labels/review-out-new1..4.tsv`),
+two more for 92 that appeared after later cleaning fixes (`areas/ai-discourse/labels/review-out-new5.tsv`, `new6`), and three more for
+the 627 that the Hacker News and arXiv history added (`areas/ai-discourse/labels/review-out-new7..12.tsv`), and three more for the 1,294
+that the whole venues added (`areas/ai-discourse/labels/review-out-new13..15.tsv`), and one more for the 7 that the chapter fix of 2 Dec
+added (`areas/ai-discourse/labels/review-out-new16.tsv`). Kept: 3,402 topic, 314 product, 210 method, 178 org
 (4,104 in all). Not kept: 5,935 generic, 609 fragment, 184 person (no speaker or guest names). Generic heads stay as nodes of the hierarchy ("agent" is
 generic; "coding agent" under it is a topic). After an independent audit of 100 random kept phrases (96 right),
 code fixes the four wrong types it found, drops person names, and merges synonyms the review kept apart on
@@ -164,7 +169,7 @@ agent skills, agent loop, agent framework. "engineering" opens into prompt (114)
 
 ## The map (`map.json`, `phrase_map.json`)
 
-Since 3 Dec 2026 every item is placed by its full text, not its one line (Peter's decision; the test is
+Since 3 Dec 2026 every item is placed by its full text, not its one line (the maintainer's decision; the test is
 `research/rich-space/notes.md`). The titles map it replaced, its names and its pages are in
 `work/attic-2026-12-03-titles/`.
 
@@ -188,6 +193,14 @@ Since 3 Dec 2026 every item is placed by its full text, not its one line (Peter'
   see what the story's linked page and comments add. Against the codebook's regions (an independent reading by Jev),
   the full-text map puts more of an item's 15 nearest dots in its own region, 45% against 37%
   (`research/rich-space/map/compare.txt`).
+- **Items added after the fit (5 Dec 2026).** The map is frozen on the keys of its 3 Dec fit (area.yaml
+  `map.fit_keys`, `corpus/fit-keys.json`; 8,864 of those 8,912 are still in the corpus). The podcast episodes added on
+  5 Dec (329) are embedded alone, put in the map's space by the saved lens centre and CORAL map, and placed by
+  `place_new.py`: the cluster most of their 15 nearest fitted items are in, at the median spot of those in it (the
+  UMAP models were not stored, so no UMAP transform; on items whose place the map knows, this rule agrees on the
+  cluster for 81% to 86% and on the region for 88% to 92%). The stranded check then runs as for any map. The
+  currents keep the 49 communities of 3 Dec (area.yaml `currents.frozen`): the graph is unchanged, but Louvain's
+  result moves with the order of phrases, which moves with podcast counts.
 - **Fit and placement.** The lens centres, the CORAL maps, the layout and the groups are fitted on the 8,912 items in
   the capped set (every source, with 1,500 arXiv papers and 1,500 Hacker News stories); the other 8,055 are placed on
   that map (UMAP transform; their group is the majority of their 10 nearest fitted items). A preprint of a venue paper
@@ -197,11 +210,11 @@ Since 3 Dec 2026 every item is placed by its full text, not its one line (Peter'
   region was 89% Hacker News. The groups move with small input changes, so a region's edge is not a finding.
 - **Layout:** UMAP 2D. **Groups:** UMAP 10D, Ward linkage cut at 14 regions and 64 clusters, nested. Each group is
   described by code (size, lens mix, distinctive phrases by log-odds, central items; `work/cluster-brief.json`) and
-  **named by a model** (`work/names-map.json`). On 3 Dec 2026 a group that matched a titles-map group at Jaccard 0.6 or
+  **named by a model** (`areas/ai-discourse/labels/names-map.json`). On 3 Dec 2026 a group that matched a titles-map group at Jaccard 0.6 or
   more kept its name (1 cluster, "Autonomous vehicles and driver trust"); the 14 regions and 63 other clusters were
   named again by Claude (Opus 5.5) from `work/naming-brief.json`, the central items and seeded samples of each group
   (`work/naming-run-2026-12-03-fulltext.json`). `scripts/corpus/names_guard.py` ties each name to the members
-  it was checked on (`work/names-members.json`): every page build fails when a named group now matches them at Jaccard
+  it was checked on (`areas/ai-discourse/labels/names-members.json`): every page build fails when a named group now matches them at Jaccard
   under 0.6, or when a line says "mostly" a source that holds under half the group.
 - **Phrase map:** 3,475 kept topic, product and method phrases in 5+ items (organisations left out), each at the mean
   vector of its items in the same space, weighted like the phrase floor, UMAP 2D.
@@ -231,16 +244,16 @@ An item belongs to a current when it carries two of its phrases, or one multi-wo
 one-word phrase ("law", "flash") is too ambiguous on its own (the looser count is `n_items_any_phrase`). Each
 current has its phrases, a core (most connected), its items, counts and shares per lens and half-year, its
 strongest edges, and an overlay: which of the model's 14 currents from AI currents share the most items. Names and
-one-line descriptions are **a model's** (`work/names-currents.json`; on 2 Dec a current that matches an old one at
+one-line descriptions are **a model's** (`areas/ai-discourse/labels/names-currents.json`; on 2 Dec a current that matches an old one at
 Jaccard 0.6 or more of its phrases kept that name, and 16 were named again; after a review, 6 were renamed where a
 merge had made the kept name untrue, and 2 lines corrected; on 3 Dec, after the "cursor" fix, the 47 that match an
 old current at 0.6 or more kept its name under their new ids, the 2 new ones were named by Claude (Opus 5.5), and the one
 that lost its human-AI teams phrases was renamed "Trust, explanations and AI-assisted decisions",
 `work/naming-run-2026-12-03-fulltext.json`; the names guard above covers them too).
 
-## Jev labels (`work/jev-trial/`, `work/jev-labels.json`)
+## Jev labels (`work/jev-trial/`, `areas/ai-discourse/labels/jev-labels.json`)
 
-A trial (Peter's OK, 1 Dec 2026) of Jev (TypeSafe, jev-1.14.0) on 300 items against two independent Opus passes
+A trial (1 Dec 2026; needs a Jev key, costs cents) of Jev (TypeSafe, jev-1.14.0) on 300 items against two independent Opus passes
 (they agreed on 94% of labels) and a free local classifier (logistic regression on bge-small embeddings, 5-fold
 cross-validation). Drop rules were set before the run.
 
@@ -253,7 +266,7 @@ cross-validation). Drop rules were set before the run.
 Cost of the trial: $0.025. The two kept questions were then asked of all 6,703 items before deduplication, so all
 6,654 items of that corpus have labels; the 384 spoken items added later (design talks, podcasts) have none yet
 (cached by id in
-`work/jev-labels.json`, model pinned; 3,420,311 input tokens, $0.1437). By Jev's top pick, 87% of UIST
+`areas/ai-discourse/labels/jev-labels.json`, model pinned; 3,420,311 input tokens, $0.1437). By Jev's top pick, 87% of UIST
 main-track papers contribute a system or tool, against 35% at CHI, where 49% are studies of people.
 These are a model's labels; pages say "sorted by a model (Jev 1.14.0)" and can show the probability. Since the night
 of 1 Dec, every research item has a contribution label (`scripts/corpus/jev_contribution.py`; the cache's cost is
@@ -261,8 +274,8 @@ $0.2988 in all). Items that left
 in the clean-up keep their cached labels but are no longer in the corpus. Hacker News items (H ids) have only the
 about-AI answer; every research item has a contribution label.
 
-**About AI (1 Dec 2026, evening, Peter's go).** Jev answered one more question for all 7,038 items before the
-clean-up: "Is this item about AI?" (yes or no; `scripts/corpus/jev_ai_test.py all`, `work/jev-about-ai.json`,
+**About AI (1 Dec 2026, evening, maintainer decision).** Jev answered one more question for all 7,038 items before the
+clean-up: "Is this item about AI?" (yes or no; `scripts/corpus/jev_ai_test.py all`, `areas/ai-discourse/labels/jev-about-ai.json`,
 3,462,859 input tokens, $0.1454; with the 3 answers added on 2 Dec, 3,464,367 tokens, $0.1455; with the 15 asked again
 after the review fixes of 2 Dec, 3,471,580 tokens, $0.1458). On the trial's Opus gold it was right on 96%, the word rule on 89%; on the 1,012
 items the word rule called not AI, it agreed with three model checkers on 95% (`scripts/corpus/ai_flag_eval.py`,
@@ -297,40 +310,56 @@ items the word rule called not AI, it agreed with three model checkers on 95% (`
 
 ## Files and rebuild
 
+The build runs in this order (the `Makefile` at the project root has the same steps: `make fetch`, `make enrich`,
+`make build`, and `make paid ALLOW_PAID=1` for the Jev steps). Use the project environment (`uv sync --frozen`, then
+`.venv/bin/python -I`); the heavy steps run inside a memory cap (`systemd-run --user --scope -p MemoryMax=4G
+-p MemorySwapMax=0 nice -n 10`).
+
+**Build**
+
 ```
-python3 -I scripts/corpus/fetch.py uist|abstracts|arxiv|yc   # raw sources into corpus/raw/ (free, keyless)
-python3 -I scripts/corpus/fetch_spoken.py ...; python3 -I scripts/corpus/fetch_podcasts.py   # spoken sources (see their docstrings)
-python3 -I scripts/corpus/fetch_history.py hn|arxiv         # Hacker News 150+ and arXiv cs.HC since 2025 into corpus/raw/ (free, keyless)
-python3 -I scripts/corpus/fetch_venues.py                    # CHI, DIS, IUI, C&C proceedings and PACM HCI, whole (Crossref + Semantic Scholar)
-python3 -I scripts/corpus/jev_ai_test.py all                # work/jev-about-ai.json: Jev's about-AI answers (cached; new items cost cents)
-python3 -I scripts/corpus/jev_ai_test.py raw                # work/jev-about-ai-raw.json: the same for every fetched story and paper
-python3 -I scripts/corpus/build_corpus.py                    # items.jsonl (calls build_spoken.py; about-AI flag and clean-up)
-.venv/bin/python -I scripts/corpus/phrase_candidates.py      # work/candidates.json
-python3 -I scripts/corpus/phrase_review_prep.py --new 6 --start 7   # review files for new candidates (the review itself is a model's)
-python3 -I scripts/corpus/build_phrases.py                   # phrases.json, item_phrases.json
-CAP="systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10"   # every heavy step below runs inside it
-$CAP .venv/bin/python -I scripts/corpus/embed_rich.py         # work/emb-gemma-rich-full.npy: full text, about 95 min (--check 24 re-embeds 24 rows and compares)
-$CAP .venv/bin/python -I scripts/corpus/make_space.py         # work/space-gemma-rich-full-coral0.3.npy: centred + CORAL 0.3 (seconds)
-$CAP .venv/bin/python -I scripts/corpus/build_map.py --space space-gemma-rich-full-coral0.3.npy   # map.json, phrase_map.json, work/cluster-brief.json
-.venv/bin/python -I scripts/corpus/build_currents.py
-.venv/bin/python -I scripts/corpus/currents_stability.py      # how stable the currents are, and what the cap and counting change
-.venv/bin/python -I scripts/corpus/history_checks.py          # bar sensitivity, old against new, twins, vocabulary, split-half
-python3 -I scripts/corpus/ai_flag_audit_history.py DIR       # the flag audit on the history items (verdicts in work/)
-python3 -I scripts/corpus/ai_flag_audit_venues.py DIR        # the flag audit on the venue papers (verdicts in work/)
-python3 -I scripts/corpus/jev_contribution.py                # Jev's contribution label for every research item (cached)
-$CAP .venv/bin/python -I scripts/corpus/map_cap_check.py      # the map fitted on every item (centres and CORAL too), against the capped fit
-.venv/bin/python -I scripts/corpus/spoken_checks.py           # before/after checks for the spoken sources
-python3 -I scripts/corpus/counts.py
-python3 -I scripts/corpus/jev_trial.py label                 # needs the Jev key, costs cents
-python3 -I scripts/corpus/ai_flag_eval.py                    # work/ai-flag-eval.json: how each about-AI method scores
-$CAP .venv/bin/python -I scripts/corpus/eval_space.py emb-bge-base-en-v1.5-short-centred.npy space-gemma-rich-full-coral0.3.npy   # work/space_eval.json (titles space, map space)
-python3 -I scripts/corpus/naming_brief.py                    # work/naming-brief.json; names are a model's (work/names-*.json)
-python3 -I scripts/corpus/names_guard.py                      # do the names fit this build? (every page build runs it and fails if not)
-python3 -I scripts/corpus/names_guard.py stamp                # only right after names were checked against this build
-python3 corpus/table/build.py && python3 scripts/assemble.py corpus/table   # page "Corpus table" (shelf: canon-atlas-table)
-python3 corpus/page/build.py && python3 scripts/assemble.py corpus/page     # page "Atlas corpus" (shelf: canon-atlas-corpus)
-.venv/bin/python atlas/build.py && .venv/bin/python atlas/checks/recompute.py   # page "Cluster Atlas" and its independent check
-.venv/bin/python research/map-stability/codebook/build.py && .venv/bin/python research/map-stability/codebook/check.py   # page "Codebook Map"
+scripts/corpus/fetch_history.py hn|arxiv     # Hacker News 150+ and arXiv cs.HC since 2025 into corpus/raw/ (free, keyless, slow)
+scripts/corpus/fetch_venues.py               # CHI, DIS, IUI, C&C proceedings and PACM HCI, whole (Crossref + Semantic Scholar)
+scripts/corpus/fetch.py uist|yc              # UIST (Semantic Scholar) and Y Combinator companies (yc-oss mirror)
+scripts/corpus/fetch_podcasts.py             # the podcast feeds (public RSS)
+scripts/corpus/fetch_hn_text.py hn|links|build   # HN self text, linked pages and top comments into research/hn-text/
+scripts/corpus/build_corpus.py               # items.jsonl (calls build_spoken.py; about-AI flag, clean-up); needs
+                                             # areas/ai-discourse/exclude_orgs.local.txt (may be empty)
+scripts/corpus/counts.py                     # counts.json, the page build's guard
+scripts/corpus/phrase_candidates.py          # candidates (spaCy); then phrase_review_prep.py makes review files and a
+                                             # model reviews them (labels/review-out-*.tsv, committed)
+scripts/corpus/build_phrases.py              # phrases.json, item_phrases.json
+scripts/corpus/embed_rich.py                 # work/emb-gemma-rich-full.npy: full text, about 95 min on CPU
+scripts/corpus/make_space.py                 # work/space-gemma-rich-full-coral0.3.npy: centred + CORAL 0.3 (seconds)
+scripts/corpus/build_map.py --space space-gemma-rich-full-coral0.3.npy   # map.json, phrase_map.json, work/cluster-brief.json
+scripts/corpus/fix_stranded.py               # moves works the layout stranded far from their text neighbours
+scripts/corpus/build_currents.py             # currents.json
+scripts/corpus/names_guard.py                # do the model's names (labels/names-*.json) still fit? (the page build runs it)
+atlas-v3/build.py                            # atlas-v3/data.json and index.html
+atlas-v3/checks/recompute.py                 # every number on the page, recomputed independently
+pipeline/parity.py                           # all of the above checks, and data.json against the golden copy
+```
+
+Paid steps (Jev; need `JEV_API_KEY` and `--allow-paid`, cost cents; their answers are committed in labels/ and reused):
+`jev_ai_test.py raw` and `all` (about AI), `jev_contribution.py` (what a paper contributes), `jev_trial.py label`.
+Spoken items (talks) rebuild only from the frozen seed and the cached corpus/raw/spoken files; `fetch_spoken.py`
+scrapes YouTube with yt-dlp and refuses to run without `--allow-terms-risk`.
+
+**Studies and audits, not needed for a build**
+
+```
+scripts/corpus/jev_trial.py sample|jev PASS       # the Jev trial (300 items, two Opus passes as gold)
+scripts/corpus/ai_flag_audit_history.py DIR       # the about-AI flag audited on the history items
+scripts/corpus/ai_flag_audit_venues.py DIR        # ... and on the venue papers
+scripts/corpus/ai_flag_eval.py                    # how each about-AI method scores
+scripts/corpus/map_cap_check.py                   # the map fitted on every item, against the capped fit
+scripts/corpus/eval_space.py EMB SPACE            # the titles space against the map space
+scripts/corpus/currents_stability.py              # how stable the currents are, and what the cap and counting change
+scripts/corpus/history_checks.py                  # bar sensitivity, old against new, twins, vocabulary, split-half
+scripts/corpus/spoken_checks.py                   # before/after checks for the spoken sources
+scripts/corpus/naming_brief.py                    # the brief a model names the groups from (labels/names-*.json)
+python3 corpus/table/build.py && python3 scripts/assemble.py corpus/table   # page "Corpus table"
+python3 corpus/page/build.py && python3 scripts/assemble.py corpus/page     # page "Atlas corpus"
 ```
 
 The page "Corpus table" shows every item as one row with search, filters, sorting, a reading panel and CSV export.

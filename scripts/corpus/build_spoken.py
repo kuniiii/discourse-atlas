@@ -4,7 +4,9 @@
 2. Figma Config 2025-26 and Hatch 2025-26 talks join the talks lens, taken whole, AI flagged by code; Figma's own
    keynotes and deep dives are tagged host_own.
 3. Podcasts become a fifth lens: one item per episode, text from the show's own notes, key points and chapters;
-   AI episodes only (flag by code), at most 6 per show per quarter (8 for the two-show Lenny family), seeded draw.
+   AI episodes only (flag by code), at most `cap` per show per quarter (area.yaml; default 6), seeded draw; a show
+   `taken_whole` keeps every episode in the window. A kept episode keeps the id it had (labels/id-keys.json); a new
+   one gets the next free P number, so adding a show never renumbers the episodes already in the corpus.
 4. A Latent Space post in news that is a kept podcast episode leaves news (also_in records it).
 All text is the sources' own; core points are picked by code (spoken_text.core_points), never written by a model.
 Chapters come only from a description's own timestamp lines, and from a YouTube description only the lines YouTube
@@ -18,10 +20,12 @@ from spoken_text import clean, core_points, repeated_lines, strip_repeated_sente
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "corpus", "raw", "spoken")
-SRC = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
-SPOKEN_AI = re.compile(r"\b(mcps?|cursor|lovable|openclaw|claude|codex|windsurf|replit|bolt\.new|v0|vibe[- ]?cod\w*|agents?|agentic|evals?|copilots?|prompts?|chatgpt|gpt|llms?|ai)\b", re.I)
-CAP = {"Lenny": 8}  # per family per quarter; others 6
-CAP_DEFAULT = 6
+import paths  # noqa: E402
+SRC = paths.config()["spoken"]   # area.yaml: conference playlists and podcast feeds
+from topic import SPOKEN_AI  # noqa: E402  in AI-heavy shows, a tool or "agents" in the title is enough (lexicon/topic-words.yaml)
+import idkeys  # noqa: E402  labels/id-keys.json: the id each podcast episode had
+import window  # noqa: E402  the corpus window (area.yaml)
+CAP_DEFAULT = 6   # per show per quarter, unless area.yaml gives the show a `cap`
 NAME = r"[A-Z][\w'’.-]+(?:\s+(?:de |van |von |da )?[A-Z][\w'’.-]+){0,3}"
 
 
@@ -63,7 +67,28 @@ def clean_conf_title(t):
     return t.strip(" -|:"), speakers or None, org
 
 
+def youtube_text_check(stats):
+    """The YouTube text (descriptions, chapters) comes from yt-dlp's cache, corpus/raw/spoken/<source>/v/*.json, which
+    a fresh clone does not have and `make fetch` does not make (yt-dlp needs the maintainer's OK: README, Talks).
+    Without it the AI Engineer talks keep their titles only, the conference talks drop out and the podcasts fall back
+    to their feed notes: a different corpus. So an empty cache stops the build, unless --no-spoken-text says to go on."""
+    names = ["aie-talks"] + list(SRC["conferences"]) + [s + "-yt" for s, c in SRC["podcasts"].items() if c.get("youtube")]
+    have = {n: len(glob.glob(os.path.join(RAW, n, "v", "*.json"))) for n in names}
+    stats["YouTube text files per spoken source"] = have
+    empty = [n for n, k in have.items() if not k]
+    if not empty:
+        return
+    msg = (f"no YouTube text for {len(empty)} of {len(names)} spoken sources ({', '.join(empty)}; files per source: {have}). "
+           "The talks would keep titles only, the conference talks would drop out, and the podcasts would use feed notes.")
+    if "--no-spoken-text" not in sys.argv:
+        sys.exit(msg + "\nFetch them (README: Talks), or build without them on purpose: make corpus NO_SPOKEN_TEXT=1 "
+                 "(build_corpus.py --no-spoken-text).")
+    print("\n" + "!" * 100 + "\nWARNING: " + msg + "\n" + "!" * 100 + "\n")
+    stats["WARNING spoken text missing"] = empty
+
+
 def add_spoken(out, ai_flag, period, stats):
+    youtube_text_check(stats)
     # 1. AI Engineer talks: description and chapters
     aie = vids("aie-talks")
     drop_aie = repeated_lines([v.get("description") or "" for v in aie.values()])
@@ -87,7 +112,10 @@ def add_spoken(out, ai_flag, period, stats):
     # 2. Conference talks
     k = 0
     for conf, cfg in SRC["conferences"].items():
-        L = json.load(open(os.path.join(RAW, conf, "list.json")))["entries"]
+        lp = os.path.join(RAW, conf, "list.json")
+        if not os.path.exists(lp) and "--no-spoken-text" in sys.argv:
+            continue   # youtube_text_check warned
+        L = json.load(open(lp))["entries"]
         V = vids(conf)
         drop_c = repeated_lines([v.get("description") or "" for v in V.values()], 10)
         rows = []
@@ -132,6 +160,8 @@ def add_spoken(out, ai_flag, period, stats):
         drop_s = repeated_lines([e["notes_html"] for e in E] + [v.get("description") or "" for v in Y.values()], 10)
         ylist = [v for v in Y.values() if (v.get("upload_date") or "") >= "20241201"]
         for e in E:
+            if not window.in_window(e["date"]):   # a feed fetched after the window ends holds later episodes
+                continue
             yv, best = None, 0.0
             for v in ylist:
                 s = max(jacc(e["title"], v.get("title")), difflib.SequenceMatcher(None, norm(e["title"]), norm(v.get("title"))).ratio() - 0.2)
@@ -171,22 +201,31 @@ def add_spoken(out, ai_flag, period, stats):
                         "org": None, "title": title.strip(" -|:"), "raw_title": raw, **st, "core_points": cp, "points_from": how,
                         "text_kind": "show notes, key points and chapters" + (" (YouTube)" if yv else " (feed)"),
                         "duration": dur, "transcript_url": e.get("transcript_url"), "ai": is_ai, "ai_why": why,
-                        "theme_old": None, "currents_old": [], "_show": show,
+                        "theme_old": None, "currents_old": [], "_show": show, "_whole": bool(cfg.get("taken_whole")),
+                        "_cap": int(cfg.get("cap", CAP_DEFAULT)),
                         "key": f"rss:{show}#{e['guid'].strip()}"})  # the feed's own guid: stable across refetches
     stats["podcast episodes since 2025"] = len(eps)
     stats["podcast episodes AI by code"] = sum(1 for e in eps if e["ai"])
     groups = collections.defaultdict(list)
     for e in eps:
-        if e["ai"]:
+        if e["ai"] or e["_whole"]:
             groups[(e["source_group"], period(e["date"])[1])].append(e)
     kept = []
     for (fam, q), g in sorted(groups.items()):
-        cap = CAP.get(fam, CAP_DEFAULT)
+        cap = g[0]["_cap"]
         g = sorted(g, key=lambda e: (e["date"], e["title"]))
-        kept += g if len(g) <= cap else random.Random(f"{fam}|{q}").sample(g, cap)
+        kept += g if g[0]["_whole"] or len(g) <= cap else random.Random(f"{fam}|{q}").sample(g, cap)
     kept.sort(key=lambda e: (e["date"], e["source"], e["title"]))
-    for i, e in enumerate(kept, 1):
-        e["id"] = f"P{i}"
+    # stable ids: an episode that had an id keeps it (labels/id-keys.json records the key each id named); a new one
+    # takes the next P number after every id ever given, in date order
+    old = {k: i for i, k in idkeys.load().items() if i.startswith("P") and k}
+    nxt = max([int(i[1:]) for i in idkeys.load() if i.startswith("P")] + [0]) + 1
+    for e in kept:
+        if e["key"] in old:
+            e["id"] = old[e["key"]]
+        else:
+            e["id"], nxt = f"P{nxt}", nxt + 1
+    stats["podcast episodes with a new id"] = sum(1 for e in kept if e["key"] not in old)
     per = collections.Counter(e["source"] for e in kept)
     stats["podcast episodes kept (capped)"] = len(kept)
     stats["podcasts per show"] = dict(per)
@@ -205,7 +244,8 @@ def add_spoken(out, ai_flag, period, stats):
     stats["Latent Space news posts moved to podcasts"] = len(drop)
     out[:] = [r for r in out if r["id"] not in drop]
     for e in kept:
-        e.pop("_show", None)
+        for k in ("_show", "_whole", "_cap"):
+            e.pop(k, None)
     out.extend(kept)
     groups = collections.defaultdict(list)
     for r in out:

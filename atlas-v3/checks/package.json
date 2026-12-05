@@ -1,0 +1,9 @@
+{
+  "name": "atlas-v3-checks",
+  "private": true,
+  "description": "Browser checks for the atlas page (verify.mjs, perf-gate.mjs and the benchmarks); they drive Chrome through agent-browser.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "devDependencies": { "agent-browser": "0.39.2" },
+  "scripts": { "verify": "node verify.mjs", "gate": "node perf-gate.mjs" }
+}

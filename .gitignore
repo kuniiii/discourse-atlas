@@ -9,6 +9,7 @@ __pycache__/
 # secrets never live here, but just in case
 .env
 .env.*
+!.env.example
 *.key
 # large derived data: rebuilt by the pipeline, not versioned
 *.npy
@@ -35,3 +36,11 @@ public-site/
 public-site.rejected/
 public-review/
 public-pages/
+# the maintainer's organisation exclusion list (areas/ai-discourse/exclude_orgs.example.txt says how to make one)
+areas/*/exclude_orgs.local.txt
+areas/*/area.local.yaml
+areas/*/leak_patterns.local.txt
+# per-area outputs (scripts/corpus/paths.py out(): every area but ai-discourse writes here)
+runs/
+# committed fixture embeddings of the example areas (small; the real area's vectors stay out)
+!areas/**/fixtures/*.npy

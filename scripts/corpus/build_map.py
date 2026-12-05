@@ -3,7 +3,7 @@
   .venv/bin/python -I scripts/corpus/build_map.py EMB.npy [--centre]
   .venv/bin/python -I scripts/corpus/build_map.py --space SPACE.npy      the map since 3 Dec 2026 (see below)
 
-Space: the given embedding (free local model, see embed.py); --centre subtracts each lens's mean vector first, so
+Space: the given embedding (free local model, see embed_rich.py); --centre subtracts each lens's mean vector first, so
 the layout groups by subject more than by the kind of text. --space takes a space made by make_space.py (full text,
 each lens centred and CORAL-mapped, unit length; its sidecar SPACE.json says how) and uses it as it is. Row ids come
 from <stem>.ids.json next to the file, or work/emb-ids.json. Layout: UMAP 2D (cosine). Clusters: UMAP 10D, then
@@ -17,29 +17,37 @@ source, with arXiv and Hacker News capped at a fixed quarter-balanced sample); e
 map (UMAP transform; its cluster is the majority of its 10 nearest fitted items in the 10D layout). An arXiv preprint
 of a venue paper takes its venue paper's place. Neighbours are computed over all items, in chunks.
 """
-import json, os, sys, collections, math
+import json, os, sys, collections, math, time
 import numpy as np
 import umap
 from scipy.cluster.hierarchy import linkage, fcluster
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-W = os.path.join(ROOT, "corpus", "work")
-LEVELS = {"region": 14, "cluster": 64}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from logodds import log_odds  # noqa: E402  (Monroe et al. style, flat prior)
+import paths  # noqa: E402  the area config (area.yaml)
+W = paths.out("work")
 
-
-def log_odds(cin, nin, cout, nout, a=0.5):
-    """Log-odds ratio with a small prior and its z-score (Monroe et al. style, flat prior)."""
-    l1 = math.log((cin + a) / (nin - cin + a)); l2 = math.log((cout + a) / (nout - cout + a))
-    var = 1 / (cin + a) + 1 / (nin - cin + a) + 1 / (cout + a) + 1 / (nout - cout + a)
-    return (l1 - l2) / math.sqrt(var)
+MAP = paths.config()["map"]
+U2, U10, GROUPING = MAP["umap2"], MAP["umap10"], MAP["grouping"]
+assert GROUPING["kind"] == "ward", "only Ward grouping is written so far (a codebook is planned: DESIGN.md section 3)"
+LEVELS = dict(GROUPING["levels"])   # {"region": 14, "cluster": 64}: coarse to fine
+LAYOUT = f"UMAP 2D, {U2['metric']}, n_neighbors {U2['n_neighbors']}, min_dist {U2['min_dist']:g}, seed {U2['seed']}"
+GROUPS = (f"UMAP {U10['n_components']}D then Ward linkage, cut at "
+          + " and ".join(f"{k} {lv}s" if not lv.endswith("s") else f"{k} {lv}" for lv, k in LEVELS.items())
+          + "; found by code, named later by a model")
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     emb, centre, is_space = args[0], "--centre" in sys.argv, "--space" in sys.argv
     assert not (centre and is_space), "a --space is centred already"
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from preflight import need
+    need("build_map.py", [(paths.out_rel("items.jsonl"), "make corpus"), (paths.out_rel("work", emb), "make space"),
+                          (paths.out_rel("phrases.json"), "make phrases"), (paths.out_rel("item_phrases.json"), "make phrases")])
     space_meta = json.load(open(os.path.join(W, emb[:-4] + ".json"))) if is_space else None
-    items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+    items = [json.loads(l) for l in open(paths.out("items.jsonl"))]
     E = np.load(os.path.join(W, emb)).astype(np.float64)
     _idf = os.path.join(W, emb[:-4] + ".ids.json")
     _ids = json.load(open(_idf if os.path.exists(_idf) else os.path.join(W, "emb-ids.json"))); _row = {i: n for n, i in enumerate(_ids)}
@@ -51,8 +59,9 @@ def main():
             E[lens == L] -= E[(lens == L) & fit].mean(0)  # the centre comes from the fitted items
         E /= np.linalg.norm(E, axis=1, keepdims=True)
     fi, ri = np.where(fit)[0], np.where(~fit)[0]
-    u2 = umap.UMAP(n_components=2, n_neighbors=30, min_dist=0.08, metric="cosine", random_state=42).fit(E[fi])
-    u10 = umap.UMAP(n_components=10, n_neighbors=30, min_dist=0.0, metric="cosine", random_state=42).fit(E[fi])
+    u2 = umap.UMAP(n_components=2, n_neighbors=U2["n_neighbors"], min_dist=U2["min_dist"], metric=U2["metric"], random_state=U2["seed"]).fit(E[fi])
+    u10 = umap.UMAP(n_components=U10["n_components"], n_neighbors=U10["n_neighbors"], min_dist=U10["min_dist"],
+                    metric=U10["metric"], random_state=U10["seed"]).fit(E[fi])
     xy, z = np.zeros((len(items), 2)), np.zeros((len(items), 10))
     xy[fi], z[fi] = u2.embedding_, u10.embedding_
     Z = linkage(z[fi], method="ward")
@@ -78,8 +87,8 @@ def main():
                 labs[lv][i] = labs[lv][j]
     xy = (xy - xy.min(0)) / (xy.max(0) - xy.min(0))
     E = E.astype(np.float32)
-    ip = json.load(open(os.path.join(ROOT, "corpus", "item_phrases.json")))
-    P = {p["key"]: p for p in json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))["phrases"]}
+    ip = json.load(open(paths.out("item_phrases.json")))
+    P = {p["key"]: p for p in json.load(open(paths.out("phrases.json")))["phrases"]}
     usable = lambda k: P[k]["type"] in ("topic", "product", "method") and P[k]["df"] >= 3
     tot = collections.Counter(k for r, f in zip(items, fit) if f for k in ip.get(r["id"], []) if usable(k))
     N = int(fit.sum())
@@ -95,7 +104,7 @@ def main():
             nn = np.argpartition(-S[k], 8)[:8]
             nn = nn[np.argsort(-S[k][nn])]
             other = {}
-            for L in ("talks", "research", "news", "yc", "podcasts"):
+            for L in paths.config()["lenses"]:
                 if L != r["lens"] and (lens == L).any():
                     v = np.where(lens == L, S[k], -9)
                     t = np.argpartition(-v, 3)[:3]
@@ -127,9 +136,15 @@ def main():
     meta = {"space": emb, "centred_by_lens": centre or is_space,
             **({"transform": space_meta["tf"], "embedding": space_meta["emb"], "model": space_meta["emb_meta"]["model"],
                 "text": "full text per item (scripts/corpus/rich_text.py)"} if is_space else {}),
-            "layout": "UMAP 2D, cosine, n_neighbors 30, min_dist 0.08, seed 42",
-            "clusters": "UMAP 10D then Ward linkage, cut at 14 regions and 64 clusters; found by code, named later by a model"}
-    json.dump({"meta": meta, "items": out_items, "clusters": clusters}, open(os.path.join(ROOT, "corpus", "map.json"), "w"), ensure_ascii=False)
+            "layout": LAYOUT, "clusters": GROUPS}
+    # a new fit makes the old pre-stranded backup stale: move it aside (never delete), so fix_stranded.py starts
+    # from this map and cannot fall back to the old one
+    keep = os.path.join(W, "map.before-stranded.json")
+    if os.path.exists(keep):
+        aside = keep[:-5] + time.strftime(".%Y%m%d-%H%M%S.json", time.localtime(os.path.getmtime(keep)))
+        os.replace(keep, aside)
+        print("old map.before-stranded.json moved aside to", aside, "- run fix_stranded.py next")
+    json.dump({"meta": meta, "items": out_items, "clusters": clusters}, open(paths.out("map.json"), "w"), ensure_ascii=False)
     # phrase map: each kept phrase (df >= 5) at the mean of its items' vectors, laid out with UMAP
     keys = [k for k, p in P.items() if p["keep"] and p["type"] in ("topic", "product", "method") and p["df"] >= 5]
     pos = {r["id"]: i for i, r in enumerate(items)}
@@ -140,7 +155,7 @@ def main():
     pxy = (pxy - pxy.min(0)) / (pxy.max(0) - pxy.min(0))
     json.dump({"meta": {"space": emb, "centred_by_lens": centre or is_space, "how": "each phrase at the mean vector of the items containing it; UMAP 2D"},
                "phrases": [{"key": k, "x": round(float(a), 4), "y": round(float(b), 4)} for k, (a, b) in zip(keys, pxy)]},
-              open(os.path.join(ROOT, "corpus", "phrase_map.json"), "w"), ensure_ascii=False)
+              open(paths.out("phrase_map.json"), "w"), ensure_ascii=False)
     title = {r["id"]: r["title"] + (": " + r["one_liner"] if r.get("one_liner") else "") for r in items}
     brief = [{"level": c["level"], "id": c["id"], "n": c["n"], "parent": c["parent"], "lens": c["lens"],
               "phrases": [p["key"] for p in c["phrases"][:12]],

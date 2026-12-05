@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- hand-written page for the text extraction test; not fetched -->
+<html><head><meta charset="utf-8"><title>A Made-Up   Post</title>
+<meta name="description" content="Short description.">
+<meta property="og:description" content="The longer &amp; better description of the post.">
+<script>var x = "<p>not text</p>";</script></head>
+<body><nav><p>Home About Contact and a long navigation line that should never count as text.</p></nav>
+<article><h1>A Made-Up Post</h1>
+<p>The first paragraph of the article is long enough to count as text for the extraction rule.</p>
+<p>Short.</p>
+<p>The second paragraph is also long enough, and it has a <a href="#">link</a> inside it as well, so it counts.</p>
+<p>The third paragraph brings the article over two hundred characters so the main block is the one used.</p>
+</article>
+<footer><p>Footer text that is long enough to count but sits in a footer, which is skipped.</p></footer>
+</body></html>
