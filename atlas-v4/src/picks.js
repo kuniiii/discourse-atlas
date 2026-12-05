@@ -97,7 +97,8 @@ const PICKS = (() => {
      opts.centre(works) -> Map work -> share of the set closer to its centre by text (0 the most central). Required.
      opts.coreOf(v) -> the name of the part a pick is central in, or null for the set itself (the default); a region
      passes the work's cluster name, with opts.centre giving closeness within each cluster.
-     Returns [{ i, id, source, side, signal, reason, rank, of, group, centre, loose? }] in display order. */
+     opts.near(v, inSet) -> share of v's nearest works by text in the set; without it the neighbour test is skipped.
+     Returns [{ i, id, source, side, signal, reason, rank, of, group, centre, near, loose? }] in display order. */
   function picksFor(M, ids, n = 5, opts = {}) {
     const P = prepare(M);
     const works = CA.worksOf(M, ids).filter((v) => !M.TW[v]);
@@ -173,9 +174,10 @@ const PICKS = (() => {
     return out;
   }
 
-  /* the page's opts when it has per-work values only (picks.v1.json): closeness to the centre of the work's own cluster
-     and the share of its text neighbours in that cluster, each a byte 0..255 */
-  const fromArrays = (centreU8, nearU8) => ({ centre: () => ({ has: () => true, get: (v) => centreU8[v] / 255 }), near: (v) => nearU8[v] / 255 });
+  /* the page's opts when it has per-work values only (picks.v1.json home and homeNear): closeness to the centre of the
+     work's own cluster (uint16, share of the cluster closer, times 65535) and the share of its 15 text neighbours in
+     that cluster (byte, times 255). For a cluster the page then picks exactly what build_picks.mjs picked. */
+  const fromArrays = (centreU16, nearU8) => ({ centre: () => ({ has: () => true, get: (v) => centreU16[v] / 65535 }), near: (v) => nearU8[v] / 255 });
 
   return { prepare, picksFor, fromArrays, normTitle, RULE, CENTRE, NEAR, TOP_TENTH, MIN, SRC };
 })();
