@@ -127,7 +127,7 @@ function otherSpotOps(v, wh, ops, drawn) {
     st.spotMarks.push({ j, n: o.ids.length, x, y, rp, head: { x: x - w / 2 - 3, y: ty - 9, w: w + 6, h: 18 } });
   }
 }
-/* titles in place, as callouts: with a place open, the panel's first TITLE_N works get their source
+/* titles in place, as callouts: with a place open, its picks (entry.js: calloutWorks; else the panel's first TITLE_N works) get their source
    and title next to their dots; with a spot open, each other spot in view gets its first work. Each group lays its
    labels in two columns, left and right of its works (a work left of the group's middle gets a label on the left), at
    the spot's ring or, for a wide place, beside each dot; a column keeps its dots' top-to-bottom order, pushed apart
@@ -136,8 +136,8 @@ function otherSpotOps(v, wh, ops, drawn) {
 function calloutGroups(v, s) {
   const f = st.focus, out = [], wh = f.where;
   const ring = wh.k === 's' && !f.what ? { x: VX(v, wh.x), y: VY(v, wh.y), R: Math.max(6, wh.r * s) } : null;
-  out.push({ grp: 'focus', items: panelWorks(f).slice(0, TITLE_N), ring });
-  if (ring) for (const m of st.spotMarks) { const top = panelWorks({ where: spotWhere(m.j), what: null }).slice(0, 1); if (top.length) out.push({ grp: 'spot', j: m.j, items: top, ring: { x: m.x, y: m.y, R: m.rp } }); }
+  out.push({ grp: 'focus', items: calloutWorks(f).slice(0, TITLE_N), ring });
+  if (ring) for (const m of st.spotMarks) { const top = calloutWorks({ where: spotWhere(m.j), what: null }).slice(0, 1); if (top.length) out.push({ grp: 'spot', j: m.j, items: top, ring: { x: m.x, y: m.y, R: m.rp } }); }
   return out;
 }
 function titleOps(v, r, ops, drawn) {

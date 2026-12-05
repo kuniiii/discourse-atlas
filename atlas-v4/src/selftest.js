@@ -227,7 +227,7 @@ window.atlasSelfTest = async function () {
   const hB = hitAt(d[1] + 1, d[2] + 1), hidB = hB && hB.kind === 'i' ? hB.id : -2;
   pointerOn(glc, 'pointerdown', d[1] + 1, d[2] + 1); pointerOn(glc, 'pointerup', d[1] + 1, d[2] + 1); await frame2();
   const wn = st.focus.where;
-  ok('click a work (becomes the focus): the work and its ' + NEIGH_K + ' nearest are the where', wn && wn.k === 'n' && wn.i === CA.workOf(M, hidB) && wn.ids.length === NEIGH_K + 1 && fStats().n === NEIGH_K + 1 && st.picked === -1 && /A WORK AND ITS/.test($('fx-kick').textContent) && st.treat.length === 1, wn && [M.ID[wn.i], fStats().n]);
+  ok('click a work (becomes the focus): the work and its ' + NEIGH_K + ' nearest are the where', wn && wn.k === 'n' && wn.i === CA.workOf(M, hidB) && wn.ids.length === NEIGH_K + 1 && fStats().n === NEIGH_K + 1 && st.picked === -1 && /A WORK AND ITS/.test($('fx-kick').textContent) && st.treat.length === 1, wn && [M.ID[wn.i], fStats().n, hB && hB.kind, wn.i === CA.workOf(M, hidB), wn.ids.length, st.picked, $('fx-kick').textContent, st.treat.length]);
   setF('work', 'card'); commit({ where: null, what: null }, {});
   // 5. Shift-drag draws a box
   pointerOn(glc, 'pointerdown', st.view.ox - 60, st.view.oy - 50, { shiftKey: true }); pointerOn(glc, 'pointermove', st.view.ox + 40, st.view.oy + 30, { shiftKey: true });
@@ -340,7 +340,7 @@ window.atlasSelfTest = async function () {
   activate({ kind: 't', id: jTR }); stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
   const trO = otherSpots(st.focus.where), trChips = document.querySelectorAll('#fx-spots .chip').length;
   ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('also crowds in ' + trO.length + ' other place').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
-  const trTitles = st.titles.filter((t) => t.grp === 'focus').length, trN = Math.min(TITLE_N, panelWorks(st.focus).length);
+  const trTitles = st.titles.filter((t) => t.grp === 'focus').length, trN = Math.min(TITLE_N, calloutWorks(st.focus).length);
   activate({ kind: 'sp', id: trO[0] }); stopFly();
   ok('a dashed ring hops to that spot (it replaces the focus)', st.focus.where.k === 's' && st.focus.where.j === trO[0] && !st.focus.what, focusKey(st.focus));
   ok('titles in place for a spot of a few works: at most 5, the panel’s first', trTitles >= 1 && trTitles <= trN, [trTitles, trN]);

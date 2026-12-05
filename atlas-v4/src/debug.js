@@ -71,7 +71,7 @@ window.atlasWhy = function () {
   const lc = st.lastClick;
   if (lc) out.push('Click: the word “' + lc.word + '” (mark ' + lc.j + ', level ' + lc.level + ', radius ' + fmt.one(100 * termR(lc.j)) + '%) with wc=' + lc.mode + ': ' + lc.rule + '. Before: ' + (lc.before === '|' ? 'nothing' : lc.before) + '; opened: ' + (lc.after === '|' ? 'nothing' : lc.after) + ', ' + fmtW(lc.n) + ' works' + (lc.after === focusKey(f) ? '.' : ' (the focus has changed since).'));
   if (f.where && f.where.k === 's' && fs) out.push('Other spots: ' + st.spotMarks.length + ' of ' + otherSpots(f.where).length + ' in view, dashed rings with the word and its count' + (st.spotMarks.length ? ' (' + st.spotMarks.map((m) => m.n).join(', ') + ')' : '') + '.');
-  if (f.where && fs && !fs.drag) out.push('Titles: ' + st.titles.length + ' in place of the panel’s first ' + Math.min(TITLE_N, panelWorks(f).length) + (st.titlesSkipped.length ? ', ' + st.titlesSkipped.length + ' out of view or left out (no room)' : '') + (st.titles.length ? ': ' + st.titles.map((t) => (t.grp === 'spot' ? 'other spot ' : '') + t.rank + ' “' + t.text + '” (' + (t.side < 0 ? 'left' : 'right') + ', leader ' + t.lead + ' px)').join('; ') : '') + '.');
+  if (f.where && fs && !fs.drag) out.push('Titles: ' + st.titles.length + ' in place of the picks (or the panel’s first) ' + Math.min(TITLE_N, calloutWorks(f).length) + (st.titlesSkipped.length ? ', ' + st.titlesSkipped.length + ' out of view or left out (no room)' : '') + (st.titles.length ? ': ' + st.titles.map((t) => (t.grp === 'spot' ? 'other spot ' : '') + t.rank + ' “' + t.text + '” (' + (t.side < 0 ? 'left' : 'right') + ', leader ' + t.lead + ' px)').join('; ') : '') + '.');
   if (sc.rings) out.push('Compass marks: ' + sc.rings + ' (the what came from the compass).');
   if (st.hover) { const el = tip.el(); out.push('Hover: ' + sc.hover + (el && !el.hidden ? ', card at ' + pt(el.getBoundingClientRect().left, el.getBoundingClientRect().top) : '') + '.'); }
   if (st.picked >= 0) out.push('Card: work ' + M.ID[st.picked] + ' pinned beside its dot (Esc closes it).');
@@ -135,7 +135,7 @@ function checkInvariants(again) {
     else { const wc = wordCluster(lc.j), good = f.where && f.where.k === 'c' && f.where.id === wc.c; ok('word click opened its own', good, '“' + lc.word + '” place: ' + clusterName(wc.c, 30) + ' (' + wc.rule + '), from ' + (lc.before === '|' ? 'nothing' : lc.before)); }
     if (!f.where) ok('titles in place', null, 'no place open');
     else {
-      const T5 = new Set(panelWorks(f).slice(0, TITLE_N)), tl = st.titles, mine = tl.filter((x) => x.grp === 'focus'), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      const T5 = new Set(calloutWorks(f).slice(0, TITLE_N)), tl = st.titles, mine = tl.filter((x) => x.grp === 'focus'), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
       const bad = tl.filter((x, k) => (x.grp === 'focus' && !T5.has(x.i)) || (st.tagRect && hit(x.box, st.tagRect)) || tl.some((u, m) => m !== k && hit(x.box, u.box)));
       ok('titles in place', mine.length <= TITLE_N && !bad.length, mine.length + ' of ' + T5.size + ' drawn' + (tl.length > mine.length ? ', ' + (tl.length - mine.length) + ' for the other spots' : '') + (st.titlesSkipped.length ? ', ' + st.titlesSkipped.length + ' out of view' : '') + (bad.length ? ', ' + bad.length + ' overlap or not the panel’s' : ''));
     }
