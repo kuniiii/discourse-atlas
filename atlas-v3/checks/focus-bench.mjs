@@ -1,5 +1,6 @@
-// Frame intervals for pan, zoom and hover in three focus states, on Peter's Mac (attempt 12, the diagnosis).
-//   laptop-browser open about:blank   (then the port is in ~/.local/state/laptop-browser.json)
+// Frame intervals for pan, zoom and hover in three focus states, on a laptop's Chrome (attempt 12, the diagnosis).
+// Needs a Chrome remote-debugging port on 127.0.0.1 (--cdp PORT). The page: --page URL (a URL that Chrome can reach),
+// or ATLAS_BASE_URL, or atlas-v3/ served on 127.0.0.1 here (checks/base.mjs; only reachable by a Chrome on this machine).
 //   node atlas-v3/checks/focus-bench.mjs --cdp 9341 [--states none,region,spot] [--ops pan,zoom,hover]
 //        [--exps base,nosnap,...] [--reps 2] [--page URL] [--w 1800 --h 1038 --dpr 2] [--name NAME]
 // Input goes through Chrome's own pipeline (Input.dispatchMouseEvent), 8 ms apart, as a trackpad sends it.
@@ -7,9 +8,10 @@
 // page's own frame log (window.atlasFrames: JS ms and kind of each draw).
 import fs from 'node:fs';
 import path from 'node:path';
+import { pageBase } from './base.mjs';
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const PORT = arg('--cdp', '9341'), W = +arg('--w', 1800), H = +arg('--h', 1038), DPR = +arg('--dpr', 2), REPS = +arg('--reps', 2);
-const BASEURL = arg('--page', 'https://private-shelf.invalid/pages/canon-atlas-v3/');
+const { base: BASEURL } = await pageBase(process.argv, '--page');
 const PETER = '#c=10c&w=2026-07.2026-09&s=none&b=none&z=2.880,0.6857,0.2292&t=focus&pl=r6&wc=spot&fp=replace&j=%7B%22pal%22%3A%22mauve%22%2C%22r%22%3A0.85%2C%22emph%22%3A1%2C%22smooth%22%3A%22none%22%2C%22lean%22%3Atrue%2C%22lev%22%3A10%2C%22ld%22%3A0.45%2C%22rbox%22%3Atrue%7D&in=0';
 const STATES = arg('--states', 'none,region,spot').split(','), OPS = arg('--ops', 'pan,zoom,hover').split(','), EXPS = arg('--exps', 'base').split(',');
 const SPOT = arg('--spot', 'collaboration');

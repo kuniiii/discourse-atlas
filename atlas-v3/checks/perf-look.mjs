@@ -1,4 +1,5 @@
-// Does the map still look the same? (agent P, 4 Dec 2026)
+// Does the map still look the same? (4 Dec 2026)
+// The page: --url, or ATLAS_BASE_URL, or atlas-v3/ served on 127.0.0.1 (checks/base.mjs).
 //   node atlas-v3/checks/perf-look.mjs --save NAME        read the canvas at 6 fixed views into checks/perf/look/NAME/
 //   node atlas-v3/checks/perf-look.mjs --compare NAME     read them again and compare with NAME, pixel by pixel
 // A fresh headless Chrome at 1280 x 800 (agent-browser session p-look), one fresh load per view, the canvas read with
@@ -8,11 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { pageBase } from './base.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const SAVE = arg('--save', ''), CMP = arg('--compare', '');
-const BASE = arg('--url', 'https://private-shelf.invalid/pages/canon-atlas-v3/');
+const { base: BASE } = await pageBase();
 const PETER = '#c=7b&w=2025-01.2026-11&l=p%3Avisualization&s=none&b=none&z=1.000,0.5233,0.3845&t=focus&pl=r9&in=0';
 const VIEWS = [
   { id: '1-whole', hash: '#in=0' },

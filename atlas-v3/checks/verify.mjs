@@ -1,5 +1,6 @@
-// The frontend's verification loop (agent H, 4 Dec 2026).
-//   node atlas-v3/checks/verify.mjs [--run NAME] [--only LABEL,LABEL] [--url BASE]
+// The frontend's verification loop (4 Dec 2026).
+//   node atlas-v3/checks/verify.mjs [--run NAME] [--only LABEL,LABEL] [--url BASE | --port 8765]
+// The page: --url, or ATLAS_BASE_URL, or atlas-v3/ served on 127.0.0.1 (checks/base.mjs).
 // Walks a list of states in a real Chrome at 1280 x 800 (agent-browser, its own session), each through the page's own
 // handlers (window.atlasDo: real pointer events for clicks and hovers, the find field for phrases), and saves into
 // checks/runs/<run>/<label>/: trace.json (window.atlasTrace), why.txt (window.atlasWhy()), inv.json (the invariants),
@@ -9,10 +10,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { pageBase } from './base.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const RUN = arg('--run', 'latest'), ONLY = arg('--only', ''), BASE = arg('--url', 'https://private-shelf.invalid/pages/canon-atlas-v3/');
+const RUN = arg('--run', 'latest'), ONLY = arg('--only', ''), { base: BASE, close: closeServer } = await pageBase();
 const SESSION = 'h-verify';
 const OUT = path.join(here, 'runs', RUN);
 const ab = (...a) => execFileSync('agent-browser', ['--session', SESSION, ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120000 });
