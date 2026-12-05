@@ -9,15 +9,15 @@ the checkers' verdicts on the items the word rule marks as not about AI (corpus/
   python3 -I scripts/corpus/jev_ai_test.py raw     -> areas/ai-discourse/labels/jev-about-ai-raw.json (fetched HN and arXiv history)
 All are cached; reruns ask only for missing items. "all" starts from the test's answers (same model, same question).
 The key is read from ~/.config/jev/env at run time and never written anywhere.
-Every Jev call goes through polite (skill polite-fetch): it keeps Jev's slots, retries 429/503 and stops for good on 403.
+Every Jev call goes through polite (scripts/net/polite.py): it keeps Jev's slots, retries 429/503 and stops for good on 403.
 """
 import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jev_trial import MODEL, ROOT, item_text, key  # noqa: E402
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
 AGENT = "canon-atlas/0.4 (jev_ai_test)"
 
 W = os.path.join(ROOT, "corpus", "work")

@@ -1,12 +1,12 @@
 """Fetch the chosen podcast feeds (public RSS, free) into corpus/raw/spoken/<show>/feed.xml and parse every episode
 from 1 Jan 2025 into episodes.json: title, date, link, duration, show notes (HTML), transcript link if the feed has one.
-Every request goes through polite (skill polite-fetch): it keeps each host's gap, retries 429/503 and stops for good on 403."""
+Every request goes through polite (scripts/net/polite.py): it keeps each host's gap, retries 429/503 and stops for good on 403."""
 import email.utils, json, os, re, sys
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
 AGENT = "canon-atlas/0.4 (fetch_podcasts)"
 S = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
 NS = {"itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd", "content": "http://purl.org/rss/1.0/modules/content/",

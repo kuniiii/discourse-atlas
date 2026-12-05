@@ -26,8 +26,8 @@ if extra_path.exists():
         f = line.split("\t"); extra[f[0]] = f[1]; when[f[0]] = f[2] if len(f) > 2 else ""
 todo = [u for u in urls if u not in data_urls and ok.get(u) != "200" and extra.get(u) != "200"]
 import os, sys  # noqa: E402
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-import polite  # noqa: E402  every outside request goes through the shared limiter (skill polite-fetch); no browser disguise
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "net"))  # scripts/net/polite.py
+import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py); no browser disguise
 for u in todo:
     when[u] = str(__import__("datetime").date.today())
     try:
