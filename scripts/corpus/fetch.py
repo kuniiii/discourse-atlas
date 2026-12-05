@@ -11,7 +11,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RAW = os.path.join(ROOT, "corpus", "raw")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))  # scripts/net/polite.py
 import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
-AGENT = "canon-atlas/0.4 (fetch)"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+import window  # noqa: E402  the corpus window (area.yaml)
+AGENT = paths.user_agent("fetch")   # area.yaml fetch.user_agent; refuses to run without one
 S2 = "https://api.semanticscholar.org/graph/v1"
 
 
@@ -30,7 +33,7 @@ def save(name, obj):
 def uist():
     fields = "title,abstract,externalIds,publicationDate,year,citationCount,url,venue,publicationVenue,publicationTypes,authors"
     out = []
-    for year in (2025, 2026):
+    for year in window.YEARS:
         token = None
         while True:
             q = {"query": "*", "venue": "UIST", "year": str(year), "fields": fields}

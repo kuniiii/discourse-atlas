@@ -1,0 +1,11 @@
+{"_note": "hand-written in the shape of Crossref work records; not fetched",
+ "items": [
+  {"DOI": "10.1145/0000000.0000001", "type": "proceedings-article", "title": ["A <i>Made-Up</i> Paper &amp; Its Title"],
+   "published": {"date-parts": [[2025, 4, 26]]}, "abstract": "<jats:p>An abstract  with <jats:italic>tags</jats:italic>.</jats:p>",
+   "volume": null, "issue": null, "page": "1-12"},
+  {"DOI": "10.1145/0000000", "type": "proceedings", "title": ["Proceedings of an Imaginary Conference"]},
+  {"DOI": "10.1145/0000000.0000002", "type": "proceedings-article", "title": ["Session details: Typing"],
+   "published": {"date-parts": [[2025, 4]]}},
+  {"DOI": "10.1145/0000000.0000003", "type": "journal-article", "title": ["Only a year"], "issued": {"date-parts": [[2026]]}},
+  {"DOI": "10.1145/0000000.0000004", "type": "proceedings-article", "title": ["No date"], "published": {"date-parts": [[null]]}}
+ ]}

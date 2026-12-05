@@ -46,7 +46,10 @@ import contourpy
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 C = ROOT / "corpus"
-LAB = ROOT / "areas" / "ai-discourse" / "labels"   # committed model answers (pipeline/DESIGN.md step 2)
+sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
+import paths  # noqa: E402  the area (areas/<name>/; --area or DAP_AREA)
+import window  # noqa: E402  the corpus window (area.yaml)
+LAB = pathlib.Path(paths.LABELS)   # committed model answers (pipeline/DESIGN.md step 2)
 OUT = HERE / "data.json"
 
 LENSES = ["talks", "research", "news", "yc", "podcasts"]  # index order used by the page
@@ -95,8 +98,8 @@ TERM_FINE = [(0.018, 5, 1400), (0.009, 3, 2600), (0.0045, 2, 3600)]
 TERM_SAME = 0.12      # the same phrase again only this far (map units) from any place it has, or 5 x the level's radius
 TERM_PLACES = 6       # and in at most this many places in all (a broad phrase like "AI agents" passed at 23 places)
 
-MONTHS = [f"{y}-{m:02d}" for y in (2025, 2026) for m in range(1, 13)][:23]
-QUARTERS = [f"{y}-Q{q}" for y in (2025, 2026) for q in range(1, 5)]
+MONTHS = window.MONTHS        # "2025-01" .. "2026-11"
+QUARTERS = window.QUARTERS
 
 
 def load():
@@ -337,7 +340,7 @@ def main():
     need("atlas-v3/build.py", [(f"corpus/{f}", "committed; or make " + t) for f, t in (
         ("items.jsonl", "corpus"), ("counts.json", "corpus"), ("phrases.json", "phrases"), ("item_phrases.json", "phrases"),
         ("map.json", "map stranded"), ("currents.json", "currents"))] +
-        [(f"areas/ai-discourse/labels/{f}", "committed: the model's names") for f in ("names-map.json", "names-currents.json", "names-members.json")])
+        [(f"{paths.rel(paths.LABELS)}/{f}", "committed: the model's names") for f in ("names-map.json", "names-currents.json", "names-members.json")])
     import names_guard  # the model's names must fit this build (fails it otherwise)
     names_guard.check()
     items, m, ph, iph, cur, names, cnames, counts = load()
@@ -388,7 +391,7 @@ def main():
     # ---------------- time: months, series ----------------
     month_ix = {mo: k for k, mo in enumerate(MONTHS)}
     bad = [it["id"] for it in items.values() if it["month"] not in month_ix]
-    assert not bad, ("items outside Jan 2025 to Nov 2026", bad[:5])
+    assert not bad, (f"items outside the window, {window.LABEL} (area.yaml)", bad[:5])
     per_month = collections.Counter(f"{it['lens']}|{it['month']}" for it in items.values())
     assert dict(per_month) == counts["months"], "per-item months differ from counts.json"
     for l in LENSES:  # monthly totals per lens sum to the lens totals
@@ -410,7 +413,7 @@ def main():
     for rk, row in counts["rows"].items():  # monthly totals per source sum to the source totals, and per year
         mo = src_month[rk]
         assert sum(mo.values()) == row["n"], (rk, sum(mo.values()), row["n"])
-        for y in ("2025", "2026"):
+        for y in window.YEARS:
             assert sum(v for k, v in mo.items() if k.startswith(y)) == row.get(y, 0), (rk, y)
     # quarters as the corpus has them
     for it in items.values():

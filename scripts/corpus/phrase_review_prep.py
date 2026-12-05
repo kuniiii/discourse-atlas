@@ -1,9 +1,11 @@
 """Step 2 prep: merge hyphen/space variants by code, then write 4 review files grouped by head word.
 Each row: key, display, document frequency, frequency per lens, one example title (shortest item with the phrase)."""
-import json, os, collections
+import json, os, sys, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 W = os.path.join(ROOT, "corpus", "work")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 C = json.load(open(os.path.join(W, "candidates.json")))
 items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
 groups = collections.defaultdict(list)

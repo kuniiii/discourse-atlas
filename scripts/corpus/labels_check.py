@@ -17,7 +17,9 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
+LABELS = paths.LABELS
 MANIFEST = os.path.join(LABELS, "MANIFEST.json")
 WORK = os.path.join(ROOT, "corpus", "work")
 

@@ -1,8 +1,10 @@
 """Validate a phrase review file: python3 -I scripts/corpus/check_review.py K  (checks review-out-K.tsv against review-in-K.tsv)."""
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 W = os.path.join(ROOT, "corpus", "work")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 TYPES = {"topic", "product", "org", "person", "method", "generic", "fragment"}
 k = sys.argv[1]
 keys_in = [l.split("\t")[0] for l in open(os.path.join(W, f"review-in-{k}.tsv")).read().splitlines()[1:]]

@@ -15,8 +15,10 @@ After a group is named or renamed and checked, stamp() writes the members it was
 import json, os, re, sys, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 C = lambda *p: os.path.join(ROOT, "corpus", *p)
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 BAR = 0.6
 # words a line uses for a source, and the item sources they cover (longest first)
 SOURCE_WORDS = [("ai engineer talks", {"AI Engineer talks"}), ("design talks", {"design talks"}),

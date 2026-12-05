@@ -8,16 +8,17 @@ Needs a Jev key and costs cents when there is something to ask (scripts/corpus/j
 import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 import idkeys  # noqa: E402
 import jev  # noqa: E402  endpoint, model, price, key, paid guard and the call-and-cache loop
 from jev_trial import QUESTIONS, ROOT  # noqa: E402
-AGENT = "canon-atlas/0.4 (jev_contribution)"
+AGENT = paths.user_agent("jev_contribution")   # area.yaml fetch.user_agent; refuses to run without one
 
 
 def main(argv):
     allow, budget, _ = jev.paid_flags(argv)
     items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
-    path = os.path.join(ROOT, "areas", "ai-discourse", "labels", "jev-labels.json")
+    path = os.path.join(paths.LABELS, "jev-labels.json")
     cache = json.load(open(path))
     idkeys.check([(r["id"], r["key"]) for r in items if r["id"] in cache["answers"]], "labels/jev-labels.json")
     by = {r["id"]: r for r in items}

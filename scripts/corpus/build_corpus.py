@@ -16,18 +16,21 @@ import json, os, re, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
+import window  # noqa: E402  the corpus window (area.yaml): HN stories and venue papers after its end are left out
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 RAW = os.path.join(ROOT, "corpus", "raw")
-LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 SEED = os.path.join(LABELS, "seed-2026-11-30.jsonl")  # the round-1 seed, frozen (freeze_seed.py); replaces data/derived
-EXCLUDE = os.path.join(ROOT, "areas", "ai-discourse", "exclude_orgs.local.txt")
+EXCLUDE = os.path.join(paths.AREA, "exclude_orgs.local.txt")
 
 
 def exclude_orgs():
     """The maintainer's organisation exclusion list: one regex per line in a gitignored local file (case flags inline).
     The file must exist, so a build never runs without the list by accident; an empty file excludes nothing."""
     if not os.path.exists(EXCLUDE):
-        sys.exit(f"{EXCLUDE} is missing: copy areas/ai-discourse/exclude_orgs.example.txt to it (it may stay empty)")
+        sys.exit(f"{EXCLUDE} is missing: copy {paths.rel(paths.AREA)}/exclude_orgs.example.txt to it (it may stay empty)")
     pats = [l.strip() for l in open(EXCLUDE) if l.strip() and not l.lstrip().startswith("#")]
     return re.compile("|".join(pats)) if pats else None
 
@@ -104,7 +107,6 @@ def doi_of(url):
 # History (maintainer decision, 1 Dec 2026): Hacker News and arXiv cs.HC are taken whole over the
 # corpus window by one rule each, replacing the 90- and 120-day samples inherited from data/. About AI is decided later
 # by the same flag as every item. Existing ids stay with their story or paper; new ones get H (stories) and A (papers).
-HN_END = "2026-11-30"          # last story day kept (points are a snapshot at fetch time; see sources-history.md)
 ARXIV_PRIMARY_ONLY = True      # only papers filed under cs.HC first (the venue-like rule; cross-lists stay in raw)
 CAP = 1500                     # in pooled views (map fit, phrase floor, currents) arXiv and HN count as at most this many items
 
@@ -120,7 +122,7 @@ def add_history(out, stats):
         print("warning: raw HN or arXiv files missing; kept the inherited samples")
         stats["history"] = "raw files missing; kept the inherited samples"
         return
-    from fetch_history import months   # every month of the window must be on disk, or the corpus has a hole
+    from window import months   # every month of the window must be on disk, or the corpus has a hole
     want = {f"{y}-{m:02d}.json" for y, m in months()}
     for name, files in (("hn", hn_files), ("arxiv-hc", ax_files)):
         gap = sorted(want - {os.path.basename(f) for f in files})
@@ -130,7 +132,7 @@ def add_history(out, stats):
     old_ax = {re.sub(r"v\d+$", "", r["url"].rsplit("/abs/", 1)[-1]): r for r in out if r.get("venue") == "arXiv cs.HC"}
     out[:] = [r for r in out if r.get("source_group") != "Hacker News" and r.get("venue") != "arXiv cs.HC"]
     stories = [h for f in hn_files for h in json.load(open(f))["stories"]]
-    stories = [h for h in stories if (h.get("title") or "").strip() and h["created_at"][:10] <= HN_END]
+    stories = [h for h in stories if (h.get("title") or "").strip() and h["created_at"][:10] <= window.END.isoformat()]
     n = 0
     for h in sorted(stories, key=lambda h: (h["created_at_i"], int(h["objectID"]))):
         o = old_hn.get(h["objectID"])
@@ -204,7 +206,7 @@ def add_venues(out, stats):
         mode = dates.most_common(1)[0][0] if dates else None
         for p in papers:
             date = p.get("date") if venue == "PACM HCI" else (mode or p.get("date"))
-            if not date or date[:4] not in ("2025", "2026") or date > "2026-11-30":
+            if not date or date[:4] not in window.YEARS or date > window.END.isoformat():
                 stats["venue papers outside the window"] += 1
                 continue
             date = date if len(date) == 10 else (date + "-01")[:10]
@@ -273,8 +275,8 @@ def preflight():
     src = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
     fetch_raw = "make fetch, or build without it: make corpus ALLOW_MISSING_RAW=1 (keeps the seed's samples; the corpus differs)"
     inputs = [("corpus/raw/uist-s2.json", "make fetch (fetch.py uist)"), ("corpus/raw/yc-all.json", "make fetch (fetch.py yc)"),
-              ("areas/ai-discourse/exclude_orgs.local.txt", "cp areas/ai-discourse/exclude_orgs.example.txt areas/ai-discourse/exclude_orgs.local.txt"),
-              ("areas/ai-discourse/labels/seed-2026-11-30.jsonl", "committed: git checkout it")]
+              (paths.rel(EXCLUDE), f"cp {paths.rel(paths.AREA)}/exclude_orgs.example.txt {paths.rel(EXCLUDE)}"),
+              (paths.rel(SEED), "committed: git checkout it")]
     inputs += [(f"corpus/raw/spoken/{show}/episodes.json", "make fetch (fetch_podcasts.py)") for show in src["podcasts"]]
     if "--no-spoken-text" not in sys.argv:
         inputs += [(f"corpus/raw/spoken/{c}/list.json", "fetch_spoken.py --allow-terms-risk (yt-dlp; README: Talks), or "
@@ -282,7 +284,7 @@ def preflight():
     if "--allow-missing-raw" not in sys.argv:
         inputs += [("corpus/raw/hn/*.json", fetch_raw), ("corpus/raw/arxiv-hc/*.json", fetch_raw), ("corpus/raw/venues/*.json", fetch_raw)]
     if "--no-jev" not in sys.argv:
-        inputs += [(f"areas/ai-discourse/labels/{f}", "committed: git checkout it, or pass --no-jev (the word rule alone; the corpus differs)")
+        inputs += [(f"{paths.rel(paths.LABELS)}/{f}", "committed: git checkout it, or pass --no-jev (the word rule alone; the corpus differs)")
                    for f in ("jev-about-ai.json", "jev-about-ai-raw.json")]
     need("build_corpus.py", inputs)
 
@@ -397,7 +399,7 @@ def main():
     stats["companion and adjunct papers dropped"] = n0 - len(out)
 
     batches = {"Winter": "01", "Spring": "04", "Summer": "06", "Fall": "09"}
-    ycs = [c for c in yc["companies"] if re.match(r"^(Winter|Spring|Summer|Fall) 202[56]$", c.get("batch") or "")]
+    ycs = [c for c in yc["companies"] if re.match(r"^(Winter|Spring|Summer|Fall) (%s)$" % "|".join(window.YEARS), c.get("batch") or "")]
     banned = exclude_orgs()
     for i, c in enumerate(sorted(ycs, key=lambda c: (c["batch"][-4:], batches[c["batch"].split()[0]], c["name"].lower())), 1):
         if banned and banned.search(c.get("name", "") + " " + (c.get("website") or "")):
