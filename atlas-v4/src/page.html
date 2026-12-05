@@ -502,6 +502,8 @@ body:not(.loading) .loading-note { display: none; }
   .eyebrow, .model-tag, .item-meta, .fchip, .lchip, .srcl-row .n, .srcl-h .lab, .srcl-note, .opt .k, .opt .n, .opt-h, .opts .more, .where, .where .mono, .tstrip .ts-row, .tstrip .btn, .tstrip .seg button,
   .pin-card .pin-meta, .tab .num, .small, .sub, .chip, .chip b, .entry-top, .pick .pick-why, .fx-kick, .fx-trail, .fx-sides .rw, .btn, .seg button, .sq.wide, .intro p, .intro button, .intro .howto { font-size: 13px; }
 }
+/* a touch screen with the laptop layout (a phone on its side): the panel ends at the visible screen, also with Safari's bars showing */
+@supports (height: 1dvh) { @media (min-width: 701px) { .side, .fpop.wide { max-height: calc(100dvh - var(--bar) - 24px); } } }
 </style>
 </head>
 <body class="loading">
@@ -511,7 +513,7 @@ body:not(.loading) .loading-note { display: none; }
   <div class="combo" id="combo">
     <div class="fbar" id="fbar" role="group" aria-label="What is open, then the filters">
       <span class="fchips" id="f-chips" aria-live="polite"></span>
-      <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" aria-label="Find a place, phrase or work" placeholder="Find a place, phrase or work">
+      <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="search" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" aria-label="Find a place, phrase or work" placeholder="Find a place, phrase or work">
       <span class="kbd" id="find-kbd" aria-hidden="true">⌘K</span>
       <span class="frule" aria-hidden="true"></span>
       <span class="lchips" id="f-lenses" role="group" aria-label="Filters: they change the map and every count, not what is open"></span>

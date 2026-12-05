@@ -141,7 +141,7 @@ function placePin() {
        while the map moves; it is away while the sheet is dragged and at the full stop, where there is no map left */
     const edge = st.sheet > 0 ? sheetH() : innerHeight - $('time').getBoundingClientRect().top;
     pinEl.hidden = st.sheet > 1 || !!placePin.drag;
-    Object.assign(pinEl.style, { top: 'auto', bottom: Math.round(edge + (st.sheet > 0 ? 26 : 8)) + 'px' });
+    Object.assign(pinEl.style, { left: '', top: 'auto', bottom: Math.round(edge + (st.sheet > 0 ? 26 : 8)) + 'px' });
     document.body.style.setProperty('--pin-h', pinEl.hidden ? '0px' : (pinEl.offsetHeight + 8) + 'px');
     return;
   }
@@ -153,6 +153,7 @@ function placePin() {
   if (L < v.ins.l + 4) L = Math.max(4, (v.W - w) / 2);
   let T = Math.max(v.ins.t + 8, Math.min(v.H - v.ins.b - h - 8, y - 18));
   if (phone() && L + w > x - 10 && L < x + 10) T = y + 22 + h < v.H - v.ins.b ? y + 22 : Math.max(v.ins.t + 4, y - 22 - h);   // on a phone the card never covers its own dot
+  pinEl.style.bottom = '';   // a phone turned on its side changes layout: nothing of the docked place may stay
   pinEl.style.left = Math.round(cr.left + L) + 'px'; pinEl.style.top = Math.round(cr.top + T) + 'px';
 }
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */

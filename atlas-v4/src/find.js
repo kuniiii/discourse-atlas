@@ -3,6 +3,8 @@
    (sources.js holds their list).
    Exports: findEl, paintBar, paintNav, paintLenses, setLens, openPop, closePop, openList, choose, shownRows. */
 const findEl = $('find'), optsEl = $('opts'), popEl = $('f-pop');
+/* a finger that lands outside find puts the keyboard down (a drag on the map sends no mouse event that would take the focus) */
+document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && document.activeElement === findEl && !e.target.closest('#fbar, #opts, #f-pop')) findEl.blur(); }, true);
 const fchip = (k, label, x, kind) => E('span', { class: 'fchip', dataset: { kind }, title: k + ' ' + label },
   E('span', { class: 'fk', text: k }), E('span', { class: 'fl', text: label }),
   E('button', { type: 'button', 'aria-label': 'Remove ' + label, title: 'Remove ' + label, text: '×', onclick: (e) => { e.stopPropagation(); x(); } }));
