@@ -9,7 +9,14 @@ step 4 changes items.jsonl on purpose).
   .venv/bin/python pipeline/parity.py              # build, recompute, compare
   .venv/bin/python pipeline/parity.py --no-build   # compare the data.json on disk only
   .venv/bin/python pipeline/parity.py --twice      # build twice and say whether the two data.json are identical
-  .venv/bin/python pipeline/parity.py --snapshot   # (re)write GOLDEN/hashes.json from the files on disk
+  .venv/bin/python pipeline/parity.py --snapshot   # (re)write GOLDEN/hashes.json (and pipeline/golden-hashes.json) from the files on disk
+  .venv/bin/python pipeline/parity.py --refit      # refit the map and the currents twice in a scratch folder and report how
+                                                   # far two runs agree (writes pipeline/determinism-refit.json; minutes)
+
+Besides data.json it checks that the committed labels match their MANIFEST hashes (scripts/corpus/labels_check.py) and
+that the compass worker's fixed.json is what compass.json and the names give (jev-compass/precompute.py fixed --check).
+Without the golden folder (it holds fetched text and is not public), data.json is compared by sha256 with the committed
+pipeline/golden-hashes.json instead; a rebuild from freshly fetched sources will differ, since the sources move.
 
 Run heavy builds under the memory cap:
   systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python pipeline/parity.py
@@ -24,6 +31,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 V3 = ROOT / "atlas-v3"
 PY = ROOT / ".venv" / "bin" / "python"
 GOLDEN = ROOT / "attic" / "golden-2026-12-05"
+HASHES = ROOT / "pipeline" / "golden-hashes.json"   # committed copy of GOLDEN/hashes.json
 DATA = V3 / "data.json"
 COPY_MAX = 20_000_000          # bigger files are recorded by sha256 only
 FLOAT_TOL = 0.0                # the build is byte-deterministic (determinism.json); keep exact
@@ -65,6 +73,7 @@ def snapshot():
                 shutil.copy2(src, dst)
         rec["files"][rel] = {"sha256": sha(src), "bytes": size, "copied": copied}
     (GOLDEN / "hashes.json").write_text(json.dumps(rec, indent=1) + "\n")
+    shutil.copy2(GOLDEN / "hashes.json", HASHES)
     print(f"snapshot: {len(rec['files'])} files in {GOLDEN.relative_to(ROOT)}/hashes.json")
 
 
@@ -130,9 +139,13 @@ def compare(golden_path, new_path, label="data.json"):
     return False
 
 
+def golden_hashes():
+    return json.loads(((GOLDEN / "hashes.json") if (GOLDEN / "hashes.json").exists() else HASHES).read_text())["files"]
+
+
 def inputs_report():
-    rec = json.loads((GOLDEN / "hashes.json").read_text())["files"]
-    changed = [NOW[rel] for rel in INPUTS if sha(ROOT / NOW[rel]) != rec[rel]["sha256"]]
+    rec = golden_hashes()
+    changed = [NOW[rel] for rel in INPUTS if not (ROOT / NOW[rel]).exists() or sha(ROOT / NOW[rel]) != rec[rel]["sha256"]]
     print("inputs: " + ("all equal to golden" if not changed else "differ from golden (expected only when a step "
                                                                       "changes them on purpose): " + ", ".join(changed)))
     # the corpus/work copies of the labels stay for older readers; say when they drift from the committed ones
@@ -142,10 +155,79 @@ def inputs_report():
         print("labels: these differ from their old corpus/work copies (older readers see the old ones): " + ", ".join(drift))
 
 
+def side_checks():
+    """The labels against their MANIFEST hashes, and the worker's fixed.json against what it is made from."""
+    ok = run([str(PY), str(ROOT / "scripts" / "corpus" / "labels_check.py"), "check"], "labels", head=False)
+    return run([str(PY), str(ROOT / "jev-compass" / "precompute.py"), "fixed", "--check"], "fixed.json", head=False) and ok
+
+
+def refit():
+    """Run build_map.py and build_currents.py twice each in a scratch root (inputs linked read-only, outputs there) and
+    say how far the runs agree with each other and with the committed fit. Writes pipeline/determinism-refit.json."""
+    import os, platform, tempfile
+    import numpy as np
+    from sklearn.metrics import adjusted_rand_score as ari
+    threads = os.environ.get("NUMBA_NUM_THREADS", "4")
+    space = json.loads((ROOT / "corpus" / "map.json").read_text())["meta"]["space"]
+    W = ROOT / "corpus" / "work"
+    res = {"made": f"pipeline/parity.py --refit, {time.strftime('%Y-%m-%d')}", "machine": platform.machine(),
+           "python": platform.python_version(), "numba_threads": threads, "space": space, "runs": {}}
+    with tempfile.TemporaryDirectory(prefix="refit-") as tmp:
+        T = pathlib.Path(tmp)
+        (T / "corpus" / "work").mkdir(parents=True)
+        (T / "scripts").symlink_to(ROOT / "scripts")
+        for f in ("items.jsonl", "phrases.json", "item_phrases.json"):
+            (T / "corpus" / f).symlink_to(ROOT / "corpus" / f)
+        for f in (space, space[:-4] + ".ids.json", space[:-4] + ".json"):
+            (T / "corpus" / "work" / f).symlink_to(W / f)
+        env = dict(os.environ, NUMBA_NUM_THREADS=threads)
+        maps, curs = [], []
+        for k in (1, 2):
+            t = time.time()
+            r = subprocess.run([str(PY), "-I", str(T / "scripts" / "corpus" / "build_map.py"), "--space", space], cwd=T, env=env, capture_output=True, text=True)
+            if r.returncode:
+                print(r.stdout[-500:], r.stderr[-1500:]); return 1
+            maps.append((T / "corpus" / "map.json").read_bytes())
+            r = subprocess.run([str(PY), "-I", str(T / "scripts" / "corpus" / "build_currents.py")], cwd=T, env=env, capture_output=True, text=True)
+            if r.returncode:
+                print(r.stdout[-500:], r.stderr[-1500:]); return 1
+            curs.append((T / "corpus" / "currents.json").read_bytes())
+            res["runs"][f"run{k}_seconds"] = round(time.time() - t)
+            print(f"refit run {k}: {time.time() - t:.0f} s", flush=True)
+
+    def map_compare(a, b):
+        A, B = json.loads(a), json.loads(b)
+        ia = {o["id"]: o for o in A["items"]}; ib = {o["id"]: o for o in B["items"]}
+        ids = sorted(set(ia) & set(ib))
+        xa = np.array([[ia[i]["x"], ia[i]["y"]] for i in ids]); xb = np.array([[ib[i]["x"], ib[i]["y"]] for i in ids])
+        moved = float(np.mean(np.hypot(*(xa - xb).T) > 0.01))
+        return {"bytes_identical": a == b, "ari_region": round(ari([ia[i]["region"] for i in ids], [ib[i]["region"] for i in ids]), 4),
+                "ari_cluster": round(ari([ia[i]["cluster"] for i in ids], [ib[i]["cluster"] for i in ids]), 4),
+                "share_moved_over_1pct_of_width": round(moved, 4)}
+
+    def cur_compare(a, b):
+        A, B = json.loads(a)["communities"], json.loads(b)["communities"]
+        same = sorted(map(sorted, (c["phrases"] for c in A))) == sorted(map(sorted, (c["phrases"] for c in B)))
+        return {"bytes_identical": a == b, "same_communities": same, "n": [len(A), len(B)]}
+
+    res["map_run1_vs_run2"] = map_compare(*maps)
+    res["currents_run1_vs_run2"] = cur_compare(*curs)
+    before = W / "map.before-stranded.json"   # the committed fit as build_map.py wrote it
+    if before.exists():
+        res["map_run1_vs_committed_fit"] = map_compare(maps[0], before.read_bytes())
+    res["currents_run1_vs_committed"] = cur_compare(curs[0], (ROOT / "corpus" / "currents.json").read_bytes())
+    res["note"] = "measured on one machine; nothing is claimed for other architectures or thread counts until measured there"
+    (ROOT / "pipeline" / "determinism-refit.json").write_text(json.dumps(res, indent=1) + "\n")
+    print(json.dumps(res, indent=1))
+    return 0
+
+
 def main():
     a = set(sys.argv[1:])
     if "--snapshot" in a:
         snapshot(); return 0
+    if "--refit" in a:
+        return refit()
     golden_data = GOLDEN / "atlas-v3" / "data.json"
     if "--twice" in a:
         if not build(): return 1
@@ -160,8 +242,14 @@ def main():
     ok = True
     if "--no-build" not in a:
         ok = build() and recompute()
+    ok = side_checks() and ok
     inputs_report()
-    ok = compare(golden_data, DATA) and ok
+    if golden_data.exists():
+        ok = compare(golden_data, DATA) and ok
+    else:   # no golden copy here (it is not public): compare by the committed hash
+        same = sha(DATA) == golden_hashes()["atlas-v3/data.json"]["sha256"]
+        print("data.json: " + ("sha256 equals the committed golden hash" if same else "sha256 differs from the committed golden hash"))
+        ok = same and ok
     print("PARITY " + ("PASSES" if ok else "FAILS"))
     return 0 if ok else 1
 

@@ -15,6 +15,8 @@ For every one of the phrase map's 3,475 phrases, taken as the query:
   ... precompute.py stamp                adds the phrase key and pool hash to cached answers that lack them (once,
                                          after checking that a new pools.json has the same pool lists as the old one)
   ... precompute.py assemble             writes jev-compass/compass.json from the local pools and the Jev cache
+  ... precompute.py fixed [--check]      writes worker/src/fixed.json (the worker's vocabulary and regions) from
+                                         compass.json and labels/names-map.json; --check only compares (pipeline/parity.py)
 
 Each cached answer records its phrase key and a short hash of the pool it was asked about. An answer whose key or pool
 no longer matches pools.json is ignored and asked again, so a new map or phrase list cannot reuse stale answers.
@@ -247,10 +249,35 @@ def extrapolate(PH, P, D, n):
     return spent(D), est, len(rest), tpb
 
 
+FIXED = os.path.join(HERE, "worker", "src", "fixed.json")
+
+
+def fixed(check=False):
+    """The worker's fixed lists: every compass phrase as shown (sorted), and each region's name and line (by id)."""
+    C = json.load(open(os.path.join(HERE, "compass.json")))
+    names = json.load(open(os.path.join(LABELS, "names-map.json")))["regions"]
+    out = json.dumps({"regions": {v["name"]: v["line"] for _, v in sorted(names.items(), key=lambda x: int(x[0]))},
+                      "vocab": sorted(p[1] for p in C["phrases"])})
+    now = open(FIXED).read() if os.path.exists(FIXED) else ""
+    if check:
+        if now != out:
+            a, b = json.loads(now or "{}"), json.loads(out)
+            print("fixed.json differs from what compass.json and names-map.json give:",
+                  {k: (len(a.get(k) or []), len(b[k])) for k in b if a.get(k) != b[k]})
+            return 1
+        print("fixed.json matches compass.json and names-map.json")
+        return 0
+    open(FIXED, "w").write(out)
+    print("wrote", FIXED)
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "local":
         return local()
+    if cmd == "fixed":
+        sys.exit(fixed(check="--check" in sys.argv))
     PH = phrases()
     P = json.load(open(POOLS))
     assert P["keys"] == [p["key"] for p in PH], "pools.json is stale: run local again"
