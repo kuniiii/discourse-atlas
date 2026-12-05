@@ -33,7 +33,7 @@ RULES = [
      re.I, "a request to another host on load (an outbound link a person clicks is fine and is not matched in JS strings)"),
 ]
 LONG = 300
-B64 = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
+B64 = re.compile(r"^[A-Za-z0-9+/_-]+={0,2}$")   # base64 or base64url: packed numbers, not text
 
 # the published files: anything else in the folder is a hit
 ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"robots\.txt", r"_headers",
