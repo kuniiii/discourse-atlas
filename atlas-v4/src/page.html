@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E6E1D2">
 <title>Discourse Atlas</title>
 <meta name="description" content="{{DESC}}">
 <link rel="preload" href="poster.webp" as="image" fetchpriority="high">
@@ -32,7 +33,7 @@ h1, h2, h3 { margin: 0; }
 button { font-family: inherit; color: var(--ink); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .btn { min-height: 28px; padding: 0 11px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--white); box-shadow: 2px 2px 0 var(--ink); font-size: 12.5px; cursor: pointer; }
-.btn:hover { background: var(--surface-2); }
+@media (hover: hover) { .btn:hover { background: var(--surface-2); } }   /* a finger has no hover: on a touch screen the fill would stay on the last tapped button */
 .btn:active, .btn[aria-pressed="true"] { background: var(--sel); box-shadow: none; transform: translate(2px, 2px); }
 .seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--white); overflow: hidden; }
 .seg button { background: var(--white); font-size: 12px; padding: 2px 9px; border: 0; cursor: pointer; }
@@ -89,14 +90,15 @@ button { font-family: inherit; color: var(--ink); }
 .fpop { min-width: 190px; }
 .fpop .ph { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; color: var(--muted-2); padding: 6px 12px 2px; }
 .fpop button { display: block; width: 100%; text-align: left; font-size: 13px; border: 0; background: none; padding: 5px 12px; cursor: pointer; }
-.fpop button:hover, .fpop button[aria-pressed="true"] { background: var(--sel); }
+.fpop button[aria-pressed="true"] { background: var(--sel); }
+@media (hover: hover) { .fpop button:hover { background: var(--sel); } }
 .combo .model-tag { position: absolute; left: 10px; top: calc(100% + 4px); }
 /* the sources list (sources.js): in the bar's popover, and in the phone sheet's Sources tab */
 .fpop.wide { width: 452px; max-width: 92vw; padding: 10px 14px 10px; max-height: calc(100vh - var(--bar) - 24px); }
 .srcl { display: grid; gap: 10px; font-size: 13px; }
 .srcl-pre { display: flex; flex-wrap: wrap; gap: 5px; }
 .fpop .srcl-pre button.srcp, .srcp { display: inline-block; width: auto; font: inherit; font-size: 12px; line-height: 1.5; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--white); cursor: pointer; }
-.fpop .srcl-pre button.srcp:hover, .srcp:hover { background: var(--surface-2); }
+@media (hover: hover) { .fpop .srcl-pre button.srcp:hover, .srcp:hover { background: var(--surface-2); } }
 .fpop .srcl-pre button.srcp[aria-pressed="true"], .srcp[aria-pressed="true"] { background: var(--sel); font-weight: 600; }
 .srcl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; align-items: start; border-top: 1.5px solid var(--ink); padding-top: 4px; }
 .srcl-kind { display: grid; padding-top: 6px; }
@@ -261,7 +263,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .empty { font-size: 13px; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .chip { font: inherit; font-size: 12.5px; line-height: 1.5; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--white); white-space: nowrap; cursor: pointer; }
-.chip:hover { background: var(--surface-2); }
+@media (hover: hover) { .chip:hover { background: var(--surface-2); } }
 .chip b { font-family: var(--font-mono); font-weight: 400; font-size: 11px; color: var(--muted-2); margin-left: 5px; }
 .more { justify-self: start; }
 .wtag { font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--ink); padding: 0 5px; background: var(--white); letter-spacing: .03em; }
@@ -410,7 +412,14 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .zoomctl [data-z="in"], .zoomctl [data-z="out"] { display: none; }   /* a pinch and a double tap zoom */
   .dbg-log { left: 8px; width: calc(100vw - 16px); }
   /* the start on a phone: one line on what this is, then the recent works; what an echo is comes after the list */
-  .entry-line { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--ink); }
+  .entry-line { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.3; color: var(--ink); }
+  .entry { padding-top: 8px; gap: 6px; }   /* tight above the list: the smallest phone shows the first pair whole */
+  .entry .entry-lede { margin-top: 6px; }
+  /* a place's head is short on a phone, so its first pick and the reason for it are in view: Copy link is drawn small and keeps a finger-sized area */
+  #fx-head { padding-top: 10px; padding-bottom: 8px; gap: 6px; }
+  .fx-headrow .copylink { min-height: 0; padding: 5px 10px; font-size: 13px; position: relative; }
+  .fx-headrow .copylink::after { content: ""; position: absolute; inset: -12px -4px; }
+  .picks { padding-top: 10px; }
   .entry .entry-lede { order: 2; }
   .entry .entry-foot { order: 3; }
   .entry-echoes { gap: 14px; }

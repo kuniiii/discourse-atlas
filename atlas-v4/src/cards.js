@@ -123,6 +123,15 @@ function renderPin(force) {
   document.body.append(pinEl); pinFor = i;
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();
+  if (!force) dotClear(i);
+}
+/* a phone: the docked card must not sit on its own dot. When it would, the map slides the dot to the middle of the room
+   left above the card: once, at the pin (also at the end of a flight to a found work); after that the map is the visitor's */
+function dotClear(i) {
+  if (!phone() || !pinEl || pinEl.hidden || !st.view) return;
+  const v = (fly && fly.to) || st.view, top = pinEl.getBoundingClientRect().top - glc.getBoundingClientRect().top, y = VY(v, M.Y[i]);
+  if (y < top - 16 || top < v.ins.t + 60) return;
+  flyTo(clampV({ ...v, cy: v.cy + (y - (v.ins.t + (top - v.ins.t) / 2)) / (v.s0 * v.k) }), 260);
 }
 /* the keyboard follows a work pinned from find to its card: the card is the last element of the page, far behind Tab.
    The card is hidden while its dot is out of view (the frames of the flight there), so this waits for it, about a
