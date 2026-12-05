@@ -257,6 +257,7 @@ function wordClick(j) {
 function pick(i) {
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
   renderPin(); redraw(); scheduleHash();
+  if (i >= 0 && !KEYS) keysReady().then(() => { if (st.picked >= 0) scheduleHash(); }, () => { /* the id stays */ });
 }
 /* a clicked work: its card pinned beside its dot (the focus stays), or with the jig's other switch the work and its
    NEIGH_K nearest become the where */

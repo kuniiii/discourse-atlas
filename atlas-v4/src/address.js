@@ -89,7 +89,7 @@ function xHash() {
   if (st.lens.src) x.src = st.lens.src;
   if (FJ.wc !== FDEF.wc) x.wc = FJ.wc;
   if (FJ.phr !== FDEF.phr) x.fp = FJ.phr; if (FJ.work !== FDEF.work) x.fw = FJ.work; if (FJ.draw !== FDEF.draw) x.fd = FJ.draw;
-  if (st.picked >= 0) x.it = M.ID[st.picked];
+  if (st.picked >= 0) x.it = KEYS ? KEYS[st.picked] : M.ID[st.picked];   // the stable key once keys.v1.json is in (share.js)
   const jd = jDiff(); if (Object.keys(jd).length) x.j = JSON.stringify(jd);
   if (st.jig) x.jig = '1';
   if (!st.panel) x.pn = '0';
