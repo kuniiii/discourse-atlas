@@ -43,7 +43,8 @@ const PICKS = (() => {
     'Signal is ranked within the work’s own group: views within a talk event, citations within a venue and year, points on Hacker News, views within a podcast show. A count of zero does not count.',
     'The best of each source comes first, then the second best, from the group (Research or Builders) with fewer picks first. At most 2 per source and one per title; a paper and its preprint count once.',
     'Works with no count at all (YC companies, arXiv preprints) fill one slot, or more while a place has fewer than ' + MIN + ' picks: the most central one.',
-    'Each reason gives the count. It calls a work the most viewed, cited or upvoted of its group “in this place” only when no work of that group in the whole place has a higher count, and “near the middle of this place” when that holds only among the works near the middle. When a work near the middle that these rules left out has a higher count, the reason gives no standing. A share of the whole group (its works on this map) is given only in its top tenth. A paper with fewer than ' + LOW + ' citations is not called the most cited.',
+    'Each reason gives the count. It calls a work the most viewed, cited or upvoted of its group “in this place” only when no work of that group in the whole place has a higher count, and “near the middle of this place” when that holds only among the works near the middle.',
+    'When a work near the middle that these rules left out has a higher count, the reason gives no standing. A share of the whole group (its works on this map) is given only in its top tenth. A paper with fewer than ' + LOW + ' citations is not called the most cited.',
     'A place with fewer than ' + MIN + ' picks by these rules gets its most central works that have a count, from the whole place, and says so.'];
 
   const normTitle = (t) => String(t || '').toLowerCase().replace(/^(show|ask|launch|tell) hn:\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim();

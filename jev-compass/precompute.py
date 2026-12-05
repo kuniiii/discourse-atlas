@@ -40,7 +40,7 @@ POOLS = os.path.join(WORK, "pools.json")
 sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
 import jev  # noqa: E402  endpoint, model, price and key (scripts/corpus/jev.py), and the polite limiter
 
-AGENT = "canon-atlas/0.5 (jev compass precompute)"
+AGENT = "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas) (jev compass precompute)"
 URL, MODEL, PRICE = jev.URL, jev.MODEL, jev.PRICE_PER_TOKEN
 CAP = 4.90          # the precompute's share of the $5.00 task cap; $0.10 is left for the worker's tests
 THREADS = 6         # polite's jev bucket allows 6 in flight

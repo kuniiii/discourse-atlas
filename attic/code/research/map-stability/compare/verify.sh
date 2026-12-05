@@ -1,7 +1,7 @@
 #!/bin/bash
 # Re-fit one key comparison per alternative with the shared harness, one job at a time, each under a 4 GB cap.
 # Writes results/verify-*.json (no plots). Waits for any other harness run to finish first.
-cd /home/pk/Development/ai-canon-atlas || exit 1
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 1   # the repo root
 export OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2
 while pgrep -f "harness/run.py" > /dev/null; do sleep 5; done
 S=research/map-stability

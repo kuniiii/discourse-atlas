@@ -10,8 +10,8 @@ screenshot show every page at laptop width; `crop` then cuts it into one image p
   python3 scripts/sheet.py crop NAME                          cut research/shots/NAME.png into one PNG per page:
         proposals/NN-x/screenshot.png for proposal pages, research/shots/NAME-<i>.png otherwise
 
-Serve the project root over http first (frames of file:// pages are unreliable):
-  python3 -m http.server 8877 --bind 127.0.0.1 --directory /home/pk/Development/ai-canon-atlas
+Serve the project root over http first, from the project root (frames of file:// pages are unreliable):
+  python3 -m http.server 8877 --bind 127.0.0.1 --directory .
 Then, one screenshot for the whole sheet (agent-browser, viewport 1280 wide):
   agent-browser --session canon-atlas-shots set viewport 1280 900
   agent-browser --session canon-atlas-shots open http://127.0.0.1:8877/research/shots/NAME.html

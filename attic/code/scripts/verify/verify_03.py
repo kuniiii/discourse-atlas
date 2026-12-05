@@ -52,7 +52,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 PAGE = ROOT / "proposals" / "03-who-carries-what"
-JSDOM_PATHS = ["/tmp/claude-1000/jsd/node_modules", "/home/pk/.hermes/hermes-agent/node_modules"]
+JSDOM_PATHS = [p for p in (os.environ.get("JSDOM_PATH"), "/tmp/claude-1000/jsd/node_modules", str(Path.home() / ".hermes/hermes-agent/node_modules")) if p]   # as verify_09.py
 
 OUT = []
 STATS = collections.Counter()

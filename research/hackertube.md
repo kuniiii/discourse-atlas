@@ -163,4 +163,4 @@
 - https://hackertv.org/
 - https://techaddo.com/posts/awesome-hacker-news
 - https://www.ssp.sh/brain/querying-hackernews-with-duckdb-directly/
-- Local, read only: /home/pk/Development/ai-canon-atlas/research/rights.md, /home/pk/Development/ai-canon-atlas/scripts/corpus/fetch_spoken.py, /home/pk/Development/ai-canon-atlas/corpus/README.md
+- Local, read only: research/rights.md, scripts/corpus/fetch_spoken.py, corpus/README.md

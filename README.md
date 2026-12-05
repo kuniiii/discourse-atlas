@@ -158,6 +158,7 @@ make page        # the page data and its checks (the same as make check); needs 
 make check       # the page data, an independent recompute of every number it shows, the label hashes and guards
 make parity      # make check, then the page data against the maintainer's own copy
 make browser-check   # the browser checks of the atlas-v3 page (Node 22)
+make launch-check    # the step before a deploy: the launch tests and checks in order, stopping at the first failure
 make export DEST=../atlas-public   # a narrow copy of the tree from an allowlist, with a leak scan (see pipeline/PUBLISHED.md)
 ```
 

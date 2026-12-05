@@ -26,8 +26,8 @@ python3 -m http.server 8000      # in this folder, then open http://localhost:80
 
 The build needs Python 3 and Node (it runs `node --check` on the joined script) and nothing outside this folder.
 
-The default build leaves the Jev compass out: no Compass tab, no compass files, nothing sent anywhere but the page's own
-host; find matches places, phrases and works on the page. `build.py --compass` puts it in (its rings from the
+The default build has the Jev compass off: no Compass tab, no compass files, nothing sent anywhere but the page's own
+host; find matches places, phrases and works on the page. `build.py --compass` turns it on (its rings from the
 precompute, loaded the first time the find field is used); `--compass --live` adds live readings by the Jev Worker.
 `build.py --data` remakes `atlas.v1.json` from the corpus first (it imports `../atlas-v3/build.py`'s data code).
 
@@ -55,7 +55,8 @@ There are no imports. build.py joins the modules **in the order of `MODULES`** i
 share one scope: each module sees every top-level name declared by the modules before it, and a name may be declared
 only once (build.py checks). A function can call a name declared later, because it runs after everything is loaded.
 `data.js` awaits the data, so everything after it can use it at once. A `BUILD` constant comes first:
-`{worker, test, data}` (the Jev Worker's URL or empty, whether this is the test page, a hash of the data).
+`{worker, test, data, compass, poster}` (the Jev Worker's URL or empty, whether this is the test page, a hash of the
+data, the compass's two files or null when it is off, where the first paint's poster sits).
 
 | module | what it holds |
 |---|---|
@@ -63,6 +64,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | picks.js | the picks of a set of works, each with its reason (pure; build_picks.mjs runs it in node) |
 | slug.js | a place's page address, /p/<slug>/ (pure; build_pages.mjs runs it in node) |
 | ui.js | DOM helpers (`E`, `S`, `fmt`, the tooltip) and the error note |
+| poster.js | the first paint: a poster of the whole map over the square the map will draw in, before the data is in (`poster.webp`; main.js fades it out under the first real frame) |
 | data.js | fetching atlas.v1.json; names, the words and their sizes, the grids, the dot order |
 | state.js | the state in one place (`st`, `J`, `FJ`, `TM`), the memo, what is dirty |
 | view.js | the view, the canvas size, where the overlays sit (the maker line in the map's corner among them), flights, the glide |
@@ -73,10 +75,10 @@ only once (build.py checks). A function can call a name declared later, because 
 | focus.js | the focus (a where plus a what): keys, masks, counts, spots, word clicks |
 | scene.js | what the map draws over the words for the focus: treatment, dots, tag, titles |
 | cards.js | item rows, hover cards, the pinned card, the legend |
-| panel.js | the panel: Focus, Compass and About tabs |
+| panel.js | the panel: Focus and About tabs (Compass when the build has it; Sources on a phone) |
 | entry.js | the start (echoes: recent works beside their nearest older work by text in the other group; #entry=a, b and c for the earlier starts) and every focus's picks |
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
-| jev.js | the Jev compass (phrase rings, live readings when a Worker is set) |
+| jev.js | the Jev compass (phrase rings, live readings when a Worker is set). Off in the default and launch builds: the module is still joined into the page, but `BUILD.compass` is null, so no tab shows and nothing of it loads; `build.py --compass` turns it on |
 | sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |
 | find.js | the find bar: the focus chips, the find field (⌘K), the time and sources chips |
 | time.js | the time strip, play, quarters, decay |
@@ -121,7 +123,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | `node checks/pure.mjs` | node, `../atlas-v3/checks/cases.json` | prints the model's numbers for fixed cases |
 | `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected); the sources per window and a CHI and UIST filter from the corpus's own fields |
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
-| `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 31 states, each with its trace, invariants and a picture |
+| `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 34 states, each with its trace, invariants and a picture |
 | `node checks/phone.mjs --cdp PORT --url ... [--no-shots]` | a Chrome with `--remote-debugging-port` (agent-browser's: `get cdp-url`) | 390 x 844, touch: pan, pinch, tap, lens, sheet |
 | `node checks/j1.mjs --url ... [--entry e\|a\|b\|c] [--all]` | agent-browser | the J1 test: links on a cold open, picks after one click, a dot's card, word budgets, every place's picks |
 | `node checks/find.mjs --url ...` | agent-browser | finding yourself: 30 titles per source by their first three words, a venue and year, Enter pins |

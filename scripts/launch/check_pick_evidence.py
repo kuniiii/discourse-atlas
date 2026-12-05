@@ -3,10 +3,10 @@
 The names checker marked, by reading, which of each place's likely picks are off topic (names-verdicts.json). This
 asks whether one number would have caught them: the share of a pick's 15 nearest works by text (fix_stranded's
 space) that sit in the same place. If off-topic picks have low shares and good ones high, the picks-data rule can
-require a floor; the brief says "add text-neighbour evidence, do not patch single items".
+require a floor: evidence from text neighbours for every pick, not a patch for single items.
 
 Needs the neighbours: check_stranded_after.py --dump FILE.npz first.
-Run: .venv/bin/python scripts/launch/check_pick_evidence.py --nn FILE.npz --root /home/pk/Development/ai-canon-atlas
+Run from the repo root: .venv/bin/python scripts/launch/check_pick_evidence.py --nn FILE.npz   (--root names another copy)
 Writes launch-checks/data-embarrassments/pick-evidence.json.
 """
 import argparse

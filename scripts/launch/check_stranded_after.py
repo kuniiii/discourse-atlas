@@ -9,8 +9,9 @@ are the ones picks put on the first screen.
 A near miss is a work that passes but is close to both limits: margin = max(0, D_FAR - far) / D_FAR +
 max(0, same - SAME_MIN) / (1 - SAME_MIN); the smallest margins are the nearest misses.
 
-Run: systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 \
-     .venv/bin/python scripts/launch/check_stranded_after.py --root /home/pk/Development/ai-canon-atlas
+Run from the repo root (--root names another copy of the repo):
+     systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 \
+     .venv/bin/python scripts/launch/check_stranded_after.py
 Writes launch-checks/data-embarrassments/stranded-after.json in this repo.
 """
 import argparse

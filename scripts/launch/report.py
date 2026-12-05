@@ -7,7 +7,7 @@ BUDGET = 1.6e6   # the brief: a first visit pulls at most 1.6 MB over the wire
 # which piece of launch work removes each kind of hit
 FIXED_BY = {
     "tailnet": "method-page: the Method and Data links in panel.js point at the tailnet; the Method page replaces them",
-    "workers.dev": "compass-off-switch: the compass is off at launch, so jev.js and its Worker address leave the public script",
+    "workers.dev": "compass-off-switch: the compass is off at launch, so its Worker address leaves the public script (jev.js stays joined in, switched off)",
     "long-text": "method-page: the model's naming notes in meta belong on the Method page, not in the shipped data",
     "google-fonts": "this build: fonts ship as local files",
     "third-party-request": "visitor-mode or the module named",

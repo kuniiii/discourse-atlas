@@ -281,7 +281,7 @@ window.atlasSelfTest = async function () {
   window.atlasDo.hoverAt(d[1] + 1, d[2] + 1); await frame2();
   const tipEl = tip.el();
   ok('hover on a dot shows its tooltip and its ring (no map frame)', st.hover && st.hover.kind === 'i' && tipEl && !tipEl.hidden && tipEl.textContent.includes(titleOf(st.hover.id)) && /Click to pin/.test(tipEl.textContent) && !hoverRing.hidden, st.hover && M.ID[st.hover.id]);
-  // the hover ring is concentric with its dot (Peter, 5 Dec 2026: "not concentric"): the ring's centre as the browser
+  // the hover ring is concentric with its dot (it once sat off centre): the ring's centre as the browser
   // lays out its circle, against the dot's centre as the GPU drew it (the centroid of its pixels) and as the shader
   // places it (VX * dpr), in canvas (device) pixels, on an isolated dot at zoom 12
   { const vKeep = st.view; setHover(null); st.view = clampV({ ...st.view, k: 12 }); draw();
@@ -314,8 +314,8 @@ window.atlasSelfTest = async function () {
     }
     ok('the hover ring is concentric with its dot: its centre within 0.25 device px of the dot as drawn and as placed', good, det || 'no isolated dot');
     setHover(null); st.view = vKeep; draw(); }
-  // a new tool hides an unpinned hover card at once; a pinned card stays (Peter, 5 Dec 2026: "hovered cards become
-  // sticky even when a new tool (like lens) is triggered")
+  // a new tool hides an unpinned hover card at once; a pinned card stays (a hover card once stuck on screen when
+  // another tool, such as the lens, opened)
   { const key = (k, o) => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...(o || {}) }));
     const none = () => !st.hover && !tip.shown() && hoverRing.hidden;
     const dd = dotOnScreen(), hov = (q) => { window.atlasDo.hoverAt(q[1] + 1, q[2] + 1); return !!st.hover && tip.shown(); };
@@ -361,7 +361,7 @@ window.atlasSelfTest = async function () {
   okFx('story: a box replaces the region, the phrase stays: ' + FX.box + ' of the box’s ' + FX.boxAlone, sn('04').n === FX.box && sn('04').boxAlone === FX.boxAlone && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
   okFx('story: Back undoes the box (' + FX.narrow + '), Forward brings it back (' + FX.box + ')', sn('05 ').n === FX.narrow && sn('05b').n === FX.box, [sn('05 ').n, sn('05b').n]);
   okFx('story: a time lens filters every count, never the focus: ' + FX.lens.join(', ') + ' in the last six months', sn('06').region === FX.lens[0] && sn('06').phrase === FX.lens[1] && sn('06').n === FX.lens[2] && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
-  ok('story: with a time range on, the tag says how many of the focus\'s works fall in it (Peter, 5 Dec: a bare “0 works” confused)', / of [\d,]+ works? in /.test(sn('06').tag) && !/ in /.test(sn('05 ').tag), [sn('05 ').tag, sn('06').tag]);
+  ok('story: with a time range on, the tag says how many of the focus\'s works fall in it (a bare “0 works” was confusing)', / of [\d,]+ works? in /.test(sn('06').tag) && !/ in /.test(sn('05 ').tag), [sn('05 ').tag, sn('06').tag]);
   ok('the tag count: none in the range says none of the whole, all in range or no range keeps the plain count', (() => { const keep = st.win.slice(); st.win[0] = Math.max(0, LASTM - 2); const a = tagCount({ n: 0, nAll: 14 }), b = tagCount({ n: 14, nAll: 14 }); st.win[0] = keep[0]; st.win[1] = keep[1]; return /^None of 14 works in /.test(a) && b === '14 works'; })(), '');
   ok('story: at most one focus treatment at every step, and one tag', S1.every((s) => s.treat.length <= 1) && S1.slice(1).every((s) => s.treat.length === 1), S1.map((s) => s.treat.join('+')).join(' '));
   setF('phr', 'replace'); const S2 = await window.atlasStory(), sr = (k) => S2.find((s) => s.step.startsWith(k));
@@ -464,7 +464,7 @@ window.atlasSelfTest = async function () {
   st.view = clampV({ ...st.view, k: K_MAX, cx: dens[1], cy: dens[2] }); draw(); await frame2();
   const titles = new Set(); for (const i of ORDER) titles.add(titleOf(i));
   const drawnTexts = st.drawn.map((L) => (L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : ''));
-  // (5 Dec 2026: Peter turned titles beside their dots on when zoomed in, the jig's ti; a title is never a word, and none shows with ti off)
+  // (titles beside their dots are on when zoomed in, the jig's ti; a title is never a word, and none shows with ti off)
   const ztN = st.drawn.filter((L) => L.kind === 'zt').length; setJ('ti', false); draw(); const ztOff = st.drawn.filter((L) => L.kind === 'zt').length; setJ('ti', true); draw();
   ok('at the deepest zoom without a place, titles come only beside their dots (the jig\u2019s titles when zoomed in), never as words; none with the switch off', st.drawn.every((L) => ['t', 'r', 'm', 'zt'].includes(L.kind)) && !drawnTexts.some((t) => t.length > 30 && titles.has(t)) && ztN > 0 && ztOff === 0, { drawn: st.drawn.length, ztN, ztOff });
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
@@ -774,7 +774,7 @@ window.atlasSelfTest = async function () {
     for (const [k, x, y] of [[kT * 1.3, spot[0], spot[1]], [kT * 2, 0.3, 0.55], [Math.min(K_MAX, kT * 3.5), TERMS[0][1], TERMS[0][2]]]) { st.view = clampV({ ...st.view, k, cx: x, cy: y }); draw(); draw(); cl.push(clash()); }
     commit({ where: { k: 'c', id: M.C[ztOrder().order[0]], how: 'map' }, what: null }, {}); st.view = fitTo(whereFrame(st.focus.where)); st.view = clampV({ ...st.view, k: Math.max(st.view.k, kT * 1.5) }); draw(); draw(); cl.push(clash());
     ok('titles when zoomed in: never over each other, a word, a region name, a callout or the tag (3 views and a place open)', cl.every((c) => !c.bad.length) && cl.filter((c) => c.n > 0).length >= 3, cl.map((c) => c.n + (c.bad.length ? ' ' + c.bad.slice(0, 3).join(', ') : '')));
-    // no title covers a dot (Peter, 5 Dec 2026: a title ran across the dot he hovered): every title's box against
+    // no title covers a dot (a title once ran across the hovered dot): every title's box against
     // every drawn dot's disc (its radius now; the focus's dots the larger one), in 3 deep views
     { const dotHits = () => { const v = st.view, s = v.s0 * v.k, r0 = dotRad(v.k), r1 = Math.max(2.2, r0 + 0.9), fm = isEmpty(st.focus) ? null : fMask(st.focus), bad = [];
         const T = zts(); let pairs = 0;
@@ -832,7 +832,7 @@ window.atlasSelfTest = async function () {
       off === 0 && back > 0 && offAgain && onAgain > 0 && /%22ti%22%3Afalse|"ti":false/.test(hOff) && !/ti/.test(decodeURIComponent((hOn.match(/[#&]j=([^&]*)/) || ['', ''])[1])) && !!jig && jig.type === 'checkbox' && jig.checked,
       { off, back, offAgain, onAgain, hOff: hOff.slice(0, 120) });
     st.view = keepV; setWindow(keepW); st.noFade = true; draw(); }
-  // long titles wrap (Peter, 5 Dec 2026: "the ellipsis cuts useful stuff very early"): titles when zoomed in, the lens's
+  // long titles wrap (an early ellipsis cut off the useful part of a title): titles when zoomed in, the lens's
   // rim labels and the titles in place run to 2 lines (3 for a title when zoomed in) before any ellipsis; no line is wider than its max
   { const fitsIn = (t, W, L, mw, ind) => { const w = String(t).split(/\s+/).filter(Boolean); let n = 0, k = 0; while (k < w.length) { let line = w[k++]; if (mw(line) > W - (n ? 0 : ind || 0)) return false; while (k < w.length && mw(line + ' ' + w[k]) <= W - (n ? 0 : ind || 0)) line += ' ' + w[k++]; n++; } return n <= L; };
     const norm = (t) => String(t).split(/\s+/).filter(Boolean).join(' ');

@@ -24,6 +24,9 @@
 #                   Needs the built atlas-v3 page; the checks of the atlas-v4 page are in atlas-v4/README.md
 #   make export DEST=../atlas-public   a narrow copy of the tree from the allowlist in scripts/export_public.py, with a
 #                   leak scan (pipeline/PUBLISHED.md). Needs git; publishing anything needs the maintainer's OK
+#   make launch-check   the step before a deploy: the picks tests, recompute.py, the launch unit tests, the Method page's
+#                   check and, when public-site/ is built, its page check; stops at the first failure. Needs Node,
+#                   the built corpus and `uv sync --frozen`
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
 #
 # Not targets: the phrase review and the names of regions, places and currents are a model's judgement, committed
@@ -49,7 +52,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
+.PHONY: segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -125,6 +128,17 @@ test:    # the tiny demo test fits a small UMAP: under the cap too
 
 browser-check:
 	cd atlas-v3/checks && npm ci && node verify.mjs
+
+# the step before a deploy: each line must pass before the next runs. recompute.py reads the built corpus; the page
+# check reads the built site (scripts/launch/build_site.py) and is skipped, with a line that says so, when it is missing
+launch-check:
+	node --test scripts/launch/picks.test.mjs
+	$(CAP) $(PY) atlas-v4/checks/recompute.py
+	$(CAP) $(PY) -m pytest scripts/launch/test_public_build.py scripts/launch/test_release.py scripts/launch/test_data_checks.py
+	$(CAP) $(PY) scripts/launch/check_method.py
+	@if [ -d public-site ]; then echo "$(PY) scripts/launch/check_pages.py public-site --launch --keep-noindex"; \
+	  $(PY) scripts/launch/check_pages.py public-site --launch --keep-noindex; \
+	else echo "public-site/ is not built: check_pages.py skipped"; fi
 
 # a generic area (README: Make an atlas for another area): every stage of scripts/corpus/stages.py, in order, under the cap
 DEMO_STAGES = normalise select text phrases embed space map currents export check method

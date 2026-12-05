@@ -196,9 +196,9 @@ All of them are small and local. Nothing calls for a new approach.
 
 ## Files
 
-- `/home/pk/Development/ai-canon-atlas/scripts/verify/verify_09.py`: the independent check. Run:
+- `scripts/verify/verify_09.py`: the independent check. Run:
   `.venv/bin/python scripts/verify/verify_09.py > proposals/09-news-weeks/verify.txt`. It needs jsdom; it looks in
   `$JSDOM_PATH`, `/tmp/claude-1000/jsd/node_modules` and `~/.hermes/hermes-agent/node_modules`.
-- `/home/pk/Development/ai-canon-atlas/proposals/09-news-weeks/verify.txt`: its output.
-- `/home/pk/Development/ai-canon-atlas/proposals/09-news-weeks/links-checked.tsv`: 19 links with status and
+- `proposals/09-news-weeks/verify.txt`: its output.
+- `proposals/09-news-weeks/links-checked.tsv`: 19 links with status and
   final url.
