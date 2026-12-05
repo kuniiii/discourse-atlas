@@ -542,6 +542,12 @@ window.atlasSelfTest = async function () {
   // the memo keeps at most a few hundred keys, never dropping the lens, decay or where masks
   { lensMask(); for (let k = 0; k < 1000; k++) remember('zz|' + k, () => k);
     ok('the memo stays small and keeps the masks every frame reads', memo.size <= MEMO_MAX && memo.has('lens|' + lensKey()), memo.size); forget('zz|'); }
+  // find yourself: a title's first words put the work first; a venue and year lists 8 of its works, then a row for more
+  { const i = ID_INDEX.get('H11011'), q = titleOf(i).split(/\s+/).slice(0, 3).join(' ');
+    findEl.value = q; openList(); const first = shownRows[0];
+    findEl.value = 'CHI 2026'; openList(); const w8 = shownRows.filter((e) => e.work != null).length, more = shownRows.findIndex((e) => e.more);
+    choose(more); const w16 = shownRows.filter((e) => e.work != null).length; closeList(); findEl.value = '';
+    ok('find: the first words of a title put the work first; “CHI 2026” lists 8 papers, then 8 more on request', first && first.work === i && w8 === 8 && more >= 0 && w16 === 16, [q, first && first.kind, w8, w16]); }
   // visitor mode: no internal word in what a visitor reads, over every kind of focus, the About tab, a card and a hover card
   { const seen = [], bad = [];
     const look = (label) => { const t = visibleWords(); seen.push(label); for (const re of VISITOR_BAD) { const m = t.match(re); if (m) bad.push(label + ': …' + t.slice(Math.max(0, m.index - 40), m.index + 20).replace(/\s+/g, ' ') + '…'); } };

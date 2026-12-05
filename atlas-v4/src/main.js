@@ -39,11 +39,11 @@ const slowLink = () => { const c = navigator.connection; return !!(c && (c.saveD
   let lastInput = performance.now();
   for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true, capture: true });
   const ahead = () => {
-    if (corePromise && TLOW) return;
+    if (corePromise && WSEARCH) return;
     if (phone() || slowLink()) return;
     if (performance.now() - lastInput < 3000) { setTimeout(ahead, 1000); return; }
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1000 }) : setTimeout(f, 0));
-    idle(() => { if (!TLOW) { TLOW = new Map(); for (const i of ORDER) TLOW.set(i, titleOf(i).toLowerCase()); } });
+    idle(() => { workIndex(); });
     idle(() => { if (!corePromise && performance.now() - lastInput >= 3000) compassCore().catch(() => {}); else if (!corePromise) setTimeout(ahead, 1000); });
   };
   setTimeout(ahead, 3000);
@@ -76,6 +76,8 @@ window.atlasApi = {
     flyTo(fitTo([q(xs, 0.05) - pad, q(ys, 0.05) - pad, q(xs, 0.95) + pad, q(ys, 0.95) + pad]), 320);
   },
   openTab(t) { setPanelOpen(true); setTab(t); },
+  /* the find list as a visitor sees it for a query: [{ kind, id (a work) or lit, label }] in order */
+  find(q) { findEl.value = q; openList(); const r = shownRows.map((e) => ({ kind: e.kind, id: e.work != null ? M.ID[e.work] : null, lit: e.lit || null, label: e.label() })); closeList(); findEl.value = ''; return r; },
   picks: (key) => picksOf(focusFromKey(key, 'api')).map((p) => ({ id: M.ID[p.i], source: p.source, reason: p.reason })), coreSources,
   view: () => ({ ...st.view }), slot: () => compassSlot, asked: () => st.compassAsked || '',
 };
