@@ -15,11 +15,11 @@ fetch:
   # you; the fetchers refuse to run without one (DAP_USER_AGENT overrides it).
   user_agent: canon-atlas/0.4
 
-# The five lenses in the page's index order, and the sides a comparison sets against each other (N named sides).
+# The five lenses in the page's index order, and the groups a comparison sets against each other (the key is `sides`).
 lenses: [talks, research, news, yc, podcasts]
 sides:
   research: {label: Research, lenses: [research]}
-  builders: {label: Industry and builders, lenses: [talks, news, yc, podcasts]}
+  builders: {label: Builders, lenses: [talks, news, yc, podcasts]}
 
 topic:
   question: Is this item about AI?

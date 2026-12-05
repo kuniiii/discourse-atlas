@@ -33,7 +33,21 @@ HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
 ROOT = HERE.parents[1]
 CORPUS = ROOT / "corpus/items.jsonl"
-OFF_LIMITS = re.compile(r"EMPLOYER_REDACTED|EMPLOYER_REDACTED", re.I)
+
+
+def off_limits():
+    """The maintainer's exclude list: one regex per line in the gitignored areas/ai-discourse/exclude_orgs.local.txt,
+    the file scripts/corpus/build_corpus.py reads (format in exclude_orgs.example.txt). The file must exist, so a run
+    never writes sessions without the list by accident; an empty file excludes nothing. Case is ignored here."""
+    f = ROOT / "areas/ai-discourse/exclude_orgs.local.txt"
+    if not f.exists():
+        raise SystemExit(f"{f.relative_to(ROOT)} is missing: copy areas/ai-discourse/exclude_orgs.example.txt to it "
+                         "(it may stay empty)")
+    pats = [l.strip() for l in f.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    return re.compile("|".join(pats), re.I) if pats else re.compile(r"(?!)")
+
+
+OFF_LIMITS = off_limits()
 
 
 # ------------------------------------------------------------------ helpers

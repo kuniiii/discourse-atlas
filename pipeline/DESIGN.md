@@ -1,8 +1,14 @@
-# Discourse atlas pipeline: design
+# Discourse Atlas pipeline: design
+
+**Status: a plan from December 2026, not yet built.** What runs today is the Makefile and `scripts/corpus/stages.py`
+(see README: Run). A few of its steps are done (the `areas/` folder, the committed labels, the rate limiter in
+`scripts/net/`); the `dap` package and the 14-stage layout below are not.
+The plan cites two working files that are not in the public repository: `research/release-plan.md` and
+`research/map-stability/harness/data.py`.
 
 The pipeline has 14 stages, each writing one versioned file that a schema check validates.
 Each source kind gets one adapter, with polite fetching, a cache per slice and incremental runs built in.
-A domain is one `area.yaml` plus prompt and word-list files. The AI discourse atlas is the first example.
+A domain is one `area.yaml` plus prompt and word-list files. The Discourse Atlas's AI area is the first example.
 Nothing paid runs by default. Jev and LLM steps sit behind flags, and their answers are committed as small "labels" files.
 `method.json` is written from the run manifest, so the Method page cannot drift from the pipeline.
 The migration takes 11 small steps. Each one ends with atlas-v3 rebuilding with identical numbers.
@@ -15,15 +21,15 @@ The migration takes 11 small steps. Each one ends with atlas-v3 rebuilding with 
 - **Confirmed: map and currents counts.** `corpus/map.json` has 14 regions and 64 clusters, and its meta.space is `space-gemma-rich-full-coral0.3.npy`. `corpus/currents.json` has 49 communities.
 - **Confirmed: map settings.** `scripts/corpus/build_map.py` sets `LEVELS={"region":14,"cluster":64}` (line 27) and UMAP `random_state=42` (lines 54-55).
 - **Confirmed: `fixed.json` has no writer.** Only `jev-compass/worker/src/index.ts` reads it.
-- **Confirmed: polite lives outside the repo.** It is imported from `~/dotclaude/skills/polite-fetch/scripts` (`scripts/corpus/fetch_history.py` line 21).
-- **Confirmed: the Method tab is thin.** It is `aboutParts()` at `atlas-v3/src/page.html` line 4352. It prints `MT.phrases_by`, `MT.currents_by` and `MT.names_by` as raw strings, and its only data links point at the tailnet.
+- **Confirmed: polite lives outside the repo.** It is imported from a folder outside the repository (`scripts/corpus/fetch_history.py` line 21; since 5 Dec it is `scripts/net/polite.py`).
+- **Confirmed: the Method tab is thin.** It is `aboutParts()` at `atlas-v3/src/page.html` line 4352. It prints `MT.phrases_by`, `MT.currents_by` and `MT.names_by` as raw strings, and its only data links point at a private host.
 - **Correction: 20 review files, not 36.** There are 20 files matching `corpus/work/review-out-*.tsv`, not 36 as the processing map says.
 - **Unclear: whether the builds are deterministic.** Nobody has shown that `build_map.py` (UMAP with numba) or `atlas-v3/build.py` gives the same bytes when run twice. Step 1 of the migration settles this.
 
 ## 1. Repo shape and stage contracts
 
 ```
-discourse-atlas-pipeline/            # new repo; ai-canon-atlas becomes its first user
+discourse-atlas-pipeline/            # new repo; this project becomes its first user
   pyproject.toml  uv.lock            # every version pinned (fastembed, umap-learn, spacy, numpy, networkx)
   dap/
     cli.py                           # dap run AREA [--from S] [--to S] [--only SOURCE] [--allow-paid] [--offline]
@@ -50,7 +56,7 @@ Every artifact carries `{"schema":"item.v1","run":RUN_ID,"made_by":STAGE@VERSION
 | 1 | fetch | `raw/<source>/<slice>.json` (fetched_at, rule, params, adapter version) | fetch_history.py, fetch_venues.py, fetch.py yc/uist, fetch_podcasts.py, fetch_spoken.py | Rewrite as adapters; drop `fetch.py arxiv` and `fetch.py abstracts` (dead) |
 | 2 | normalise | `records.jsonl` (record.v1, stable `key`) | the per-source parts of build_corpus.py and build_spoken.py; build_items.py for the seed | Rewrite. The seed becomes a `frozen_jsonl` source |
 | 3 | enrich | `enrich/<name>.jsonl` keyed by `key` | research/hn-text/fetch.py, research/talk-abstracts/{fetch,match}.py, spoken_text.py | Move out of research/ and version it |
-| 4 | select | `items.jsonl` (item.v1) and `dropped.jsonl` (with reason) | build_corpus.py: topic flag, dedup, twins, employer filter, cap sample | Keep the logic; constants go to config |
+| 4 | select | `items.jsonl` (item.v1) and `dropped.jsonl` (with reason) | build_corpus.py: topic flag, dedup, twins, exclude list, cap sample | Keep the logic; constants go to config |
 | 5 | text | `texts.jsonl` (embed_text, phrase_text per item) | rich_text.py; item_text in phrase_candidates.py and build_phrases.py | One recipe module; drop embed.py texts() |
 | 6 | embed | `emb.npy` plus `emb.json` (model, revision, prefix, rows) | embed_rich.py | Keep; embed.py goes to the attic |
 | 7 | space | `space.npy` plus `space.json` (centre, coral shrink, fit set) | make_space.py | Keep; research/rich-space copies go to the attic |
@@ -64,7 +70,7 @@ Every artifact carries `{"schema":"item.v1","run":RUN_ID,"made_by":STAGE@VERSION
 | 14 | method | `method.json` | aboutParts() text, corpus/README.md, research/release-plan.md section 6 | New, made from the manifest |
 
 These go to the attic (git mv, never deleted):
-- atlas/ and atlas-v2/ (v1 build.py stays until the public preview moves to v3; redeploy needs Peter's go)
+- atlas/ and atlas-v2/ (v1 build.py stays until the public preview moves to v3; redeploy needs the maintainer's go)
 - the round-1 scripts: scripts/{space,build_layout,build_terms,explore_space,build_currents_index,check_derived,profile}.py and scripts/verify/
 - the research/rich-space and map-stability code
 - jev_score.py
@@ -100,7 +106,7 @@ class Source(Protocol):
   - A raw file records the full request params plus the adapter version.
   - `--offline` runs every stage from the cache alone.
 - **Terms.**
-  - `youtube_ytdlp` (terms `needs_owner_ok`) refuses to run unless `allow_terms_risk: true`. research/rights.md says not to run yt-dlp without Peter's OK.
+  - `youtube_ytdlp` (terms `needs_owner_ok`) refuses to run unless `allow_terms_risk: true`. research/rights.md says not to run yt-dlp without the maintainer's OK.
   - `youtube_data_api` (`needs_key`) reads its key from an env var, never from config.
 - **arXiv.** `arxiv_oai` (OAI-PMH, set cs.HC) is the default. `arxiv_api` stays for small queries.
 - **Enrichers.** They use the same pattern: `Enricher.plan(items) / fetch / rows()`. They are keyed by `key` and written to `enrich/<name>.jsonl`, with a `publishable: bool` per field (see research/release-plan.md section 7).
@@ -112,9 +118,9 @@ class Source(Protocol):
 area: ai-discourse
 title: Discourse Atlas
 window: {start: 2025-01-01, end: 2026-11-30}
-sides:                                   # N named sides, not a hard-coded binary
+sides:                                   # N named groups, not a hard-coded pair
   research: {label: Research, lenses: [research]}
-  builders: {label: Industry and builders, lenses: [talks, news, yc, podcasts]}
+  builders: {label: Builders, lenses: [talks, news, yc, podcasts]}
 lenses: [talks, research, news, yc, podcasts]
 sources:
   - {name: arXiv cs.HC, kind: arxiv_oai, lens: research, set: cs, category: cs.HC, primary_only: true, cap: 1500}
@@ -131,7 +137,7 @@ topic:                                   # what "on topic" means for this area
   question: Is this item about AI?
   words: lexicon/topic-words.txt         # strong words; weak words need a second signal
   classifier: {kind: none}               # or {kind: jev, threshold: 0.5, budget_usd: 0.50}
-exclude_orgs: lexicon/exclude-orgs.txt   # the employer filter, kept outside the repo for this area
+exclude_orgs: lexicon/exclude-orgs.txt   # the maintainer's exclude list, kept outside the repo for this area
 dedup: {twins: [doi, title], news: title}
 text: {embed: rich, phrases: corpus}     # recipe names in dap/stages/s05_text.py
 embed: {model: google/embeddinggemma-300m, revision: <sha>, prefix: "task: clustering | query: "}
@@ -209,7 +215,7 @@ The hard-coded parts listed in the maps move into `lexicon/`:
 
 `s14_method` writes `method.json`: sections, each with prose from `dap/method/*.md` templates plus the area's `limits.md`, filled only from `run.json` and the stage stats. The page renders it and types no numbers of its own.
 
-1. **What is on the map.** Items per side, lens and source, and the window (from select).
+1. **What is on the map.** Items per group, lens (the kind of source) and source, and the window (from select).
 2. **Sources.** One row per source: rule, route (adapter kind), fetched_at range, listed, kept, dropped by reason, date rule, signal named.
 3. **Topic filter.** The question, the word rule, the classifier and its threshold, audited precision and recall per source, and cost.
 4. **Dedup and twins.** Counts, and the rule (DOI, then normalised title).
@@ -239,21 +245,21 @@ Each step ends with `dap parity`. It runs `atlas-v3/build.py` and `atlas-v3/chec
 8. **One text module.** Make rich_text the only text builder, with `phrase_text` kept as today's corpus text so nothing changes. Check: phrases.json identical.
 9. **Marks out of the frontend.** Move terms, cell labels and contours to s12. atlas-v3/build.py only packs. Check: parity.
 10. **Method stage.** Write method.json. The new frontend renders it; the current page reads it for its About numbers. Check: every About number equals the method.json value, and the digit check passes.
-11. **Split the repo.** Make `discourse-atlas-pipeline` a private repo, with ai-canon-atlas depending on it by path. Check two things:
+11. **Split the repo.** Make `discourse-atlas-pipeline` its own repo, with this project depending on it by path. Check two things:
     - A clean clone plus a copied raw cache reproduces parity.
     - `areas/examples/tiny` runs all 14 stages offline on fixtures in under 2 minutes.
-    (5 Dec 2026: `make demo AREA=examples/tiny` runs eleven stages offline on 480 fixture items in about 20 seconds,
+    (5 Dec 2026: `make demo AREA=examples/tiny` runs eleven stages offline on 480 fixture items in 20 to 40 seconds,
     `tests/test_demo.py` checks it; README: Make an atlas for another area.)
 
 After that, and not part of parity:
 - refit on gemma with a stability report
 - the `arxiv_oai` adapter
-- `youtube_data_api` (needs a key Peter makes)
+- `youtube_data_api` (needs a key the maintainer makes)
 - the context feed as an incremental run that can append to the corpus
 
-## 8. Open choices that need Peter (my recommendation first)
+## 8. Open choices for the maintainer (the recommendation first)
 
 - **Region method.** Keep Ward 14 and 64 as the default, with codebook as a config option. Re-run the stability study on gemma before choosing. Its "Fails" verdict was measured on the old titles space (research/map-stability/harness/data.py).
 - **Publishing rights.** The repo ships code, config, labels and keys only. Fetched text (HN comments, link text, talk descriptions, podcast notes) stays local, with `publishable` flags per field.
 - **The Jev compass.** Make it an optional plug-in, off by default. Keep a free embedding-only fallback for other areas. `fixed.json` gets a generator in the export stage.
-- **The talk route.** The YouTube Data API needs a key Peter makes. Until then the talks come from the frozen seed. yt-dlp stays off.
+- **The talk route.** The YouTube Data API needs a key the maintainer makes. Until then the talks come from the frozen seed. yt-dlp stays off.

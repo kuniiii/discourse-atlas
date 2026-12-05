@@ -1,5 +1,5 @@
 /**
- * canon-jev: the live half of the Jev compass (AI Discourse Atlas, 4 Dec 2026).
+ * canon-jev: the live half of the Jev compass (Discourse Atlas, 4 Dec 2026).
  *
  * The page answers most queries from compass.json (precomputed). This Worker answers only what the precompute cannot:
  * a free sentence. It holds the Jev key as a secret and asks Jev FIXED questions, so a page cannot use the key for
@@ -36,7 +36,7 @@ const REGIONS: Record<string, string> = fixed.regions;
 const INTENT: Record<string, string> = {
   find: "Find one specific work, product, company, talk or paper the person already has in mind",
   explore: "Browse a topic and what is around it, for inspiration",
-  compare: "Compare two things, or two sides such as research and industry",
+  compare: "Compare two things, or the two groups, Research and Builders",
   new: "What is new, recent or rising",
   who: "Who builds it: companies, startups, products",
   research: "What research papers say about it",
@@ -199,7 +199,7 @@ export default {
       return json({ error: "not_found", routes: ["POST /read {q}", "POST /rank {q, candidates[]}", "GET /status"] }, 404, ch);
     }
     if (!allowedOrigin(origin, env)) {
-      return json({ error: "origin_not_allowed", reason: "This endpoint answers the AI Discourse Atlas pages only." }, 403, ch);
+      return json({ error: "origin_not_allowed", reason: "This endpoint answers the Discourse Atlas pages only." }, 403, ch);
     }
 
     let body: { q?: unknown; candidates?: unknown };

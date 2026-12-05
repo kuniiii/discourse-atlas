@@ -369,7 +369,7 @@ def bridge_phrase(vkeys, item_ph, twins, dots, CI, region_of):
 def main():
     sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
     from preflight import need
-    need("atlas-v3/build.py", [(f"{paths.rel(C)}/{f}", "committed; or make " + t) for f, t in (
+    need("atlas-v3/build.py", [(f"{paths.rel(C)}/{f}", "not in a fresh clone: make fetch, make enrich, make build (README: What works from a clone); or make " + t) for f, t in (
         ("items.jsonl", "corpus"), ("counts.json", "corpus"), ("phrases.json", "phrases"), ("item_phrases.json", "phrases"),
         ("map.json", "map stranded"), ("currents.json", "currents"))] +
         ([] if CODE_NAMES else [(f"{paths.rel(paths.LABELS)}/{f}", "committed: the model's names") for f in ("names-map.json", "names-currents.json", "names-members.json")]))

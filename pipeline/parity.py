@@ -300,4 +300,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except FileNotFoundError as e:   # a fresh clone has no built data: say so in one line, not a traceback
+        sys.exit(f"parity cannot run: {e.filename} is missing. A full rebuild makes it "
+                 "(README: What works from a clone, and what needs a rebuild).")

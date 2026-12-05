@@ -1,22 +1,30 @@
 # Discourse Atlas, the map (atlas-v4)
 
-![The whole map: region names in boxes, phrases where their works crowd, the fog of density with its contours](screenshot.jpg)
+![An earlier build of the map: region names in boxes, phrases where their works crowd, the fog of density with its contours](screenshot.jpg)
 
-One page that places 16,057 papers, talks, Hacker News stories, YC companies and podcast episodes (Jan 2025 to
+The picture is from an earlier build (5 Dec 2026), taken before the last two data rebuilds: one region has a new name
+since. The live map is at https://discourse-atlas.peterkun.com.
+
+One page that places 16,338 works (papers, talks, Hacker News stories, YC companies and podcast episodes, Jan 2025 to
 Nov 2026) on a map by what they say: near means similar text. The words on the map are phrases found by code where
-their works crowd. Click a word, a region or a dot to open it; draw a box with Shift and drag; the strip at the bottom
-sets a window of months; the Sources chip keeps any set of sources (CHI and UIST, Hacker News, two podcasts); ⌘K finds
-a place, a phrase or a work. Region and cluster names are a model's grouping and say
-so; every count on the page is computed from the data by the page's own code.
+their works crowd. Click a phrase, a region or a dot (one work) to open it; draw a box with Shift and drag; the strip
+at the bottom sets the time range; the Sources chip keeps any set of sources (CHI and UIST, Hacker News, two
+podcasts); ⌘K finds a place, a phrase or a work. Code finds the regions and the places; their names are a model's, and
+the page says so. Every count on the page is computed from the data by the page's own code.
+
+In the code a place is a `cluster`, a phrase on the map is a `term`, and the kind of source is a `lens` (the round
+inspection tool, the lens, lives in `lens.js`).
 
 The page is static: one HTML file with the script inline, a data file and two fonts. No npm, no bundler, no server code.
 
 ## Run it
 
 ```
-python3 build.py                 # writes index.html, index.test.html and _headers; copies the compass
-python3 -m http.server 8000      # in this folder, then open http://localhost:8000/
+python3 build.py                 # writes index.html, index.test.html and _headers
+python3 -m http.server 8000      # in this folder, then open http://localhost:8000/ (any static file server will do)
 ```
+
+The build needs Python 3 and Node (it runs `node --check` on the joined script) and nothing outside this folder.
 
 The default build leaves the Jev compass out: no Compass tab, no compass files, nothing sent anywhere but the page's own
 host; find matches places, phrases and works on the page. `build.py --compass` puts it in (its rings from the
@@ -33,7 +41,7 @@ precompute, loaded the first time the find field is used); `--compass --live` ad
 | `picks.v1.json` | the picks of every place, the three findings and the echoes of the start (`scripts/launch/build_picks.mjs`), fetched beside the data |
 | `keys.v1.json` | the stable corpus key of every work (`scripts/launch/build_keys.py`), fetched only to make or open a link to one work |
 | `favicon.svg` | the tab's icon |
-| `index.html` | the built page (kept in git, so the folder serves without a build) |
+| `index.html` | the built page, written by `build.py` (the public repository does not carry it: build it first) |
 | `index.test.html` | the built page plus `src/selftest.js`, for the checks (not in git) |
 | `_headers` | Content-Security-Policy with the inline script's hash, nosniff, a referrer policy (for a static host) |
 | `fonts/` | Schibsted Grotesk and Spline Sans Mono, woff2, OFL 1.1 (licences beside them) |
@@ -65,12 +73,12 @@ only once (build.py checks). A function can call a name declared later, because 
 | focus.js | the focus (a where plus a what): keys, masks, counts, spots, word clicks |
 | scene.js | what the map draws over the words for the focus: treatment, dots, tag, titles |
 | cards.js | item rows, hover cards, the pinned card, the legend |
-| panel.js | the side panel: Focus, Compass and About tabs |
-| entry.js | the start (echoes: recent works beside their nearest older work by text on the other side; #entry=a, b and c for the earlier starts) and every focus's picks |
+| panel.js | the panel: Focus, Compass and About tabs |
+| entry.js | the start (echoes: recent works beside their nearest older work by text in the other group; #entry=a, b and c for the earlier starts) and every focus's picks |
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set) |
 | sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |
-| find.js | the find bar: chips, lenses, ⌘K |
+| find.js | the find bar: the focus chips, the find field (⌘K), the time and sources chips |
 | time.js | the time strip, play, quarters, decay |
 | jig.js | the jig, a tuning panel for the map's look (key `) |
 | lens.js | the lens (key L) |
@@ -126,16 +134,16 @@ Run results (`checks/runs/`, `checks/shots/`, `checks/*.json` results) stay out 
 
 ```
 .venv/bin/python scripts/launch/og.py                 # public-pages/og/: a 1200 x 630 card per place and the home card
-node scripts/launch/build_pages.mjs --site https://ADDRESS   # public-pages/p/<slug>/ (78), home tags, _redirects
+node scripts/launch/build_pages.mjs --site https://discourse-atlas.peterkun.com   # public-pages/p/<slug>/ (78), home tags, _redirects
 python3 scripts/launch/build_site.py --plugins public-pages  # public-site/: the shell, hashed assets, p/, og/, method/
 python3 scripts/launch/check_pages.py                 # every page's tags, every image's size, the picks as links
 ```
 
 A place page carries its own title, description, og and twitter tags and its picks as plain links; in a browser with
-WebGL2 it goes straight to the place on the map. The address (`--site`) is Peter's call; without it the pages point at
-https://ai-discourse-atlas.invalid.
+WebGL2 it goes straight to the place on the map. `--site` is the public address, https://discourse-atlas.peterkun.com
+for the live site. Without it the pages point at a placeholder under `.invalid`, a reserved name that resolves nowhere.
 
-The build for the real address, only on Peter's go: `build_pages.mjs --site https://ADDRESS`, then
+The build for the live address: `build_pages.mjs --site https://discourse-atlas.peterkun.com`, then
 `build_site.py --plugins public-pages --launch` (robots.txt lets the card crawlers in, noindex goes unless
 `--keep-noindex`, the address cannot open the jig, its settings, the start variants or `?debug=1`), then
 `check_pages.py --launch`. Both fail on a `.invalid` address, a `Disallow: /`, a missing p/, og/, method/ or

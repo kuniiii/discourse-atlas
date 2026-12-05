@@ -1,21 +1,32 @@
 # The Discourse Atlas pipeline, in run order. Every target is free and needs no key, except `paid`.
 #
+# Work from a fresh clone (the repository carries no fetched text):
+#   make serve      the map page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default). Needs Python 3 and Node: it builds
+#                   atlas-v4/index.html from the shipped data when the file is missing, then serves atlas-v4/
+#   make test       the offline unit tests (about 30 s, with the tiny demo). Needs `uv sync --frozen` (it installs pytest)
+#   make demo AREA=examples/tiny   another area from its committed fixtures to runs/<area>/export/atlas.v1.json (offline).
+#                   Needs `uv sync --frozen`
+#
+# Need the sources fetched again (network, slow; README: What works from a clone, and what needs a rebuild):
 #   make fetch      public sources into corpus/raw/ (slow: polite rate limits; months already on disk are skipped)
 #   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)
-#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> segments -> check
+#   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> segments -> check.
+#                   Needs fetch and enrich first, and the talk text caches (README: Talks)
 #   make update     corpus -> phrases -> place -> stranded -> currents -> segments -> check: new items on the frozen map (area.yaml
-#                   map.fit_keys), no refit, so groups and names stay (place: embed only new items, place_new.py)
-#   make page       only the page and its checks, from the committed corpus files (seconds)
-#   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards: anyone can pass it
-#   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data)
-#   make serve      the page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default)
-#   make test       the offline unit tests (about 30 s, with the tiny demo; `uv sync --frozen` installs pytest with the dev group)
-#   make browser-check   the browser checks (Node 22; npm ci, then verify.mjs on its own local server)
-#   make export DEST=../atlas-public   the public repository from the allowlist (fresh history; publishing needs the maintainer's OK)
-#   make demo AREA=examples/tiny   another area from its committed fixtures to runs/<area>/export/atlas.v1.json (offline)
+#                   map.fit_keys), no refit, so groups and names stay (place: embed only new items, place_new.py).
+#                   Needs a finished build (corpus/work/)
+#   make page       the page data and its checks (the same as check). Needs the built corpus (corpus/items.jsonl and
+#                   corpus/work/), which a fresh clone does not have
+#   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards. Needs the built corpus
+#   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data).
+#                   Needs the built corpus; without the golden copy it compares with pipeline/golden-hashes.json
+#   make browser-check   the browser checks of the atlas-v3 page (Node 22; npm ci, then verify.mjs on its own local server).
+#                   Needs the built atlas-v3 page; the checks of the atlas-v4 page are in atlas-v4/README.md
+#   make export DEST=../atlas-public   a narrow copy of the tree from the allowlist in scripts/export_public.py, with a
+#                   leak scan (pipeline/PUBLISHED.md). Needs git; publishing anything needs the maintainer's OK
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
 #
-# Not targets: the phrase review and the names of regions, clusters and currents are a model's judgement, committed
+# Not targets: the phrase review and the names of regions, places and currents are a model's judgement, committed
 # under areas/ai-discourse/labels/; a rebuild reuses them, and the guards stop the build when they no longer fit.
 #
 # Options:
@@ -25,8 +36,9 @@
 #   CAP=                 run the heavy steps without the memory cap (the default uses systemd-run when it exists)
 #   AREA=name            another area under areas/ (README: Another area)
 
-# the area under areas/ (area.yaml, lexicon/, labels/); ai-discourse writes to corpus/ and atlas-v3/, any other area
-# to runs/<area>/ (scripts/corpus/paths.py)
+# the area under areas/ (area.yaml, lexicon/, labels/); ai-discourse writes to corpus/ and atlas-v3/ (data.json;
+# atlas-v4/build.py --data makes the map page's atlas.v1.json with the same data code), any other area to
+# runs/<area>/ (scripts/corpus/paths.py)
 AREA ?= ai-discourse
 export DAP_AREA := $(AREA)
 PY   ?= .venv/bin/python -I
@@ -101,9 +113,12 @@ check:   # atlas-v3/build.py (with names_guard), recompute.py, the label hashes;
 parity:  # check, then atlas-v3/data.json against the golden copy (or pipeline/golden-hashes.json)
 	$(CAP) $(PY) pipeline/parity.py
 
+# the map page (atlas-v4). System Python and Node are enough: no .venv, no corpus. The page is built only when it is
+# missing, so a page built with other flags (build.py --compass) is served as it is.
 serve:
+	@test -f atlas-v4/index.html || (cd atlas-v4 && python3 build.py)
 	@echo "open http://127.0.0.1:$(PORT)/ (Ctrl-C stops it)"
-	$(PY) -m http.server $(PORT) --bind 127.0.0.1 --directory atlas-v3
+	python3 -m http.server $(PORT) --bind 127.0.0.1 --directory atlas-v4
 
 test:    # the tiny demo test fits a small UMAP: under the cap too
 	$(CAP) $(PY) -m pytest
@@ -118,7 +133,7 @@ ifeq ($(AREA),ai-discourse)
 	$(error make demo is for another area (make demo AREA=examples/tiny); this area builds with make build)
 endif
 	@for s in $(DEMO_STAGES); do echo "== $$s"; $(CAP) $(PY) scripts/corpus/stages.py $$s || exit 1; done
-	@echo "the page data: runs/$(AREA)/export/atlas.v1.json (open it with the v4 page: README, Make an atlas for another area)"
+	@echo "the page data: runs/$(AREA)/export/atlas.v1.json (README, Make an atlas for another area, says what the map page can do with it)"
 
 export:
 ifndef DEST
