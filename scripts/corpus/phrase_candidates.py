@@ -7,6 +7,10 @@ every right-anchored part of it is a candidate ("large language model agents" gi
 "language model agents", "large language model agents"), so each phrase keeps its head noun. The head word is
 singularised by rule so "agents" and "agent" count together. Writes corpus/work/candidates.json with document
 frequency per lens and the item ids, keeping phrases in 3 or more items.
+
+  .venv/bin/python -I scripts/corpus/phrase_candidates.py             all items: corpus/work/candidates.json
+  .venv/bin/python -I scripts/corpus/phrase_candidates.py --add-new   items newer than the candidates join the
+                                       reviewed candidates they hold, in labels/candidates_merged.json (add_new)
 """
 import json, os, re, sys, collections
 import spacy
@@ -47,12 +51,38 @@ def singular(w):
     return w[:-1]
 
 
+def chunk_keys(doc, r, names):
+    """The candidate keys of one parsed item, each with the surface form it came from (in order, keys repeat)."""
+    out = []
+    for ch in doc.noun_chunks:
+        toks = WORD.findall(ch.text.lower())
+        while toks and (toks[0] in LEAD_STOP or toks[0].isdigit()):
+            toks = toks[1:]
+        toks = [t for t in toks if t not in ("'s",)]
+        if not toks:
+            continue
+        toks = toks[-4:]
+        head = singular(toks[-1])
+        if head in DROP_HEAD or head in LEAD_STOP or len(head) < 2 or head.isdigit():
+            continue
+        for k in range(1, len(toks) + 1):
+            part = toks[-k:]
+            if part[0] in LEAD_STOP or part[0].isdigit():
+                continue
+            key = " ".join(part[:-1] + [head])
+            if key in names and r["lens"] == "yc":
+                continue
+            out.append((key, " ".join(part)))
+    return out
+
+
+def yc_names(items):
+    return {r["title"].lower() for r in items if r["lens"] == "yc"}
+
+
 def main():
     items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
-    names = set()
-    for r in items:
-        if r["lens"] == "yc":
-            names.add(r["title"].lower())
+    names = yc_names(items)
     nlp = spacy.load("en_core_web_sm", disable=["ner"])
     df = collections.defaultdict(lambda: collections.Counter())
     wdf = collections.Counter()  # weighted floor: arXiv and HN items count CAP / stream size, twins 0 (sources-history.md)
@@ -61,30 +91,13 @@ def main():
     texts = [phrase_text(r).replace("’", "'")[:6000] for r in items]
     for r, doc in zip(items, nlp.pipe(texts, batch_size=64)):
         seen = set()
-        for ch in doc.noun_chunks:
-            toks = WORD.findall(ch.text.lower())
-            while toks and (toks[0] in LEAD_STOP or toks[0].isdigit()):
-                toks = toks[1:]
-            toks = [t for t in toks if t not in ("'s",)]
-            if not toks:
-                continue
-            toks = toks[-4:]
-            head = singular(toks[-1])
-            if head in DROP_HEAD or head in LEAD_STOP or len(head) < 2 or head.isdigit():
-                continue
-            for k in range(1, len(toks) + 1):
-                part = toks[-k:]
-                if part[0] in LEAD_STOP or part[0].isdigit():
-                    continue
-                key = " ".join(part[:-1] + [head])
-                if key in names and r["lens"] == "yc":
-                    continue
-                if key not in seen:
-                    seen.add(key)
-                    df[key][r["lens"]] += 1
-                    wdf[key] += r.get("pool_weight", 1.0)
-                    ids[key].add(r["id"])
-                surface[key][" ".join(part)] += 1
+        for key, surf in chunk_keys(doc, r, names):
+            if key not in seen:
+                seen.add(key)
+                df[key][r["lens"]] += 1
+                wdf[key] += r.get("pool_weight", 1.0)
+                ids[key].add(r["id"])
+            surface[key][surf] += 1
     out = []
     for key, c in df.items():
         tot = sum(c.values())
@@ -98,5 +111,34 @@ def main():
         print(x["df"], x["display"], x["df_lens"])
 
 
+def add_new():
+    """Items that came after the candidates were made (no id in labels/candidates_merged.json, e.g. the podcasts added
+    on 5 Dec 2026) gain the candidates they hold, by the same noun-chunk rule. Only keys that are candidates already
+    take new ids (those have the model's review); a key found only in the new items would be unreviewed and not kept,
+    so it is not added. df and df_lens are recounted for the candidates that grew. The new ids go into
+    labels/id-keys.json (idkeys.add), since candidates_merged.json is id-keyed."""
+    import idkeys, paths
+    path = os.path.join(paths.LABELS, "candidates_merged.json")
+    cands = json.load(open(path))
+    items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+    have = {i for c in cands for i in c["ids"]} | set(idkeys.load())
+    new = [r for r in items if r["id"] not in have]
+    by_key = {c["key"]: c for c in cands}
+    nlp = spacy.load("en_core_web_sm", disable=["ner"])
+    texts = [phrase_text(r).replace("’", "'")[:6000] for r in new]
+    names, grew, added = yc_names(items), set(), 0
+    for r, doc in zip(new, nlp.pipe(texts, batch_size=64)):
+        for key in dict.fromkeys(k for k, _ in chunk_keys(doc, r, names)):
+            c = by_key.get(key)
+            if c and r["id"] not in c["ids"]:
+                c["ids"].append(r["id"]); c["df_lens"][r["lens"]] = c["df_lens"].get(r["lens"], 0) + 1
+                c["df"] += 1; grew.add(key); added += 1
+    for key in grew:
+        by_key[key]["ids"].sort()
+    json.dump(cands, open(path, "w"), ensure_ascii=False)
+    n = idkeys.add([(r["id"], r["key"]) for r in new])
+    print(f"{len(new)} new items; {added} candidate memberships added to {len(grew)} candidates; {n} ids added to id-keys.json")
+
+
 if __name__ == "__main__":
-    main()
+    add_new() if "--add-new" in sys.argv else main()
