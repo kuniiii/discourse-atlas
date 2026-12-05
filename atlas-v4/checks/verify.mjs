@@ -77,7 +77,8 @@ for (const s of STEPS) {
     if (++opens % 9 === 0) fresh();
     try { ab('open', BASE + '?step=' + s.label + s.open); }
     catch (e) { fresh(); ab('open', BASE + '?step=' + s.label + s.open); }
-    js(`(async () => { for (let k = 0; k < 100 && !(window.atlasDo && window.atlasState); k++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 400)); return true; })()`);
+    const ready = () => js(`(async () => { for (let k = 0; k < 100 && !(window.atlasDo && window.atlasState); k++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 400)); return true; })()`);
+    try { ready(); } catch (e) { process.stderr.write('(a fresh browser) '); fresh(); ab('open', BASE + '?step=' + s.label + s.open); ready(); }   // a load that hangs on the box's software GPU: once more in a fresh browser
   }
   const t0 = Date.now();
   const r = js(`(async () => { ${s.do || ''}; ${COLLECT} })()`);

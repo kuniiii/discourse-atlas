@@ -1,0 +1,145 @@
+{
+ "passed": 12,
+ "steps": [
+  {
+   "name": "layout at 390 x 844: no page scroll, the map fills the stage, the panel a folded sheet at the bottom, the strip and zoom on screen, the jig closed",
+   "pass": true,
+   "detail": {
+    "sw": 390,
+    "sh": 844,
+    "iw": 390,
+    "ih": 844,
+    "panel": [
+     0,
+     800,
+     390,
+     844
+    ],
+    "gl": [
+     0,
+     52,
+     390,
+     844
+    ],
+    "time": [
+     8,
+     382,
+     792
+    ],
+    "zoom": [
+     332.90625,
+     380,
+     717
+    ],
+    "fbar": [
+     80,
+     382
+    ],
+    "jig": "none",
+    "dpr": 2,
+    "cw": 780
+   }
+  },
+  {
+   "name": "a one-finger drag pans the map by the drag",
+   "pass": true,
+   "detail": [
+    "60.0",
+    "50.0"
+   ]
+  },
+  {
+   "name": "a pinch zooms (two fingers 100 px apart to 200 px: zoom times 2)",
+   "pass": true,
+   "detail": [
+    "1.00",
+    "2.00"
+   ]
+  },
+  {
+   "name": "a tap on a dot pins its card, on screen and off its dot",
+   "pass": true,
+   "detail": {
+    "dot": {
+     "id": "V405",
+     "x": 294.22639999999996,
+     "y": 476.6192
+    },
+    "pk": {
+     "picked": "V405",
+     "card": true,
+     "r": [
+      16,
+      499,
+      374,
+      652.953125
+     ]
+    }
+   }
+  },
+  {
+   "name": "the Lens button opens a held lens with its works listed",
+   "pass": true,
+   "detail": {
+    "n": 278,
+    "research": 157,
+    "shown": 12,
+    "clusters": [
+     "12b LLM behavior and how… 85",
+     "12c Explainable AI, trust and… 56"
+    ],
+    "R": 70,
+    "held": true
+   }
+  },
+  {
+   "name": "a tap moves the lens there",
+   "pass": true,
+   "detail": [
+    150,
+    248
+   ]
+  },
+  {
+   "name": "a tap on a lens title pins that work",
+   "pass": true,
+   "detail": [
+    "R1356",
+    "R1356"
+   ]
+  },
+  {
+   "name": "the Lens button closes it",
+   "pass": true
+  },
+  {
+   "name": "a tap on a word opens its spot (the chip in the bar)",
+   "pass": true,
+   "detail": [
+    "GPU",
+    "s39|"
+   ]
+  },
+  {
+   "name": "the handle opens the sheet (about half the height) with the focus in it",
+   "pass": true,
+   "detail": [
+    388.234375,
+    "GPU near Inference, open models, search and data: 46 works"
+   ]
+  },
+  {
+   "name": "the handle folds it again",
+   "pass": true
+  },
+  {
+   "name": "a long press opens a held lens at the finger",
+   "pass": true,
+   "detail": [
+    200,
+    368
+   ]
+  }
+ ],
+ "errors": []
+}

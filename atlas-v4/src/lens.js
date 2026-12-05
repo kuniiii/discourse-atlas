@@ -53,7 +53,8 @@ function drawLens(c, v) {
   const room = { '-1': cx0 - R - 14 - (i0.l + 4), '1': v.W - i0.r - 4 - (cx0 + R + 14) };
   let sideOfL = (i) => (VX(v, M.X[i]) < cx0 ? -1 : 1);
   const need = (sd) => Math.max(0, ...shown.filter((i) => sideOfL(i) === sd).map(wOf));
-  if (need(-1) > room['-1'] && room['1'] >= Math.max(need(1), need(-1))) sideOfL = () => 1;
+  if (phone()) { const sd = room['-1'] > room['1'] ? -1 : 1; sideOfL = () => sd; }   // a phone: one column, on the side with more room
+  else if (need(-1) > room['-1'] && room['1'] >= Math.max(need(1), need(-1))) sideOfL = () => 1;
   else if (need(1) > room['1'] && room['-1'] >= Math.max(need(1), need(-1))) sideOfL = () => -1;
   for (const side of [-1, 1]) {
     const col = shown.filter((i) => sideOfL(i) === side).map((i) => ({ i, x: VX(v, M.X[i]), y: VY(v, M.Y[i]) })).sort((a, b) => a.y - b.y).slice(0, rows);
@@ -63,7 +64,10 @@ function drawLens(c, v) {
     for (const p of col) { p.ly = y; y += LOUPE_H; }
     const ax = cx0 + side * (R + 14);
     for (const p of col) {
-      const head = titleHead(p.i), text = CA.clip(titleOf(p.i), clipN), hw = measure(head + ' ', 'markB'), tw = hw + measure(text, 'mark') + 2;
+      const head = titleHead(p.i), hw = measure(head + ' ', 'markB'), fit = Math.max(40, room[String(side)] - 4);
+      let text = CA.clip(titleOf(p.i), clipN);
+      while (text.length > 8 && hw + measure(text, 'mark') + 2 > fit) text = CA.clip(titleOf(p.i), text.length - 4);   // a title never runs past the open area
+      const tw = hw + measure(text, 'mark') + 2;
       const bx = side < 0 ? Math.max(i0.l + 4, ax - tw) : Math.min(v.W - i0.r - 4 - tw, ax);
       labs.push({ ...p, side, head, text, hw, tw, bx, ax: side < 0 ? bx + tw : bx });
     }
@@ -87,6 +91,7 @@ function drawLens(c, v) {
   const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · industry ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
   const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [phone() ? 'tap to move it · tap a title to pin it' : LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
   c.font = FONTS.mark; const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t) => c.measureText(t).width)) + 16), lh = 16 * lines.length + 14;
+  for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
   const sx = Math.max(i0.l + 4, Math.min(v.W - i0.r - 4 - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
   if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
