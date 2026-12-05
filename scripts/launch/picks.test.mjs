@@ -1,0 +1,130 @@
+// Tests for atlas-v4/src/picks.js and atlas-v4/picks.v1.json.   node --test scripts/launch/
+// 1. A small fixed fixture: the rule, case by case.  2. The built file against the atlas: links, reasons, caps, parity.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { ROOT, loadModules, loadAtlas, placeItems } from './atlas_node.mjs';
+
+/* ---------- 1. the fixture ---------- */
+const b64 = (typed) => Buffer.from(typed.buffer).toString('base64');
+function fixture() {
+  // [id, stream, series, title, signal, closeness to the set's centre, share of text neighbours in the set]
+  const rows = [
+    ['T1', 0, 0, 'Talk one', 100, 0.10, 1], ['T2', 0, 0, 'Talk two', 90, 0.20, 1], ['T3', 0, 0, 'Talk three', 80, 0.30, 1],
+    ['T4', 0, 0, 'Talk far away', 5000, 0.90, 1],                                       // most viewed, off centre
+    ['V1', 1, 1, 'Paper one', 10, 0.05, 1], ['V2', 1, 1, 'Paper two', 10, 0.06, 1], ['V3', 1, 1, 'Paper zero', 0, 0.01, 1],
+    ['A1', 2, 2, 'Preprint one', null, 0.02, 1], ['A2', 2, 2, '', null, 0.06, 1],        // A2 is the preprint of V2
+    ['H1', 3, 3, 'Show HN: Same thing', 900, 0.15, 1], ['H2', 3, 3, 'Same thing', 800, 0.16, 1],   // one title twice
+    ['H3', 3, 3, 'Story three', 700, 0.25, 1], ['H4', 3, 3, 'Generic story', 950, 0.12, 0.2],    // central but its neighbours are elsewhere
+    ['Y1', 4, 4, 'Generic co: AI for all', null, 0.00, 0.1], ['Y2', 4, 4, 'Voice co: voice data', null, 0.03, 0.8],
+  ];
+  // 30 filler works off centre so the set is big enough for the top tenth to mean something
+  for (let k = 0; k < 30; k++) rows.push(['F' + k, 3, 3, 'Filler ' + k, 160 + k, 0.5 + k / 100, 1]);
+  const N = rows.length, col = (f) => rows.map(f);
+  const D = {
+    version: 'atlas.v1', meta: { months: ['2026-01'], weights: [0, 1, 0.2753, 0.3194] },
+    groups: [{ key: 'aie' }, { key: 'research' }],
+    series: [{ stream: 0, name: 'Europe 2026' }, { stream: 1, name: 'CHI 2025' }, { stream: 2, name: 'arXiv cs.HC' }, { stream: 3, name: 'Hacker News' }, { stream: 4, name: 'YC W26' }],
+    clusters: [{ region: 0 }], regions: [{}], vocab: [['x', 'x', 0]], currents: [],
+    twins: [[8, 5]],
+    url_prefixes: ['https://example.org/'],
+    items: { id: col((r) => r[0]), x: col(() => 5000), y: col(() => 5000), c: col(() => 0),
+      l: col((r) => [0, 1, 1, 2, 3][r[1]]), m: col((r) => (r[1] === 0 ? 1 : r[1] <= 2 ? 2 : 0)), t: col((r) => r[3]), p: col(() => 0),
+      u: col((r) => r[0]), d: col(() => '2026-01'), s: col(() => 0), sg: col((r) => r[4]), w: col((r) => (r[1] === 1 ? 1 : 2)), mo: col(() => 0), se: col((r) => r[2]) },
+    ph: { off: b64(new Uint32Array(N + 1)), flat: b64(new Uint16Array(0)) },
+  };
+  const { CA, PICKS } = loadModules();
+  const M = CA.model(D);
+  const centre = () => new Map(rows.map((r, i) => [i, r[5]]));
+  const near = (v) => rows[v][6];
+  const idx = (id) => rows.findIndex((r) => r[0] === id);
+  return { D, M, CA, PICKS, centre, near, idx, all: rows.map((_, i) => i) };
+}
+
+test('fixture: on topic first, then signal; caps, titles, twins, the loose slot', () => {
+  const { M, PICKS, centre, near, all } = fixture();
+  const p = PICKS.picksFor(M, all, 5, { centre, near });
+  const ids = p.map((x) => x.id);
+  assert.deepEqual(ids, ['V1', 'H1', 'T1', 'Y2', 'V2']);   // best share of its own group first; round 2 from the side with fewer
+  assert.ok(!ids.includes('T4'), 'the most viewed talk is off centre');
+  assert.ok(!ids.includes('H4') && !ids.includes('Y1'), 'central works whose text neighbours lie elsewhere are out');
+  assert.ok(!ids.includes('H2'), 'one per normalised title ("Show HN:" dropped)');
+  assert.ok(!ids.includes('A2'), 'a preprint is its paper');
+  assert.ok(!ids.includes('V3'), 'a count of zero is no signal');
+  for (const s of new Set(p.map((x) => x.source))) assert.ok(p.filter((x) => x.source === s).length <= 2);
+  assert.ok(p.every((x) => x.centre < PICKS.CENTRE && x.near >= PICKS.NEAR));
+});
+
+test('fixture: reasons in words, ranks only in the top tenth, ties said', () => {
+  const { M, PICKS, centre, near, all } = fixture();
+  const r = Object.fromEntries(PICKS.picksFor(M, all, 5, { centre, near }).map((x) => [x.id, x.reason]));
+  assert.equal(r.H1, 'Most upvoted Hacker News story at its core: 900 points, top 6% of all 34 stories');
+  assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 at its core: 100 views');   // #2 of 4: no share said
+  assert.equal(r.V1, 'Joint most cited CHI 2025 paper at its core: 10 citations');
+  assert.equal(r.V2, 'Joint most cited CHI 2025 paper at its core: 10 citations');
+  assert.equal(r.Y2, 'Most central YC company (YC companies have no public count)');
+});
+
+test('fixture: a preprint given in place of its paper, small n, empty sets', () => {
+  const { M, PICKS, centre, near, idx } = fixture();
+  const p = PICKS.picksFor(M, [idx('A2'), idx('T2')], 5, { centre, near });
+  assert.deepEqual(p.map((x) => x.id).sort(), ['T2', 'V2']);
+  assert.equal(PICKS.picksFor(M, [], 5, { centre, near }).length, 0);
+  assert.equal(PICKS.picksFor(M, [idx('T1'), idx('H1'), idx('V1')], 2, { centre, near }).length, 2);
+  assert.throws(() => PICKS.picksFor(M, [idx('T1')], 5, {}), /opts.centre/);
+});
+
+/* ---------- 2. the built file ---------- */
+const PF = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
+const PJ = JSON.parse(fs.readFileSync(PF, 'utf8'));
+const A = loadAtlas();
+
+test('picks.v1.json: every place, links, reasons, caps, one title once', () => {
+  assert.equal(PJ.version, 'picks.v1');
+  assert.equal(Object.keys(PJ.places).length, A.D.clusters.length + A.D.regions.length);
+  const idIndex = new Map(A.D.items.id.map((x, i) => [x, i]));
+  let n = 0;
+  for (const [key, p] of Object.entries(PJ.places)) {
+    assert.ok(p.picks.length <= PJ.n, key);
+    const titles = p.picks.map((x) => A.PICKS.normTitle(x.title));
+    assert.equal(new Set(titles).size, titles.length, key + ' holds a title twice');
+    for (const s of new Set(p.picks.map((x) => x.source))) assert.ok(p.picks.filter((x) => x.source === s).length <= 2, key + ' ' + s);
+    for (const x of p.picks) {
+      n++;
+      assert.match(x.url, /^https?:\/\//, key + ' ' + x.id);
+      assert.ok(x.reason && x.reason.length > 20, key + ' ' + x.id + ' has no reason');
+      assert.ok(idIndex.has(x.id), x.id + ' is not in the atlas');
+      const i = idIndex.get(x.id);
+      assert.equal(x.url, A.urlOf(i));
+      assert.equal(x.title, A.D.items.t[i]);
+      assert.ok(!A.M.TW[i], x.id + ' is a preprint sitting on its paper');
+      assert.ok(x.centre < A.PICKS.CENTRE && x.near >= A.PICKS.NEAR, key + ' ' + x.id + ' is not at the core');
+      if (x.signal != null && !x.loose) assert.ok(x.signal > 0);
+    }
+  }
+  assert.ok(n > 300, 'only ' + n + ' picks');
+});
+
+test('picks.v1.json: built from this atlas; three findings of three places', () => {
+  assert.equal(PJ.atlas.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'atlas-v4', 'atlas.v1.json'))).digest('hex').slice(0, 16));
+  assert.equal(PJ.findings.length, 3);
+  for (const f of PJ.findings) { assert.equal(f.places.length, 3); for (const p of f.places) assert.ok(PJ.places[p.place]); }
+  const meet = PJ.findings.find((f) => f.key === 'meet').places.map((p) => Math.abs(p.share - 0.5));
+  const others = Object.values(PJ.places).filter((p) => p.kind === 'cluster' && p.works >= A.D.meta.few).map((p) => Math.abs(p.share - 0.5));
+  assert.ok(Math.max(...meet) <= others.sort((a, b) => a - b)[2] + 1e-9);
+  assert.deepEqual(PJ.rule, A.PICKS.RULE);
+});
+
+test('the page, live with the shipped per-work values, picks what the build picked for every cluster', () => {
+  const home = new Uint16Array(Buffer.from(PJ.home, 'base64').buffer.slice(0));
+  const nearU8 = new Uint8Array(Buffer.from(PJ.homeNear, 'base64'));
+  assert.equal(home.length, A.M.N);
+  assert.equal(nearU8.length, A.M.N);
+  const opts = A.PICKS.fromArrays(home, nearU8);
+  for (const c of A.D.clusters) {
+    const live = A.PICKS.picksFor(A.M, placeItems(A.M, 'c', c.id), PJ.n, opts);
+    assert.deepEqual(live.map((x) => x.id + ' ' + x.reason), PJ.places['c:' + c.id].picks.map((x) => x.id + ' ' + x.reason), 'c:' + c.id);
+  }
+});
