@@ -46,7 +46,8 @@ def main(argv):
         dp = os.path.join(W, "dropped-not-ai.jsonl")
         if os.path.exists(dp):
             for r in map(json.loads, open(dp)):
-                if not r.get("source_key") and r["id"] not in rows:
+                if not r.get("source_key") and r.get("lens") and r["id"] not in rows \
+                        and not r["dropped_because"].startswith("same title"):   # repeats: their kept story is asked
                     rows[r["id"]] = r
         ids = list(rows)
     else:

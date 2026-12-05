@@ -8,6 +8,9 @@ code from a fixed word list on every item. Old theme and current ids are kept as
 
   .venv/bin/python scripts/corpus/build_corpus.py               # writes corpus/items.jsonl, work/dropped-not-ai.jsonl
   .venv/bin/python scripts/corpus/build_corpus.py --out PATH    # writes PATH and PATH.dropped-not-ai.jsonl instead
+Options: --no-jev builds without the committed Jev answers (the word rule alone decides about AI; the corpus and the map
+will differ); --allow-missing-raw builds when raw HN, arXiv or venue files are missing (the inherited samples stay).
+Needs areas/ai-discourse/exclude_orgs.local.txt (see exclude_orgs.example.txt; it may be empty).
 """
 import json, os, re, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +20,16 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 RAW = os.path.join(ROOT, "corpus", "raw")
 LABELS = os.path.join(ROOT, "areas", "ai-discourse", "labels")  # committed model and human answers (pipeline/DESIGN.md step 2)
 SEED = os.path.join(LABELS, "seed-2026-11-30.jsonl")  # the round-1 seed, frozen (freeze_seed.py); replaces data/derived
+EXCLUDE = os.path.join(ROOT, "areas", "ai-discourse", "exclude_orgs.local.txt")
+
+
+def exclude_orgs():
+    """The maintainer's organisation exclusion list: one regex per line in a gitignored local file (case flags inline).
+    The file must exist, so a build never runs without the list by accident; an empty file excludes nothing."""
+    if not os.path.exists(EXCLUDE):
+        sys.exit(f"{EXCLUDE} is missing: copy areas/ai-discourse/exclude_orgs.example.txt to it (it may stay empty)")
+    pats = [l.strip() for l in open(EXCLUDE) if l.strip() and not l.lstrip().startswith("#")]
+    return re.compile("|".join(pats)) if pats else None
 
 # DOI proceedings prefixes, container titles checked on Crossref on 1 Dec 2026.
 TRACK = {"3708557": "companion", "3742414": "companion", "3715668": "companion", "3802974": "companion",
@@ -94,8 +107,18 @@ def add_history(out, stats):
     hn_files = sorted(glob.glob(os.path.join(RAW, "hn", "*.json")))
     ax_files = sorted(glob.glob(os.path.join(RAW, "arxiv-hc", "*.json")))
     if not hn_files or not ax_files:
+        if "--allow-missing-raw" not in sys.argv:
+            sys.exit("corpus/raw/hn or corpus/raw/arxiv-hc is empty: fetch them (fetch_history.py hn, arxiv), or pass "
+                     "--allow-missing-raw to keep the inherited samples (the corpus will differ)")
+        print("warning: raw HN or arXiv files missing; kept the inherited samples")
         stats["history"] = "raw files missing; kept the inherited samples"
         return
+    from fetch_history import months   # every month of the window must be on disk, or the corpus has a hole
+    want = {f"{y}-{m:02d}.json" for y, m in months()}
+    for name, files in (("hn", hn_files), ("arxiv-hc", ax_files)):
+        gap = sorted(want - {os.path.basename(f) for f in files})
+        if gap and "--allow-missing-raw" not in sys.argv:
+            sys.exit(f"corpus/raw/{name} lacks months {gap}: run fetch_history.py, or pass --allow-missing-raw")
     old_hn = {r["url"].rsplit("=", 1)[-1]: r for r in out if r.get("source_group") == "Hacker News"}
     old_ax = {re.sub(r"v\d+$", "", r["url"].rsplit("/abs/", 1)[-1]): r for r in out if r.get("venue") == "arXiv cs.HC"}
     out[:] = [r for r in out if r.get("source_group") != "Hacker News" and r.get("venue") != "arXiv cs.HC"]
@@ -120,7 +143,10 @@ def add_history(out, stats):
     stats["HN old stories not refetched"] = len(set(old_hn) - {h["objectID"] for h in stories})
     papers = {}
     for f in ax_files:
-        for p in json.load(open(f))["papers"]:
+        month = json.load(open(f))
+        assert len(month["papers"]) == month["total_reported"], \
+            f"{f}: {len(month['papers'])} papers of {month['total_reported']} reported; refetch it (fetch_history.py arxiv --refresh)"
+        for p in month["papers"]:
             papers[p["id"]] = p
     keep = [p for p in papers.values() if not ARXIV_PRIMARY_ONLY or p["primary"] == "cs.HC"]
     n = 0
@@ -154,6 +180,9 @@ def add_venues(out, stats):
     import glob
     files = sorted(glob.glob(os.path.join(RAW, "venues", "*.json")))
     if not files:
+        if "--allow-missing-raw" not in sys.argv:
+            sys.exit("corpus/raw/venues is empty: fetch it (fetch_venues.py), or pass --allow-missing-raw")
+        print("warning: raw venue files missing; kept the inherited samples")
         stats["venues"] = "raw files missing; kept the inherited samples"
         return
     whole = set(VENUE_NAME)
@@ -265,10 +294,10 @@ def main():
 
     batches = {"Winter": "01", "Spring": "04", "Summer": "06", "Fall": "09"}
     ycs = [c for c in yc["companies"] if re.match(r"^(Winter|Spring|Summer|Fall) 202[56]$", c.get("batch") or "")]
-    banned = re.compile(r"EMPLOYER_REDACTED|EMPLOYER_REDACTED", re.I)
+    banned = exclude_orgs()
     for i, c in enumerate(sorted(ycs, key=lambda c: (c["batch"][-4:], batches[c["batch"].split()[0]], c["name"].lower())), 1):
-        if banned.search(c.get("name", "") + " " + (c.get("website") or "")):
-            stats["yc dropped (employer)"] += 1
+        if banned and banned.search(c.get("name", "") + " " + (c.get("website") or "")):
+            stats["yc dropped (excluded orgs)"] += 1
             continue
         season, year = c["batch"].split()
         date = f"{year}-{batches[season]}"
@@ -286,12 +315,11 @@ def main():
     # spoken sources: talk descriptions, design conferences, podcasts (research/spoken.md)
     from build_spoken import add_spoken
     add_spoken(out, ai_flag, period, stats)
-    # employer filter: any item naming Peter's employer leaves the corpus
-    banned = re.compile(r"(?i:EMPLOYER_REDACTED)|(?i:EMPLOYER_REDACTED\s?\.?\s?ai)|\bEMPLOYER_REDACTED\b")
-    emp = [r["id"] for r in out if banned.search(" ".join(str(x) for x in (r.get("title"), r.get("text"), r.get("one_liner"),
+    # the maintainer's exclusion list (exclude_orgs.local.txt): any item naming a listed organisation leaves the corpus
+    emp = [r["id"] for r in out if banned and banned.search(" ".join(str(x) for x in (r.get("title"), r.get("text"), r.get("one_liner"),
             " ".join(r.get("points") or []), " ".join(r.get("chapters") or []), r.get("org"), " ".join(r.get("speakers") or [])) if x))]
     out = [r for r in out if r["id"] not in set(emp)]
-    stats["dropped (employer)"] = emp
+    stats["dropped (excluded orgs)"] = emp
     # items with no words at all (talks whose video title is empty in the source, emoji-only posts) are left out
     dropped = [r["id"] for r in out if not re.search(r"[A-Za-z]{2}", (r["title"] or "") + " " + (r.get("one_liner") or "") + " " + (r.get("text") or ""))]
     out = [r for r in out if r["id"] not in set(dropped)]
@@ -321,12 +349,15 @@ def main():
             if v:
                 v["preprint_url"], v["twin"], r["twin_of"] = r["url"], r["id"], v["id"]
                 stats["arXiv twins of venue papers (linked)"] += 1
-    seen_news = {}
+    seen_news, dup_rows = {}, []
     for r in sorted((r for r in out if r["lens"] == "news"), key=lambda r: -(r.get("hn_points") or 0)):
         k = norm(r["title"])
         if k in seen_news and not (r["source_label"] == seen_news[k]["source_label"] == "AINews"):
             seen_news[k].setdefault("also_in", []).append(r["source_label"])
             drop.add(r["id"])
+            dup_rows.append({"id": r["id"], "source_key": r.get("source_key"), "lens": r["lens"], "source_group": r.get("source_group"),
+                             "date": r["date"], "hn_points": r.get("hn_points"), "title": r["title"],
+                             "dropped_because": f"same title as a higher-point story (kept: {seen_news[k]['id']})"})
         else:
             seen_news.setdefault(k, r)
     out = [r for r in out if r["id"] not in drop]
@@ -353,9 +384,16 @@ def main():
     # 1,012 items the word rule called not AI, Jev agreed with three model checkers on 95%; where Jev alone said "not
     # AI" against the word rule it was right about half the time (it sees only 600 characters). See corpus/README.md.
     jp = os.path.join(LABELS, "jev-about-ai.json")
-    JEV = json.load(open(jp))["answers"] if os.path.exists(jp) else {}
     jr = os.path.join(LABELS, "jev-about-ai-raw.json")  # history items: cached by source key
-    JEVR = json.load(open(jr))["answers"] if os.path.exists(jr) else {}
+    if "--no-jev" in sys.argv:
+        print("warning: --no-jev: the word rule alone decides about AI; the corpus and the map will differ")
+        JEV, JEVR = {}, {}
+    else:
+        for f in (jp, jr):
+            if not os.path.exists(f):
+                sys.exit(f"{f} is missing: it holds Jev's committed answers. Restore it, or pass --no-jev to build with the "
+                         "word rule alone (the corpus and the map will differ)")
+        JEV, JEVR = json.load(open(jp))["answers"], json.load(open(jr))["answers"]
     # jev-about-ai.json is keyed by positional id: stop if an id now names another item than the one Jev was asked about
     import idkeys
     idkeys.check([(r["id"], item_key(r)) for r in out if not r.get("source_key") and r["id"] in JEV], "labels/jev-about-ai.json")
@@ -370,13 +408,13 @@ def main():
         else:
             r["ai_by"] = "word rule and Jev" if w and j else "word rule" if w else "Jev" if j else None
     stats["no Jev answer (word rule only)"] = sum(1 for r in out if r["jev_p"] is None)
-    # Clean-up (same go): Bluesky posts came from Peter's follow lists in the social media agent (fresh posts for his
-    # replies), not from an AI source; and in sources meant to hold only AI items (news, YC, papers outside UIST), items
+    # Clean-up (maintainer decision, 1 Dec 2026): social posts came from a personal list, not from an AI source; and in
+    # sources meant to hold only AI items (news, YC, papers outside UIST), items
     # that neither the word rule nor Jev calls about AI leave. UIST and the design conferences stay whole by design.
     # Removed items are kept in full in work/dropped-not-ai.jsonl.
     ai_only = lambda r: r["lens"] in ("news", "yc") or (r["lens"] == "research" and r["source_group"] != "UIST")
-    why_out = lambda r: "Bluesky post (Peter's follow lists, not an AI source)" if r.get("source_kind") == "Bluesky" else \
-        "newsletter post (Peter's own feed list, only its last 90 days)" if r["lens"] == "news" and r["source_group"] != "Hacker News" else \
+    why_out = lambda r: "social post from a personal list, not an AI source" if r.get("source_kind") == "Bluesky" else \
+        "newsletter post from a personal feed list" if r["lens"] == "news" and r["source_group"] != "Hacker News" else \
         "not about AI by the word rule or Jev, in a source meant to hold AI items" if ai_only(r) and not r["ai"] else None
     gone = [dict(r, dropped_because=why_out(r)) if not r.get("source_key") else  # history items: the raw files hold them
             {k: r.get(k) for k in ("id", "source_key", "lens", "source_group", "date", "title", "ai_word", "jev_p")} | {"dropped_because": why_out(r)}
@@ -385,7 +423,7 @@ def main():
     out_path = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(ROOT, "corpus", "items.jsonl")
     dropped_path = out_path + ".dropped-not-ai.jsonl" if "--out" in sys.argv else os.path.join(ROOT, "corpus", "work", "dropped-not-ai.jsonl")
     with open(dropped_path, "w") as f:
-        for r in gone:
+        for r in gone + dup_rows:   # the clean-up's rows, then the same-title repeats (kept once, with also_in)
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     why_count = collections.Counter((r.get("source_group"), r["dropped_because"][:20]) for r in gone)
     stats["dropped in the clean-up"] = {f"{a}: {b}": n for (a, b), n in sorted(why_count.items(), key=lambda x: -x[1])}

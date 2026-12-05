@@ -80,9 +80,9 @@ What changed against `data/`:
   0 for a preprint of a venue paper). Counts and time use every item.
 - **Dropped:** the 198 companion and adjunct papers (IUI and DIS companions, UIST posters and demos), 25 items with
   no words (talks whose video title is empty in the source, emoji-only posts), Hacker
-  News stories posted twice (kept once, with `also_in`), and three items that name Peter's employer (one talk, two
-  arXiv papers). In the clean-ups: all 135 Bluesky posts and all 85 newsletter posts (both came from Peter's own lists
-  in the social media agent), and in Hacker News, arXiv, YC and the venues other than UIST every item that neither the
+  News stories posted twice (kept once, with `also_in`), and three items dropped by the maintainer's exclusion list
+  (one talk, two arXiv papers). In the clean-ups: all 135 social posts and all 85 newsletter posts (both came from
+  personal lists, not from AI sources), and in Hacker News, arXiv, YC and the venues other than UIST every item that neither the
   word rule nor Jev calls about AI. Items that left are in `work/dropped-not-ai.jsonl` (in full for items that were in
   the corpus before). YC companies that share a name are different companies.
 - **Talk titles** lose an attribution tail the speaker parser missed ("... - swyx", "... - Braintrust & Trainline";
