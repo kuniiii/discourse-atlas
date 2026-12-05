@@ -20,7 +20,7 @@ stranded.json; space, layout and item ids equal). If they differ, the map was re
 script stops.
 Writes corpus/map.json with meta.stranded = {rule, moved, by_region}, and corpus/work/stranded.json (each move: id,
 title, from, to; plus the sha256 of the map it started from).
-Run: .venv/bin/python scripts/corpus/fix_stranded.py   (inside systemd-run; it holds a 2000 x N block)
+Run: .venv/bin/python scripts/corpus/fix_stranded.py   (heavy: it holds a 2000 x N block; run it inside the memory cap, README)
 """
 import collections
 import hashlib

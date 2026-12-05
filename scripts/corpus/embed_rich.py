@@ -7,8 +7,7 @@ ONNX on CPU). Moved here from research/rich-space/embed.py on 3 Dec 2026.
                                                               # take vectors made by the research run, after a check
 
 Writes corpus/work/emb-gemma-rich-full.npy (rows in corpus/items.jsonl order, L2-normalised, not centred), its row ids
-(emb-gemma-rich-full.ids.json) and how it was made (emb-gemma-rich-full.json). Run inside the memory cap:
-  systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10 .venv/bin/python -I scripts/corpus/embed_rich.py
+(emb-gemma-rich-full.ids.json) and how it was made (emb-gemma-rich-full.json). Run it inside the memory cap (README).
 --adopt copies a file only when its ids match the corpus and 24 random rows re-embedded here agree at cosine 0.999 or
 more (the same text, model and prefix give the same vector up to float noise).
 
