@@ -37,7 +37,7 @@ per-item months match counts.json's monthly counts; monthly totals per source su
 totals sum to their streams; every lit set the picker offers is non-empty; the pooled weights follow the cap; the
 data and the assembled page stay under their size limits.
 """
-import base64, collections, json, math, pathlib, re, subprocess, sys
+import base64, collections, json, math, os, pathlib, re, subprocess, sys
 
 import numpy as np
 from scipy import ndimage
@@ -919,6 +919,7 @@ def main():
     copy_compass()
     size = (HERE / "index.html").stat().st_size
     assert size < PAGE_MAX, size
+    leak_check()
     print(f"index.html {size / 1e6:.2f} MB (limit {PAGE_MAX / 1e6:.0f} MB); every guard passed")
 
 
@@ -951,6 +952,14 @@ def assemble():
     (HERE / "index.html").write_text(full)
     print(f"atlas-v3: index.html written")
 
+def leak_check():
+    """No private host or home folder in what the page ships (scripts/corpus/leak_guard.py); unfinished text
+    (PLACEHOLDER) is a warning here and fails with RELEASE=1 and in the export."""
+    import leak_guard
+    leak_guard.check([str(HERE / f) for f in ("index.html", "data.json", "compass.js", "compass.json")],
+                     release=os.environ.get("RELEASE") == "1")
+
+
 def copy_compass():
     """The Jev compass (jev-compass/, 4 Dec 2026): compass.js and its precompute, compass.json, sit next to
     index.html, so the page works from the shelf. The page loads them only when the find field is first used."""
@@ -979,6 +988,7 @@ if __name__ == "__main__":
         copy_compass()
         size = (HERE / "index.html").stat().st_size
         assert size < PAGE_MAX, size
+        leak_check()
         print(f"index.html {size / 1e6:.2f} MB (page only)")
     else:
         main()
