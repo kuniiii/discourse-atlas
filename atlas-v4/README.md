@@ -57,7 +57,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | ui.js | DOM helpers (`E`, `S`, `fmt`, the tooltip) and the error note |
 | data.js | fetching atlas.v1.json; names, the words and their sizes, the grids, the dot order |
 | state.js | the state in one place (`st`, `J`, `FJ`, `TM`), the memo, what is dirty |
-| view.js | the view, the canvas size, flights, the glide |
+| view.js | the view, the canvas size, where the overlays sit (the maker line in the map's corner among them), flights, the glide |
 | geom.js | terrain, lean tint, rings, pieces, the outline of a set of works |
 | sprites.js | the sprite atlas on the GPU and every raster of text |
 | labels.js | label placement per zoom band, the per-frame layout, fades |

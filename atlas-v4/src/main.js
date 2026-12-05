@@ -31,6 +31,7 @@ document.body.classList.remove('loading'); errArmed = true; dropPoster();
 const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
 fontsReady.then(() => {
   mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;
+  layoutOverlays(st.view.W);   // the maker line is fitted by its width, which the web font sets
   drawNow(1e9); booted = true; window.atlasReady = true;
 });
 /* the find bar's slow first use made ahead: the works' search index, after 3 s without input, when the page is idle.
