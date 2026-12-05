@@ -224,7 +224,8 @@ a HEAD on arXiv at its 15 s crawl delay, YC company pages, podcast pages. YouTub
 <style>{CSS}</style></head><body><main>
 <h1>Data checks before launch</h1>
 <p class="lede">What a hostile first reader of the AI Discourse Atlas could find in the data, counted. Branch advisor/data-embarrassments, 5 Dec 2026. Read only: nothing in the corpus was changed.</p>
-{"".join(parts)}
+{"".join(parts[:1])}<p><img src="summary.png" alt="Six small charts of the counts below" style="width:100%;border:1.5px solid var(--line);border-radius:6px;background:#fff"></p>
+{"".join(parts[1:])}
 <p class="sub">Made by scripts/launch/report.py from the JSON files next to this page. Region and cluster names are model-made.</p>
 </main></body></html>"""
     (OUT / "index.html").write_text(page)
