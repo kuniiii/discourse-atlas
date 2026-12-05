@@ -94,6 +94,7 @@ function xHash() {
   if (st.jig) x.jig = '1';
   if (!st.panel) x.pn = '0';
   if (!st.intro) x.in = '0';
+  if (st.entry !== 'a') x.entry = st.entry;
   return x;
 }
 /* the current step keeps its state (Back and Forward read it), so the hash is rewritten in place */
@@ -110,6 +111,7 @@ function applyHash(h) {
     applyJ({ ...JDEF, ...jo });
     applyF({ wc: x.wc, phr: x.fp, work: x.fw, draw: x.fd });
     st.lens = { side: ['r', 'b'].includes(x.sd) ? x.sd : 'all', src: x.src && gByKey.has(x.src) && !SIDE_GROUP[x.src] ? x.src : '' };
+    st.entry = ENTRY_OK.includes(x.entry) ? x.entry : 'a';
     st.jig = x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
     if (st.jig) document.body.classList.add('jig-avail');
     document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);

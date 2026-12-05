@@ -18,6 +18,9 @@ async function fetchData() {
   };
   try { return await once(); } catch (e) { if (!e.retry) throw e; await new Promise((res) => setTimeout(res, 2000)); return once(); }
 }
+/* the picks (scripts/launch/build_picks.mjs: picks.v1.json), fetched beside the data; made for this atlas.v1.json or
+   left out (the page then opens on the whole map's works, as before) */
+const picksP = fetch('picks.v1.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const D = await (async () => {
   try {
     const d = await fetchData();
@@ -31,6 +34,9 @@ const D = await (async () => {
   }
 })();
 const MT = D.meta, M = CA.model(D);
+const PK = await picksP.then((p) => (p && p.version === 'picks.v1' && p.atlas && String(p.atlas.sha256).startsWith(BUILD.data) ? p : null));
+/* the live picks of any set: each work's closeness to its own cluster's centre by text and its text neighbours there */
+const PICK_OPTS = PK ? (() => { const h = CA.b64u8(PK.home), u = new Uint16Array(h.length / 2); new Uint8Array(u.buffer).set(h); return PICKS.fromArrays(u, CA.b64u8(PK.homeNear)); })() : null;
 const IT = D.items, N = M.N, NM = M.NM, LASTM = NM - 1, MONTHS = MT.months;
 const CL = D.clusters, REG = D.regions, CUR = D.currents, GR = D.groups, SER = D.series, VOC = D.vocab;
 const gByKey = new Map(GR.map((g) => [g.key, g]));

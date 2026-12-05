@@ -166,7 +166,7 @@ function wordCluster(j) {
 /* ---------- changing the focus ---------- */
 const HOW = { map: 'clicked on the map', find: 'from the find bar', drawn: 'drawn on the map', key: 'from the B key', panel: 'from the panel',
   card: 'from a work’s card', compass: 'from the compass', typing: 'while typing', mark: 'from a reading mark', wayfinding: 'from the line at the bottom',
-  work: 'a clicked work', word: 'a word clicked on the map', spot: 'where the same word crowds again', address: 'from the address', api: 'handed over', hist: 'back in the trail' };
+  work: 'a clicked work', word: 'a word clicked on the map', spot: 'where the same word crowds again', address: 'from the address', api: 'handed over', entry: 'from the start', hist: 'back in the trail' };
 const ASK_KEY = 'atlas.v4.phraseRule';
 let askRule = (() => { try { return sessionStorage.getItem(ASK_KEY) || ''; } catch (e) { return ''; } })();
 function commit(nf, o) {

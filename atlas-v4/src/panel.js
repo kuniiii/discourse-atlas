@@ -73,19 +73,18 @@ function trail() {
   crumbs.push(isEmpty(f) ? E('span', { class: 'now', text: 'Map' }) : E('button', { type: 'button', text: 'Map', title: 'Back to the whole map (a new step)', onclick: () => commit({ where: null, what: null }, {}) }));
   if (f.where) crumbs.push(sep(), f.what ? E('button', { type: 'button', text: whereName(f.where, 20), title: 'Drop the what', onclick: () => setWhat(null) }) : E('span', { class: 'now', text: whereName(f.where, 26) }));
   if (f.what) crumbs.push(sep(), E('span', { class: 'now', text: whatName(f.what, 24) }));
-  return E('div', { class: 'fx-trail' },
-    E('button', { type: 'button', class: 'hb', id: 'fx-back', disabled: hist.at <= 0, title: 'Back: the focus before (key [)', text: '‹ Back', onclick: () => goHist(-1) }),
-    E('button', { type: 'button', class: 'hb', id: 'fx-fwd', disabled: hist.at >= hist.top, title: 'Forward (key ])', text: 'Forward ›', onclick: () => goHist(1) }),
-    E('nav', { class: 'fx-crumbs', 'aria-label': 'The focus' }, crumbs));
+  /* Back and Forward live in the bar (board 43: one of each); the crumbs only when there is a step to drop (a where
+     and a what), else the title says it all */
+  if (!(f.where && f.what)) return null;
+  return E('div', { class: 'fx-trail' }, E('nav', { class: 'fx-crumbs', 'aria-label': 'The focus' }, crumbs));
 }
 const KIND = { r: 'REGION', c: 'PLACE', b: 'BOX', n: 'A WORK AND ITS ' + NEIGH_K + ' NEAREST', s: 'WORKS UNDER A WORD' };
 function kicker(f) {
   const wh = f.where, wt = f.what, win = timeOn() ? ' · ' + (TM.tm === 'decay' ? 'NEWER WEIGHS MORE' : winShort(st.win).toUpperCase()) : '';
   if (isEmpty(f)) return 'THE WHOLE MAP' + win;
   const whatK = wt ? (wt.k === 'k' ? 'THEME' : wt.k === 'x' ? (wt.cmp ? 'ASKED' : 'SET') : wt.cmp ? 'COMPASS TERM' : 'PHRASE') : '';
-  const how = (wt || wh).how;
   if (wh && wt) return (wh.k === 'b' ? 'BOX' : wh.k === 'n' ? 'NEAR A WORK' : 'PLACE') + ' AND ' + (whatK === 'PHRASE' || whatK === 'COMPASS TERM' ? 'PHRASE' : whatK) + win;
-  return (wh ? KIND[wh.k] : whatK) + (how && HOW[how] ? ' · ' + HOW[how].toUpperCase() : '') + win;
+  return (wh ? KIND[wh.k] : whatK) + win;   // how the focus was made stays in the trace (atlasWhy), not on the page
 }
 function countLine(f, S) {
   const wh = f.where, wt = f.what, win = timeOn(), lw = lensWords(), b = (x) => E('b', { text: fmtW(x) });
@@ -160,19 +159,27 @@ function phrasesOf(f, k) {
 }
 function renderFocus() {
   const f = st.focus, S = fStats(), wh = f.where, secs = [];
+  const status = compassStatus();
+  /* the start (entry.js): a or c in place of the whole map's panel, unless the compass or a question is speaking */
+  if (isEmpty(f) && PK && st.entry !== 'b' && !status && !st.ask) return entryParts();
   const head = E('section', { class: 'sec', id: 'fx-head' });
-  const status = compassStatus(); if (status) head.append(...[].concat(status));
+  if (status) head.append(...[].concat(status));
   if (st.ask) head.append(askBox());
-  head.append(trail(), E('p', { class: 'fx-kick', id: 'fx-kick', text: kicker(f) }), E('h2', { class: 'fx-title', id: 'fx-title', text: focusTitle(f) + (wh && wh.k === 's' && !f.what ? ': ' + fmtW(S.n) + (S.n === 1 ? ' work' : ' works') : '') }));
-  if (wh && wh.k === 's') head.append(spotLine(wh));
+  head.append(...[trail()].filter(Boolean), E('p', { class: 'fx-kick', id: 'fx-kick', text: kicker(f) }), E('h2', { class: 'fx-title', id: 'fx-title', text: focusTitle(f) + (wh && wh.k === 's' && !f.what ? ': ' + fmtW(S.n) + (S.n === 1 ? ' work' : ' works') : '') }));
   if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', null, modelTag()));
-  if (wh && wh.k === 'n') head.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map (by distance on the map, a paper and its preprint once).' }));
-  head.append(countLine(f, S), sidesBar(S));
-  const F = findingParts(f, S);
-  if (F.out.length) head.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
-  if (F.acts.length) head.append(E('div', { class: 'fx-acts' }, F.acts));
-  if (isEmpty(f)) head.append(E('p', { class: 'small', text: 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
   secs.push(head);
+  /* the picks first, above the fold, before any count (J1); then the numbers */
+  const picks = isEmpty(f) ? null : picksSection(f);
+  if (picks) secs.push(picks);
+  const stats = picks ? E('section', { class: 'sec', id: 'fx-stats' }) : head;
+  if (wh && wh.k === 's') stats.append(spotLine(wh));
+  if (wh && wh.k === 'n') stats.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map (by distance on the map, a paper and its preprint once).' }));
+  stats.append(countLine(f, S), sidesBar(S));
+  const F = findingParts(f, S);
+  if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
+  if (F.acts.length) stats.append(E('div', { class: 'fx-acts' }, F.acts));
+  if (isEmpty(f)) stats.append(E('p', { class: 'small', text: 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
+  if (stats !== head) secs.push(stats);
   if (f.what && f.what.cmp && cx.on && cx.res) secs.push(ringsSection());
   if (!isEmpty(f)) {
     const ph = phrasesOf(f, 6);
@@ -182,7 +189,9 @@ function renderFocus() {
   }
   if (wh && (wh.k === 'r' || wh.k === 'c')) { const g = wh.k === 'r' ? REG[wh.id] : CL[wh.id]; if (g.line) secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: g.line }), E('p', { class: 'sub', text: 'Named and summarised by a model.' }))); }
   const works = panelWorks(f), shown = st.open.fx || 8;
-  secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works, highest signal in their own source', E('span', { class: 'mono sub', text: fmtW(works.length) })),
+  /* with picks, the long list waits behind one button */
+  if (picks && !st.open.all) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('button', { class: 'btn more', type: 'button', id: 'fx-all', text: 'All ' + fmtW(works.length) + (works.length === 1 ? ' work' : ' works') + ', highest signal first', onclick: () => { st.open.all = true; renderPanel(true); } })));
+  else secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works, highest signal in their own source', E('span', { class: 'mono sub', text: fmtW(works.length) })),
     E('p', { class: 'small', text: 'Ranked within their own group (views within a talk event, citations within a venue and year, points on Hacker News); arXiv, YC and podcasts newest first. ' + (timeOn() ? winText(st.win) + '.' : 'All months.') }),
     works.length ? E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))) : E('p', { class: 'empty', text: 'None under these lenses.' }),
     works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));

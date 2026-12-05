@@ -23,8 +23,9 @@ import base64, gzip, hashlib, importlib.util, json, pathlib, re, subprocess, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
-MODULES = ["model", "ui", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
-           "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
+PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
+MODULES = ["model", "picks", "ui", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
+           "entry", "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
 FIXTURE = HERE / "checks" / "story.fixture.json"
@@ -145,6 +146,9 @@ def bundle(public):
     assert d.get("version") == "atlas.v1", "atlas.v1.json has no version atlas.v1"
     worker = "" if public else JEV_WORKER
     dh = data_hash(raw)
+    pk = json.loads(PICKS.read_bytes())
+    assert pk.get("version") == "picks.v1" and pk["atlas"]["sha256"].startswith(dh), \
+        f"picks.v1.json was made for data {pk.get('atlas')}, this is {dh}: run node scripts/launch/build_picks.mjs"
     html = page(script(MODULES, {"worker": worker, "test": False, "data": dh}), d, raw)
     for word in VISITOR_BANNED:   # the page only: the test page names them to look for them
         assert word not in html, f"the page says {word!r}: a visitor never sees an internal word"

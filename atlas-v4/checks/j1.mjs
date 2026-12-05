@@ -1,0 +1,100 @@
+// The J1 test (advisor/INTENT-AND-PLAN.md 1.3): "to get to a link that feels curated", in a real Chrome at 1280 x 800.
+//   node atlas-v4/checks/j1.mjs [--url BASE] [--entry a|b|c] [--all]   ->  checks/j1.json, exit 1 on a failed check
+// BASE: the atlas-v4 folder over http (ATLAS_URL; default http://localhost:8000/); it opens index.test.html (the page
+// plus its test hands; atlasDo clicks with real pointer events). --all runs the entries a, b and c one after another.
+//   1. cold open: at least 3 outbound links to works on screen within 2 s of the map being ready, with no click
+//   2. one click on a place on the map (a region's name) and one on a place link of the start: within 1 s, 3 to 5 picks
+//      with reasons above the fold, from 2 or more sources where the place has them
+//   3. any dot: hover shows the work, a click pins the card with its link
+//   4. each pick's reason is one line of plain words (no rank line, at most 140 characters)
+//   5. word budgets: the start 60 to 90 words (entry a), the panel's first screen at most 155, the bar at most 16
+//   6. every place's picks (78 places, the "Mixed:" ones out of the start): 3 to 5 (fewer only when its core holds fewer
+//      works with a title, or one source only: the rule takes at most 2 per source), from 2 or more sources where its
+//      core has them (the works the picks rule may take: the central third of their cluster, half their text neighbours there)
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
+const BASE = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/'), S = (process.env.ATLAS_SESSION || 'v4') + '-j1';
+const ab = (...a) => execFileSync('agent-browser', ['--session', S, ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120000 });
+const js = (code) => { const j = JSON.parse(execFileSync('agent-browser', ['--session', S, '--json', 'eval', '--stdin'], { input: code, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120000 })); if (j.success === false) throw new Error(j.error); const r = j.data && 'result' in j.data ? j.data.result : j.data; return typeof r === 'string' ? JSON.parse(r) : r; };
+
+/* in the page: what a visitor sees. A link or a word counts when it is inside the window and inside every scrolling
+   box around it (above the fold), and not hidden. */
+const HELPERS = `
+const seen = (el) => { if (!el || !el.getClientRects().length) return false; let r = el.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
+  for (let p = el.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden') return false; if (/(auto|scroll|hidden)/.test(cs.overflowY)) { const q = p.getBoundingClientRect(); if (r.top >= q.bottom - 2 || r.bottom <= q.top + 2) return false; } } return true; };
+const workLinks = () => [...document.querySelectorAll('a[href^="http"]')].filter((a) => seen(a) && !a.closest('.topbar'));
+const wordsIn = (root) => { const out = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, el = n.parentElement; if (!el || !seen(el)) continue; const rg = document.createRange(); rg.selectNodeContents(n); const rs = [...rg.getClientRects()]; if (!rs.some((r) => r.bottom > 0 && r.top < Math.min(innerHeight, root.getBoundingClientRect().bottom))) continue; out.push(n.textContent); } return out.join(' ').split(/\\s+/).filter((x) => /[A-Za-z0-9]/.test(x)); };
+const pickState = () => { const rows = [...document.querySelectorAll('#fx-picks-list .pick')]; const vis = rows.filter((li) => seen(li.querySelector('a')) && seen(li.querySelector('.pick-why')));
+  const src = new Set(vis.map((li) => atlasApi.data.sources[atlasApi.data.items.s[atlasApi.indexOf(li.dataset.id)]] || '').map((s) => s)); const L = atlasApi.model.L;
+  return { n: rows.length, visible: vis.length, sources: [...new Set(vis.map((li) => L[atlasApi.indexOf(li.dataset.id)]))].length, why: vis.map((li) => li.querySelector('.pick-why').textContent), titles: vis.map((li) => li.querySelector('a').textContent.slice(0, 70)) }; };
+const placeSources = (kind, id) => { const M = atlasApi.model, s = new Set(); for (let i = 0; i < M.N; i++) if (!M.TW[i] && (kind === 'r' ? M.REGOF[M.C[i]] === id : M.C[i] === id)) s.add(M.L[i]); return s.size; };
+const waitFor = async (f, ms) => { const t0 = performance.now(); for (;;) { const v = f(); if (v || performance.now() - t0 > ms) return { v, ms: Math.round(performance.now() - t0) }; await new Promise((r) => setTimeout(r, 25)); } };
+`;
+const out = { at: new Date().toISOString(), base: BASE, runs: [] };
+let fails = 0;
+function run(entry) {
+  const res = { entry, checks: [] }, ok = (name, pass, detail) => { res.checks.push({ name, pass: !!pass, detail }); if (!pass) fails++; console.log((pass ? 'pass ' : 'FAIL ') + '[' + entry + '] ' + name + ' ' + JSON.stringify(detail).slice(0, 260)); };
+  try { ab('close'); } catch (e) { /* none */ }
+  execFileSync('sleep', ['1']);
+  ab('open', 'about:blank'); ab('set', 'viewport', '1280', '800');
+  ab('open', BASE + 'index.test.html?j1=' + Date.now() + (entry === 'a' ? '' : '#entry=' + entry));
+  // 1. cold open
+  const c = js(`(async () => { ${HELPERS} for (let k = 0; k < 400 && !window.atlasReady; k++) await new Promise((r) => setTimeout(r, 50));
+    const w = await waitFor(() => workLinks().length >= 3, 2000);
+    const panel = document.getElementById('scroll'), entry = document.getElementById('entry');
+    return JSON.stringify({ ready: !!window.atlasReady, links: workLinks().length, ms: w.ms, titles: workLinks().slice(0, 8).map((a) => a.textContent.slice(0, 60)),
+      panelWords: wordsIn(panel).length, entryWords: entry ? wordsIn(entry).length : null, bar: wordsIn(document.querySelector('.topbar')).length + (document.getElementById('find').placeholder.split(/\\s+/).length) }); })()`);
+  ok('cold open: 3 or more outbound links to works on screen within 2 s of the map being ready, no click', c.ready && c.links >= 3 && c.ms <= 2000, c);
+  ok('the panel’s first screen holds at most 155 words', c.panelWords <= 155, c.panelWords);
+  if (entry === 'a') ok('the start (entry a) holds 60 to 90 words', c.entryWords >= 60 && c.entryWords <= 90, c.entryWords);
+  ok('the bar holds at most 16 words', c.bar <= 16, c.bar);
+  // 2a. a click on a place on the map: the name of the region that holds "Voice agents, speech and audio"
+  const p = js(`(async () => { ${HELPERS} const D = atlasApi.data, c = D.clusters.find((x) => x.name === 'Voice agents, speech and audio'), r = D.regions[c.region];
+    atlasViewAt(1); await new Promise((res) => setTimeout(res, 100));
+    const L = atlasDrawn().find((q) => q.kind === 'r' && q.text === r.name); if (!L) return JSON.stringify({ error: 'region name not drawn: ' + r.name });
+    const t0 = performance.now(); atlasDo.clickAt(L.x - document.getElementById('gl').getBoundingClientRect().left, L.y - document.getElementById('gl').getBoundingClientRect().top);
+    const w = await waitFor(() => pickState().visible >= 3, 1000);
+    return JSON.stringify({ place: r.name, focus: atlasApi.focus().key, ms: Math.round(performance.now() - t0), ...pickState(), has: placeSources('r', r.id), panelWords: wordsIn(document.getElementById('scroll')).length }); })()`);
+  ok('a click on a place on the map (' + (p.place || '?') + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', !p.error && p.visible >= 3 && p.visible <= 5 && p.ms <= 1000 && (p.sources >= 2 || p.has < 2), p);
+  ok('… and the panel’s first screen holds at most 155 words', p.panelWords <= 155, p.panelWords);
+  ok('each pick’s reason is one line of plain words', (p.why || []).every((t) => t.length > 10 && t.length <= 140 && !/#\d/.test(t)), p.why);
+  // 2b. a click on a place link of the start (entries a and c), or the find bar (b has no place links)
+  const q = js(`(async () => { ${HELPERS} atlasApi.setFocus('|'); await new Promise((res) => setTimeout(res, 150));
+    const b = document.querySelector('#entry .placelink'); const t0 = performance.now(); let name;
+    if (b) { name = b.textContent; b.click(); } else { const c = atlasApi.data.clusters.find((x) => x.name === 'Voice agents, speech and audio'); name = c.name + ' (find)'; atlasApi.openPlace('c', c.id); }
+    const w = await waitFor(() => pickState().visible >= 3, 1000); const f = atlasApi.focus().key, m = /^([rc])(\\d+)\\|/.exec(f);
+    return JSON.stringify({ place: name, focus: f, ms: Math.round(performance.now() - t0), ...pickState(), has: m ? placeSources(m[1], +m[2]) : 0, panelWords: wordsIn(document.getElementById('scroll')).length }); })()`);
+  ok('a click on a place link of the start (' + q.place + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', q.visible >= 3 && q.visible <= 5 && q.ms <= 1000 && (q.sources >= 2 || q.has < 2), q);
+  ok('… and the panel’s first screen holds at most 155 words', q.panelWords <= 155, q.panelWords);
+  // 3. a dot: hover shows the work, a click pins its card with its link
+  const d = js(`(async () => { atlasApi.setFocus('|'); atlasViewAt(4, 0.5, 0.5); await new Promise((res) => setTimeout(res, 150));
+    const o = atlasDot(1)[0]; if (!o) return JSON.stringify({ error: 'no dot' }); const { i, x, y } = o;
+    atlasDo.hoverAt(x + 1, y + 1); await new Promise((res) => setTimeout(res, 120)); const tip = document.querySelector('.tip'); const shown = !!tip && !tip.hidden && tip.textContent.includes(atlasApi.titleOf(i).slice(0, 30));
+    atlasDo.clickAt(x + 1, y + 1); await new Promise((res) => setTimeout(res, 150)); const a = document.querySelector('#card a.item-title');
+    return JSON.stringify({ id: atlasApi.idOf(i), hover: shown, pinned: !!a, href: a ? a.href : '' }); })()`);
+  ok('a dot: hover shows the work, a click pins the card with its link', d.hover && d.pinned && /^https?:/.test(d.href), d);
+  // 6. every place
+  if (entry === 'a') {
+    const all = js(`(() => { const D = atlasApi.data, out = [], bad = []; let pass = 0;
+      for (const kind of ['r', 'c']) for (const g of kind === 'r' ? D.regions : D.clusters) {
+        atlasApi.openPlace(kind, g.id); const P = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => atlasApi.model.L[atlasApi.indexOf(li.dataset.id)]);
+        const has = atlasApi.coreSources(kind, g.id);   // the sources at its core, where the picks rule may take from
+        const good = P.length >= Math.min(3, has.works, 2 * has.sources) && P.length <= 5 && (new Set(P).size >= 2 || has.sources < 2);
+        if (good) pass++; else bad.push({ place: kind + ':' + g.id, name: g.name, picks: P.length, sources: new Set(P).size, core: has, mixed: /^Mixed/.test(g.name) });
+      }
+      atlasApi.setFocus('|'); return JSON.stringify({ pass, of: D.regions.length + D.clusters.length, bad }); })()`);
+    const real = all.bad.filter((x) => !x.mixed);   // a "Mixed:" place is no door, and its picks may be thin
+    ok('every place but the “Mixed:” ones: 3 to 5 picks from 2 or more sources where it has them (' + all.pass + ' of ' + all.of + ')', !real.length, all);
+    // no "Mixed:" place is a door from the start
+    const mx = js(`JSON.stringify([...document.querySelectorAll('#entry .placelink')].map((b) => b.textContent).filter((t) => /^Mixed/.test(t)))`);
+    ok('no “Mixed:” place is a door from the start', mx.length === 0, mx);
+  }
+  try { const e = ab('errors'); if (e.trim()) ok('no page errors', false, e.slice(0, 400)); } catch (e) { /* */ }
+  out.runs.push(res);
+}
+for (const e of argv.includes('--all') ? ['a', 'b', 'c'] : [arg('--entry', 'a')]) run(e);
+try { ab('close'); } catch (e) { /* gone */ }
+fs.writeFileSync(new URL('./j1.json', import.meta.url), JSON.stringify(out, null, 1));
+console.log(fails ? fails + ' failed' : 'J1: all pass');
+process.exit(fails ? 1 : 0);
