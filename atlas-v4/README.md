@@ -131,3 +131,9 @@ python3 scripts/launch/check_pages.py                 # every page's tags, every
 A place page carries its own title, description, og and twitter tags and its picks as plain links; in a browser with
 WebGL2 it goes straight to the place on the map. The address (`--site`) is Peter's call; without it the pages point at
 https://ai-discourse-atlas.invalid.
+
+The build for the real address, only on Peter's go: `build_pages.mjs --site https://ADDRESS`, then
+`build_site.py --plugins public-pages --launch` (robots.txt lets the card crawlers in, noindex goes unless
+`--keep-noindex`, the address cannot open the jig, its settings, the start variants or `?debug=1`), then
+`check_pages.py --launch`. Both fail on a `.invalid` address, a `Disallow: /`, a missing p/, og/, method/ or
+_redirects, and a Method page placeholder (`check_method.py --public` lists them).
