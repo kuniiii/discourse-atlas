@@ -1,11 +1,11 @@
 {
- "total": 16967,
+ "total": 17248,
  "lens": {
   "talks": 1539,
   "research": 9226,
   "news": 4696,
   "yc": 1322,
-  "podcasts": 184
+  "podcasts": 465
  },
  "rows": {
   "news|Hacker News": {
@@ -14,35 +14,53 @@
    "2025": 1945,
    "2026": 2751
   },
+  "podcasts|Design Better": {
+   "n": 10,
+   "ai": 10,
+   "2025": 6,
+   "2026": 4
+  },
   "podcasts|Dive Club": {
    "n": 44,
    "ai": 44,
    "2025": 22,
    "2026": 22
   },
-  "podcasts|How I AI": {
-   "n": 38,
-   "ai": 38,
-   "2025": 13,
-   "2026": 25
-  },
   "podcasts|Latent Space": {
-   "n": 48,
-   "ai": 48,
-   "2025": 24,
-   "2026": 24
+   "n": 197,
+   "ai": 150,
+   "2025": 82,
+   "2026": 115
   },
   "podcasts|Lenny's Podcast": {
-   "n": 23,
-   "ai": 23,
-   "2025": 16,
-   "2026": 7
+   "n": 47,
+   "ai": 47,
+   "2025": 23,
+   "2026": 24
+  },
+  "podcasts|No Priors": {
+   "n": 47,
+   "ai": 47,
+   "2025": 24,
+   "2026": 23
+  },
+  "podcasts|Syntax": {
+   "n": 41,
+   "ai": 41,
+   "2025": 22,
+   "2026": 19
   },
   "podcasts|The Pragmatic Engineer": {
    "n": 31,
    "ai": 31,
    "2025": 15,
    "2026": 16
+  },
+  "podcasts|The a16z Show": {
+   "n": 48,
+   "ai": 48,
+   "2025": 24,
+   "2026": 24
   },
   "research|C&C|main": {
    "n": 161,
@@ -205,19 +223,31 @@
   }
  },
  "spoken_text": {
-  "podcasts|AI Engineer": {
-   "show notes, key points and chapters (YouTube)": 34,
-   "show notes, key points and chapters (feed)": 14
+  "podcasts|Design Better": {
+   "show notes, key points and chapters (feed)": 10
   },
   "podcasts|Dive Club": {
    "show notes, key points and chapters (YouTube)": 40,
    "show notes, key points and chapters (feed)": 4
   },
-  "podcasts|Lenny": {
-   "show notes, key points and chapters (feed)": 61
+  "podcasts|Latent Space": {
+   "show notes, key points and chapters (YouTube)": 132,
+   "show notes, key points and chapters (feed)": 65
+  },
+  "podcasts|Lenny's Podcast": {
+   "show notes, key points and chapters (feed)": 47
+  },
+  "podcasts|No Priors": {
+   "show notes, key points and chapters (feed)": 47
   },
   "podcasts|Pragmatic Engineer": {
    "show notes, key points and chapters (feed)": 31
+  },
+  "podcasts|Syntax": {
+   "show notes, key points and chapters (feed)": 41
+  },
+  "podcasts|The a16z Show": {
+   "show notes, key points and chapters (feed)": 48
   },
   "talks|CODE": {
    "title and YouTube description": 70
@@ -267,29 +297,29 @@
   "news|2026-09": 292,
   "news|2026-10": 266,
   "news|2026-11": 267,
-  "podcasts|2025-01": 5,
-  "podcasts|2025-02": 5,
-  "podcasts|2025-03": 8,
-  "podcasts|2025-04": 5,
-  "podcasts|2025-05": 7,
-  "podcasts|2025-06": 12,
-  "podcasts|2025-07": 11,
-  "podcasts|2025-08": 6,
-  "podcasts|2025-09": 7,
-  "podcasts|2025-10": 7,
-  "podcasts|2025-11": 10,
-  "podcasts|2025-12": 7,
-  "podcasts|2026-01": 10,
-  "podcasts|2026-02": 3,
-  "podcasts|2026-03": 10,
-  "podcasts|2026-04": 5,
-  "podcasts|2026-05": 10,
-  "podcasts|2026-06": 8,
-  "podcasts|2026-07": 8,
-  "podcasts|2026-08": 10,
-  "podcasts|2026-09": 8,
-  "podcasts|2026-10": 14,
-  "podcasts|2026-11": 8,
+  "podcasts|2025-01": 16,
+  "podcasts|2025-02": 15,
+  "podcasts|2025-03": 15,
+  "podcasts|2025-04": 14,
+  "podcasts|2025-05": 17,
+  "podcasts|2025-06": 19,
+  "podcasts|2025-07": 24,
+  "podcasts|2025-08": 20,
+  "podcasts|2025-09": 16,
+  "podcasts|2025-10": 23,
+  "podcasts|2025-11": 18,
+  "podcasts|2025-12": 21,
+  "podcasts|2026-01": 22,
+  "podcasts|2026-02": 20,
+  "podcasts|2026-03": 22,
+  "podcasts|2026-04": 23,
+  "podcasts|2026-05": 21,
+  "podcasts|2026-06": 23,
+  "podcasts|2026-07": 22,
+  "podcasts|2026-08": 15,
+  "podcasts|2026-09": 22,
+  "podcasts|2026-10": 29,
+  "podcasts|2026-11": 28,
   "research|2025-01": 187,
   "research|2025-02": 298,
   "research|2025-03": 363,

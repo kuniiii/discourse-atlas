@@ -111,7 +111,7 @@
    "keyed_by": "phrase key; item ids inside",
    "publishable": true,
    "why": "short phrases and counts, not running text",
-   "sha256": "3142ec9760d12ed9dc32701afdd2ad9278d50b41f93b1a1e4048c95986f88566"
+   "sha256": "07ec3f1fa578495c106fb352933c47f05243b2b259263b1949415633c2815e72"
   },
   "review-out-*.tsv": {
    "what": "the phrase review: each candidate's type (topic, fragment, person, ...) and merges, 20 files (1-4, then new1-new16 for later sources)",
@@ -199,7 +199,7 @@
    "keyed_by": "item id",
    "publishable": true,
    "why": "ids and keys only (keys are public URLs' ids)",
-   "sha256": "d34a92e96e6eafba622dafc130df3d024d36583ae1a6b2ce829b43f9ca1b5709"
+   "sha256": "efe87dd98bfb86482031d84f79fa639c5f6b2f0229d138ceb0f030b9a2bbbf57"
   }
  }
 }

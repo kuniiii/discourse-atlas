@@ -100,6 +100,7 @@ currents:
   runs: 30              # consensus runs, each with its own draw of the drawn stream
   consensus: 0.6        # pairs together in this share of runs stay together
   min_phrases: 5        # smaller communities are dropped
+  frozen: corpus/currents-frozen.json   # the communities of 3 Dec 2026, kept while the graph is unchanged (build_currents.py)
   old_overlay: data/currents.json   # round 1's model currents, when on disk (not public): kept as an overlay
   voters:               # who votes: everyone except these lenses and sources; twins (preprints of venue papers) never
     exclude_lenses: [podcasts]
@@ -111,6 +112,9 @@ map:
   umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
   umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
   grouping: {kind: ward, levels: {region: 14, cluster: 64}}
+  # The keys of the items the map was fitted on (3 Dec 2026). When set, build_corpus.py fits only these (any other item
+  # is placed on the map: place_new.py), so adding a source does not refit the map. Remove it to refit everything.
+  fit_keys: corpus/fit-keys.json
 
 # Spoken sources (build_spoken.py, fetch_podcasts.py): conference playlists taken whole, and podcast feeds.
 # Moved here from scripts/corpus/spoken_sources.json (5 Dec 2026).
@@ -143,15 +147,15 @@ spoken:
       playlists:
         PL7WbSozefCEzFHwsMbiU4ozLZuxrBP153: Hatch 2025
         PLHaM8N04zP9w: Hatch 2026
+  # Each show is its own source group. AI episodes only (flag by code), at most `cap` per show per quarter (default 6),
+  # a seeded draw; `taken_whole` keeps every episode in the window (the AI flag is still set, as for the conference
+  # talks). How I AI left on 5 Dec 2026 (Peter: too small; its raw files stay in corpus/raw/spoken/howiai). The shows
+  # added on 5 Dec 2026 (research/podcasts-2026-12-05.md) are placed on the 3 Dec map, not fitted (map.fit_keys).
   podcasts:
     lenny:
       label: Lenny's Podcast
-      family: Lenny
+      family: Lenny's Podcast
       rss: https://api.substack.com/feed/podcast/10845.rss
-    howiai:
-      label: How I AI
-      family: Lenny
-      rss: https://anchor.fm/s/1035b1568/podcast/rss
     diveclub:
       label: Dive Club
       family: Dive Club
@@ -159,13 +163,32 @@ spoken:
       youtube: https://www.youtube.com/channel/UCkCnraWwlnBw1_i7C9-3p0w/videos
     latentspace:
       label: Latent Space
-      family: AI Engineer
+      family: Latent Space
       rss: https://podcast.latent.space/feed.xml
       youtube: https://www.youtube.com/@LatentSpacePod/videos
+      taken_whole: true   # Peter, 5 Dec 2026: the podcast in full
     pragmatic:
       label: The Pragmatic Engineer
-      family: Pragmatic Engineer
+      family: Pragmatic Engineer   # its source group since 1 Dec (kept, so its draw seed stays)
       rss: https://api.substack.com/feed/podcast/458709.rss
+    nopriors:
+      label: No Priors
+      family: No Priors
+      rss: https://feeds.megaphone.fm/nopriors
+      apple_id: 1668002688   # its feed gives no episode link: the Apple Podcasts page instead (fetch_podcasts.py)
+    a16z:
+      label: The a16z Show
+      family: The a16z Show
+      rss: https://feeds.simplecast.com/JGE3yC0V
+    syntax:
+      label: Syntax
+      family: Syntax
+      rss: https://feeds.megaphone.fm/FSI1483080183
+    designbetter:
+      label: Design Better
+      family: Design Better
+      rss: https://feeds.megaphone.fm/designbetter
+      apple_id: 1266839739
 
 # Names (names_guard.py): a named group keeps its name while its members match those it was named on at this
 # Jaccard or more; a line saying "Mostly <sources>" must be true. source_groups put each item in one source group
@@ -255,8 +278,11 @@ page:
   - {key: config, label: Figma Config talks, og: Talks, match: {lens: talks, source_group: Figma Config}}
   - {key: hatch, label: Hatch talks, og: Talks, match: {lens: talks, source_group: Hatch}}
   - {key: pod_lenny, label: "Lenny's Podcast", og: Podcast shows, match: {lens: podcasts, source_label: "Lenny's Podcast"}}
-  - {key: pod_howi, label: How I AI, og: Podcast shows, match: {lens: podcasts, source_label: How I AI}}
   - {key: pod_ls, label: Latent Space, og: Podcast shows, match: {lens: podcasts, source_label: Latent Space}}
   - {key: pod_dive, label: Dive Club, og: Podcast shows, match: {lens: podcasts, source_label: Dive Club}}
   - {key: pod_prag, label: The Pragmatic Engineer, og: Podcast shows, match: {lens: podcasts, source_label: The Pragmatic Engineer}}
+  - {key: pod_nopriors, label: No Priors, og: Podcast shows, match: {lens: podcasts, source_label: No Priors}}
+  - {key: pod_a16z, label: The a16z Show, og: Podcast shows, match: {lens: podcasts, source_label: The a16z Show}}
+  - {key: pod_syntax, label: Syntax, og: Podcast shows, match: {lens: podcasts, source_label: Syntax}}
+  - {key: pod_dbetter, label: Design Better, og: Podcast shows, match: {lens: podcasts, source_label: Design Better}}
   dishes: [aie, config, hatch, yc, news, podcasts, chi, uist, dis, iui, cc, cscw, arxiv]

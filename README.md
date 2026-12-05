@@ -3,13 +3,13 @@
 > This is the maintainer's private working copy: it holds fetched text and a long history, and is not the public
 > repository. The public one is made from it with `make export` (pipeline/PUBLISHING.md says what goes in).
 
-A map of what AI builders and HCI researchers talk about, January 2025 to November 2026. 16,967 public items sit
+A map of what AI builders and HCI researchers talk about, January 2025 to November 2026. 17,248 public items sit
 on one map by the meaning of their text: 9,226 research papers (arXiv cs.HC, CHI, UIST, IUI, DIS, C&C,
 PACM HCI), 1,539 conference talks, 4,696 Hacker News stories, 1,322 Y Combinator companies and
-184 podcast episodes. The map has 14 regions and 64 clusters, found by code; the phrases that set
+465 podcast episodes (eight shows; branch data/podcasts, 5 Dec 2026). The map has 14 regions and 64 clusters, found by code; the phrases that set
 each place apart, and 49 currents (groups of phrases that turn up together), also come from code. The names of regions,
 clusters and currents, the review of which phrases count, and the "about AI" flag on part of the items are a model's
-judgement, and are labelled so. The 16,967 items are 16,057 works: 910 arXiv preprints are the same paper as a venue
+judgement, and are labelled so. The 17,248 items are 16,338 works: 910 arXiv preprints are the same paper as a venue
 paper, linked as twins; each counts in its own source's series, and the map and the phrase and current counts use the
 venue paper once.
 
@@ -51,6 +51,7 @@ memory cap when `systemd-run` exists (Linux): `systemd-run --user --scope -p Mem
 make fetch       # public sources into corpus/raw/ (free, keyless; slow, because every host gets polite gaps)
 make enrich      # Hacker News text: self text, linked page, top comments
 make build       # corpus, phrases, embedding (about 95 min on CPU), space, map, stranded fix, currents, then make check
+make update      # new items on the frozen map: corpus, phrases, embed and place only the new ones, stranded, currents, check
 make page        # only the page and its checks, from the committed corpus files (seconds)
 make serve       # the page at http://127.0.0.1:8000/ (PORT=... for another port)
 make test        # the unit tests: offline, about 30 seconds (the tiny area's whole run is one), never a fetcher
