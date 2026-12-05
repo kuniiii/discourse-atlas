@@ -30,22 +30,14 @@ CAP = 1500
 
 
 def capped_draw(items, seed, cap=CAP):
-    """A quarter-balanced sample of the arXiv papers that can vote (preprints of venue papers excluded)."""
-    import random
-    S = [i for i, r in items.items() if r.get("venue") == "arXiv cs.HC" and not r.get("twin_of")]
-    if len(S) <= cap:
-        return set(S)
+    """A quarter-balanced sample of the arXiv papers that can vote (preprints of venue papers excluded), as a sorted
+    list (sampling.quarter_sample; the seed strings are the ones every committed currents.json was made with)."""
+    from sampling import quarter_sample
     byq = collections.defaultdict(list)
-    for i in S:
-        byq[items[i]["quarter"]].append(i)
-    raw = {q: cap * len(v) / len(S) for q, v in byq.items()}
-    alloc = {q: int(a) for q, a in raw.items()}
-    for q in sorted(byq, key=lambda q: -(raw[q] - alloc[q]))[:cap - sum(alloc.values())]:
-        alloc[q] += 1
-    out = set()
-    for q in sorted(byq):
-        out |= set(random.Random(f"{seed}|{q}").sample(sorted(byq[q]), alloc[q]))
-    return out
+    for i, r in items.items():
+        if r.get("venue") == "arXiv cs.HC" and not r.get("twin_of"):
+            byq[r["quarter"]].append(i)
+    return quarter_sample(byq, cap, seed)
 
 
 def base_voters(items):
@@ -101,7 +93,7 @@ def consensus_draws(items, P, keys, res, seeds, base=None, fractional=True):
     base = base_voters(items) if base is None else base
     runs, graphs = [], []
     for n, sd in enumerate(seeds):
-        G = build_graph(P, keys, base | capped_draw(items, sd), fractional)
+        G = build_graph(P, keys, base | set(capped_draw(items, sd)), fractional)
         graphs.append(G)
         part = nx.community.louvain_communities(G, weight="weight", resolution=res, seed=n)
         runs.append({k: m for m, c in enumerate(part) for k in c})
@@ -124,7 +116,7 @@ def consensus_draws(items, P, keys, res, seeds, base=None, fractional=True):
     stab = {}
     for c in comms:
         pairs = [together[tuple(sorted(e))] for e in U.subgraph(c).edges()]
-        stab[frozenset(c)] = round(sum(pairs) / len(pairs), 3) if pairs else 0.0
+        stab[frozenset(c)] = round(math.fsum(pairs) / len(pairs), 3) if pairs else 0.0
     from sklearn.metrics import adjusted_rand_score
     aris = [adjusted_rand_score([runs[i][k] for k in keys], [runs[j][k] for k in keys]) for i in range(0, len(runs), 3) for j in range(i + 1, len(runs), 3)]
     return comms, stab, round(sum(aris) / len(aris), 3), U
@@ -159,6 +151,35 @@ def consensus(G, res):
     return comms, stab, round(sum(aris) / len(aris), 3)
 
 
+def describe(comms, stab, G, items, P, denom, old_items):
+    """One row per community, in a fixed order whatever the hash seed: communities by summed df (ties by their first
+    phrase), phrases by df (ties by key), core phrases by strength (ties by key), edges by weight (ties by a, b)."""
+    out = []
+    for c in sorted(comms, key=lambda c: (-sum(P[k]["df"] for k in c), min(c))):
+        ph = sorted(c, key=lambda k: (-P[k]["df"], k))
+        # membership: an item belongs if it carries two of the community's phrases, or one multi-word phrase;
+        # a single one-word phrase ("law", "flash") is too ambiguous to pull an item in on its own
+        hits = collections.Counter(i for k in ph for i in P[k]["ids"])
+        multi = {i for k in ph if " " in k for i in P[k]["ids"]}
+        ids = sorted(i for i, n in hits.items() if n >= 2 or i in multi)
+        loose = len(hits)
+        sub = G.subgraph(ph)
+        # a subgraph view walks its nodes in set order, which moves with the hash seed: so every edge is written with
+        # its two phrases in key order, and weights are summed with fsum, whose result does not depend on the order
+        strength = {k: round(math.fsum(d["weight"] for _, _, d in sub.edges(k, data=True)), 2) for k in ph}
+        core = sorted(ph, key=lambda k: (-strength[k], k))[:12]
+        lp = collections.Counter((items[i]["lens"], items[i]["period"]) for i in ids)
+        share = {f"{L}|{p}": round(lp[(L, p)] / denom[(L, p)], 4) for (L, p) in denom if lp[(L, p)]}
+        es = [(min(a, b), max(a, b), d) for a, b, d in sub.edges(data=True)]
+        edges = [{"a": a, "b": b, "npmi": d["npmi"], "n": d["n"]} for a, b, d in sorted(es, key=lambda e: (-e[2]["weight"], e[0], e[1]))[:60]]
+        overlay = sorted(({"old": oi, "name": o["name"], "shared": len(o["ids"] & set(ids)), "of_old": len(o["ids"])}
+                          for oi, o in old_items.items() if o["ids"] & set(ids)), key=lambda x: (-x["shared"], x["old"]))[:4]
+        out.append({"id": len(out), "phrases": ph, "core": core, "n_items": len(ids), "stability": stab[frozenset(c)], "n_items_any_phrase": loose,
+                    "lens": dict(collections.Counter(items[i]["lens"] for i in ids)), "count": {f"{a}|{b}": n for (a, b), n in lp.items()},
+                    "share": share, "edges": edges, "old_overlay": overlay, "ids": ids})
+    return out
+
+
 def main():
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
     PJ = json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))
@@ -176,26 +197,7 @@ def main():
     old_items = {}
     for ci, c in enumerate((old["currents"] if isinstance(old, dict) else old) or []):
         old_items[ci] = {"name": c["name"], "ids": {i for i in items if ci in (items[i].get("currents_old") or [])}}
-    out = []
-    for c in sorted(comms, key=lambda c: -sum(P[k]["df"] for k in c)):
-        ph = sorted(c, key=lambda k: -P[k]["df"])
-        # membership: an item belongs if it carries two of the community's phrases, or one multi-word phrase;
-        # a single one-word phrase ("law", "flash") is too ambiguous to pull an item in on its own
-        hits = collections.Counter(i for k in ph for i in P[k]["ids"])
-        multi = {i for k in ph if " " in k for i in P[k]["ids"]}
-        ids = sorted(i for i, n in hits.items() if n >= 2 or i in multi)
-        loose = len(hits)
-        sub = G.subgraph(ph)
-        strength = {k: round(sum(d["weight"] for _, _, d in sub.edges(k, data=True)), 2) for k in ph}
-        core = sorted(ph, key=lambda k: -strength[k])[:12]
-        lp = collections.Counter((items[i]["lens"], items[i]["period"]) for i in ids)
-        share = {f"{L}|{p}": round(lp[(L, p)] / denom[(L, p)], 4) for (L, p) in denom if lp[(L, p)]}
-        edges = [{"a": a, "b": b, "npmi": d["npmi"], "n": d["n"]} for a, b, d in sorted(sub.edges(data=True), key=lambda e: -e[2]["weight"])[:60]]
-        overlay = sorted(({"old": oi, "name": o["name"], "shared": len(o["ids"] & set(ids)), "of_old": len(o["ids"])}
-                          for oi, o in old_items.items() if o["ids"] & set(ids)), key=lambda x: -x["shared"])[:4]
-        out.append({"id": len(out), "phrases": ph, "core": core, "n_items": len(ids), "stability": stab[frozenset(c)], "n_items_any_phrase": loose,
-                    "lens": dict(collections.Counter(items[i]["lens"] for i in ids)), "count": {f"{a}|{b}": n for (a, b), n in lp.items()},
-                    "share": share, "edges": edges, "old_overlay": overlay, "ids": ids})
+    out = describe(comms, stab, G, items, P, denom, old_items)
     json.dump({"made_by": "code: phrase co-occurrence graph, Louvain communities; names later by a model",
                "denominators": {f"{a}|{b}": n for (a, b), n in denom.items()},
                "graph": {"phrases": G.number_of_nodes(), "edges": G.number_of_edges(), "voters_per_run": N,

@@ -437,7 +437,7 @@ def main():
     # Pooled views count arXiv and HN as at most CAP items each: a fixed sample spread over quarters in proportion
     # (largest remainder, seeded per stream and quarter) is fitted; every other item is placed on the result.
     # pool_weight is what one item counts in a weighted floor (CAP / stream size, 1 elsewhere, 0 for twins).
-    import random
+    from sampling import quarter_sample
     for r in out:
         r["in_fit"], r["pool_weight"] = not r.get("twin_of"), 0.0 if r.get("twin_of") else 1.0
     for stream, pred in (("arxiv", lambda r: r.get("venue") == "arXiv cs.HC" and not r.get("twin_of")),
@@ -448,13 +448,7 @@ def main():
         byq = collections.defaultdict(list)
         for r in S:
             byq[r["quarter"]].append(r["id"])
-        raw_alloc = {q: CAP * len(v) / len(S) for q, v in byq.items()}
-        alloc = {q: int(a) for q, a in raw_alloc.items()}
-        for q in sorted(byq, key=lambda q: -(raw_alloc[q] - alloc[q]))[:CAP - sum(alloc.values())]:
-            alloc[q] += 1
-        pick = set()
-        for q in sorted(byq):
-            pick |= set(random.Random(f"cap|{stream}|{q}").sample(sorted(byq[q]), alloc[q]))
+        pick = set(quarter_sample(byq, CAP, f"cap|{stream}"))
         for r in S:
             r["in_fit"], r["pool_weight"] = r["id"] in pick, round(CAP / len(S), 4)
         stats[f"{stream} in pooled fit"] = f"{len(pick)} of {len(S)} (weight {round(CAP / len(S), 4)})"
