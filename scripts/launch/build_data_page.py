@@ -10,7 +10,7 @@ Reads release/atlas-data-v1/ (manifest.json, works.csv) and release/repo-dryrun-
 Copies the zip next to the data page so its download link works in the preview. Fonts come from Google Fonts in this
 preview only; the public build (public-build brief) serves them locally.
 """
-import argparse, csv, html, json, pathlib, shutil, sys
+import argparse, csv, html, json, pathlib, shutil, subprocess, sys
 from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -212,8 +212,37 @@ left-out fields).</p></section>
 <section class="box c5"><h2>Run from the copy</h2><table>{runs}</table>
 <h3 style="margin-top:12px">Code that reads folders the copy lacks</h3><ul>{outside}</ul>
 <h3>Kept out on purpose</h3><ul>{excl}</ul></section>
+<section class="box c12"><h2>Found on the way</h2><ul>{"".join(f"<li>{x}</li>" for x in found_on_the_way(m, rep))}</ul></section>
 </div>"""
     return page("Open data and code", body, "Release draft for the AI Discourse Atlas: data download, licence options, code repo dry run.")
+
+
+def found_on_the_way(m, rep):
+    """Things the release plan of 3 Dec did not know, each counted here from the files."""
+    a = json.loads((ROOT / "atlas-v4" / "atlas.v1.json").read_text())
+    it, lenses = a["items"], a["lenses"]
+    views = sum(1 for l, s in zip(it["l"], it["sg"]) if lenses[l] in ("talks", "podcasts") and s is not None)
+    yc_lines = sum(1 for l, t in zip(it["l"], it["t"]) if lenses[l] == "yc" and ": " in t)
+    by_rule = rep["scan"]["by_rule"]
+    page_hits = sorted(f for r in ("tailnet host", "workers host") for f in by_rule.get(r, {}) if f.startswith("atlas-v4/src/"))
+    tracked = set(subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split())
+    hn_fetch = "research/hn-text/fetch.py" in tracked
+    out = [
+        f"The map is placed by full text ({E(m['map']['text'])}, model {E(m['map']['model'])}): abstracts, talk descriptions, "
+        "YC descriptions, and for HN the linked page and first comments. None of that text can ship, so positions can be "
+        "checked against the download but not rebuilt from it. The release plan of 3 Dec assumed titles and bge-base (MIT); "
+        "credits now name EmbeddingGemma under the Gemma Terms of Use, which claim no rights in outputs.",
+        f"The page data already ships what the download leaves out: {n(views)} talk and podcast view counts in the signal "
+        f"column and {n(yc_lines)} YC one-liners inside titles. Either the download follows the page or the page follows "
+        "the release plan. Your call, with the views question first (YouTube's terms).",
+    ]
+    if page_hits:
+        out.append(f"The app's own source links to private hosts ({E(', '.join(page_hits))}): a tailnet link in the method "
+                   "panel and the compass worker. The public build must drop both (visitor-mode and compass-off-switch briefs).")
+    if not hn_fetch:
+        out.append("The HN text fetcher (research/hn-text/fetch.py), which feeds the map's positions, is not in git at all. "
+                   "The public pipeline needs it, moved into the enrich stage.")
+    return out
 
 
 def main():
