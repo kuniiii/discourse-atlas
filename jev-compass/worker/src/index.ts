@@ -8,8 +8,11 @@
  *   POST /rank {q, candidates[]}   a 3-level score (unrelated / neighbouring / same topic) per candidate phrase;
  *                                  candidates must be phrases of the atlas's vocabulary, at most 250
  *   GET  /status                   today's spend against the cap
- * Guards: CORS and an Origin check (Peter's tailnet and 127.0.0.1), a per-visitor rate limit, a daily spend cap
- * counted from Jev's own usage numbers, and a cache by normalised query. All state is in one SQLite Durable Object.
+ * Guards: CORS and an Origin check (ALLOWED_ORIGIN and 127.0.0.1), a per-visitor rate limit (an IPv6 visitor is its
+ * /64), a ceiling on live calls per minute for everyone together (so one burst cannot spend the day's cap), a daily
+ * spend cap counted from Jev's own usage numbers, and a cache by normalised query. All state is in one SQLite Durable
+ * Object. The Origin check only keeps other pages from using the endpoint in a browser; the spend is protected by the
+ * rate limits and the caps.
  */
 import { DurableObject } from "cloudflare:workers";
 import fixed from "./fixed.json";
@@ -24,6 +27,7 @@ const MAX_CAND = 250;
 const MAX_CAND_LEN = 60;
 const PER_MINUTE = 20; // live (uncached) calls per visitor per minute
 const PER_DAY = 300; // live calls per visitor per day
+const ALL_PER_MINUTE = 60; // live calls per minute, all visitors together
 const CACHE_DAYS = 30;
 
 const VOCAB = new Set<string>(fixed.vocab);
@@ -95,6 +99,24 @@ function norm(q: string): string {
 async function sha(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The address a rate limit counts: an IPv4 address as it is, an IPv6 address by its /64 (one household or host). */
+function rateAddress(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const full = ip.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+
+/** A keyed daily hash of the address (HMAC-SHA256 with the VISITOR_SALT secret): it cannot be reversed by hashing
+ * every address, and it changes every day. Rows are deleted after two days. */
+async function visitorId(day: string, addr: string, salt: string): Promise<string> {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${day}|${addr}`));
+  return [...new Uint8Array(sig)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function utcDay(): string {
@@ -218,10 +240,14 @@ export default {
 
     const payload = JSON.stringify({ model: MODEL, state: { query: q }, questions });
     const est = payload.length * TOKENS_PER_BYTE * PRICE;
+    if (!env.VISITOR_SALT) {
+      console.log(JSON.stringify({ msg: "VISITOR_SALT is not set: live calls are off" }));
+      return json({ error: "not_configured", reason: "Live answers are off; the precomputed answers still work." }, 503, ch);
+    }
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const day = utcDay();
-    const visitor = (await sha(`${day}|${ip}`)).slice(0, 16); // a daily salted hash, never the address itself
-    const gate = await ledger.reserve(day, visitor, est, Number(env.DAILY_CAP_USD), PER_MINUTE, PER_DAY);
+    const visitor = await visitorId(day, rateAddress(ip), env.VISITOR_SALT); // keyed daily hash, never the address itself
+    const gate = await ledger.reserve(day, visitor, est, Number(env.DAILY_CAP_USD), PER_MINUTE, PER_DAY, ALL_PER_MINUTE);
     if (!gate.ok) {
       const retry = gate.error === "daily_cap" ? secondsToMidnightUTC() : 60;
       return json({ ...gate, retry_after_s: retry }, 429, { ...ch, "Retry-After": String(retry) });
@@ -291,7 +317,7 @@ export class Ledger extends DurableObject<Env> {
   }
 
   /** Checks the visitor's rate and the day's cap, and books the estimated cost before the call is made. */
-  reserve(day: string, visitor: string, est: number, cap: number, perMinute: number, perDay: number): { ok: true } | { ok: false; error: string; reason: string; spent_usd?: number; cap_usd?: number } {
+  reserve(day: string, visitor: string, est: number, cap: number, perMinute: number, perDay: number, allPerMinute: number): { ok: true } | { ok: false; error: string; reason: string; spent_usd?: number; cap_usd?: number } {
     const minute = new Date().toISOString().slice(0, 16);
     const s = this.sql.exec<{ usd: number; reserved: number }>(`SELECT usd, reserved FROM spend WHERE day = ?`, day).toArray()[0] ?? { usd: 0, reserved: 0 };
     if (s.usd + s.reserved + est > cap) {
@@ -302,10 +328,13 @@ export class Ledger extends DurableObject<Env> {
     }
     const nMin = this.sql.exec<{ n: number }>(`SELECT n FROM hits WHERE visitor = ? AND slot = ?`, visitor, minute).toArray()[0]?.n ?? 0;
     const nDay = this.sql.exec<{ n: number }>(`SELECT n FROM hits WHERE visitor = ? AND slot = ?`, visitor, day).toArray()[0]?.n ?? 0;
+    const nAll = this.sql.exec<{ n: number }>(`SELECT n FROM hits WHERE visitor = '*' AND slot = ?`, minute).toArray()[0]?.n ?? 0;
+    if (nAll >= allPerMinute) return { ok: false, error: "busy", reason: "Many people are asking right now. Try again in a minute; the precomputed answers still work." };
     if (nMin >= perMinute) return { ok: false, error: "rate_limit", reason: `At most ${perMinute} live questions a minute per visitor. Try again in a minute.` };
     if (nDay >= perDay) return { ok: false, error: "rate_limit", reason: `At most ${perDay} live questions a day per visitor.` };
     this.sql.exec(`INSERT INTO hits (visitor, slot, n) VALUES (?, ?, 1) ON CONFLICT (visitor, slot) DO UPDATE SET n = n + 1`, visitor, minute);
     this.sql.exec(`INSERT INTO hits (visitor, slot, n) VALUES (?, ?, 1) ON CONFLICT (visitor, slot) DO UPDATE SET n = n + 1`, visitor, day);
+    this.sql.exec(`INSERT INTO hits (visitor, slot, n) VALUES ('*', ?, 1) ON CONFLICT (visitor, slot) DO UPDATE SET n = n + 1`, minute);
     this.sql.exec(`INSERT INTO spend (day, usd, calls, reserved) VALUES (?, 0, 0, ?) ON CONFLICT (day) DO UPDATE SET reserved = reserved + excluded.reserved`, day, est);
     // tidy: minute slots older than an hour, day slots older than two days (both are short ISO strings, so text order works)
     const hourAgo = new Date(Date.now() - 3600e3).toISOString().slice(0, 16);

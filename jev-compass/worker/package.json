@@ -1,14 +1,13 @@
 {
   "name": "worker",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "canon-jev: the Cloudflare Worker that answers the Jev compass's free-text queries for the AI Discourse Atlas",
+  "main": "src/index.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "tsc --noEmit -p ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "devDependencies": {
     "typescript": "5.9.3",
     "wrangler": "4.171.0"
