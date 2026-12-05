@@ -1,7 +1,8 @@
 /* lens.js: the lens: a circle at the pointer for a close look. The works
    inside it (in the window and under the lenses) are listed around it, the first by their own signal, in two columns
    left and right of the rim, each on a leader from its dot, in its dots' top-to-bottom order (excentric labels,
-   Fekete and Plaisant 1999). Under the rim: how many works, the research and builders split, the clusters most of them
+   Fekete and Plaisant, CHI 1999, doi:10.1145/302979.303148; the design follows the excentric lens of GUESS by Eytan Adar,
+   https://www.cond.org/guess/). Under the rim: how many works, the research and builders split, the clusters most of them
    sit in. Shift + scroll resizes it; plain scroll zooms the map; a click holds it (another frees it); hover its titles
    shows their card; a click on a title pins that work. Drawn on the 2D overlay only: moving it never draws the map.
    On a phone: the Lens button or a long press puts a held lens where the finger is.
