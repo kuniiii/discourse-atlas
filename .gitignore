@@ -35,3 +35,7 @@ research/map-stability/**/out/
 areas/*/exclude_orgs.local.txt
 areas/*/area.local.yaml
 areas/*/leak_patterns.local.txt
+# per-area outputs (scripts/corpus/paths.py out(): every area but ai-discourse writes here)
+runs/
+# committed fixture embeddings of the example areas (small; the real area's vectors stay out)
+!areas/**/fixtures/*.npy

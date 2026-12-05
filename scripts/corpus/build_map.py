@@ -23,10 +23,10 @@ import umap
 from scipy.cluster.hierarchy import linkage, fcluster
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-W = os.path.join(ROOT, "corpus", "work")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from logodds import log_odds  # noqa: E402  (Monroe et al. style, flat prior)
 import paths  # noqa: E402  the area config (area.yaml)
+W = paths.out("work")
 
 MAP = paths.config()["map"]
 U2, U10, GROUPING = MAP["umap2"], MAP["umap10"], MAP["grouping"]
@@ -44,10 +44,10 @@ def main():
     assert not (centre and is_space), "a --space is centred already"
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from preflight import need
-    need("build_map.py", [("corpus/items.jsonl", "make corpus"), (f"corpus/work/{emb}", "make space"),
-                          ("corpus/phrases.json", "make phrases"), ("corpus/item_phrases.json", "make phrases")])
+    need("build_map.py", [(paths.out_rel("items.jsonl"), "make corpus"), (paths.out_rel("work", emb), "make space"),
+                          (paths.out_rel("phrases.json"), "make phrases"), (paths.out_rel("item_phrases.json"), "make phrases")])
     space_meta = json.load(open(os.path.join(W, emb[:-4] + ".json"))) if is_space else None
-    items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
+    items = [json.loads(l) for l in open(paths.out("items.jsonl"))]
     E = np.load(os.path.join(W, emb)).astype(np.float64)
     _idf = os.path.join(W, emb[:-4] + ".ids.json")
     _ids = json.load(open(_idf if os.path.exists(_idf) else os.path.join(W, "emb-ids.json"))); _row = {i: n for n, i in enumerate(_ids)}
@@ -87,8 +87,8 @@ def main():
                 labs[lv][i] = labs[lv][j]
     xy = (xy - xy.min(0)) / (xy.max(0) - xy.min(0))
     E = E.astype(np.float32)
-    ip = json.load(open(os.path.join(ROOT, "corpus", "item_phrases.json")))
-    P = {p["key"]: p for p in json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))["phrases"]}
+    ip = json.load(open(paths.out("item_phrases.json")))
+    P = {p["key"]: p for p in json.load(open(paths.out("phrases.json")))["phrases"]}
     usable = lambda k: P[k]["type"] in ("topic", "product", "method") and P[k]["df"] >= 3
     tot = collections.Counter(k for r, f in zip(items, fit) if f for k in ip.get(r["id"], []) if usable(k))
     N = int(fit.sum())
@@ -144,7 +144,7 @@ def main():
         aside = keep[:-5] + time.strftime(".%Y%m%d-%H%M%S.json", time.localtime(os.path.getmtime(keep)))
         os.replace(keep, aside)
         print("old map.before-stranded.json moved aside to", aside, "- run fix_stranded.py next")
-    json.dump({"meta": meta, "items": out_items, "clusters": clusters}, open(os.path.join(ROOT, "corpus", "map.json"), "w"), ensure_ascii=False)
+    json.dump({"meta": meta, "items": out_items, "clusters": clusters}, open(paths.out("map.json"), "w"), ensure_ascii=False)
     # phrase map: each kept phrase (df >= 5) at the mean of its items' vectors, laid out with UMAP
     keys = [k for k, p in P.items() if p["keep"] and p["type"] in ("topic", "product", "method") and p["df"] >= 5]
     pos = {r["id"]: i for i, r in enumerate(items)}
@@ -155,7 +155,7 @@ def main():
     pxy = (pxy - pxy.min(0)) / (pxy.max(0) - pxy.min(0))
     json.dump({"meta": {"space": emb, "centred_by_lens": centre or is_space, "how": "each phrase at the mean vector of the items containing it; UMAP 2D"},
                "phrases": [{"key": k, "x": round(float(a), 4), "y": round(float(b), 4)} for k, (a, b) in zip(keys, pxy)]},
-              open(os.path.join(ROOT, "corpus", "phrase_map.json"), "w"), ensure_ascii=False)
+              open(paths.out("phrase_map.json"), "w"), ensure_ascii=False)
     title = {r["id"]: r["title"] + (": " + r["one_liner"] if r.get("one_liner") else "") for r in items}
     brief = [{"level": c["level"], "id": c["id"], "n": c["n"], "parent": c["parent"], "lens": c["lens"],
               "phrases": [p["key"] for p in c["phrases"][:12]],

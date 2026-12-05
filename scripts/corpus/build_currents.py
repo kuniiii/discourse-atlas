@@ -201,9 +201,9 @@ def main():
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from preflight import need
-    need("build_currents.py", [("corpus/items.jsonl", "make corpus"), ("corpus/phrases.json", "make phrases")])
-    items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
-    PJ = json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))
+    need("build_currents.py", [(paths.out_rel("items.jsonl"), "make corpus"), (paths.out_rel("phrases.json"), "make phrases")])
+    items = {json.loads(l)["id"]: json.loads(l) for l in open(paths.out("items.jsonl"))}
+    PJ = json.load(open(paths.out("phrases.json")))
     P = {p["key"]: p for p in PJ["phrases"]}
     keys = graph_keys(items, P)
     res = float(os.environ.get("RES", CFG.get("resolution", 3.0)))
@@ -211,9 +211,10 @@ def main():
     N = len(base_voters(items)) + CAP
     comms = [c for c in comms if len(c) >= MIN_PHRASES]
     denom = collections.Counter((it["lens"], it["period"]) for it in items.values())
-    old_path = os.path.join(ROOT, "data", "currents.json")   # round 1's model currents: optional, not public
-    old = json.load(open(old_path)) if os.path.exists(old_path) else None
-    if old is None:
+    old_rel = CFG.get("old_overlay")   # area.yaml: round 1's model currents (data/currents.json, not public), optional
+    old_path = os.path.join(ROOT, old_rel) if old_rel else None
+    old = json.load(open(old_path)) if old_path and os.path.exists(old_path) else None
+    if old is None and old_rel:
         print("note: data/currents.json is missing, so old_overlay is empty for every current")
     old_items = {}
     for ci, c in enumerate((old["currents"] if isinstance(old, dict) else old) or []):
@@ -224,9 +225,9 @@ def main():
                "graph": {"phrases": G.number_of_nodes(), "edges": G.number_of_edges(), "voters_per_run": N,
                          "counting": "fractional: each pair within an item counts 1/(k-1); floor and NPMI on whole counts"},
                "consensus": {"runs": RUNS, "arxiv_draw_per_run": CAP, "keep_pair_if_together": KEEP_TOGETHER, "single_run_agreement_ari": run_agree},
-               **({} if old is not None else {"old_overlay": "skipped: data/currents.json missing"}),
+               **({} if old is not None else {"old_overlay": f"skipped: {old_rel} missing" if old_rel else "skipped: none named in area.yaml"}),
                "communities": out},
-              open(os.path.join(ROOT, "corpus", "currents.json"), "w"), ensure_ascii=False)
+              open(paths.out("currents.json"), "w"), ensure_ascii=False)
     print("graph", G.number_of_nodes(), "phrases", G.number_of_edges(), "edges;", len(out), "communities; single-run agreement (ARI)", run_agree)
     for c in out:
         print(c["id"], len(c["phrases"]), c["n_items"], c["lens"], c["core"][:8], "| old:", [(o["name"][:30], o["shared"]) for o in c["old_overlay"][:2]])
