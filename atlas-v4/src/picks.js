@@ -32,7 +32,6 @@
    one of its clusters never both claim "most upvoted" for different works at what reads as the same core. */
 const PICKS = (() => {
   const SRC = ['talk', 'venue paper', 'arXiv preprint', 'Hacker News story', 'YC company', 'podcast episode'];
-  const SHOWS = ['pod_lenny', 'pod_howi', 'pod_ls', 'pod_dive', 'pod_prag'];
   const EVENT_BY = [['aie', 'AI Engineer '], ['config', 'Figma '], ['hatch', '']];
   const CENTRE = 1 / 3, NEAR = 0.5, TOPIC = 14, NEAR_STRONG = 0.8, SAME = 0.75, TOP_TENTH = 0.1, MIN = 3, PER_SOURCE = 2, LOW = 3, SMALL_GROUP = 30;
   const RULE = [
@@ -56,6 +55,7 @@ const PICKS = (() => {
     const D = M.D, N = M.N, SER = D.series;
     const SRCI = new Uint8Array(N), GRP = new Int32Array(N).fill(-1), RK = new Int32Array(N), RGN = new Int32Array(N);
     const bit = (k) => M.gBit.get(k);
+    const SHOWS = D.groups.map((g) => g.key).filter((k) => k.startsWith('pod_'));   // every show area.yaml lists
     const showName = SHOWS.map((k) => (D.groups.find((g) => g.key === k) || {}).label || k);
     const groups = new Map(), first = new Map();
     for (let i = 0; i < N; i++) {

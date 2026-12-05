@@ -141,7 +141,7 @@ def static_entry(d, pk):
     it, ser, groups = d["items"], d["series"], [g["key"] for g in d["groups"]]
     idx = {i: k for k, i in enumerate(it["id"])}
     ev = [("aie", "AI Engineer "), ("config", "Figma "), ("hatch", "")]
-    shows = ["pod_lenny", "pod_howi", "pod_ls", "pod_dive", "pod_prag"]
+    shows = [k for k in groups if k.startswith("pod_")]   # every show area.yaml lists
     show_name = {g["key"]: g.get("label", g["key"]) for g in d["groups"]}
     def why(i):
         se = ser[it["se"][i]]
