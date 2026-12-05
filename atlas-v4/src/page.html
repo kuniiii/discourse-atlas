@@ -272,6 +272,18 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .entry-top { font-size: 12.5px; line-height: 1.4; }
 .entry-top .item-title { font-size: 12.5px; }
 .entry-why { color: var(--muted-2); }
+.entry-lede { margin: 0; }
+.entry-echoes { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 11px; }
+.entry-echoes .echo { display: grid; gap: 3px; font-size: 12.5px; line-height: 1.4; }
+.echo-now .item-title { font-size: 13.5px; font-weight: 500; }
+.echo-then { padding-left: 10px; border-left: 2px solid var(--rule); }
+.echo[data-dir="lag"] .echo-then { border-left-color: var(--side-b); }
+.echo[data-dir="echo"] .echo-then { border-left-color: var(--side-r); }
+.echo-lead { color: var(--ink-2); }
+.echo-map { display: inline-flex; vertical-align: -1px; color: var(--muted-2); padding: 0 2px; }
+.echo-map:hover { color: var(--ink); }
+.entry-echoes .echo[hidden] { display: none; }
+.echo-more { font: 11.5px/1 var(--font-mono); background: var(--white); border: 1.5px solid var(--ink); padding: 3px 7px; margin-right: 8px; cursor: pointer; }
 .entry-six { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .entry-six li { display: grid; gap: 1px; font-size: 13px; }
 .sec.picks .item.pick { padding: 8px 0 9px; gap: 3px 10px; }

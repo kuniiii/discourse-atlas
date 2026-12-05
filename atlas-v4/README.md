@@ -30,7 +30,7 @@ precompute, loaded the first time the find field is used); `--compass --live` ad
 | `src/page.html` | markup and CSS; build.py puts the fonts block, the computed loading line and the script in it |
 | `src/*.js` | the modules (below), joined in order into one script |
 | `atlas.v1.json` | the data: `{"version": "atlas.v1", ...}`, fetched by the page |
-| `picks.v1.json` | the picks of every place and the three findings (`scripts/launch/build_picks.mjs`), fetched beside the data |
+| `picks.v1.json` | the picks of every place, the three findings and the echoes of the start (`scripts/launch/build_picks.mjs`), fetched beside the data |
 | `keys.v1.json` | the stable corpus key of every work (`scripts/launch/build_keys.py`), fetched only to make or open a link to one work |
 | `favicon.svg` | the tab's icon |
 | `index.html` | the built page (kept in git, so the folder serves without a build) |
@@ -66,7 +66,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | scene.js | what the map draws over the words for the focus: treatment, dots, tag, titles |
 | cards.js | item rows, hover cards, the pinned card, the legend |
 | panel.js | the side panel: Focus, Compass and About tabs |
-| entry.js | the start (three findings, or #entry=b and c for the comparison) and every focus's picks |
+| entry.js | the start (echoes: recent works beside their nearest older work by text on the other side; #entry=a, b and c for the earlier starts) and every focus's picks |
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set) |
 | sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |
@@ -115,7 +115,7 @@ only once (build.py checks). A function can call a name declared later, because 
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
 | `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 31 states, each with its trace, invariants and a picture |
 | `node checks/phone.mjs --cdp PORT --url ... [--no-shots]` | a Chrome with `--remote-debugging-port` (agent-browser's: `get cdp-url`) | 390 x 844, touch: pan, pinch, tap, lens, sheet |
-| `node checks/j1.mjs --url ... [--entry a\|b\|c] [--all]` | agent-browser | the J1 test: links on a cold open, picks after one click, a dot's card, word budgets, every place's picks |
+| `node checks/j1.mjs --url ... [--entry e\|a\|b\|c] [--all]` | agent-browser | the J1 test: links on a cold open, picks after one click, a dot's card, word budgets, every place's picks |
 | `node checks/find.mjs --url ...` | agent-browser | finding yourself: 30 titles per source by their first three words, a venue and year, Enter pins |
 
 `--url` can also come from `ATLAS_URL`. The self test's story counts live in `checks/story.fixture.json` with a hash
