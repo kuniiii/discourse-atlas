@@ -128,7 +128,7 @@ finds in it. Built {e(r["made"])} from <code>{e(r["v4"])}</code> by <code>script
 robots.txt and every response say noindex.</p>
 <div class="verdict">{verdict}</div>
 <div class="tiles">{"".join(f'<div class="tile {c}"><div class="n">{e(n)}</div><div class="l">{e(l)}</div></div>' for n, l, c in tiles)}</div>
-<a class="open" href="site/index.html">Open the built site</a>
+<a class="open" href="site/">Open the built site</a>
 <h2>Every hit ({s["hits"]})</h2>
 <table><tr><th>Rule</th><th>Where</th><th>Text around it</th><th>Who fixes it</th></tr>{"".join(rows) or '<tr><td colspan="4">No hits.</td></tr>'}</table>
 {netpart}
