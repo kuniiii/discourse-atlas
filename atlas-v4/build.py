@@ -148,8 +148,8 @@ def static_entry(d, pk):
         se = ser[it["se"][i]]
         s, x, m = se["stream"], it["sg"][i], it["m"][i]
         if x is None or not x > 0:
-            return ("a YC company near the middle of its place" if s == 4 else "an arXiv preprint near the middle of its place" if s == 2
-                    else "near the middle of its place")
+            # as entry.js's shortWhy: a work with no count is named by its kind, no more
+            return ("an " if s == 2 else "a ") + ["talk", "venue paper", "arXiv preprint", "Hacker News story", "YC company", "podcast episode"][s]
         if s == 3:
             return f"{x:,} points on Hacker News"
         if s == 1:
