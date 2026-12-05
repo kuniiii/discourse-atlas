@@ -90,8 +90,15 @@ def period(d):
 
 
 def doi_of(url):
+    """The DOI in a doi.org link, lower case, without sentence punctuation stuck to its end ("...3713000." or an
+    unbalanced closing bracket)."""
     m = re.search(r"doi\.org/(10\.\d+/\S+)", url or "", re.I)
-    return m.group(1).lower() if m else None
+    if not m:
+        return None
+    d = m.group(1).lower()
+    while d and (d[-1] in ".,;:" or (d[-1] == ")" and d.count(")") > d.count("("))):
+        d = d[:-1]
+    return d
 
 
 # History (maintainer decision, 1 Dec 2026): Hacker News and arXiv cs.HC are taken whole over the
@@ -280,6 +287,82 @@ def preflight():
     need("build_corpus.py", inputs)
 
 
+def norm_title(t):
+    """A title for matching: lower case, letters and digits only."""
+    return re.sub(r"[^a-z0-9]", "", (t or "").lower())
+
+
+def link_twins(out):
+    """A venue paper and its arXiv preprint are one work with two appearances: linked, not removed (sources-history.md).
+    Each counts in its own series at its own date; pooled views (map, phrases, currents) use the venue paper only.
+    Matched by DOI first, then by normalised title; when two venue papers share a title the later one in `out` wins.
+    Sets preprint_url and twin on the venue paper and twin_of on the preprint. Returns the number of links."""
+    venues = [r for r in out if r["lens"] == "research" and r.get("venue") != "arXiv cs.HC"]
+    venue_titles = {norm_title(r["title"]): r for r in venues}
+    venue_dois = {doi_of(r["url"]): r for r in venues if doi_of(r["url"])}
+    n = 0
+    for r in out:
+        if r.get("venue") == "arXiv cs.HC":
+            v = venue_dois.get(r.get("doi") or "") or venue_titles.get(norm_title(r["title"]))
+            if v:
+                v["preprint_url"], v["twin"], r["twin_of"] = r["url"], r["id"], v["id"]
+                n += 1
+    return n
+
+
+def dedup_news(out):
+    """A news story posted twice is kept once: the one with the most points (ties keep `out` order); the kept row
+    lists the others' source labels in also_in. AINews issues with one title are all kept. Returns (ids to drop,
+    the dropped rows for dropped-not-ai.jsonl)."""
+    seen_news, drop, dup_rows = {}, set(), []
+    for r in sorted((r for r in out if r["lens"] == "news"), key=lambda r: -(r.get("hn_points") or 0)):
+        k = norm_title(r["title"])
+        if k in seen_news and not (r["source_label"] == seen_news[k]["source_label"] == "AINews"):
+            seen_news[k].setdefault("also_in", []).append(r["source_label"])
+            drop.add(r["id"])
+            dup_rows.append({"id": r["id"], "source_key": r.get("source_key"), "lens": r["lens"], "source_group": r.get("source_group"),
+                             "date": r["date"], "hn_points": r.get("hn_points"), "title": r["title"],
+                             "dropped_because": f"same title as a higher-point story (kept: {seen_news[k]['id']})"})
+        else:
+            seen_news.setdefault(k, r)
+    return drop, dup_rows
+
+
+JEV_YES = 0.5   # Jev's p(yes) at or above this counts as about AI
+
+
+def decide_ai(r, jev, jevr):
+    """About AI (maintainer decision, 1 Dec 2026): the word rule (r["ai"] on entry) OR Jev's answer (p >= JEV_YES),
+    looked up by source key for history items (jevr) and by positional id for the rest (jev). Sets ai_word, jev_p, ai
+    and ai_by; AI Engineer talks from the seed are AI by their event."""
+    w = bool(r["ai"])
+    p = ((jevr.get(r["source_key"]) if r.get("source_key") else jev.get(r["id"])) or {}).get("yes")
+    j = p is not None and p >= JEV_YES
+    r["ai_word"], r["jev_p"] = w, p
+    r["ai"] = w or j
+    if r["lens"] == "talks" and not r.get("taken_whole"):
+        r["ai_by"] = "event"
+    else:
+        r["ai_by"] = "word rule and Jev" if w and j else "word rule" if w else "Jev" if j else None
+    return r
+
+
+def ai_only(r):
+    """Sources meant to hold only AI items: news, YC, and papers outside UIST (UIST and the design conferences stay whole)."""
+    return r["lens"] in ("news", "yc") or (r["lens"] == "research" and r["source_group"] != "UIST")
+
+
+def why_out(r):
+    """Why the clean-up drops this item (the reason string goes into dropped-not-ai.jsonl), or None when it stays."""
+    if r.get("source_kind") == "Bluesky":
+        return "social post from a personal list, not an AI source"
+    if r["lens"] == "news" and r["source_group"] != "Hacker News":
+        return "newsletter post from a personal feed list"
+    if ai_only(r) and not r["ai"]:
+        return "not about AI by the word rule or Jev, in a source meant to hold AI items"
+    return None
+
+
 def main():
     preflight()
     uist = json.load(open(os.path.join(RAW, "uist-s2.json")))
@@ -356,31 +439,8 @@ def main():
         if r["date"] != mode[pref(r)]:
             stats["uist dates set to proceedings"] += 1
             r["date"], r["month"] = mode[pref(r)], mode[pref(r)][:7]
-    # a venue paper and its arXiv preprint are one work with two appearances: linked, not removed (sources-history.md).
-    # Each counts in its own series at its own date; pooled views (map, phrases, currents) use the venue paper only.
-    # Matched by DOI first, then by title. A news story posted twice is kept once.
-    norm = lambda t: re.sub(r"[^a-z0-9]", "", (t or "").lower())
-    venues = [r for r in out if r["lens"] == "research" and r.get("venue") != "arXiv cs.HC"]
-    venue_titles = {norm(r["title"]): r for r in venues}
-    venue_dois = {doi_of(r["url"]): r for r in venues if doi_of(r["url"])}
-    drop = set()
-    for r in out:
-        if r.get("venue") == "arXiv cs.HC":
-            v = venue_dois.get(r.get("doi") or "") or venue_titles.get(norm(r["title"]))
-            if v:
-                v["preprint_url"], v["twin"], r["twin_of"] = r["url"], r["id"], v["id"]
-                stats["arXiv twins of venue papers (linked)"] += 1
-    seen_news, dup_rows = {}, []
-    for r in sorted((r for r in out if r["lens"] == "news"), key=lambda r: -(r.get("hn_points") or 0)):
-        k = norm(r["title"])
-        if k in seen_news and not (r["source_label"] == seen_news[k]["source_label"] == "AINews"):
-            seen_news[k].setdefault("also_in", []).append(r["source_label"])
-            drop.add(r["id"])
-            dup_rows.append({"id": r["id"], "source_key": r.get("source_key"), "lens": r["lens"], "source_group": r.get("source_group"),
-                             "date": r["date"], "hn_points": r.get("hn_points"), "title": r["title"],
-                             "dropped_because": f"same title as a higher-point story (kept: {seen_news[k]['id']})"})
-        else:
-            seen_news.setdefault(k, r)
+    stats["arXiv twins of venue papers (linked)"] += link_twins(out)
+    drop, dup_rows = dedup_news(out)
     out = [r for r in out if r["id"] not in drop]
     stats["duplicates dropped"] = len(drop)
     for r in out:
@@ -419,24 +479,12 @@ def main():
     import idkeys
     idkeys.check([(r["id"], item_key(r)) for r in out if not r.get("source_key") and r["id"] in JEV], "labels/jev-about-ai.json")
     for r in out:
-        w = bool(r["ai"])
-        p = ((JEVR.get(r["source_key"]) if r.get("source_key") else JEV.get(r["id"])) or {}).get("yes")
-        j = p is not None and p >= 0.5
-        r["ai_word"], r["jev_p"] = w, p
-        r["ai"] = w or j
-        if r["lens"] == "talks" and not r.get("taken_whole"):
-            r["ai_by"] = "event"
-        else:
-            r["ai_by"] = "word rule and Jev" if w and j else "word rule" if w else "Jev" if j else None
+        decide_ai(r, JEV, JEVR)
     stats["no Jev answer (word rule only)"] = sum(1 for r in out if r["jev_p"] is None)
     # Clean-up (maintainer decision, 1 Dec 2026): social posts came from a personal list, not from an AI source; and in
     # sources meant to hold only AI items (news, YC, papers outside UIST), items
     # that neither the word rule nor Jev calls about AI leave. UIST and the design conferences stay whole by design.
     # Removed items are kept in full in work/dropped-not-ai.jsonl.
-    ai_only = lambda r: r["lens"] in ("news", "yc") or (r["lens"] == "research" and r["source_group"] != "UIST")
-    why_out = lambda r: "social post from a personal list, not an AI source" if r.get("source_kind") == "Bluesky" else \
-        "newsletter post from a personal feed list" if r["lens"] == "news" and r["source_group"] != "Hacker News" else \
-        "not about AI by the word rule or Jev, in a source meant to hold AI items" if ai_only(r) and not r["ai"] else None
     gone = [dict(r, dropped_because=why_out(r)) if not r.get("source_key") else  # history items: the raw files hold them
             {k: r.get(k) for k in ("id", "source_key", "lens", "source_group", "date", "title", "ai_word", "jev_p")} | {"dropped_because": why_out(r)}
             for r in out if why_out(r)]
