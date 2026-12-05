@@ -4,7 +4,8 @@
 
 PRIVATE patterns always fail: a tailnet host (*.ts.net), a home folder (/home/<user>/, /Users/<user>/), and any line
 of areas/<area>/leak_patterns.local.txt (gitignored: the maintainer's own host names, one regex per line).
-UNFINISHED patterns (PLACEHOLDER) are a warning in a working build and fail with --release (the export runs with it).
+UNFINISHED patterns (the placeholder marker, in capitals) warn in a working build and fail with --release (the export
+runs with it).
 atlas-v3/build.py runs check() on the files it writes.
 """
 import os, re, sys
@@ -13,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
 
 PRIVATE = [r"[A-Za-z0-9-]+\.[A-Za-z0-9-]+\.ts\.net\b", r"/home/[a-z_][a-z0-9_-]*/", r"/Users/[A-Za-z][A-Za-z0-9._-]*/"]
-UNFINISHED = [r"PLACEHOLDER"]
+UNFINISHED = ["PLACE" "HOLDER"]   # written in two parts so this file does not trip its own scan
 LOCAL = os.path.join(paths.AREA, "leak_patterns.local.txt")
 TEXT = (".html", ".js", ".mjs", ".json", ".jsonl", ".md", ".py", ".txt", ".css", ".yaml", ".yml", ".toml", ".tsv", ".csv",
         ".ts", ".jsonc", ".svg", ".sh", ".cfg", ".ini", "")
@@ -54,16 +55,17 @@ def scan(targets, patterns):
     return hits
 
 
-def check(targets, release=False, quiet=False):
+def check(targets, release=False, quiet=False, base=None):
+    rel = (lambda f: os.path.relpath(f, base)) if base else paths.rel
     bad = scan(targets, private_patterns())
     unfinished = scan(targets, UNFINISHED)
     if unfinished and not release and not quiet:
         print("leak_guard: warning, unfinished text a release would refuse: "
-              + "; ".join(sorted({f"{paths.rel(f)}: {t}" for f, _, t in unfinished})[:5]))
+              + "; ".join(sorted({f"{rel(f)}: {t}" for f, _, t in unfinished})[:5]))
     if release:
         bad += unfinished
     if bad:
-        shown = sorted({f"{paths.rel(f)}: {t}" for f, _, t in bad})
+        shown = sorted({f"{rel(f)}: {t}" for f, _, t in bad})
         sys.exit(f"leak_guard: {len(bad)} private or unfinished strings in shipped files, e.g.\n  " + "\n  ".join(shown[:12]))
     return True
 

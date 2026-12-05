@@ -9,6 +9,7 @@
 #   make serve      the page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default)
 #   make test       the offline unit tests (seconds; `uv sync --frozen` installs pytest with the dev group)
 #   make browser-check   the browser checks (Node 22; npm ci, then verify.mjs on its own local server)
+#   make export DEST=../atlas-public   the public repository from the allowlist (fresh history; publishing needs the maintainer's OK)
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
 #
 # Not targets: the phrase review and the names of regions, clusters and currents are a model's judgement, committed
@@ -19,7 +20,11 @@
 #   NO_SPOKEN_TEXT=1     build the corpus without the YouTube text cache (talks keep titles only; differs; README: Talks)
 #   RICH_HN_MODE=none    embed news items by title only when research/hn-text/ is missing (`make enrich` makes it)
 #   CAP=                 run the heavy steps without the memory cap (the default uses systemd-run when it exists)
+#   AREA=name            another area under areas/ (README: Another area)
 
+# the area under areas/ (area.yaml, lexicon/, labels/); outputs still go to corpus/ and atlas-v3/
+AREA ?= ai-discourse
+export DAP_AREA := $(AREA)
 PY   ?= .venv/bin/python -I
 CAP  ?= $(if $(shell command -v systemd-run 2>/dev/null),systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 nice -n 10,)
 PORT ?= 8000
@@ -28,7 +33,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check paid
+.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -87,6 +92,12 @@ test:
 
 browser-check:
 	cd atlas-v3/checks && npm ci && node verify.mjs
+
+export:
+ifndef DEST
+	$(error give the folder: make export DEST=../atlas-public)
+endif
+	$(PY) scripts/export_public.py $(DEST)
 
 paid:
 ifneq ($(ALLOW_PAID),1)
