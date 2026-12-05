@@ -126,7 +126,7 @@ function paintJig() {
   }
   for (const b of $('jig-presets').children) b.setAttribute('aria-pressed', String(JSON.stringify(J) === JSON.stringify({ ...JDEF, ...PRESETS_J[b.dataset.p] })));
 }
-function setJigOpen(on) { st.jig = !!on; document.body.classList.toggle('jig-on', st.jig); $('jig-open').setAttribute('aria-pressed', String(st.jig)); relayout(); }
+function setJigOpen(on) { st.jig = !!on; if (st.jig) document.body.classList.add('jig-avail'); document.body.classList.toggle('jig-on', st.jig); $('jig-open').setAttribute('aria-pressed', String(st.jig)); relayout(); }
 $('jig-open').addEventListener('click', () => setJigOpen(!st.jig));
 $('jig-tab').addEventListener('click', () => setJigOpen(true));
 $('jig-close').addEventListener('click', () => setJigOpen(false));

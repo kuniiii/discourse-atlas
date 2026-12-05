@@ -15,7 +15,7 @@ const TM_DEF = { tm: 'win', hl: '6', f: 'on' }, TM_OK = { tm: ['win', 'decay', '
 const TM = { ...TM_DEF };
 const st = {
   view: null, picked: -1, pinAt: 0, tool: 'pan', drag: null, hover: null, win: [0, LASTM], playing: false, tab: 'focus',
-  jig: true, panel: true, sheetMin: false, intro: true, gestured: false,
+  jig: false, panel: true, sheetMin: false, intro: true, gestured: false,
   focus: { where: null, what: null }, lens: { side: 'all', src: '' }, ask: null, offer: null, open: {},
   debug: /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),
   // what the last frame drew (for hit tests, atlasWhy and the invariants)

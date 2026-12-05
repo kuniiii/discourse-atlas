@@ -87,7 +87,7 @@ function drawLens(c, v) {
     c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(L.head + ' ', L.bx + 5, L.ly); c.font = FONTS.mark; c.fillText(L.text, L.bx + 5 + L.hw, L.ly);
     LP.hits.push({ i: L.i, box: B });
   });
-  const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CL[g].code + ' ' + CA.clip(CL[g].name, 26) + ' ' + int(k));
+  const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CA.clip(CL[g].name, 30) + ' ' + int(k));
   const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · industry ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
   const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [phone() ? 'tap to move it · tap a title to pin it' : LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
   c.font = FONTS.mark; const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t) => c.measureText(t).width)) + 16), lh = 16 * lines.length + 14;

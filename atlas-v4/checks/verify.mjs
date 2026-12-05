@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const RUN = arg('--run', 'latest'), ONLY = arg('--only', ''), BASE = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html';
-const SESSION = 'v4-verify';
+const SESSION = process.env.ATLAS_SESSION ? process.env.ATLAS_SESSION + '-verify' : 'v4-verify';
 const OUT = path.join(here, 'runs', RUN);
 const ab = (...a) => execFileSync('agent-browser', ['--session', SESSION, ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120000 });
 function js(code) {

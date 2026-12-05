@@ -1,11 +1,18 @@
 /* cards.js: the DOM around the map: item rows, the hover cards (a work, a word, a spot, a region name, a mark), the
    pinned card beside its dot, the hover ring, the legend top right and the wayfinding line.
    Exports: itemRow, rankText, tipFor, renderPin, placePin, placeHoverRing, tipOffTag, paintLegend, crumbSoon. */
-const UNIT = { 0: 'views', 1: 'citations', 3: 'points' }, COUNTU = { 0: 'a view count', 1: 'a citation count', 3: 'points' };
+const UNIT = { 0: 'views', 1: 'citations', 3: 'points', 5: 'views' };
+/* a work's standing in its own group, in words, and only when it is high: the most viewed, cited or upvoted of its
+   group, or in its top tenth ("Top 4% of 880 CHI 2026 papers by citations"). No rank lines for the rest. */
+const RANK_WHAT = { 0: (s) => 'talks at ' + s.name, 1: (s) => s.name + ' papers', 3: () => 'Hacker News stories', 5: (s) => 'episodes in ' + s.name.replace(/^Podcasts /, '') };
+const RANK_VERB = { 0: 'viewed', 1: 'cited', 3: 'upvoted', 5: 'viewed' };
 const rankText = (i) => {
   if (!M.RK[i]) return null;
-  const s = SER[M.SE[i]], all = M.RGN[i] >= s.n;
-  return '#' + int(M.RK[i]) + ' of ' + int(M.RGN[i]) + (all ? ' by ' + UNIT[s.stream] : ' with ' + COUNTU[s.stream]) + ', ' + s.name;
+  const s = SER[M.SE[i]], what = RANK_WHAT[s.stream], n = M.RGN[i];
+  if (!what || n < 10) return null;
+  if (M.RK[i] === 1) return 'Most ' + RANK_VERB[s.stream] + ' of ' + int(n) + ' ' + what(s);
+  if (M.RK[i] / n > 0.1) return null;
+  return 'Top ' + Math.max(1, Math.ceil(100 * M.RK[i] / n)) + '% of ' + int(n) + ' ' + what(s) + ' by ' + UNIT[s.stream];
 };
 function signalText(i) {
   const l = M.L[i], v = M.SG[i];
@@ -18,12 +25,12 @@ function signalText(i) {
 function itemRow(i) {
   const extra = [];
   if (rankText(i)) extra.push(E('span', { class: 'rank', text: rankText(i) }));
-  if (M.TWON[i] >= 0) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'arXiv preprint ' + M.ID[M.TWON[i]] }));
-  if (M.TWOF[i] >= 0) extra.push(E('a', { href: urlOf(M.TWOF[i]), target: '_blank', rel: 'noopener', text: 'preprint of ' + M.ID[M.TWOF[i]] }));
+  if (M.TWON[i] >= 0) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'its arXiv preprint' }));
+  if (M.TWOF[i] >= 0) extra.push(E('a', { href: urlOf(M.TWOF[i]), target: '_blank', rel: 'noopener', text: 'the paper it became' }));
   return E('li', { class: 'item', dataset: { id: M.ID[i] } },
     E('span', { class: 'side-dot', style: { background: COL.side[sideOf(i)] }, title: SIDE_NAME[sideOf(i)] }),
     E('a', { class: 'item-title', href: urlOf(i), target: '_blank', rel: 'noopener', text: titleOf(i) }),
-    E('div', { class: 'item-meta' }, E('span', { class: 'mono', text: M.ID[i] }), E('span', { text: D.sources[IT.s[i]] || '' }), E('span', { text: fmt.day(M.DT[i]) }),
+    E('div', { class: 'item-meta' }, E('span', { text: D.sources[IT.s[i]] || '' }), E('span', { text: fmt.day(M.DT[i]) }),
       signalText(i) ? E('span', { text: signalText(i) }) : null, ...extra));
 }
 /* the hover cards */
@@ -32,8 +39,8 @@ function tipItem(i) {
   return [E('div', { style: { fontWeight: 600 }, text: titleOf(i) }),
     E('div', { class: 'tip-sub' }, E('span', { class: 'tip-side' }, E('i', { style: { background: COL.side[sd] } }), SNAME[M.STR[i]]), ' · ' + [src === 'HN' || src === SNAME[M.STR[i]] ? null : src, fmt.day(M.DT[i]), signalText(i)].filter(Boolean).join(' · ')),
     rankText(i) ? E('div', { class: 'tip-sub', text: rankText(i) }) : null,
-    M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint ' + M.ID[M.TWON[i]] + ' sits on this dot (' + monthName(M.MO[M.TWON[i]]) + ').' }) : null,
-    E('div', { class: 'tip-sub', text: 'Cluster ' + g.code + ': ' + g.name + ' (named by a model).' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside the window.') }),
+    M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
+    E('div', { class: 'tip-sub', text: 'In ' + g.name + ' (named by a model).' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside the window.') }),
     E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : 'Click to pin' })];
 }
 function tipTerm(j) {
@@ -46,8 +53,8 @@ function tipTerm(j) {
 function tipSpot(j) {
   const g = CL[spotCluster(j)];
   return [E('div', { style: { fontWeight: 600 }, text: phDisp(TERMS[j][0]) + ' near ' + spotPlace(j) }),
-    E('div', { class: 'tip-sub', text: int(spotWhere(j).ids.length) + ' works under the word here, within ' + fmt.one(100 * termR(j)) + '% of the map’s width' + (g ? ', most in ' + g.code + ' ' + g.name : '') + '.' }),
-    E('div', { class: 'tip-pin', text: 'Click to open this spot' })];
+    E('div', { class: 'tip-sub', text: int(spotWhere(j).ids.length) + ' works under the word here, within ' + fmt.one(100 * termR(j)) + '% of the map’s width' + (g ? ', most in ' + g.name : '') + '.' }),
+    E('div', { class: 'tip-pin', text: 'Click to open the works under this word' })];
 }
 function regionHits() {
   const wt = st.focus.what; if (!wt) return null;
@@ -57,14 +64,14 @@ function tipRegion(id) {
   const r = REG[id], hits = regionHits();
   return [E('div', { style: { fontWeight: 600 }, text: r.name }), E('div', { text: (hits ? int(hits[id]) + ' of ' : '') + int(r.works) + ' works' + (hits ? ' say “' + whatName(st.focus.what, 30) + '”' : '') }),
     E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' research papers, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from industry and builders (a paper and its preprint once).' }),
-    E('div', { class: 'tip-sub', text: 'Named by a model. ' + CL.filter((c) => c.region === r.id).length + ' clusters.' }),
-    E('div', { class: 'tip-pin', text: 'Click to make it the where' })];
+    E('div', { class: 'tip-sub', text: 'Named by a model. ' + CL.filter((c) => c.region === r.id).length + ' places.' }),
+    E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
 function tipMark(k) {
   const m = MARKS[k];
   return [E('div', { style: { fontWeight: 600 }, text: m.title + ': ' + m.kind + ' ' + m.text() }), E('div', { class: 'tip-sub', text: m.g }), E('div', { class: 'tip-sub', text: 'Found by code. ' + m.why() }),
     m.model ? E('div', { class: 'tip-sub', text: 'The name is a model’s.' }) : null,
-    ['knot', 'edge'].includes(m.key) ? E('div', { class: 'tip-pin', text: 'Click to open the cluster' }) : m.key === 'bridge' ? E('div', { class: 'tip-pin', text: 'Click to find its works' }) : null];
+    ['knot', 'edge'].includes(m.key) ? E('div', { class: 'tip-pin', text: 'Click to open the place' }) : m.key === 'bridge' ? E('div', { class: 'tip-pin', text: 'Click to find its works' }) : null];
 }
 function tipFor(h) { return h.kind === 'i' || h.kind === 'wt' ? tipItem(h.id) : h.kind === 't' ? tipTerm(h.id) : h.kind === 'sp' ? tipSpot(h.id) : h.kind === 'r' ? tipRegion(h.id) : h.kind === 'm' ? tipMark(h.id) : h.kind === 'cp' ? tipCompass(h.id, h.label) : []; }
 /* a hover card never covers the focus's tag: it moves below the tag, to the pointer's other side, or above it */
@@ -102,8 +109,8 @@ function renderPin(force) {
     E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': 'Unpin (Esc)', title: 'Unpin (Esc)', text: '×', onclick: () => pick(-1) }),
     E('ul', { class: 'items' }, itemRow(i)),
     E('div', { class: 'pin-meta' },
-      M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint ' + M.ID[M.TWON[i]] + ' appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
-      E('span', null, 'Cluster ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the cluster', text: g.code + ' ' + g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }), '.')));
+      M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
+      E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }), '.')));
   document.body.append(pinEl); pinFor = i;
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();
@@ -123,9 +130,8 @@ function placePin() {
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */
 function paintLegend() {
   const key = $('legend'), sw = (col, text, n) => E('span', { class: 'sw' }, E('span', { text }), n != null ? E('span', { class: 'num', text: int(n) }) : null, E('span', { class: 'dt', style: { background: col } }));
-  const sizes = [TERMS[Math.floor(TN0 * 0.8)][3], TERMS[Math.floor(TN0 * 0.3)][3], TERMS[0][3]], idx = sizes.map((n) => TERMS.findIndex((q) => q[3] === n));
   const parts = [E('div', { class: 'lg' }, E('span', { class: 'lg-h', text: 'ONE DOT PER WORK' }), sw(COL.side[0], SIDE_NAME[0], SIDE_WORKS[0]), sw(COL.side[1], SIDE_NAME[1], SIDE_WORKS[1])),
-    E('div', { class: 'lg' }, E('span', { class: 'lg-h', text: 'WORD SIZE: ITS WORKS THERE' }), E('span', { class: 'sizes' }, ...idx.map((j, k) => E('span', { style: { font: TWT[j] + ' ' + termFS(j, 1).toFixed(1) + 'px ' + SANS, color: TCOL[j] }, text: int(sizes[k]) }))))];
+    E('div', { class: 'lg' }, E('span', { class: 'sw lg-note', text: 'Region and place names: a model’s' }))];
   const extra = [];
   if (J.lean) extra.push('Tint: a place where one side is 2 times or more as common as the other, each against its own total');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
@@ -156,7 +162,7 @@ function paintCrumb() {
   if (o >= 0) {
     const g = CL[o];
     kids.push(E('button', { type: 'button', title: 'Make the region the where: ' + REG[g.region].name, text: CA.clip(REG[g.region].name, 26), onclick: () => openPlace('r', g.region, 'wayfinding') }), E('span', { 'aria-hidden': 'true', text: '›' }),
-      E('button', { type: 'button', title: 'Make the cluster the where: ' + g.name, text: g.code + ' ' + CA.clip(g.name, 32), onclick: () => openPlace('c', o, 'wayfinding') }));
+      E('button', { type: 'button', title: 'Open the place: ' + g.name, text: CA.clip(g.name, 36), onclick: () => openPlace('c', o, 'wayfinding') }));
   } else kids.push(E('span', { text: 'Open sea' }));
   kids.push(E('span', { class: 'mono', text: int(n) + ' works in view' }));
   el.replaceChildren(...kids);

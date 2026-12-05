@@ -28,6 +28,7 @@ MODULES = ["model", "ui", "data", "state", "view", "geom", "sprites", "labels", 
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
 FIXTURE = HERE / "checks" / "story.fixture.json"
+VISITOR_BANNED = ("Atlas v4", "NOTHING CHOSEN", "WEIGHTED")   # internal words the visitor-mode sweep took out
 PRIVATE = re.compile(r"\.ts\.net\b|\btail[0-9a-f]{6}\b|optiplex|googleapis|gstatic")   # private hosts, third-party fonts
 
 # the two families, self-hosted (fonts/, OFL 1.1, from fontsource 5.2.8): latin first, latin-ext on demand.
@@ -111,6 +112,9 @@ def page(js, d, raw):
         "{{FONTS}}": FONTS,
         "{{WORKS}}": f"{meta['works']:,}",
         "{{MB}}": f"{len(gzip.compress(raw, 6)) / 1e6:.1f}",
+        "{{DESC}}": (f"A map of {meta['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, "
+                     f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Each dot "
+                     "is one work, one click from its source."),
         "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcasts from "
                      f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Near means "
                      "similar text. The words are phrases found by code where their works crowd."),
@@ -142,6 +146,8 @@ def bundle(public):
     worker = "" if public else JEV_WORKER
     dh = data_hash(raw)
     html = page(script(MODULES, {"worker": worker, "test": False, "data": dh}), d, raw)
+    for word in VISITOR_BANNED:   # the page only: the test page names them to look for them
+        assert word not in html, f"the page says {word!r}: a visitor never sees an internal word"
     (HERE / "index.html").write_text(html)
     fixture = json.loads(FIXTURE.read_text()) if FIXTURE.exists() else {}
     test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture})

@@ -10,8 +10,8 @@ function paintBar() {
   if (f.where) kids.push(fchip(f.where.k === 'n' ? 'NEAR' : f.where.k === 's' ? 'SPOT' : 'IN', f.where.k === 'n' ? CA.clip(titleOf(f.where.i), 34) : whereName(f.where), () => setWhere(null), 'where'));
   if (f.what) kids.push(fchip(f.what.k === 'x' ? (f.what.cmp ? 'ASKED' : 'SET') : 'SAYS', whatName(f.what), () => setWhat(null), 'what'));
   $('f-chips').replaceChildren(...kids);
-  findEl.placeholder = isEmpty(f) ? (phone() ? 'Find a place, phrase, work' : 'Find a place, a phrase or a work') : f.where && f.what ? 'Change the place or the phrase' : f.where ? 'Add a phrase, or change the place' : 'Add a place, or change the phrase';
-  $('find-tag').hidden = !(f.where && (f.where.k === 'r' || f.where.k === 'c')) || phone();
+  findEl.placeholder = isEmpty(f) ? 'Find a place, phrase or work' : 'Find';
+  $('find-tag').hidden = true;   // board 43: the model tag moves to the panel and the legend
   paintNav();
 }
 function paintNav() {
@@ -26,10 +26,12 @@ function paintLenses() {
   const lc = (key, label, on, clear, title) => E('span', { class: 'lchip', dataset: { lens: key, on: on ? '1' : '0' } },
     E('button', { type: 'button', class: 'lv', 'aria-haspopup': 'menu', title, text: label, onclick: (e) => { e.stopPropagation(); openPop(key); } }),
     on ? E('button', { type: 'button', class: 'lx', 'aria-label': 'Remove the ' + key + ' lens', text: '×', onclick: (e) => { e.stopPropagation(); clear(); } }) : null);
+  /* board 43: time lives in the strip (its chip shows only while a window is set, to take it off); side and source
+     are one Filter chip */
+  const side = st.lens.side === 'r' ? 'Research only' : st.lens.side === 'b' ? 'Industry only' : '', src = st.lens.src ? CA.clip(gByKey.get(st.lens.src).label, 24) + ' only' : '';
   L.replaceChildren(
-    lc('time', timeLabel(), timeOn(), () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }, 'The time lens (the strip at the bottom says the same): it fades works outside it and every count follows it'),
-    lc('side', st.lens.side === 'r' ? 'Research only' : st.lens.side === 'b' ? 'Industry only' : 'Both sides', st.lens.side !== 'all', () => setLens('side', 'all'), 'The side lens: research, industry and builders, or both'),
-    lc('src', st.lens.src ? CA.clip(gByKey.get(st.lens.src).label, 24) : 'All sources', !!st.lens.src, () => setLens('src', ''), 'The source lens: one source, or all'));
+    timeOn() ? lc('time', timeLabel(), true, () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }, 'The time lens (the strip at the bottom says the same): it fades works outside it and every count follows it') : '',
+    lc('filter', src || side || 'Filter', !!(side || src), () => { setLens('side', 'all'); setLens('src', ''); }, 'Filter the map: one side (research, or industry and builders) or one source'));
 }
 function setLens(k, v) {
   if (k === 'side') st.lens.side = ['all', 'r', 'b'].includes(v) ? v : 'all';
@@ -47,8 +49,8 @@ function openPop(key) {
   if (key === 'time') kids = [E('div', { class: 'ph', text: 'WINDOW (THE STRIP SAYS THE SAME)' }),
     ...PRESETS.map(([name, w]) => item(name === 'All' ? 'All time' : name, TM.tm === 'win' && st.win[0] === w[0] && st.win[1] === w[1], () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow(w); })),
     E('div', { class: 'ph', text: 'OR' }), item('Recency: every month, newer weighs more', TM.tm === 'decay', () => setTM('tm', 'decay')), item('Quarters', TM.tm === 'q', () => setTM('tm', 'q'))];
-  else if (key === 'side') kids = [['all', 'Both sides'], ['r', 'Research only (papers, arXiv)'], ['b', 'Industry and builders only']].map(([v, t]) => item(t, st.lens.side === v, () => setLens('side', v)));
-  else kids = [item('All sources', !st.lens.src, () => setLens('src', '')), ...GR.filter((g) => !SIDE_GROUP[g.key]).map((g) => item(g.label, st.lens.src === g.key, () => setLens('src', g.key)))];
+  else kids = [E('div', { class: 'ph', text: 'SIDE' }), ...[['all', 'Both sides'], ['r', 'Research only (papers, arXiv)'], ['b', 'Industry and builders only']].map(([v, t]) => item(t, st.lens.side === v, () => setLens('side', v))),
+    E('div', { class: 'ph', text: 'SOURCE' }), item('All sources', !st.lens.src, () => setLens('src', '')), ...GR.filter((g) => !SIDE_GROUP[g.key]).map((g) => item(g.label, st.lens.src === g.key, () => setLens('src', g.key)))];
   popEl.replaceChildren(...kids); popEl.hidden = false;
 }
 function closePop() { if (popEl.hidden) return false; popEl.hidden = true; popKey = ''; return true; }
@@ -58,15 +60,15 @@ $('fbar').addEventListener('click', (e) => { if (e.target === $('fbar') || e.tar
 /* ---------- the find field ---------- */
 const ENTRIES = (() => {
   const out = [];
-  REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.n, label: () => 'Region ' + r.code + ': ' + r.name, s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
-  CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Cluster', n: c.n, label: () => c.code + ' ' + c.name, s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
-  CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Current', n: k.n, label: () => k.name, s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
+  REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.n, label: () => r.name, s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
+  CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Place', n: c.n, label: () => c.name, s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
+  CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Theme', n: k.n, label: () => k.name, s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
   GR.forEach((g) => { if (!SIDE_GROUP[g.key]) out.push({ lit: 's:' + g.key, kind: 'Source', n: g.n, label: () => g.label + ' (a lens)', s: ('source ' + g.label + ' ' + g.og).toLowerCase() }); });
   VOC.forEach((v, t) => out.push({ lit: 'p:' + t, kind: 'Phrase', n: M.pn[t + 1] - M.pn[t], label: () => phDisp(t), s: (v[0] + ' ' + v[1]).toLowerCase(), exact: [v[0].toLowerCase(), v[1].toLowerCase()] }));
   return out;
 })();
-const KO = { Region: 0, Cluster: 1, Current: 2, Source: 3, Phrase: 4 };
-const KPL = { Region: 'Regions', Cluster: 'Clusters', Current: 'Currents', Source: 'Sources', Phrase: 'Phrases', Work: 'Works', Compass: 'Jev compass' };
+const KO = { Region: 0, Place: 1, Theme: 2, Source: 3, Phrase: 4 };
+const KPL = { Region: 'Regions', Place: 'Places', Theme: 'Themes (phrases that go together, across places)', Source: 'Sources', Phrase: 'Phrases', Work: 'Works', Compass: 'Jev compass' };
 let TLOW = null;
 function searchWorks(q) {
   const toks = q.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
@@ -110,10 +112,10 @@ function openList() {
     if (!i || shownRows[i - 1].kind !== e.kind) {
       const total = e.compass || e.work != null ? 1 : ENTRIES.filter((x) => x.kind === e.kind).length, many = shownRows.filter((x) => x.kind === e.kind).length;
       const head = KPL[e.kind] + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')');
-      rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head }), ['Region', 'Cluster', 'Current'].includes(e.kind) ? E('span', { class: 'model-tag', text: 'named by a model' }) : null));
+      rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head }), ['Region', 'Place', 'Theme'].includes(e.kind) ? E('span', { class: 'model-tag', text: 'named by a model' }) : null));
     }
     rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
-      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass ? '' : e.work != null ? M.ID[e.work] : int(e.n) })));
+      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass ? '' : e.work != null ? (D.sources[IT.s[e.work]] || '') : int(e.n) })));
   });
   optsEl.replaceChildren(...rows, ...(shownRows.length ? [] : [E('li', { class: 'more', text: 'Nothing matches.' })]));
   optsEl.scrollTop = 0; optsEl.hidden = false; findEl.setAttribute('aria-expanded', 'true');

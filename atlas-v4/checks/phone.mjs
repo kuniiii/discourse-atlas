@@ -1,7 +1,8 @@
 // The phone check in a Chrome over CDP: v4 at 390 x 844, dpr 3, touch, with real touch input through
 // Chrome's pipeline (CDP Input.dispatchTouchEvent). Layout, a one-finger pan, a pinch, a tap that pins a dot's card,
 // the lens from its button (a tap moves it, a tap on a title pins), the panel's sheet (fold and open), a long press.
-//   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE]   ->  checks/phone.json, checks/shots/phone-*.png
+//   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE] [--no-shots]   ->  checks/phone.json, checks/shots/phone-*.png
+// --no-shots: the checks without pictures (when a session's screenshot budget is spent)
 // PORT: a Chrome started with --remote-debugging-port. BASE: the atlas-v4 folder over http (ATLAS_URL; default
 // http://localhost:8000/); it opens index.test.html.
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ for (let k = 0; k < 150; k++) { await sleep(200); try { if (await P.ev('!!window
 await sleep(1500);
 const ev = P.ev, out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); console.log((pass ? 'pass ' : 'FAIL ') + name + ' ' + String(JSON.stringify(detail) || '').slice(0, 200)); };
 const touch = (type, pts) => P.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id, radiusX: 4, radiusY: 4, force: 1 })) });
-const shot = async (name) => { const s = await P.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, 'phone-' + name + '.png'), Buffer.from(s.data, 'base64')); };
+const shot = argv.includes('--no-shots') ? async () => {} : async (name) => { const s = await P.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, 'phone-' + name + '.png'), Buffer.from(s.data, 'base64')); };
 async function tap(x, y, hold) { await touch('touchStart', [[x, y]]); await sleep(hold || 60); await touch('touchEnd', []); await sleep(250); }
 async function drag(x0, y0, x1, y1, n) { await touch('touchStart', [[x0, y0]]); for (let i = 1; i <= n; i++) { await touch('touchMove', [[x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]]); await sleep(16); } await touch('touchEnd', []); await sleep(300); }
 const st = () => ev('atlasState()'), rect = (sel) => ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; })()`);
