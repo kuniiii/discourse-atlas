@@ -30,3 +30,6 @@ research/talk-abstracts/raw/
 jev-compass/work/
 corpus/table/
 research/map-stability/**/out/
+
+# the maintainer's organisation exclusion list (areas/ai-discourse/exclude_orgs.example.txt says how to make one)
+areas/*/exclude_orgs.local.txt
