@@ -116,14 +116,14 @@ Every other area writes under `runs/<area>/` (gitignored), so trying another are
 
 ## Make an atlas for another area
 
-`areas/examples/tiny/` is a whole area that runs from its source files to the map's data offline, in about 20 seconds:
+`areas/examples/tiny/` is a whole area that runs from its source files to the map's data offline, in 20 to 50 seconds (the first run compiles UMAP's code):
 
 ```
 make demo AREA=examples/tiny      # writes runs/examples/tiny/, ending in export/atlas.v1.json and method.json
 ```
 
 Its items are **fixtures**: 480 made-up titles and one-line descriptions about cycling in cities (bike lanes, winter
-maintenance, cargo bikes, safety, bike share, school streets), written by `fixtures/make_fixtures.py`. The towns,
+maintenance, cargo bikes, safety, bike share, school streets), written by `fixtures/make_fixtures.py` (453 stay after `select`: 27 repeat a title). The towns,
 journals, blogs and talks do not exist; every item says `"fixture": true`. They are there to show the pipeline, not
 to say anything about cycling.
 
@@ -178,7 +178,8 @@ Hacker News, YC, podcasts) and are not adapters yet, `build_corpus.py` still bui
 records by name, its phrases need a model's review (`build_phrases.py`), its page's streams, series, signals and the
 checks against its own counts are written in `atlas-v3/build.py` (`page: {built_in: ai-discourse}`; its source picker
 and small maps are in its area.yaml like any area's), and
-`atlas-v3/checks/recompute.py` is written for its five lenses (a generic area has no independent recompute yet).
+`atlas-v3/checks/recompute.py` is written for its five lenses (a generic area has the `check` stage's recount, not
+yet a recompute of the page's own functions on fixed cases).
 
 ## Data: what is here and what is not
 
