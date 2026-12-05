@@ -28,6 +28,7 @@ PRIVATE = {
     "social feed": r"[B]luesky|bsky\.ap[p]",
     "personal records": r"mine\.json[l]|related\.jso[n]\b",
     "google fonts or APIs": r"googleapi[s]\.com",
+    "maker's name in a code note": r"\bPete[r]'s\b|\bPete[r] (?:said|wants|asked|decides|picked)\b",
 }
 KEYS = {
     "Anthropic or OpenAI key": r"\bsk-(?:ant-)?[A-Za-z0-9_-]{24,}",
