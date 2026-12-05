@@ -44,6 +44,7 @@ make fetch       # public sources into corpus/raw/ (free, keyless; slow, because
 make enrich      # Hacker News text: self text, linked page, top comments
 make build       # corpus, phrases, embedding (about 95 min on CPU), space, map, stranded fix, currents, page, checks
 make page        # only the page and its checks, from the committed corpus files (seconds)
+make test        # the unit tests: offline, under 10 seconds, and they never import a fetcher
 ```
 
 In order: `fetch_history.py`, `fetch_venues.py`, `fetch.py`, `fetch_podcasts.py`, `fetch_hn_text.py`, `build_corpus.py`,
