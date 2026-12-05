@@ -508,6 +508,14 @@ def main():
     keys = [r["key"] for r in out]
     assert all(keys), f"{sum(1 for k in keys if not k)} items have no key, e.g. {next(r['id'] for r in out if not r['key'])}"
     assert len(set(keys)) == len(keys), f"duplicate keys: {[k for k, n in collections.Counter(keys).items() if n > 1][:5]}"
+    # a frozen map (area.yaml map.fit_keys): only the items it was fitted on are fitted; any other item is placed on it
+    # (place_new.py), so a new source does not refit the map and move every group
+    fk = paths.config()["map"].get("fit_keys")
+    if fk:
+        frozen = set(json.load(open(os.path.join(ROOT, fk)))["keys"])
+        for r in out:
+            r["in_fit"] = r["in_fit"] and r["key"] in frozen
+        stats["fitted (frozen map, map.fit_keys)"] = f"{sum(r['in_fit'] for r in out)} of {len(out)}; {len(frozen - set(keys))} fitted items have left"
     stats["keys"] = dict(collections.Counter(k.split(":")[0] for k in keys))
     with open(out_path, "w") as f:
         for r in out:

@@ -4,6 +4,8 @@ ONNX on CPU). Moved here from research/rich-space/embed.py on 3 Dec 2026.
   .venv/bin/python -I scripts/corpus/embed_rich.py            # whole corpus (about 95 minutes at 12 threads, peak 3.6 GB)
   .venv/bin/python -I scripts/corpus/embed_rich.py --check 24 # re-embed 24 random items, compare with the saved rows
   .venv/bin/python -I scripts/corpus/embed_rich.py --adopt research/rich-space/emb/gemma-rich-full.npy
+  .venv/bin/python -I scripts/corpus/embed_rich.py --add-new  # embed only the items with no saved row (a new source);
+                                                              # saved rows are reused by id, after re-embedding a few
                                                               # take vectors made by the research run, after a check
 
 Writes corpus/work/emb-gemma-rich-full.npy (rows in corpus/items.jsonl order, L2-normalised, not centred), its row ids
@@ -105,6 +107,49 @@ def check(items, E, n, threads, batch):
     return float(cos.min())
 
 
+def add_new(items, ids, threads, batch, n_check=12):
+    """Rows for items the saved file lacks (a source added after the embedding, e.g. the podcasts of 5 Dec 2026), with
+    the same model, prefix and text recipe; every other row is the saved one, matched by id. Before writing, n_check
+    saved rows of the same lens as the new items are embedded again from today's text and must agree at cosine 0.999
+    (same text, same model). Rows of items that left the corpus are dropped; the old file is kept beside it."""
+    old_ids = json.load(open(OUT + ".ids.json"))
+    E0 = np.load(OUT + ".npy")
+    row = {i: n for n, i in enumerate(old_ids)}
+    new = [n for n, i in enumerate(ids) if i not in row]
+    if not new:
+        print("no new items: nothing to embed"); return
+    strs = T.shape(items, SHAPE)
+    lenses = {items[n]["lens"] for n in new}
+    same = [n for n, r in enumerate(items) if r["lens"] in lenses and r["id"] in row]
+    rng = np.random.default_rng(5)
+    probe = sorted(rng.choice(same, min(n_check, len(same)), replace=False).tolist())
+    m = model(threads)
+    t0 = time.time()
+    V = run(m, [strs[n] for n in probe + new], batch)
+    cos = (V[:len(probe)] * E0[[row[ids[n]] for n in probe]]).sum(1)
+    print(f"check: {len(probe)} saved rows of {sorted(lenses)} re-embedded; cosine min {cos.min():.5f}")
+    assert cos.min() >= 0.999, "today's text or model gives other vectors than the saved rows: re-embed everything"
+    E = np.zeros((len(ids), E0.shape[1]), dtype=np.float32)
+    for n, i in enumerate(ids):
+        if i in row:
+            E[n] = E0[row[i]]
+    E[new] = V[len(probe):]
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for ext in (".npy", ".ids.json", ".json"):
+        shutil.copy2(OUT + ext, f"{OUT}.before-add-{stamp}{ext}")
+    M = json.load(open(OUT + ".json"))
+    M.setdefault("added", []).append({"date": time.strftime("%Y-%m-%d"), "rows": len(new), "lenses": sorted(lenses),
+                                      "reused": len(ids) - len(new), "dropped": len(set(old_ids) - set(ids)),
+                                      "check_min_cosine": round(float(cos.min()), 5), "seconds": round(time.time() - t0, 1),
+                                      "runtime": runtime()})
+    M["rows"] = len(ids)
+    np.save(OUT + ".npy", E)
+    json.dump(ids, open(OUT + ".ids.json", "w"))
+    json.dump(M, open(OUT + ".json", "w"), indent=1)
+    print(f"added {len(new)} rows, reused {len(ids) - len(new)}, dropped {len(set(old_ids) - set(ids))}; old files kept as "
+          f"{os.path.basename(OUT)}.before-add-{stamp}.*")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", type=int, default=0)
@@ -114,6 +159,7 @@ def main():
     ap.add_argument("--rebaseline", action="store_true", help="accept new side-file counts (HN text, talk abstracts)")
     ap.add_argument("--strict", action="store_true", help="with --check: fail when the runtime differs")
     ap.add_argument("--record-runtime", action="store_true", help="add this machine's runtime to the saved meta")
+    ap.add_argument("--add-new", action="store_true", help="embed only items without a saved row; reuse the rest by id")
     a = ap.parse_args()
     if a.record_runtime:
         M = json.load(open(OUT + ".json"))
@@ -141,6 +187,9 @@ def main():
         json.dump(meta(items, src_meta.get("seconds", 0), {"adopted_from": a.adopt, "adopted_meta": src_meta, "check_min_cosine": round(lo, 5)}),
                   open(OUT + ".json", "w"), indent=1)
         print("adopted", a.adopt, E.shape)
+        return
+    if a.add_new:
+        add_new(items, ids, a.threads, a.batch)
         return
     if a.check:
         assert json.load(open(OUT + ".ids.json")) == ids, "saved rows are not the corpus's items: re-embed"

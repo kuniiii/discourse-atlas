@@ -3,6 +3,8 @@
 #   make fetch      public sources into corpus/raw/ (slow: polite rate limits; months already on disk are skipped)
 #   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)
 #   make build      corpus -> phrases -> embed -> space -> map -> stranded -> currents -> check
+#   make update     corpus -> phrases -> place -> stranded -> currents -> check: new items on the frozen map (area.yaml
+#                   map.fit_keys), no refit, so groups and names stay (place: embed only new items, place_new.py)
 #   make page       only the page and its checks, from the committed corpus files (seconds)
 #   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards: anyone can pass it
 #   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data)
@@ -35,7 +37,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
+.PHONY: update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -52,6 +54,13 @@ enrich:
 	$(PY) scripts/corpus/fetch_hn_text.py build
 
 build: corpus phrases embed space map stranded currents check
+
+# the frozen map (area.yaml map.fit_keys): items that are not in the fit are embedded alone and placed on it
+update: corpus phrases place stranded currents check
+
+place:   # heavy-ish: embeds only the items without a saved row, then places them (place_new.py)
+	$(CAP) $(PY) scripts/corpus/embed_rich.py --add-new
+	$(CAP) $(PY) scripts/corpus/place_new.py
 
 corpus:
 	$(PY) scripts/corpus/build_corpus.py $(CORPUS_FLAGS)
