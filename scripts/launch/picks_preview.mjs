@@ -41,7 +41,7 @@ const hist = [0, 1, 2, 3, 4, 5].map((k) => per.filter((x) => x === k).length);
 const oneSide = places.filter(([, p]) => p.picks.length && new Set(p.picks.map((x) => x.side)).size < 2);
 const nPicks = per.reduce((a, b) => a + b, 0);
 const srcCount = {}; for (const [, p] of places) for (const x of p.picks) srcCount[x.source] = (srcCount[x.source] || 0) + 1;
-const looseN = places.reduce((a, [, p]) => a + p.picks.filter((x) => x.loose).length, 0);
+const looseN = places.reduce((a, [, p]) => a + p.picks.filter((x) => !(x.signal > 0)).length, 0);   // picks whose job needs no count (closest, new here)
 const cl = places.filter(([, p]) => p.kind === 'cluster').map(([, p]) => p.share);
 const sig = PJ.counts.signalled;
 const worksBy = { talks: 0, research: 0, news: 0, yc: 0, podcasts: 0 };

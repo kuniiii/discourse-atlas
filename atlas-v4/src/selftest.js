@@ -433,12 +433,13 @@ window.atlasSelfTest = async function () {
     const fewEl = $('fx-picks-few'), fewN = document.querySelectorAll('#fx-picks-list .pick').length;
     ok('sources: a place picks again among CHI and UIST (3 to 5, all from them); one with fewer than 3 says so plainly', rows.length >= 3 && rows.length <= 5 && rows.every((i) => lm[i] && lit.has(i)) && headOk && few != null && !!fewEl && fewN < 3 && /here from CHI and UIST/.test(fewEl.textContent),
       [rows.length, headOk, few, fewEl && fewEl.textContent, fewN]);
-    // one source alone still gets up to 5 picks (the cap per source rises), from that source
+    // one source alone: one pick per job, all from that source (the most upvoted first, then the closest and a new one)
     const hnC = new Float64Array(CL.length); for (const v of ORDER) if (M.STR[v] === 3) hnC[M.C[v]]++;
     const hnPlace = hnC.indexOf(Math.max(...hnC));
     setSources([hn]); commit({ where: { k: 'c', id: hnPlace, how: 'map' }, what: null }, {}); await frame2();
     const hnPicks = picksOf(st.focus);
-    ok('sources: Hacker News alone: the place’s picks are Hacker News stories, more than the usual 2 per source', hnPicks.length >= 3 && hnPicks.every((p) => M.STR[p.i] === 3), hnPicks.map((p) => p.source));
+    ok('sources: Hacker News alone: the place’s picks are Hacker News stories, one per job, the most upvoted first', hnPicks.length >= 2 && hnPicks.every((p) => M.STR[p.i] === 3) && hnPicks[0].job === 'most' && /^Most upvoted Hacker News story among these works: /.test(hnPicks[0].reason)
+      && ['most', 'closest', 'new and strong', 'new here'].every((j) => hnPicks.filter((p) => p.job === j).length <= 1), hnPicks.map((p) => p.job + ': ' + p.reason));
     // find follows the filter: works from the filter only, and its counts
     setSources(two); findEl.value = 'CHI 2026'; openList(); const fw = shownRows.filter((e) => e.work != null);
     const hnT = titleOf(ORDER.find((v) => M.STR[v] === 3)).split(/\s+/).slice(0, 3).join(' '); findEl.value = hnT; openList(); const hnHits = shownRows.filter((e) => e.work != null && M.STR[e.work] === 3).length; closeList(); findEl.value = '';

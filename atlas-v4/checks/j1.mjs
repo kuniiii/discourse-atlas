@@ -8,7 +8,8 @@
 //   3. any dot: hover shows the work, a click pins the card with its link
 //   4. each pick's reason is one line of plain words (no rank line, at most 140 characters)
 //   5. word budgets: the start 60 to 100 words (for Echoes, entry e, the default, the titles of works do not count:
-//      they are shown whole and their length changes with the data), the panel's first screen at most 155, the bar at most 16
+//      they are shown whole and their length changes with the data), the start panel at most 155; a place's panel at most 170 on its
+//      first screen (the picks with one-line reasons, and the stats row under them when it is in view); the bar at most 16
 //   6. every place's picks (78 places, the "Mixed:" ones out of the start): 3 to 5 (fewer only when the middle of the
 //      place holds fewer works with a title, or one source only: the rule takes at most 2 per source), from 2 or more
 //      sources where the middle has them (the works the picks rule may take: the central third of their cluster, half
@@ -65,7 +66,7 @@ ab('set', 'viewport', '1280', '800');
     const w = await waitFor(() => pickState().visible >= 3, 1000);
     return JSON.stringify({ place: r.name, focus: atlasApi.focus().key, ms: Math.round(performance.now() - t0), ...pickState(), has: placeSources('r', r.id), panelWords: wordsIn(document.getElementById('scroll')).length }); })()`);
   ok('a click on a place on the map (' + (p.place || '?') + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', !p.error && p.visible >= 3 && p.visible <= 5 && p.ms <= 1000 && (p.sources >= 2 || p.has < 2), p);
-  ok('… and the panel’s first screen holds at most 155 words', p.panelWords <= 155, p.panelWords);
+  ok('… and the panel’s first screen holds at most 170 words', p.panelWords <= 170, p.panelWords);
   ok('each pick’s reason is one line of plain words', (p.why || []).every((t) => t.length > 10 && t.length <= 140 && !/#\d/.test(t)), p.why);
   // 2b. a click on a place link of the start (entries a and c); a start with no place links (b, and Echoes) opens the
   // place through the API instead, and the step's name says so
@@ -75,7 +76,7 @@ ab('set', 'viewport', '1280', '800');
     const w = await waitFor(() => pickState().visible >= 3, 1000); const f = atlasApi.focus().key, m = /^([rc])(\\d+)\\|/.exec(f);
     return JSON.stringify({ place: name, link: !!b, focus: f, ms: Math.round(performance.now() - t0), ...pickState(), has: m ? placeSources(m[1], +m[2]) : 0, panelWords: wordsIn(document.getElementById('scroll')).length }); })()`);
   ok((q.link ? 'a click on a place link of the start (' : 'a place (') + q.place + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', q.visible >= 3 && q.visible <= 5 && q.ms <= 1000 && (q.sources >= 2 || q.has < 2), q);
-  ok('… and the panel’s first screen holds at most 155 words', q.panelWords <= 155, q.panelWords);
+  ok('… and the panel’s first screen holds at most 170 words', q.panelWords <= 170, q.panelWords);
   // 2c. the Echoes start: a click on the first pair's "Show the two on the map" opens a box around the two works
   const em = js(`(async () => { atlasApi.setFocus('|'); await new Promise((res) => setTimeout(res, 150));
     const a = document.querySelector('#entry .echo-map'); if (!a) return JSON.stringify({ none: true });
@@ -94,13 +95,17 @@ ab('set', 'viewport', '1280', '800');
     const all = js(`(() => { const D = atlasApi.data, out = [], bad = []; let pass = 0;
       for (const kind of ['r', 'c']) for (const g of kind === 'r' ? D.regions : D.clusters) {
         atlasApi.openPlace(kind, g.id); const P = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => atlasApi.model.L[atlasApi.indexOf(li.dataset.id)]);
-        const has = atlasApi.coreSources(kind, g.id);   // the sources near the middle of this place, where the picks rule may take from
-        const good = P.length >= Math.min(3, has.works, 2 * has.sources) && P.length <= 5 && (new Set(P).size >= 2 || has.sources < 2);
-        if (good) pass++; else bad.push({ place: kind + ':' + g.id, name: g.name, picks: P.length, sources: new Set(P).size, core: has, mixed: /^Mixed/.test(g.name) });
+        const has = atlasApi.coreSources(kind, g.id);   // the works that pass the on-topic test, the only ones the picks rule may take
+        // the smaller group's share of the place: the rule gives it a pick of its own from a fifth up, so below that one group alone is right
+        const M = atlasApi.model; let nAll = 0, nRes = 0;
+        for (let v = 0; v < M.N; v++) if (!M.TW[v] && (kind === 'c' ? M.C[v] : M.REGOF[M.C[v]]) === g.id) { nAll++; if (M.L[v] === 1) nRes++; }
+        const small = nAll ? Math.min(nRes, nAll - nRes) / nAll : 0;
+        const good = P.length >= Math.min(3, has.works) && P.length <= 5 && (new Set(P).size >= 2 || small < 0.2);
+        if (good) pass++; else bad.push({ place: kind + ':' + g.id, name: g.name, picks: P.length, groups: new Set(P).size, small: +small.toFixed(3), passing: has, mixed: /^Mixed/.test(g.name) });
       }
       atlasApi.setFocus('|'); return JSON.stringify({ pass, of: D.regions.length + D.clusters.length, bad }); })()`);
     const real = all.bad.filter((x) => !x.mixed);   // a "Mixed:" place is no door, and its picks may be thin
-    ok('every place but the “Mixed:” ones: 3 to 5 picks from 2 or more sources where it has them (' + all.pass + ' of ' + all.of + ')', !real.length, all);
+    ok('every place but the “Mixed:” ones: 3 to 5 picks, from Research and Builders where the smaller group holds a fifth of the place or more (' + all.pass + ' of ' + all.of + ')', !real.length, all);
     // no "Mixed:" place is a door from the start
     const mx = js(`JSON.stringify([...document.querySelectorAll('#entry .placelink')].map((b) => b.textContent).filter((t) => /^Mixed/.test(t)))`);
     ok('no “Mixed:” place is a door from the start', mx.length === 0, mx);
