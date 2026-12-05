@@ -11,7 +11,7 @@ import paths  # noqa: E402
 import window  # noqa: E402  the corpus window (area.yaml)
 from parse_podcasts import episodes  # noqa: E402  (no network: tested on fixtures)
 AGENT = paths.user_agent("fetch_podcasts")   # area.yaml fetch.user_agent; refuses to run without one
-S = json.load(open(os.path.join(ROOT, "scripts", "corpus", "spoken_sources.json")))
+S = paths.config()["spoken"]   # area.yaml
 
 
 def main():

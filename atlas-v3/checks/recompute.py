@@ -25,7 +25,9 @@ MONTHS = window.MONTHS
 STREAMS = ["talks", "venue", "arxiv", "news", "yc", "podcasts"]
 PRIOR, MIN_IN, ZMIN, LIFT_MIN, LIFT_FLOOR, THIN = 0.1, 3, 1.96, 10, 1.5, 8
 HEX_S = (1 / 20) / math.sqrt(3)
-LENSES = ["talks", "research", "news", "yc", "podcasts"]
+import paths  # noqa: E402  the area config (area.yaml)
+LENSES = paths.config()["lenses"]
+SIDES = paths.config()["sides"]
 
 
 def r9(x):
@@ -214,7 +216,7 @@ def main():
         if key == "research":
             pred, pool = (lambda r: r["lens"] == "research"), True
         elif key == "builders":
-            pred, pool = (lambda r: r["lens"] in ("talks", "yc", "news", "podcasts")), True
+            pred, pool = (lambda r: r["lens"] in SIDES["builders"]["lenses"]), True
         elif key == "arxiv":
             pred, pool = (lambda r: r["s"] == 2), False
         elif key == "news":

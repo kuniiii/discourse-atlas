@@ -49,10 +49,14 @@ C = ROOT / "corpus"
 sys.path.insert(0, str(ROOT / "scripts" / "corpus"))
 import paths  # noqa: E402  the area (areas/<name>/; --area or DAP_AREA)
 import window  # noqa: E402  the corpus window (area.yaml)
+import sources  # noqa: E402  the area's sources (area.yaml): caps, labels, min points
 LAB = pathlib.Path(paths.LABELS)   # committed model answers (pipeline/DESIGN.md step 2)
 OUT = HERE / "data.json"
 
-LENSES = ["talks", "research", "news", "yc", "podcasts"]  # index order used by the page
+LENSES = paths.config()["lenses"]  # index order used by the page (area.yaml)
+SIDES = paths.config()["sides"]     # the named sides a comparison sets against each other (area.yaml)
+HN_SRC, ARXIV_SRC = sources.by_id("hn"), sources.by_id("arxiv-hc")
+CAPPED = {"arXiv": ARXIV_SRC["cap"], HN_SRC["label"]: HN_SRC["cap"]}   # source_group -> its pooled-view cap
 
 # grid for territories: covers the unit square plus a margin, cell ~0.005 of the map
 PAD, G = 0.03, 212
@@ -132,11 +136,11 @@ show = lambda s: (lambda it: it["lens"] == "podcasts" and it["source_label"] == 
 GROUPS = [
     ("talks", "Talks", "Sources", lambda it: it["lens"] == "talks", False),
     ("research", "Research papers, venues and arXiv", "Sources", lambda it: it["lens"] == "research", True),
-    ("news", "Hacker News stories, 150+ points", "Sources", lambda it: it["lens"] == "news", False),
+    ("news", f"Hacker News stories, {HN_SRC['min_points']}+ points", "Sources", lambda it: it["lens"] == "news", False),
     ("yc", "YC companies", "Sources", lambda it: it["lens"] == "yc", False),
     ("podcasts", "Podcast episodes", "Sources", lambda it: it["lens"] == "podcasts", False),
     ("builders", "Builder sources (talks, YC, Hacker News, podcasts)", "Sources",
-     lambda it: it["lens"] in ("talks", "yc", "news", "podcasts"), True),
+     lambda it: it["lens"] in SIDES["builders"]["lenses"], True),
     ("uist", "UIST main track, all papers", "Research venues", is_uist, False),
     ("uist_ai", "UIST main track, about AI", "Research venues", lambda it: is_uist(it) and it["ai"], False),
     ("uist_noai", "UIST main track, not about AI", "Research venues", lambda it: is_uist(it) and not it["ai"], False),
@@ -351,7 +355,8 @@ def main():
     assert N == len(items) == TOTAL, (N, len(items), TOTAL)
     regs = sorted([c for c in m["clusters"] if c["level"] == "region"], key=lambda c: c["id"])
     clus = sorted([c for c in m["clusters"] if c["level"] == "cluster"], key=lambda c: c["id"])
-    assert len(regs) == 14 and len(clus) == 64
+    want = paths.config()["map"]["grouping"]["levels"]   # area.yaml: the levels the map was cut at
+    assert len(regs) == want["region"] and len(clus) == want["cluster"], (len(regs), len(clus), want)
     assert [c["id"] for c in clus] == list(range(64))
     assert sum(c["n"] for c in clus) == TOTAL
     K = len(clus)
@@ -379,14 +384,14 @@ def main():
             return 3
         assert it["pool_weight"] == 1, it["id"]
         return 1
-    for src in ("arXiv", "Hacker News"):
+    for src, cap in CAPPED.items():   # a capped stream weighs its cap in the pooled views
         w = sum(wvals[wcode(it)] for it in items.values() if it["source_group"] == src)
-        assert abs(w - 1500) < 1, (src, w)
+        assert abs(w - cap) < 1, (src, w, cap)
     fit_n = sum(1 for mi in mitems if mi["fit"])
     assert fit_n == sum(1 for it in items.values() if it["in_fit"]), fit_n
     assert all(mi["fit"] == items[mi["id"]]["in_fit"] for mi in mitems)
-    for src in ("arXiv", "Hacker News"):
-        assert sum(1 for it in items.values() if it["source_group"] == src and it["in_fit"]) == 1500, src
+    for src, cap in CAPPED.items():
+        assert sum(1 for it in items.values() if it["source_group"] == src and it["in_fit"]) == cap, (src, cap)
 
     # ---------------- time: months, series ----------------
     month_ix = {mo: k for k, mo in enumerate(MONTHS)}
@@ -529,7 +534,7 @@ def main():
     assert gcount["venue"] + gcount["arxiv"] == gcount["research"] == lensc["research"]
     assert gcount["builders"] == TOTAL - lensc["research"]
     assert len(twins) == sum(1 for it in items.values() if it.get("twin")), len(twins)
-    assert abs(gweight["research"] - (gcount["venue"] + 1500)) < 1 and abs(gweight["news"] - 1500) < 1
+    assert abs(gweight["research"] - (gcount["venue"] + CAPPED["arXiv"])) < 1 and abs(gweight["news"] - CAPPED[HN_SRC["label"]]) < 1
     assert abs(sum(gweight[g] for g in ("research", "builders")) - fit_n) < 1
     for gk, _, _, _, _ in GROUPS:  # every source the picker offers lights something
         assert gcount[gk] > 0, gk
@@ -864,7 +869,7 @@ def main():
             "names_by": names.get("made_by", ""), "cnames_by": cnames.get("made_by", ""), "phrases_by": ph.get("made_by", ""), "currents_by": cur.get("made_by", ""),
             "grid": {"pad": PAD, "n": G, "sigma": SIGMA, "floor": FLOOR, "smooth": SMOOTH_MASK},
             "in_sea": in_sea, "inside_total": inside_total, "works": works, "total": TOTAL, "fit_n": fit_n,
-            "cap": 1500, "weights": [wvals[0], wvals[1], wvals[2], wvals[3]],
+            "cap": ARXIV_SRC["cap"], "weights": [wvals[0], wvals[1], wvals[2], wvals[3]],
             "stream_n": [stream_tot[s_] for s_ in STREAMS], "twins_n": len(twins),
             "months": MONTHS, "quarters": QUARTERS,
             "cells": {"grids": GRIDS, "min": CELL_MIN, "min_in": TERM_MIN_IN, "z": Z_MIN, "per_cell": TERMS_PER_CELL, "prior": PRIOR_SCALE},

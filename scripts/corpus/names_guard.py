@@ -19,21 +19,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 C = lambda *p: os.path.join(ROOT, "corpus", *p)
 LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
-BAR = 0.6
-# words a line uses for a source, and the item sources they cover (longest first)
-SOURCE_WORDS = [("ai engineer talks", {"AI Engineer talks"}), ("design talks", {"design talks"}),
-                ("arxiv preprints", {"arXiv"}), ("arxiv papers", {"arXiv"}), ("venue papers", {"venue papers"}),
-                ("hacker news stories", {"Hacker News"}), ("hacker news", {"Hacker News"}), ("yc companies", {"YC"}),
-                ("yc startups", {"YC"}), ("yc", {"YC"}), ("podcast episodes", {"podcasts"}), ("podcasts", {"podcasts"}),
-                ("talks", {"AI Engineer talks", "design talks"}), ("papers", {"arXiv", "venue papers"})]
+import sources  # noqa: E402  (item field matching)
+CFG = paths.config().get("names") or {}
+BAR = CFG.get("keep_if_jaccard", 0.6)
+# words a line uses for a source, and the item sources they cover (longest first): area.yaml names.source_words
+SOURCE_WORDS = [(w, set(v)) for w, v in CFG.get("source_words") or []]
+SOURCE_GROUPS = CFG.get("source_groups") or []
 
 
 def source(it):
-    if it["lens"] == "talks":
-        return "design talks" if it["source_group"] in ("Figma Config", "Hatch") else "AI Engineer talks"
-    if it["lens"] == "research":
-        return "arXiv" if it["source_group"] == "arXiv" else "venue papers"
-    return {"news": "Hacker News", "yc": "YC", "podcasts": "podcasts"}[it["lens"]]
+    """The source group an item counts in for a "Mostly ..." line (area.yaml names.source_groups; first match)."""
+    g = next((g for g in SOURCE_GROUPS if sources.matches(g["match"], it)), None)
+    if g is None:
+        raise KeyError(f"no names.source_groups entry matches item {it.get('id')} (lens {it.get('lens')})")
+    return g["name"]
 
 
 def groups():
