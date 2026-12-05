@@ -162,7 +162,7 @@ def review_page(m, w, st, months, rep):
     def opts(kind):
         out = ""
         for o in LICENCE_OPTIONS[kind]:
-            out += (f'<div class="opt"><b>{E(o["name"])}</b> {"<span class=\"tag rec\">recommended</span>" if o["recommended"] else ""}'
+            out += (f'<div class="opt"><b><a href="{E(o["url"])}">{E(o["name"])}</a></b> {"<span class=\"tag rec\">recommended</span>" if o["recommended"] else ""}'
                     f'<div>{E(o["gives"])}</div><div class="small">For: {E(o["for"])}</div><div class="small">Against: {E(o["against"])}</div></div>')
         return out
 
