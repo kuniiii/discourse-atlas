@@ -37,6 +37,7 @@ STEPS = [  # (script, args): stages.py ORDER, with the real area's scripts calle
     ("scripts/corpus/build_map.py", ["--space", "space-frozen-coral0.3.npy"]),
     ("scripts/corpus/build_currents.py", []),
     ("atlas-v3/build.py", []),
+    ("scripts/corpus/stages.py", ["check"]),
     ("scripts/corpus/stages.py", ["method"]),
 ]
 CONTRACT = ["version", "meta", "lenses", "lens_n", "streams", "groups", "dishes", "sources", "url_prefixes", "series",
