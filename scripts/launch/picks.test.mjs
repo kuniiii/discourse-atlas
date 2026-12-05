@@ -47,7 +47,7 @@ test('fixture: on topic first, then signal; caps, titles, twins, the loose slot'
   const { M, PICKS, centre, near, all } = fixture();
   const p = PICKS.picksFor(M, all, 5, { centre, near });
   const ids = p.map((x) => x.id);
-  assert.deepEqual(ids, ['V1', 'H1', 'T1', 'Y2', 'V2']);   // best share of its own group first; round 2 from the side with fewer
+  assert.deepEqual(ids, ['V1', 'V2', 'H1', 'T1', 'Y2']);   // best share of its own group first; round 2 from the side with fewer; a tie next to its pair
   assert.ok(!ids.includes('T4'), 'the most viewed talk is off centre');
   assert.ok(!ids.includes('H4') && !ids.includes('Y1'), 'central works whose text neighbours lie elsewhere are out');
   assert.ok(!ids.includes('H2'), 'one per normalised title ("Show HN:" dropped)');
@@ -64,7 +64,7 @@ test('fixture: reasons in words, ranks only in the top tenth, ties said', () => 
   assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 at its core: 100 views');   // #2 of 4: no share said
   assert.equal(r.V1, 'Joint most cited CHI 2025 paper at its core: 10 citations');
   assert.equal(r.V2, 'Joint most cited CHI 2025 paper at its core: 10 citations');
-  assert.equal(r.Y2, 'Most central YC company (YC companies have no public count)');
+  assert.equal(r.Y2, 'Nearest the middle of this place (YC companies have no public count)');
 });
 
 test('fixture: a preprint given in place of its paper, small n, empty sets', () => {
@@ -100,11 +100,29 @@ test('picks.v1.json: every place, links, reasons, caps, one title once', () => {
       assert.equal(x.url, A.urlOf(i));
       assert.equal(x.title, A.D.items.t[i]);
       assert.ok(!A.M.TW[i], x.id + ' is a preprint sitting on its paper');
-      assert.ok(x.centre < A.PICKS.CENTRE && x.near >= A.PICKS.NEAR, key + ' ' + x.id + ' is not at the core');
+      if (!x.wide) assert.ok(x.centre < A.PICKS.CENTRE && x.near >= A.PICKS.NEAR, key + ' ' + x.id + ' is not at the core');
+      else assert.ok(p.picks.filter((q) => !q.wide).length < A.PICKS.MIN && /^Among the works nearest the middle/.test(x.reason), key + ' ' + x.id + ' is wide in a place with enough picks');
+      if (x.source === 'venue paper' && x.signal != null && x.signal < A.PICKS.LOW) assert.ok(!/\bmost\b/i.test(x.reason), key + ' calls ' + x.signal + ' citations the most: ' + x.reason);
       if (x.signal != null && !x.loose) assert.ok(x.signal > 0);
     }
   }
   assert.ok(n > 300, 'only ' + n + ' picks');
+});
+
+test('picks.v1.json: a region never names one of its clusters as the core, and every shareable place has 3 picks', () => {
+  for (const [key, p] of Object.entries(PJ.places)) {
+    if (p.kind === 'region') for (const x of p.picks) assert.ok(!/at the core of /.test(x.reason) && !/middle of (?!this place)/.test(x.reason), key + ': ' + x.reason);
+    assert.ok(p.picks.length >= Math.min(A.PICKS.MIN, p.works), key + ' ' + p.name + ' has ' + p.picks.length + ' picks');
+  }
+});
+
+test('fixture: a 1-citation paper is not "most cited"; a small group says "first of N"', () => {
+  const { M, PICKS, centre, near, idx } = fixture();
+  M.SG[idx('V1')] = 1; M.SG[idx('V2')] = 0;
+  const p = PICKS.picksFor(M, [idx('V1'), idx('T1'), idx('H1')], 5, { centre, near });
+  const r = Object.fromEntries(p.map((x) => [x.id, x.reason]));
+  assert.equal(r.V1, 'CHI 2025 paper at its core: 1 citation so far');
+  assert.equal(r.T1, 'Most viewed talk at AI Engineer Europe 2026 at its core: 100 views');
 });
 
 test('picks.v1.json: built from this atlas; three findings of three places', () => {

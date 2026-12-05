@@ -58,7 +58,7 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   // a region: central in its own cluster, and in the half of the region closest to the region's centre (else 1, out)
   const regionCentre = (works) => { const rc = space.centre(works); return new Map(works.map((v) => [v, rc.get(v) < REGION_HALF ? home[v] / H : 1])); };
   const pick = (p) => ({ id: p.id, title: D.items.t[p.i], url: urlOf(p.i), source: p.source, side: p.side, date: D.items.d[p.i],
-    signal: p.signal, reason: p.reason, centre: p.centre, near: p.near, ...(p.loose ? { loose: true } : {}) });
+    signal: p.signal, reason: p.reason, centre: p.centre, near: p.near, ...(p.loose ? { loose: true } : {}), ...(p.wide ? { wide: true } : {}) });
   const places = {};
   const shareOf = (kind, id) => {
     const fm = new Uint8Array(M.N);
@@ -71,7 +71,8 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     places['c:' + c.id] = { kind: 'cluster', id: c.id, code: c.code, name: c.name, region: c.region, ...shareOf('c', c.id), picks: p.map(pick) };
   }
   for (const r of D.regions) {
-    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near, coreOf: (v) => (D.clusters.filter((c) => c.region === r.id).length > 1 ? D.clusters[M.C[v]].name : null) });
+    // no coreOf (launch review F2): a region's reasons speak of its own core, never one of its clusters'
+    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near });
     places['r:' + r.id] = { kind: 'region', id: r.id, code: r.code, name: r.name, ...shareOf('r', r.id), picks: p.map(pick) };
   }
   // three findings by the research share of each cluster with at least meta.few works (the page's "few" line)

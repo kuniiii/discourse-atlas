@@ -195,7 +195,7 @@
   "sig_pods": "atlas-v4/atlas.v1.json items.sg > 0, podcasts",
   "research_works_sg": "corpus/items.jsonl",
   "news_n": "corpus/items.jsonl",
-  "picks_per_source": "advisor/INTENT-AND-PLAN.md 3.1 (picks.js not built yet)",
+  "picks_per_source": "atlas-v4/src/picks.js PER_SOURCE",
   "ph_venue": "atlas-v4/atlas.v1.json ph.off, mean over venue",
   "ph_arxiv": "atlas-v4/atlas.v1.json ph.off, mean over arxiv",
   "ph_hn": "atlas-v4/atlas.v1.json ph.off, mean over news",
