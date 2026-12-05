@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Method · Discourse Atlas</title>
-<meta name="description" content="How the Discourse Atlas is made, as a short illustrated chapter: what was collected, how text becomes numbers, what UMAP keeps and bends, how places are found and named, how picks are chosen, and what the map cannot tell you.">
+<title>How the map is made · Discourse Atlas</title>
+<meta name="description" content="A short illustrated chapter on how {{works}} works became a map: sources, embeddings, what UMAP bends, who named what, and what the map cannot tell you.">
 <meta name="robots" content="noindex">
+<link rel="icon" href="{{map}}favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
 <style>
 :root {
   color-scheme: light;
-  --ground: #E6E1D2; --paper: #F6F3EA; --white: #FFFFFF; --ink: #1E1E2E; --ink-soft: #33354A; --muted: #6C6F85; --muted-2: #4C4F69;
-  --rule: #DCD5C3; --edge: #1E1E2E; --focus: #1E66F5; --side-r: #8839EF; --side-b: #E2580A; --sel: #F9E2AF; --tan: #9C8F6E; --dot: #C4BCA8;
+  --ground: #E6E1D2; --paper: #F6F3EA; --white: #FFFFFF; --ink: #1E1E2E; --ink-soft: #33354A; --muted: #65687E; --muted-2: #4C4F69;
+  --rule: #DCD5C3; --edge: #1E1E2E; --focus: #1E66F5; --focus-ink: #1B5FE5; --grp-r: #8839EF; --grp-b: #E2580A; --sel: #F9E2AF; --tan: #8F8263; --dot: #C4BCA8;
   --font-body: "Schibsted Grotesk", system-ui, sans-serif; --font-mono: "Spline Sans Mono", ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
@@ -52,8 +53,8 @@ code { background: var(--white); border: 1px solid var(--rule); border-radius: 3
 aside.mn { font-size: 13.5px; line-height: 1.48; color: var(--muted-2); margin: 0 0 14px; padding: 8px 0 8px 12px; border-left: 2px solid var(--rule); }
 aside.mn .k { display: block; font: 500 10.5px/1.3 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
 aside.mn.try { border-left-color: var(--focus); }
-aside.mn.try .k { color: var(--focus); }
-aside.mn.warn { border-left-color: var(--side-b); }
+aside.mn.try .k { color: var(--focus-ink); }
+aside.mn.warn { border-left-color: var(--grp-b); }
 aside.mn a { color: var(--ink); }
 aside.mn p { margin: 0 0 6px; }
 @media (min-width: 1000px) {
@@ -70,7 +71,7 @@ figcaption .k { font: 500 10.5px/1 var(--font-mono); letter-spacing: .07em; text
 .pair-panels .ph span { font-weight: 400; color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted-2); margin: 8px 0 0; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-.legend i.bg { background: var(--dot); } .legend i.nb { background: var(--focus); } .legend i.me { border: 2.5px solid var(--side-b); width: 12px; height: 12px; }
+.legend i.bg { background: var(--dot); } .legend i.nb { background: var(--focus); } .legend i.me { border: 2.5px solid var(--grp-b); width: 12px; height: 12px; }
 .readas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--edge); border-radius: 6px; background: var(--white); margin: 20px 0 24px; }
 .readas div { padding: 10px 12px 12px; border-left: 1px solid var(--rule); min-width: 0; }
 .readas div:first-child { border-left: 0; }
@@ -89,7 +90,7 @@ figcaption .k { font: 500 10.5px/1 var(--font-mono); letter-spacing: .07em; text
 .fig-svg .tick { font: 11px var(--font-mono); fill: var(--muted); }
 .fig-svg .grid, .fig-svg .base { stroke: var(--rule); stroke-width: 1; }
 .fig-svg .d-a { fill: var(--ink); } .fig-svg .d-b { fill: var(--focus); } .fig-svg .d-c { fill: var(--tan); }
-.fig-svg .d-r, .fig-svg .bar-r { fill: var(--side-r); } .fig-svg .d-bld, .fig-svg .bar-b { fill: var(--side-b); }
+.fig-svg .d-r, .fig-svg .bar-r { fill: var(--grp-r); } .fig-svg .d-bld, .fig-svg .bar-b { fill: var(--grp-b); }
 .fig-svg .tie { stroke: var(--muted); stroke-width: 1; opacity: .5; }
 .fig-svg .tie.dashed { stroke-dasharray: 3 3; opacity: .8; }
 .fig-svg .axis-arrow, .fig-svg .flow-arrow, .fig-svg .lead { stroke: var(--muted); stroke-width: 1.3; fill: none; }
@@ -102,24 +103,25 @@ figcaption .k { font: 500 10.5px/1 var(--font-mono); letter-spacing: .07em; text
 .fig-svg .pair { fill: var(--ink); opacity: .55; } .fig-svg .pair.hi { fill: var(--focus); opacity: 1; }
 .fig-svg .bg-dots { stroke: var(--dot); stroke-width: 2.4; stroke-linecap: round; fill: none; }
 .fig-svg .nb-dots { stroke: var(--focus); stroke-width: 6.5; stroke-linecap: round; fill: none; }
-.fig-svg .case { fill: none; stroke: var(--side-b); stroke-width: 3; }
-.fig-svg .far { stroke: var(--side-b); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.fig-svg .median { fill: var(--side-b); }
+.fig-svg .case { fill: none; stroke: var(--grp-b); stroke-width: 3; }
+.fig-svg .far { stroke: var(--grp-b); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.fig-svg .median { fill: var(--grp-b); }
 .fig-svg .code-0, .fig-svg .code-1 { stroke: var(--ink); stroke-width: .8; } .fig-svg .code-2 { stroke: var(--tan); stroke-width: .8; }
 .fig-svg .tree { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .fig-svg .cut { stroke: var(--focus); stroke-width: 1.3; stroke-dasharray: 6 4; }
 .fig-svg .place { fill: var(--white); stroke: var(--muted); stroke-width: 1.2; }
 .fig-svg .core { fill: var(--sel); stroke: var(--tan); stroke-width: 1; stroke-dasharray: 4 3; }
 .fig-svg .d-in { fill: var(--ink); } .fig-svg .d-out { fill: var(--dot); }
-.fig-svg .d-x { fill: var(--white); stroke: var(--side-b); stroke-width: 2.2; }
+.fig-svg .d-x { fill: var(--white); stroke: var(--grp-b); stroke-width: 2.2; }
 .fig-svg circle[class~="pt"]:hover, .fig-svg rect:hover { opacity: .75; }
 .fig-svg.strand { border-radius: 4px; }
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 6px 0 16px; background: var(--white); border: 1.5px solid var(--edge); border-radius: 6px; overflow: hidden; }
 th, td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--rule); vertical-align: top; }
 thead th { border-top: 0; font: 500 11px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--paper); }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.side { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.side.r { background: var(--side-r); } .side.b { background: var(--side-b); }
+.grp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+.grp.r { background: var(--grp-r); } .grp.b { background: var(--grp-b); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ul.plain, ol.steps { margin: 0 0 14px; padding-left: 0; list-style: none; }
 ul.plain li { padding: 7px 0 7px 16px; border-top: 1px solid var(--rule); position: relative; }
 ul.plain li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 6px; height: 6px; background: var(--ink); }
@@ -155,6 +157,17 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
   .hide-s { display: none; }
   h2 { font-size: 24px; }
 }
+/* on paper: black on white, no page chrome, pictures and boxes kept whole, outside links spelled out */
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .wrap { max-width: none; padding: 0; }
+  .top a, nav.toc, aside.mn.try { display: none; }
+  aside.mn { float: none; width: auto; }
+  figure, table, aside.mn, .readas, .glance, .maker, ol.picks li, ul.plain li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  section { margin-top: 28pt; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; word-break: break-all; }
+}
 </style>
 </head>
 <body>
@@ -166,55 +179,60 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
   <div><dt>Works</dt><dd>{{works}}</dd></div>
   <div><dt>Window</dt><dd>{{month_first}} to {{month_last}}</dd></div>
   <div><dt>Fetched</dt><dd>{{fetch_range}}</dd></div>
-  <div><dt>Made by</dt><dd>Peter Kun and his agent buddies</dd></div>
+  <div><dt>Made by</dt><dd><a href="{{maker_url}}" rel="author">Peter Kun</a> and his agent buddies</dd></div>
 </dl>
 <nav class="toc" aria-label="Chapters"><ol>
   <li><span class="no">01</span><a href="#what">What is on the map</a></li>
   <li><span class="no">02</span><a href="#text">From text to numbers</a></li>
   <li><span class="no">03</span><a href="#flat">Why {{dim}} numbers cannot be drawn</a></li>
   <li><span class="no">04</span><a href="#umap">What UMAP keeps, and what it bends</a></li>
-  <li><span class="no">05</span><a href="#stable">Places: regions and clusters</a></li>
+  <li><span class="no">05</span><a href="#stable">Regions and places</a></li>
   <li><span class="no">06</span><a href="#names">Who named what</a></li>
   <li><span class="no">07</span><a href="#picks">How picks are chosen</a></li>
-  <li><span class="no">08</span><a href="#time">The time strip and the sources filter</a></li>
-  <li><span class="no">09</span><a href="#limits">What the map cannot tell you</a></li>
-  <li><span class="no">10</span><a href="#rights">Licences and credits</a></li>
-  <li><span class="no">11</span><a href="#visitors">What is counted about you</a></li>
-  <li><span class="no">12</span><a href="#rerun">How to run it again</a></li>
-  <li><span class="no">13</span><a href="#contact">Who made this</a></li>
+  <li><span class="no">08</span><a href="#echoes">The first screen: Echoes</a></li>
+  <li><span class="no">09</span><a href="#time">The time range and the sources filter</a></li>
+  <li><span class="no">10</span><a href="#limits">What the map cannot tell you</a></li>
+  <li><span class="no">11</span><a href="#rights">Licences and credits</a></li>
+  <li><span class="no">12</span><a href="#visitors">What is counted about you</a></li>
+  <li><span class="no">13</span><a href="#rerun">How to run it again</a></li>
+  <li><span class="no">14</span><a href="#contact">Who made this</a></li>
 </ol></nav>
+<main>
 
 <section id="what">
 <h2><span class="no">01</span>What is on the map</h2>
-<p>The map holds {{works}} works about AI from {{month_first}} to {{month_last}}. <span class="side r" aria-hidden="true"></span>{{research_works}} come from HCI research: papers at HCI venues and arXiv preprints. <span class="side b" aria-hidden="true"></span>{{builder_works}} come from builders: conference talks, Hacker News stories, YC companies and podcast episodes. A dot is one work.</p>
+<p>The map holds {{works}} works from {{month_first}} to {{month_last}}. <span class="grp r" aria-hidden="true"></span>{{research_works}} come from HCI research: papers at HCI venues and arXiv preprints. <span class="grp b" aria-hidden="true"></span>{{builder_works}} come from Builders: conference talks, Hacker News stories, YC companies and podcast episodes. A dot is one work.</p>
+<p>{{about_ai}} of the works are flagged as about AI. The other {{not_ai}} are not. They come from sources taken whole, so you can see what AI sits next to there: {{not_ai_uist}} UIST papers, {{not_ai_talks}} Figma Config and Hatch talks and {{not_ai_pod}} {{pod_whole_name}} episodes.</p>
 <aside class="mn"><span class="k">Definition</span><b>HCI</b> is human-computer interaction: research on how people use and design interactive systems. Here it means CHI, UIST, DIS, IUI, C&amp;C and PACM HCI, and arXiv's cs.HC list. Machine learning venues such as NeurIPS, ICML and ACL are not in the map.</aside>
-<p>Research here means <b>HCI research</b>, not machine learning research. So when a place is quiet on the research side, HCI researchers are quiet on that topic. It does not mean nobody publishes on it.</p>
+<p>Research here means <b>HCI research</b>, not machine learning research. So when a place holds little research, HCI researchers are quiet on that topic. It does not mean nobody publishes on it.</p>
 <figure>{{FIG_SOURCES}}<figcaption>Items on the map by source. A venue paper and its arXiv preprint are one dot ({{twins}} pairs), so {{items_total}} items make {{works}} dots.</figcaption></figure>
 <aside class="mn warn"><span class="k">Caveat</span>A snapshot, fetched {{fetch_range}}. Not a live feed. The sources were chosen for user interfaces, AI products and AI design, so this is an opinionated map. Make up your own mind.</aside>
 <p>Each source has one rule for what gets in. <i>Listed</i> is what the source held for the window; <i>on the map</i> is what the rule kept.</p>
 <table>
+<caption class="sr">What each source listed and what the rule kept on the map</caption>
 <thead><tr><th>Source</th><th class="hide-s">Rule</th><th class="n">Listed</th><th class="n">On the map</th></tr></thead>
 <tbody>
-<tr><td><span class="side b"></span>AI Engineer talks</td><td class="hide-s">every talk of {{aie_events}} events</td><td class="n">{{aie}}</td><td class="n">{{aie}}</td></tr>
-<tr><td><span class="side b"></span>Figma Config and Hatch talks</td><td class="hide-s">every talk ({{design_talks_ai}} about AI)</td><td class="n">{{design_talks}}</td><td class="n">{{design_talks}}</td></tr>
-<tr><td><span class="side r"></span>UIST papers</td><td class="hide-s">every main-track paper ({{uist_ai}} about AI)</td><td class="n">{{uist}}</td><td class="n">{{uist}}</td></tr>
-<tr><td><span class="side r"></span>CHI, DIS, IUI, C&amp;C, PACM HCI</td><td class="hide-s">main-track papers about AI</td><td class="n">{{venue_listed}}</td><td class="n">{{venue_kept}}</td></tr>
-<tr><td><span class="side r"></span>arXiv cs.HC</td><td class="hide-s">filed under cs.HC first ({{arxiv_primary}} of {{arxiv_listed}} listed), about AI</td><td class="n">{{arxiv_primary}}</td><td class="n">{{arxiv_ai}}</td></tr>
-<tr><td><span class="side b"></span>Hacker News</td><td class="hide-s">stories with {{hn_points_min}} points or more, about AI</td><td class="n">{{hn_listed}}</td><td class="n">{{hn_ai}}</td></tr>
-<tr><td><span class="side b"></span>YC companies</td><td class="hide-s">{{year_first}} and {{year_last}} batches, about AI</td><td class="n">{{yc_listed}}</td><td class="n">{{yc_kept}}</td></tr>
-<tr><td><span class="side b"></span>Podcasts, {{podcast_shows}} shows</td><td class="hide-s">AI episodes, a capped number per show and quarter, drawn with a fixed seed</td><td class="n">&nbsp;</td><td class="n">{{podcasts}}</td></tr>
+<tr><td><span class="grp b"></span>AI Engineer talks</td><td class="hide-s">every talk of {{aie_events}} events</td><td class="n">{{aie}}</td><td class="n">{{aie}}</td></tr>
+<tr><td><span class="grp b"></span>Figma Config and Hatch talks</td><td class="hide-s">every talk ({{design_talks_ai}} about AI)</td><td class="n">{{design_talks}}</td><td class="n">{{design_talks}}</td></tr>
+<tr><td><span class="grp r"></span>HCI venues: CHI, UIST, DIS, IUI, C&amp;C, PACM HCI</td><td class="hide-s">main-track papers about AI; UIST's main track whole ({{uist_ai}} of {{uist}} about AI)</td><td class="n">{{hci_listed}}</td><td class="n">{{hci_kept}}</td></tr>
+<tr><td><span class="grp r"></span>arXiv cs.HC</td><td class="hide-s">filed under cs.HC first ({{arxiv_primary}} of {{arxiv_listed}} listed), about AI</td><td class="n">{{arxiv_primary}}</td><td class="n">{{arxiv_ai}}</td></tr>
+<tr><td><span class="grp b"></span>Hacker News</td><td class="hide-s">stories with {{hn_points_min}} points or more, about AI</td><td class="n">{{hn_listed}}</td><td class="n">{{hn_ai}}</td></tr>
+<tr><td><span class="grp b"></span>YC companies</td><td class="hide-s">{{year_first}} and {{year_last}} batches, about AI</td><td class="n">{{yc_listed}}</td><td class="n">{{yc_kept}}</td></tr>
+<tr><td><span class="grp b"></span>Podcasts, {{podcast_shows}} shows</td><td class="hide-s">{{pod_whole_name}} whole ({{pod_whole_ai}} of {{pod_whole_n}} episodes about AI); from the other {{pod_capped_shows}} shows, AI episodes only, at most {{pod_cap}} per show and quarter, drawn with a fixed seed</td><td class="n">&nbsp;</td><td class="n">{{podcasts}}</td></tr>
 </tbody>
 </table>
+<p>The podcasts, with their episodes on the map: {{pod_show_list}}. {{pod_whole_name}} is taken whole; the other {{pod_capped_shows}} shows give {{pod_capped_n}} episodes about AI, at most {{pod_cap}} per show and quarter.</p>
 <h3>Is it about AI?</h3>
 <aside class="mn"><span class="k">Definition</span><b>Precision</b>: of the items kept, the share that really are about AI. <b>Recall</b>: of the items about AI, the share that were kept. High precision means little noise; high recall means little missing.</aside>
-<p>An item counts as about AI when a fixed word list or a model says so. The model, Jev ({{jev_model}}), was asked "Is this item about AI?" for every item. To check it, two model agents, working apart, read each item of a stratified sample (a paper with its whole abstract), and a third settled where they differed. They are models too, so the figures measure agreement with a second, closer reading, not with a person.</p>
+<p>An item counts as about AI when a fixed word list or a model says so. An AI Engineer talk counts by its event. The model, Jev ({{jev_model}}), was asked "Is this item about AI?" for every paper, story, company and talk, and for {{jev_pods}} of the {{podcasts}} podcast episodes. For the other {{pods_no_jev}} episodes the word list decides alone. To check it, two model agents, working apart, read each item of a stratified sample (a paper with its whole abstract), and a third settled where they differed. They are models too, so the figures measure agreement with a second, closer reading, not with a person.</p>
 <p>On {{audit_hist_n}} sampled arXiv and Hacker News items, precision and recall are {{arxiv_p}}% and {{arxiv_r}}% for arXiv, {{hn_p}}% and {{hn_r}}% for Hacker News. On {{audit_ven_n}} venue papers they are {{ven_p}}% and {{ven_r}}%, with {{ven_low_name}} lowest at {{ven_low_p}}% precision. So about {{hn_miss}}% of the AI stories on Hacker News are missing from the map.</p>
-<p><b>Left out.</b> Machine learning venues such as NeurIPS, ICML and ACL: the research side is HCI. Startups outside YC, unless a talk or a story is about them. Companion and adjunct tracks.</p>
+<p>That miss is uneven over time: {{hn_miss_by_half}}. Each share rests on few stories. Per half-year the checkers read {{hn_neither_n}} stories the rule had left out, and found between {{hn_neither_yes_min}} and {{hn_neither_yes_max}} of them to be about AI. The audit is in <a href="{{repo}}/blob/HEAD/areas/ai-discourse/labels/ai-audit-history.json"><code>areas/ai-discourse/labels/ai-audit-history.json</code></a>.</p>
+<p><b>Left out.</b> Machine learning venues such as NeurIPS, ICML and ACL: research here is HCI research. Startups outside YC, unless a talk or a story is about them. Companion and adjunct tracks.</p>
 </section>
 
 <section id="text">
 <h2><span class="no">02</span>From text to numbers</h2>
-<p>Each work is placed by its full text, not its title: an abstract, a description, show notes, or a post with the page it links to and its top comments. For talks the text includes the conference abstract where one was found ({{talk_abs}} of {{talks}} talks).</p>
+<p>Each work is placed by more than its title. A paper is read with its abstract. A YC company is read with its one-liner and description. A talk is read with its video description and, where one was found ({{talk_abs}} of {{talks}} talks), its conference abstract. A podcast episode is read with its key points and show notes. A Hacker News story is read with its own text, the page it links to (its description, or its opening when the description says little) and its first comments.</p>
 <aside class="mn"><span class="k">Definition</span>An <b>embedding</b> is a list of numbers a model gives a text, made so that texts with similar meaning get similar lists. The model learned this from a large amount of text. Nobody sets the numbers by hand.</aside>
 <p>A text model, {{model}}, reads each text and gives back {{dim}} numbers, its <b>embedding</b>. No single number means anything you could name. Together they work like a position: texts about the same thing get similar numbers, so they sit close together in a space with {{dim}} directions instead of two.</p>
 <aside class="mn"><span class="k">Definition</span><b>Cosine similarity</b> compares the direction of two lists of numbers: one when they point the same way, zero when they have nothing in common. The two stories score {{nearest_cos}}. The story and the paper score {{beside_cos}}.</aside>
@@ -224,7 +242,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <p>Papers sound like papers and stories sound like stories. Left alone, the numbers would put papers with papers and stories with stories, whatever their topic. So each source is first centred on its own middle, and then its spread is matched to the others' with CORAL, at a strength of {{coral}}.</p>
 <figure>{{SCH_CENTRE}}<figcaption><span class="k">Schematic</span>Centring moves each source's cloud onto the same middle, so a dot's neighbours are chosen by topic, not by how its source writes.</figcaption></figure>
 <aside class="mn"><span class="k">Definition</span><b>CORAL</b> (correlation alignment) reshapes one cloud of points so that its spread matches another's. A smaller strength mixes the sources more and holds topics less tight.</aside>
-<p>In tests on a sample, CORAL was the only transform that mixed the sources more and kept topics together. Of the text models tried on a fixed sample, {{model}} grouped works by topic best.</p>
+<p>In tests on a sample, CORAL was the only transform that mixed the sources more and kept topics together. Of the text models tried on a fixed sample, {{model}} grouped works by topic best. The test notes are <a href="{{repo}}/blob/HEAD/research/rich-space/notes.md">in the repository</a>.</p>
 <h3>A fair sample to draw from</h3>
 <p>arXiv has {{arxiv_stream}} items and Hacker News {{hn_stream}}, against {{talks}} talks. Uncapped, the two biggest streams would decide the layout. So the layout is fitted on {{fit_n}} items, with arXiv and Hacker News capped at {{cap}} each, and the other {{rest}} are placed onto the fitted map afterwards, each among the works it reads like. Counts and time still use every item.</p>
 </section>
@@ -232,8 +250,8 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <section id="flat">
 <h2><span class="no">03</span>Why {{dim}} numbers cannot be drawn</h2>
 <p>A screen has two directions, across and up. Each work here has {{dim}}. Any picture of the works has to throw most of that away. The only choice is what to keep.</p>
-<aside class="mn"><span class="k">Definition</span>A <b>dimension</b> is one of the numbers that place a thing. A spot on a sheet of paper needs two; a spot in a room needs three; a work here has {{dim}}.</aside>
-<p>The simplest way to flatten is a shadow. Shine a light through the cloud of works and look at the wall. What sits side by side stays side by side, but what sits one behind the other lands in the same spot.</p>
+<aside class="mn"><span class="k">Definition</span>A <b>dimension</b> is one of the numbers that place a thing. A point on a sheet of paper needs two; a point in a room needs three; a work here has {{dim}}.</aside>
+<p>The simplest way to flatten is a shadow. Shine a light through the cloud of works and look at the wall. What sits next to each other stays next to each other, but what sits one behind the other lands on the same point.</p>
 <figure>{{SCH_SHADOW}}<figcaption><span class="k">Schematic</span>Seen from above, A and B are far apart. Flattened onto the front, B hides behind A: the shadow keeps across and up, and throws depth away.</figcaption></figure>
 <aside class="mn"><span class="k">Definition</span><b>PCA</b> (principal component analysis) finds the directions in which a cloud of points spreads most. Keeping the first two gives the best straight shadow: no other flat projection keeps more of the spread.</aside>
 <p>With {{dim}} numbers the loss is far worse than with three. The best straight shadow of these works, the two directions in which they spread most, keeps {{flat_spread}}% of their spread. The other {{flat_lost}}% is lost. So the map is not a shadow. It is drawn by UMAP, which keeps something else.</p>
@@ -250,9 +268,9 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <p>You can test this. Take a work and its {{keep_k}} nearest works by text. Now look at the dots around it on the map. How many of those {{keep_k}} do you find there? The chart counts this for all {{keep_works}} works, looking at more and more of the nearby dots.</p>
 <figure>{{FIG_KEEP}}<figcaption>Share of each work's {{keep_k}} nearest works by text found among its nearest dots on the map, averaged over {{keep_works}} works. "A flat shadow" is the best straight projection of the same numbers (PCA). "Chance" is dots picked at random.</figcaption></figure>
 <aside class="mn try"><span class="k">Try it on the map</span>Open <a href="{{map}}#pl=c{{ex_code}}">{{ex_name}}</a> and hover the dots. Do the papers, talks and stories there read alike?</aside>
-<p>Among the {{keep_n_150}} dots nearest a work, you find {{keep_umap_150}}% of its nearest works by text. A flat shadow of the same numbers finds {{keep_flat_150}}%; chance, {{keep_chance_150}}%. So the neighbourhood around a dot is mostly real. Yet among the {{keep_n_15}} very nearest dots you find only {{keep_umap_15}}% of the {{keep_k}} very nearest works. Read the map by the spot, not by the single dot next door.</p>
+<p>Among the {{keep_n_150}} dots nearest a work, you find {{keep_umap_150}}% of its nearest works by text. A flat shadow of the same numbers finds {{keep_flat_150}}%; chance, {{keep_chance_150}}%. So the wider neighbourhood around a dot follows the text, far better than a flat shadow or chance. Yet among the {{keep_n_15}} very nearest dots you find only {{keep_umap_15}}% of the {{keep_k}} very nearest works. Read the map by the neighbourhood, not by the single dot next door.</p>
 
-<h3>What it bends: the distance between far places</h3>
+<h3>What it bends: the distance between far regions</h3>
 <p>Nothing ties a work in one region to a work three regions away. So the gap between two far regions is whatever the layout settled on. Far does not mean unrelated, and near regions are not always the most alike.</p>
 <figure>{{FIG_PAIRS}}<figcaption>Each dot is a pair of the {{regions}} regions ({{pairs_n}} pairs). Across: how different their texts are on average. Up: how far apart their middles sit on the map. The two blue dots are the pairs named below. Hover a dot for its two regions.</figcaption></figure>
 <aside class="mn"><span class="k">Definition</span><b>Rank correlation</b> sorts the pairs twice, once by text distance and once by map distance, and compares the two orders. One means the same order; zero means no relation at all.</aside>
@@ -263,11 +281,11 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <p>UMAP spreads the works out to fill the sheet, so a big area does not mean many works. Count the works in each occupied cell of a {{grid}} by {{grid}} grid: <i>{{dense_name}}</i> packs {{dense_per}} works into a cell, <i>{{sparse_name}}</i> {{sparse_per}}. One is {{dense_ratio}} times as crowded as the other. Area is a rough guide to size at best.</p>
 
 <h3>And the axes mean nothing</h3>
-<p>Up, down, left and right carry no meaning. The map could be turned or mirrored and say exactly the same. There is no "more technical" side and no "more human" side, unless the works happen to fall that way.</p>
+<p>Up, down, left and right carry no meaning. The map could be turned or mirrored and say exactly the same. There is no "more technical" end and no "more human" end, unless the works happen to fall that way.</p>
 
 <div class="readas">
-<div><b>Kept</b><p>Who sits near whom. A spot and the works around it.</p></div>
-<div><b>Bent</b><p>How far apart two distant places are. How big a place looks.</p></div>
+<div><b>Kept</b><p>Who sits near whom. A work and the works around it.</p></div>
+<div><b>Bent</b><p>How far apart two distant regions are. How big a region looks.</p></div>
 <div><b>Meaningless</b><p>Up and down, left and right. The exact line of a border.</p></div>
 </div>
 
@@ -284,24 +302,24 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 </section>
 
 <section id="stable">
-<h2><span class="no">05</span>Places: regions and clusters</h2>
-<p>The outlines on the map come from code, not from someone eyeing the picture. Code runs UMAP a second time, into {{dims_groups}} dimensions instead of {{dims_map}}: more room keeps more of who is near whom. Then it groups the works with Ward linkage.</p>
+<h2><span class="no">05</span>Regions and places</h2>
+<p>The outlines on the map come from code, not from someone eyeing the picture. Code runs UMAP a second time, into {{dims_groups}} dimensions instead of {{dims_map}}: more room keeps more of who is near whom. Then it groups the works with Ward linkage. A <b>region</b> is one of the big groups, a <b>place</b> one of the small groups inside a region. Both are a clustering by code, and <a href="#names">their names are a model's</a>.</p>
 <aside class="mn"><span class="k">Definition</span><b>Ward linkage</b> starts with every work on its own and, step by step, merges the two groups whose merge adds the least spread. The merges form a tree.</aside>
-<figure>{{SCH_TREE}}<figcaption><span class="k">Schematic</span>One tree, two cuts. The high cut gives the regions; the low cut gives the clusters inside them.</figcaption></figure>
-<p>Cut high, the tree gives {{regions}} regions. Cut lower, it gives {{clusters}} clusters inside them. No score picked {{nn}} neighbours, minimum distance {{md}}, {{regions}} regions or {{clusters}} clusters: they were chosen by reading the result. So it matters how much the groups move when something changes.</p>
+<figure>{{SCH_TREE}}<figcaption><span class="k">Schematic</span>One tree, two cuts. The high cut gives the regions; the low cut gives the places inside them.</figcaption></figure>
+<p>Cut high, the tree gives {{regions}} regions. Cut lower, it gives {{clusters}} places inside them. No score picked {{nn}} neighbours, minimum distance {{md}}, {{regions}} regions or {{clusters}} places: they were chosen by reading the result. So it matters how much the groups move when something changes.</p>
 <aside class="mn"><span class="k">Definition</span>The <b>adjusted Rand index</b> compares two ways of grouping the same works. One means the same grouping; zero means no better than chance.</aside>
 <p><b>Another seed.</b> {{SEED}}</p>
-<p><b>Another sample.</b> Fitted on every item instead of the capped sample, the regions agree with today's at an adjusted Rand index of {{cap_ari}}.</p>
-<p><b>Dots outside their outline.</b> The groups come from {{dims_groups}} dimensions and the picture has {{dims_map}}, so {{outside}} of {{works}} dots ({{outside_pct}}%) sit outside their own cluster's outline. That is <a href="#umap">UMAP's bending</a>, seen on the outlines.</p>
-<p>So a region's edge is not a finding. A dense spot and the works around it are.</p>
+<p><b>Another sample.</b> Fitted on every item instead of the capped sample, the regions agree with the map's at an adjusted Rand index of {{cap_ari}}.{{CAP_NOTE}}</p>
+<p><b>Dots outside their outline.</b> The groups come from {{dims_groups}} dimensions and the picture has {{dims_map}}, so {{outside}} of {{works}} dots ({{outside_pct}}%) sit outside their own place's outline. That is <a href="#umap">UMAP's bending</a>, seen on the outlines.</p>
+<p>So a region's edge is not a finding. A dense patch of works is.</p>
 </section>
 
 <section id="names">
 <h2><span class="no">06</span>Who named what</h2>
 <p><b>Code</b> made every dot, group and count, and the phrases on the map: noun phrases found by spaCy and kept by fixed rules ({{phrases_vocab}} of them). A model sorted them into topics, products and methods. Code also found the {{currents}} currents, phrases that travel together.</p>
 <aside class="mn warn"><span class="k">On the map</span>Every model-written name carries the tag <span class="tag">named by a model</span>. Read it as a model's summary of the works, not as a finding.</aside>
-<p><b>A model</b> wrote the names and one-line summaries of the regions, clusters and currents: Claude, by Anthropic. On {{names_date}}, {{namer}} named {{names_new}} regions and clusters afresh from each group's central works, its phrases and a seeded sample of its works; {{names_kept}} kept an earlier name.</p>
-<p>On {{fit_date}} a checker pass by code measured how well each name fits its place: the share of the central third of its works by text, of its picks and of its top {{fit_top}} phrases that carry a word of the name. {{fit_under}} places scored under a third. The model read their top phrases and central works again, renamed {{fit_renamed}} and kept {{fit_kept}} whose names say what those works are about; it also renamed {{fit_mixed}} place whose name began "Mixed:". A new name replaced an old one only if it scored at least as high, and a renamed place's old address leads to its new one.</p>
+<p><b>A model</b> wrote the names and one-line summaries of the regions, places and currents: Claude, by Anthropic. On {{names_date}}, {{namer}} named {{names_new}} regions and places afresh from each group's central works, its phrases and a seeded sample of its works; {{names_kept}} kept an earlier name.</p>
+<p>On {{fit_date}} a checker pass by code measured how well each name fits its place: the share of the central third of its works by text, of its picks and of its top {{fit_top}} phrases that carry a word of the name. {{fit_under}} names scored under a third. The model read their top phrases and central works again, renamed {{fit_renamed}} and kept {{fit_kept}} whose names say what those works are about; it also renamed {{fit_mixed}} more that began "Mixed:". A new name replaced an old one only if it scored at least as high, and an old address leads to the new one.</p>
 </section>
 
 <section id="picks">
@@ -312,42 +330,54 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <p><b>First, the core.</b> Picks come only from the place's core: the third of its works whose text sits closest to the place's centre, and of those only works with at least half of their nearest works by text in the same place. A short, generic text can sit near any centre; its neighbours show where it belongs. A work that carries none of the place's {{picks_topic}} top phrases, the phrases its name was written from, needs {{picks_near_strong}}% of those neighbours in the place, not half.</p>
 <aside class="mn"><span class="k">Definition</span><b>Signal</b> is a public count of attention: views for a talk or an episode, citations for a paper, points for a Hacker News story. It says how many people looked, not how good a work is.</aside>
 <p><b>Then, signal within its own group.</b> Within the core, works are ranked by signal within their own group: views within a talk's event, citations within a venue and year, points among Hacker News stories. The best of each source comes first, at most {{picks_per_source}} from one source, one per title, a paper and its preprint once, and one story once: a work whose text is almost the same as a pick's (cosine {{picks_same}} or more) is passed over. A count too small to rank on, such as a paper with one citation, is stated without "most".</p>
-<p>Here are the {{ex_picks}} picks for <i>{{ex_name}}</i>, a cluster of {{ex_works}} works, as the map shows them. Each says why it is there.</p>
+<p>Here are the {{ex_picks}} picks for <i>{{ex_name}}</i>, a place of {{ex_works}} works, as the map shows them. Each says why it is there.</p>
 {{PICKS_LIST}}
 <aside class="mn try"><span class="k">Try it on the map</span><a href="{{map}}#pl=c{{ex_code}}">Open {{ex_name}}</a> and compare the picks with the dots around them.</aside>
 <p>Signal is attention, not quality. It exists for {{sig_talks}} of {{talks}} talks (views), {{sig_research}} of {{research_works}} research works (citations above zero, from Semantic Scholar), {{sig_news}} of {{news_n}} Hacker News stories (points) and {{sig_pods}} of {{podcasts}} podcast episodes (views, where on YouTube). YC companies have none. A source with no signal may fill one slot with the work nearest the middle of the place.</p>
 </section>
 
+<section id="echoes">
+<h2><span class="no">08</span>The first screen: Echoes</h2>
+<p><a href="{{map}}">The map</a> opens on Echoes: a few recent works, each next to the nearest earlier work from the other group. A recent Builders work gets a research paper, a recent research work gets a Builders work. Code pairs them by one fixed rule. No model and no person chooses them.</p>
+<aside class="mn warn"><span class="k">Caveat</span>Nearest by text is not influence. A pair says two texts are about the same thing, months apart. It does not say the later work knew the earlier one, or who got there first.</aside>
+<p><b>Recent and earlier.</b> Recent means the last {{echo_recent}} months of the data, {{echo_from}} to {{echo_to}}, by a work's first public month. Earlier means {{echo_gap}} months or more before it.</p>
+<p><b>Where a pair starts.</b> Either from a recent Builders work in the top {{echo_hit}}% of its kind by <a href="#picks">signal</a> (points among Hacker News stories, views within a talk's event or a podcast show): its partner is the nearest earlier paper at an HCI venue. Or from a recent research work, a venue paper or an arXiv preprint: its partner is the nearest earlier Builders work in the top {{echo_then_hit}}% of its kind.</p>
+<p><b>How near is near enough.</b> Two measures must agree. The two texts, as the map reads them, need a cosine similarity of {{echo_pair_cos}} or more. The two titles need {{echo_title_cos}} or more in a second text model, {{echo_title_model}}. One measure alone also pairs works that only share a topic.</p>
+<p><b>The order.</b> {{ECHO_ORDER}} Each work is in one pair only. Today {{echo_candidates}} pairs pass, the best {{echo_keep}} are kept, and the first {{echo_show}} show before a button brings the rest. Of those first {{echo_show}}, {{ECHO_MIX}}.{{ECHO_LIFT}}</p>
+<p>The first pair today: <a href="{{echo_ex_now_url}}">{{echo_ex_now_title}}</a> ({{echo_ex_now_what}}, {{echo_ex_now_month}}), next to <a href="{{echo_ex_then_url}}">{{echo_ex_then_title}}</a> ({{echo_ex_then_what}}, {{echo_ex_then_month}}), {{echo_ex_gap}} months earlier. Their texts score {{echo_ex_cos}}, their titles {{echo_ex_tcos}}.</p>
+</section>
+
 <section id="time">
-<h2><span class="no">08</span>The time strip and the sources filter</h2>
-<p>The strip under the map chooses a window of months. Works outside the window fade, and every count follows the window. The places and their outlines stay put: they were drawn from all months.</p>
+<h2><span class="no">09</span>The time range and the sources filter</h2>
+<p>The time range under the map chooses a window of months. Works outside the window fade, and every count follows the window. The regions, places and their outlines stay put: they were drawn from all months.</p>
 <figure>{{FIG_MONTHS}}<figcaption>Items per month, by stream, {{month_first}} to {{month_last}}. Each row has its own scale. Hover a bar for its month and count.</figcaption></figure>
-<aside class="mn try"><span class="k">Try it on the map</span><a href="{{map}}#src=uist">Keep only UIST papers</a> and watch the picks change to UIST papers alone.</aside>
+<aside class="mn try"><span class="k">Try it on the map</span><a href="{{map}}#src=podcasts">Keep only podcasts</a> and watch the picks change to podcast episodes alone.</aside>
 <p>Time is uneven. arXiv and Hacker News arrive every month. Venue papers arrive when a conference publishes, talks when an event happens. A month full of talks is a month with an event, not a month when builders talked more. And {{last_q}} holds {{last_q_months}} months, so it is not a full quarter.</p>
-<p>The sources filter fades every source but the ones you choose, such as UIST papers or podcasts. The picks follow it: they are chosen again, by the same rule, from the works the filter keeps. When the filter keeps only one or two kinds of source, a place may show more than {{picks_per_source}} picks from one source.</p>
+<p>The sources filter fades every source but the ones you choose, such as arXiv preprints or podcasts. The picks follow it: they are chosen again, by the same rule, from the works the filter keeps. When the filter keeps only one or two kinds of source, a place may show more than {{picks_per_source}} picks from one source.</p>
 </section>
 
 <section id="limits">
-<h2><span class="no">09</span>What the map cannot tell you</h2>
+<h2><span class="no">10</span>What the map cannot tell you</h2>
 <ul class="plain">
-<li><b>Exact borders.</b> A region's edge moves with the seed and the sample. See <a href="#stable">places</a>.</li>
-<li><b>Distances between far places, and area.</b> UMAP bends both. See <a href="#umap">what UMAP bends</a>.</li>
-<li><b>Levels across sources.</b> A venue paper carries {{ph_venue}} phrases on average, an arXiv preprint {{ph_arxiv}}, a Hacker News story {{ph_hn}}. The words on the map lean toward what papers spell out.</li>
+<li><b>Exact borders.</b> A region's edge moves with the seed and the sample. See <a href="#stable">regions and places</a>.</li>
+<li><b>Distances between far regions, and area.</b> UMAP bends both. See <a href="#umap">what UMAP bends</a>.</li>
+<li><b>An even count of phrases across sources.</b> A venue paper carries {{ph_venue}} phrases on average, an arXiv preprint {{ph_arxiv}}, a Hacker News story {{ph_hn}}. The phrases on the map lean toward what papers spell out.</li>
 <li><b>What a talk said.</b> A talk is its title, video description and conference abstract. No transcripts.</li>
-<li><b>All of Hacker News.</b> About {{hn_miss}}% of its AI stories are missing.</li>
-<li><b>Machine learning research.</b> The research side is HCI. NeurIPS, ICML and ACL are not in it.</li>
+<li><b>Every topic of an episode.</b> A podcast episode or a long talk can cover several topics. It is still one dot, placed by its notes or description.</li>
+<li><b>All of Hacker News.</b> Stories under {{hn_points_min}} points are not listed. Of the AI stories above that, about {{hn_miss}}% are missing, more in some half-years than in others. See <a href="#what">what is on the map</a>.</li>
+<li><b>Machine learning research.</b> Research here is HCI research. NeurIPS, ICML and ACL are not in it.</li>
 <li><b>Quality.</b> Views, citations and points measure attention. New papers have had little time to be cited.</li>
 <li><b>A person's judgment.</b> The about-AI checks and the name checks were done by models and code. No person has hand-checked a sample of placements.</li>
-<li><b>Anything newer than {{fetch_last}}.</b> The map is not live.</li>
+<li><b>Anything after {{month_last}}.</b> The map is not live. It was fetched {{fetch_range}}.</li>
 </ul>
 </section>
 
 <section id="rights">
-<h2><span class="no">10</span>Licences and credits</h2>
+<h2><span class="no">11</span>Licences and credits</h2>
 <aside class="mn"><span class="k">In plain words</span>Credit the Discourse Atlas and link the licence, and you may reuse the data for anything that is not commercial. Keep the licence and notice, and you may reuse the code for anything.</aside>
 <p><b>Data: <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.</b> You may copy, change and share the data for any non-commercial purpose, as long as you credit the Discourse Atlas, link the licence and say what you changed. For commercial use, ask the maker.</p>
-<p><b>Code: <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</b> You may use, copy, change and sell the code, as long as the licence and the NOTICE file stay with it and changed files say so. Contributors also grant a licence to any patent their contribution covers.</p>
-<p>These licences cover what this project made. Titles, citation counts and other fields taken from a source keep that source's rights. Per work, the map ships a title, a link, a date, a place, a group, a signal and a few small codes for drawing. No abstract, description, show note or comment leaves the build. The texts place the works and stay behind.</p>
+<p><b>Code: <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</b> You may use, copy, change and sell the code, as long as the licence and the NOTICE file stay with it and changed files say so. Contributors also grant a licence to any patent their contribution covers. The code is at <a href="{{repo}}">{{repo_name}}</a>.</p>
+<p>These licences cover what this project made. Titles, citation counts and other fields taken from a source keep that source's rights. Per work, the map ships a title, a link, a date, a place, a group, a signal and a few small codes for drawing. No abstract, description, show note or comment leaves the build, with one exception: the title of a YC company carries the one-liner from the directory. The texts place the works and stay behind.</p>
 <ul class="plain">
 <li>Thank you to arXiv for use of its open access interoperability. arXiv metadata is CC0. Not endorsed by arXiv.</li>
 <li>Bibliographic metadata from Crossref (crossref.org). Citation counts and some abstracts: Semantic Scholar (semanticscholar.org).</li>
@@ -355,20 +385,19 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <li>Companies from the Y Combinator company directory (ycombinator.com/companies), via the yc-oss mirror as of {{yc_updated}}.</li>
 <li>Talks by AI Engineer, Figma (Config) and Hatch on YouTube, and episodes of the podcasts on the map. Each title links to its source. Descriptions and notes belong to their makers.</li>
 <li>Models: {{model}} by Google (placement), Jev by TypeSafe (the about-AI flag), Claude by Anthropic (names, phrase types).</li>
-<li>The lens follows the excentric lens in <a href="https://www.cond.org/guess/">GUESS</a>, by Eytan Adar: a circle over the map whose works are listed beside it, each joined to its dot by a line, with a short summary under it. GUESS rebuilds Adar's graph explorer (<a href="https://doi.org/10.1145/1124772.1124889">GUESS: A Language and Interface for Graph Exploration</a>).</li>
-<li>The interaction comes from <a href="https://doi.org/10.1145/302979.303148">Excentric Labeling: Dynamic Neighborhood Labeling for Data Visualization</a>, by Jean-Daniel Fekete and Catherine Plaisant (CHI). Their paper also proposed resizing the circle and a summary of what is inside it.</li>
-<li><b>No affiliation with any source.</b></li>
+<li>The lens follows the excentric lens in <a href="https://www.cond.org/guess/">GUESS</a> by Eytan Adar, after Fekete and Plaisant, <a href="https://doi.org/10.1145/302979.303148">Excentric Labeling</a>, CHI 1999: a circle over the map whose works are listed next to it, each joined to its dot by a line, with a short summary under it.</li>
+<li>Fonts: Schibsted Grotesk (<a href="{{map}}licences/schibsted-grotesk-OFL.txt">licence</a>) and Spline Sans Mono (<a href="{{map}}licences/spline-sans-mono-OFL.txt">licence</a>), both under the SIL Open Font License 1.1.</li>
 </ul>
 </section>
 
 <section id="visitors">
-<h2><span class="no">11</span>What is counted about you</h2>
-<p>Nothing. The map and this page set no cookies and run no analytics or tracking script. The map remembers which designer panels you folded in your own browser; that never leaves it. The fonts are served from this site. Until you click a link to a source, your browser asks no other site for anything.</p>
+<h2><span class="no">12</span>What is counted about you</h2>
+<p>Nothing. The map and this page set no cookies and run no analytics or tracking script. The map keeps two notes in your own browser: which settings panels you folded and, until you close the tab, how you chose to combine a clicked phrase with the place in focus. Neither leaves your browser. The fonts are served from this site. The site is hosted on Cloudflare, which sees your request. On a normal visit your browser asks no other site for anything.</p>
 </section>
 
 <section id="rerun">
-<h2><span class="no">12</span>How to run it again</h2>
-<p>The pipeline is a chain of scripts, each writing a file the next one reads. Seeds are fixed. The about-AI flag cost ${{jev_cost}} in model calls.</p>
+<h2><span class="no">13</span>How to run it again</h2>
+<p>The pipeline is a chain of scripts, each writing a file the next one reads. The code is at <a href="{{repo}}">{{repo_name}}</a>: the scripts below sit in <code>scripts/corpus</code> and <code>scripts/launch</code>, and the README gives the run order. Seeds are fixed. The repository holds the code, the labels and the map's data, not the fetched text. A rerun fetches the sources again, so its counts will differ from this page's. The about-AI flag cost ${{jev_cost}} in model calls in all.</p>
 <ol class="steps">
 <li>Fetch: <code>fetch_history.py</code>, <code>fetch_venues.py</code>, <code>fetch_spoken.py</code>, <code>fetch_podcasts.py</code>, <code>fetch.py</code></li>
 <li>Corpus and the about-AI flag: <code>build_corpus.py</code></li>
@@ -380,15 +409,16 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 </section>
 
 <section id="contact">
-<h2><span class="no">13</span>Who made this</h2>
+<h2><span class="no">14</span>Who made this</h2>
 <div class="maker">
-<p><b>Made by Peter Kun and his agent buddies.</b></p>
-<p>Corrections and takedowns: <a href="mailto:peter@peterkun.com">peter@peterkun.com</a>. A work in the wrong place, a false name, a dead link, or a work of yours you want taken off: write with the link.</p>
+<p><b>Made by <a href="{{maker_url}}" rel="author">Peter Kun</a> and his agent buddies.</b></p>
+<p>Corrections and takedowns: <!--email_off--><a href="mailto:{{contact}}">{{contact}}</a><!--/email_off-->. A work in the wrong place, a false name, a dead link, or a work of yours you want taken off: write with the link.</p>
 <p>No affiliation with any source.</p>
 </div>
 </section>
+</main>
 
-<footer>Discourse Atlas. Data fetched {{fetch_range}}. Names tagged "named by a model" were written by a model; code computed everything else.</footer>
+<footer>Discourse Atlas. Data fetched {{fetch_range}}. A model wrote the names and summaries of regions and places and judged which works are about AI; code computed everything else.</footer>
 </div>
 </body>
 </html>

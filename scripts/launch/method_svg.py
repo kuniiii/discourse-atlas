@@ -128,17 +128,17 @@ def sch_centring():
         out.append(f'<rect x="{ox}" y="40" width="290" height="180" class="panel"/>')
         out.append(text(ox, 16, ["Before: each source in its own corner", "After: each source centred on its own middle"][p], "cap"))
         out.append(text(ox, 32, ["papers near papers, stories near stories", "now a topic decides who is near"][p], "lab mute"))
-        for side, (sx, sy), cls in ((0, shift, "d-r"), (1, (-shift[0], -shift[1]), "d-bld")):
+        for _grp, (sx, sy), cls in ((0, shift, "d-r"), (1, (-shift[0], -shift[1]), "d-bld")):
             for tx, ty in topics:
                 for _ in range(5):
                     x = ox + 145 + (tx * 0.62 + sx + rng.gauss(0, 0.05)) * 200
                     y = 130 + (ty * 0.62 + sy + rng.gauss(0, 0.05)) * 150
                     out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="{cls}"/>')
-    out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "research", "lab mute"))
-    out.append(f'<circle cx="470" cy="222" r="4" class="d-bld"/>' + text(478, 226, "builders", "lab mute"))
+    out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "Research", "lab mute"))
+    out.append(f'<circle cx="470" cy="222" r="4" class="d-bld"/>' + text(478, 226, "Builders", "lab mute"))
     return svg(W, H + 10, "".join(out), "centre",
                ("Schematic: centring each source",
-                "Before, research dots and builder dots each sit in their own corner, whatever their topic. After each source is "
+                "Before, Research dots and Builders dots each sit in their own corner, whatever their topic. After each source is "
                 "centred on its own middle, dots about the same topic sit together whatever their source."))
 
 
@@ -162,7 +162,7 @@ def sch_tree():
         nid += 1
     for x in xs:
         out.append(f'<circle cx="{x:.1f}" cy="{base_y + 6}" r="4.2" class="d-a"/>')
-    for y, lab in ((base_y - 125, "cut high: a few regions"), (base_y - 70, "cut low: more clusters")):
+    for y, lab in ((base_y - 125, "cut high: a few regions"), (base_y - 70, "cut low: more places")):
         out.append(f'<line x1="20" x2="620" y1="{y}" y2="{y}" class="cut"/>')
         out.append(text(620, y - 6, lab, "lab", "end"))
     out.append(text(20, 16, "Merge the two closest groups, again and again; cut the tree where you want it", "cap"))
@@ -170,7 +170,7 @@ def sch_tree():
     return svg(W, H + 10, "".join(out), "tree",
                ("Schematic: a tree of merges, cut at two heights",
                 "Works are merged into groups step by step, closest first. Cutting the tree high gives a few big regions; "
-                "cutting it lower gives more, smaller clusters inside them."))
+                "cutting it lower gives more, smaller places inside them."))
 
 
 def sch_core():
@@ -212,21 +212,21 @@ def sch_core():
 # ---------- figures: data ----------
 
 def fig_sources(rows):
-    """rows: [(label, side 'r'|'b', value int, value text)] works on the map per source"""
+    """rows: [(label, group 'r'|'b', value int, value text)] works on the map per source"""
     W, rowh, left = 640, 26, 210
     H = len(rows) * rowh + 26
     vmax = max(v for _, _, v, _ in rows)
     out = []
-    for i, (lab, side, v, vt) in enumerate(rows):
+    for i, (lab, grp, v, vt) in enumerate(rows):
         y = 8 + i * rowh
         w = max(2, (W - left - 70) * v / vmax)
         out.append(text(left - 10, y + 15, lab, "lab", "end"))
-        out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.1f}" height="14" rx="2" class="bar-{side}"><title>{esc(lab)}: {esc(vt)} works</title></rect>')
+        out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.1f}" height="14" rx="2" class="bar-{grp}"><title>{esc(lab)}: {esc(vt)} works</title></rect>')
         out.append(text(left + w + 6, y + 15, vt, "val"))
-    out.append(f'<circle cx="{left + 4}" cy="{H - 8}" r="4" class="d-r"/>' + text(left + 12, H - 4, "research", "lab mute"))
-    out.append(f'<circle cx="{left + 86}" cy="{H - 8}" r="4" class="d-bld"/>' + text(left + 94, H - 4, "builders", "lab mute"))
+    out.append(f'<circle cx="{left + 4}" cy="{H - 8}" r="4" class="d-r"/>' + text(left + 12, H - 4, "Research", "lab mute"))
+    out.append(f'<circle cx="{left + 86}" cy="{H - 8}" r="4" class="d-bld"/>' + text(left + 94, H - 4, "Builders", "lab mute"))
     return svg(W, H, "".join(out), "sources", ("Works on the map by source",
-                                              "A bar per source, longest for arXiv and Hacker News; research sources in purple, builder sources in orange."))
+                                              "A bar per source, longest for arXiv and Hacker News; Research sources in purple, Builders sources in orange."))
 
 
 def _vec(b64):
@@ -306,7 +306,7 @@ def fig_pairs(pairs, names, hi):
         out.append(text(L - 6, sy(t) + 4, f"{t:g}", "tick", "end"))
     for t in _ticks(x0, x1, 5):
         out.append(text(sx(t), H - Bm + 16, f"{t:g}", "tick", "middle"))
-    out.append(text((L + W - R) / 2, H - 10, "how different their texts are (cosine distance of the two regions' mean vectors)", "lab mute", "middle"))
+    out.append(text((L + W - R) / 2, H - 10, "how different their texts are (one minus the cosine similarity of their average texts)", "lab mute", "middle"))
     out.append(f'<text x="14" y="{(T + H - Bm) / 2:.0f}" class="lab mute" text-anchor="middle" transform="rotate(-90 14 {(T + H - Bm) / 2:.0f})">how far apart on the map</text>')
     for p in pairs:
         key = (p["a"], p["b"])
@@ -341,40 +341,40 @@ def _ticks(a, b, n):
     return out
 
 
-def fig_stranded(st, sample, side):
-    """one panel of the stranded case: side 'before' or 'after'"""
+def fig_stranded(st, sample, when):
+    """one panel of the stranded case: when: 'before' or 'after'"""
     W, H = 310, 310
     pad = 8
     sx = lambda v: pad + v * (W - 2 * pad)
     sy = lambda v: pad + v * (H - 2 * pad)
     out = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" class="panel"/>']
-    out.append(f'<path d="{dots_path([(sx(x), sy(y)) for x, y in sample[side]])}" class="bg-dots"/>')
-    nb = [(sx(w[side][0]), sy(w[side][1])) for w in st["neighbours"]]
+    out.append(f'<path d="{dots_path([(sx(x), sy(y)) for x, y in sample[when]])}" class="bg-dots"/>')
+    nb = [(sx(w[when][0]), sy(w[when][1])) for w in st["neighbours"]]
     out.append(f'<path d="{dots_path(nb)}" class="nb-dots"/>')
-    me = st["work"][side]
+    me = st["work"][when]
     mx, my = sx(me[0]), sy(me[1])
-    if side == "before":
+    if when == "before":
         med = np.median(np.array([w["before"] for w in st["neighbours"]]), axis=0)
         qx, qy = sx(float(med[0])), sy(float(med[1]))
         out.append(f'<line x1="{mx:.1f}" y1="{my:.1f}" x2="{qx:.1f}" y2="{qy:.1f}" class="far"/>')
         out.append(f'<circle cx="{qx:.1f}" cy="{qy:.1f}" r="3" class="median"/>')
         out.append(text((mx + qx) / 2 + 8, (my + qy) / 2, "far", "lab strong"))
     out.append(f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="7" class="case"><title>{esc(st["work"]["title"])}</title></circle>')
-    return svg(W, H, "".join(out), "strand-" + side,
-               (("Before the fix" if side == "before" else "After the fix") + ": where the story and its nearest works by text sit",
+    return svg(W, H, "".join(out), "strand-" + when,
+               (("Before the fix" if when == "before" else "After the fix") + ": where the story and its nearest works by text sit",
                 "Grey dots are a sample of the map. Dark dots are the story's nearest works by text. The ringed dot is the story."
-                + (" A line runs from it to the middle of its neighbours, far away." if side == "before" else " It now sits among them.")),
+                + (" A line runs from it to the middle of its neighbours, far away." if when == "before" else " It now sits among them.")),
                cls="fig-svg strand")
 
 
 def fig_months(rows, months, month_label):
-    """small multiples: works per month per stream, each row its own scale. rows: [(name, side, [counts], total text, max text)]"""
+    """small multiples: works per month per stream, each row its own scale. rows: [(name, group, [counts], total text, max text)]"""
     W, rowh, left = 640, 46, 150
     H = rowh * len(rows) + 24
     n = len(months)
     bw = (W - left - 8) / n
     out = []
-    for r, (name, side, vals, tot, mx) in enumerate(rows):
+    for r, (name, grp, vals, tot, mx) in enumerate(rows):
         y0 = 6 + r * rowh
         m = max(vals) or 1
         out.append(text(left - 12, y0 + 18, name, "lab", "end"))
@@ -382,7 +382,7 @@ def fig_months(rows, months, month_label):
         for i, v in enumerate(vals):
             h = 34 * v / m
             if v:
-                out.append(f'<rect x="{left + i * bw + 1:.1f}" y="{y0 + 36 - h:.1f}" width="{bw - 2:.1f}" height="{h:.1f}" rx="1" class="bar-{side}">'
+                out.append(f'<rect x="{left + i * bw + 1:.1f}" y="{y0 + 36 - h:.1f}" width="{bw - 2:.1f}" height="{h:.1f}" rx="1" class="bar-{grp}">'
                            f'<title>{esc(name)}, {esc(month_label(months[i]))}: {v:,}</title></rect>')
         out.append(f'<line x1="{left}" x2="{W - 8}" y1="{y0 + 36.5}" y2="{y0 + 36.5}" class="base"/>')
         out.append(text(W - 8, y0 + 8, "tallest " + mx, "val mute", "end"))

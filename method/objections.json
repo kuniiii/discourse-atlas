@@ -17,7 +17,7 @@
    "reader": "hn",
    "says": "Neighbourhoods on a UMAP plot are an illusion; dots next to each other need not be alike.",
    "section": "umap",
-   "answer": "So the neighbourhood around a dot is mostly real."
+   "answer": "So the wider neighbourhood around a dot follows the text, far better than a flat shadow or chance."
   },
   {
    "reader": "hn",
@@ -59,14 +59,14 @@
    "reader": "academic",
    "says": "No NeurIPS, no ACL: 'research' here is a narrow slice.",
    "section": "what",
-   "answer": "Machine learning venues such as NeurIPS, ICML and ACL: the research side is HCI."
+   "answer": "Machine learning venues such as NeurIPS, ICML and ACL: research here is HCI research."
   },
   {
    "reader": "academic",
    "says": "A ten-word HN title and a 200-word abstract cannot be placed on the same scale.",
    "section": "text",
-   "answer": "Each work is placed by its full text, not its title",
-   "limit": "The words on the map lean toward what papers spell out."
+   "answer": "Each work is placed by more than its title.",
+   "limit": "The phrases on the map lean toward what papers spell out."
   },
   {
    "reader": "academic",
@@ -79,7 +79,7 @@
    "says": "Can I reproduce it? Where are the seeds, the code and the data?",
    "section": "rerun",
    "answer": "The pipeline is a chain of scripts, each writing a file the next one reads.",
-   "open": "the data download and the code link wait for a public address; the licences are set (data CC BY 4.0, code MIT)"
+   "limit": "A rerun fetches the sources again, so its counts will differ from this page's."
   },
   {
    "reader": "startup",

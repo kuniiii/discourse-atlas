@@ -10,6 +10,10 @@ RELEASE = "atlas-data-v1"
 MAKER = "Made by Peter Kun and his agent buddies."
 CONTACT = "peter@peterkun.com"
 AFFILIATION = "No affiliation with any source."
+# Where things live: the maker's own site, the live map and the code. Pages take these from here, never typed twice.
+MAKER_URL = "https://peterkun.com"
+SITE = "https://discourse-atlas.peterkun.com"
+REPO = "https://github.com/kuniiii/discourse-atlas"
 # The chosen licences (id, name, url, one plain sentence). They cover what this project made; third-party fields keep theirs.
 LICENCE = {
     "data": {"id": "CC-BY-NC-4.0", "name": "Creative Commons Attribution-NonCommercial 4.0", "url": "https://creativecommons.org/licenses/by-nc/4.0/",

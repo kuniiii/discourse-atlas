@@ -7,7 +7,8 @@ Fails (exit 1) when:
   2. a number on the built page is not a number of a fact in method/facts.json (axis tick labels, class="tick" in the
      pictures, are a scale and not read);
   3. a fact differs from the value recomputed here from the data, by other code than the build's;
-  4. the page holds a private or banned string (tailnet, workers.dev, employer names, Inter, an em dash);
+  4. the page holds a private or banned string (tailnet, workers.dev, Inter, an em dash) or matches the maintainer's
+     local exclude list (areas/ai-discourse/exclude_orgs.local.txt, git ignored: the list the corpus build reads);
   5. an objection in method/objections.json has no answer on the page, or points at a missing section;
   6. a script the rerun steps name does not exist, or the map's data ships a text field beyond titles;
   7. with --public: a choice only Peter makes is still open (in facts.json, a class="todo" span or "Peter decides" on the page).
@@ -32,12 +33,29 @@ def visible(page):
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))
 
 
-NAMES = re.compile(r"\bCC0\b|\bCC BY(?:-NC)? 4\.0\b|\bApache 2\.0\b")  # names that hold a digit (a licence), not numbers
+# names that hold a digit (a licence, a conference year in a credit), not numbers
+NAMES = re.compile(r"\bCC0\b|\bCC BY(?:-NC)? 4\.0\b|\bApache 2\.0\b|\bSIL Open Font License 1\.1\b|\bCHI 1999\b")
 TICKS = re.compile(r"<text\b[^>]*\bclass=\"tick\"[^>]*>.*?</text>", re.S)  # axis tick labels: a scale, not a finding
 
 
 def numbers(text):
     return re.findall(r"\d+(?:[.,]\d+)*", NAMES.sub(" ", text))
+
+
+def exclude_list():
+    """The maintainer's local exclude list, compiled: one regex per line, as scripts/corpus/build_corpus.py reads it.
+    The file is git ignored and sits in the main checkout, so a worktree looks there too. None when there is no file."""
+    for base in (ROOT, B.main_checkout()):
+        p = os.path.join(base, "areas", "ai-discourse", "exclude_orgs.local.txt")
+        if os.path.exists(p):
+            return [re.compile(l.strip(), re.I) for l in open(p) if l.strip() and not l.lstrip().startswith("#")]
+    return None
+
+
+def month_no(label):
+    """'Oct 2026' as a count of months, for the gap between two works of a pair"""
+    m, y = label.split()
+    return int(y) * 12 + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split().index(m)
 
 
 def recompute(work, raw):
@@ -75,6 +93,49 @@ def recompute(work, raw):
     rows = c["rows"]
     assert B.n(sum(v["n"] for k, v in rows.items() if k.startswith("research|") and "UIST" not in k and "arXiv" not in k)) == R["venue_kept"]
     assert B.n(sum(v["n"] for k, v in rows.items() if k.startswith("yc|"))) == R["yc_kept"]
+    # works not about AI: the rows where the count of items and the count of AI items differ
+    gap = {k: v["n"] - v["ai"] for k, v in rows.items() if v["n"] != v["ai"]}
+    part = lambda lens: sum(v for k, v in gap.items() if k.startswith(lens + "|"))
+    R["not_ai"] = B.n(sum(gap.values()))
+    R["about_ai"] = B.n(N - len(twin) - sum(gap.values()))
+    R["not_ai_uist"] = B.n(g["uist_noai"])
+    R["not_ai_talks"] = B.n(part("talks"))
+    R["not_ai_pod"] = B.n(part("podcasts"))
+    if part("research") != g["uist_noai"] or any("UIST" not in k for k in gap if k.startswith("research|")):
+        fail("a research source other than UIST holds works not about AI; the page names UIST alone")
+    if part("talks") + part("podcasts") + part("research") != sum(gap.values()):
+        fail("a work not about AI comes from a source the page does not name as taken whole")
+    R["hci_kept"] = B.n(g["venue"])
+    av = json.load(open(os.path.join(work, "ai-audit-venues.json")))
+    R["hci_listed"] = B.n(sum(x["population"] for x in av["by_stratum"].values()) + g["uist"])
+    # the podcast shows: the one taken whole is the one that holds episodes not about AI
+    shows = {k.split("|", 1)[1]: v for k, v in rows.items() if k.startswith("podcasts|")}
+    whole = [k for k, v in shows.items() if v["n"] != v["ai"]]
+    if len(whole) != 1:
+        fail(f"{len(whole)} podcast shows hold episodes not about AI; the page says one show is taken whole")
+    else:
+        R["pod_whole_name"] = whole[0]
+        R["pod_whole_n"] = B.n(shows[whole[0]]["n"])
+        R["pod_whole_ai"] = B.n(shows[whole[0]]["ai"])
+        R["pod_capped_shows"] = B.n(len(shows) - 1)
+        R["pod_capped_n"] = B.n(sum(v["n"] for k, v in shows.items() if k != whole[0]))
+    R["pod_show_list"] = ", ".join(f"{k} ({B.n(v['n'])})" for k, v in sorted(shows.items(), key=lambda x: (-x[1]["n"], x[0])))
+    # the cap: the constant in the spoken build, and no capped show above it in any quarter of the corpus
+    (cap,) = re.findall(r"^CAP_DEFAULT\s*=\s*(\d+)", open(os.path.join(ROOT, "scripts", "corpus", "build_spoken.py")).read(), re.M)
+    R["pod_cap"] = cap
+    pods = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl")) if '"podcasts"' in l]
+    pods = [r for r in pods if r["lens"] == "podcasts"]
+    per_q = collections.Counter((r["source"], r["quarter"]) for r in pods if whole and r["source"] != whole[0])
+    over = [k for k, v in per_q.items() if v > int(cap)]
+    if over:
+        fail(f"{len(over)} show-and-quarter cells hold more than {cap} episodes; the page says at most {cap}")
+    # the model's answers, from the committed answer files: which episodes it answered for, and what both passes cost
+    lab = os.path.join(ROOT, "areas", "ai-discourse", "labels")
+    j1, j2 = (json.load(open(os.path.join(lab, f))) for f in ("jev-about-ai.json", "jev-about-ai-raw.json"))
+    answered = sum(1 for r in pods if r["id"] in j1["answers"] or r["id"] in j2["answers"])
+    R["jev_pods"] = B.n(answered)
+    R["pods_no_jev"] = B.n(len(pods) - answered)
+    R["jev_cost"] = f"{j1['cost_usd'] + j2['cost_usd']:.2f}"
     # the stranded moves, from their own file
     sj = json.load(open(os.path.join(work, "stranded.json")))
     R["st_moved"] = B.n(len(sj["moves"]))
@@ -98,15 +159,50 @@ def recompute(work, raw):
         R[key + "_p"] = B.pc(kept_ai / kept)
         R[key + "_r"] = B.pc(kept_ai / ai_all)
     R["hn_miss"] = str(100 - int(R["hn_r"]))
+    # the miss per half-year, by the same weighting, from the committed copy of the audit
+    al = json.load(open(os.path.join(ROOT, "areas", "ai-discourse", "labels", "ai-audit-history.json")))
+    half = collections.defaultdict(lambda: [0.0, 0.0])   # half-year -> [AI stories kept, AI stories in all]
+    neither = []
+    for k, s in al["by_stratum"].items():
+        source, kind, h = k.split("|")
+        judged = s["yes"] + s["no"]
+        if source != "hn" or not judged:
+            continue
+        ai = s["population"] * s["yes"] / judged
+        half[h][1] += ai
+        if kind == "neither":
+            neither.append((judged, s["yes"]))
+        else:
+            half[h][0] += ai
+    name = lambda h: f"the {'first' if h.endswith('H1') else 'second'} half of {h[:4]}"
+    miss = [f"{B.pc(1 - half[h][0] / half[h][1])}% in {name(h)}" for h in sorted(half)]
+    R["hn_miss_by_half"] = ", ".join(miss[:-1]) + " and " + miss[-1]
+    if len({j for j, _ in neither}) != 1:
+        fail("the audit judged a different number of left-out stories per half-year; the page gives one number")
+    R["hn_neither_n"] = B.n(neither[0][0])
+    R["hn_neither_yes_min"] = B.n(min(y for _, y in neither))
+    R["hn_neither_yes_max"] = B.n(max(y for _, y in neither))
     # raw lists
-    hn = set()
+    hn, stamps = set(), []
     for f in glob.glob(os.path.join(raw, "hn", "2*.json")):
-        hn |= {s["objectID"] for s in json.load(open(f))["stories"] if s.get("points", 0) >= 150}
+        d = json.load(open(f))
+        stamps.append(d["fetched_at"][:10])
+        hn |= {s["objectID"] for s in d["stories"] if s.get("points", 0) >= 150}
     R["hn_listed"] = B.n(len(hn))
     ax = {}
     for f in glob.glob(os.path.join(raw, "arxiv-hc", "2*.json")):
-        for p in json.load(open(f))["papers"]:
+        d = json.load(open(f))
+        stamps.append(d["fetched_at"][:10])
+        for p in d["papers"]:
             ax[p["id"]] = p["primary"]
+    # the first and last fetch day: the stamps above, the venue lists, and the day in each podcast feed's file name
+    for f in glob.glob(os.path.join(raw, "venues", "*.json")):
+        d = json.load(open(f))
+        if isinstance(d, dict) and d.get("fetched_at"):
+            stamps.append(d["fetched_at"][:10])
+    for f in glob.glob(os.path.join(raw, "spoken", "*", "*.fetched-*")):
+        stamps += re.findall(r"\.fetched-(\d{4}-\d{2}-\d{2})\.", os.path.basename(f))
+    R["fetch_first"], R["fetch_last"] = B.day_name(min(stamps)), B.day_name(max(stamps))
     R["arxiv_listed"] = B.n(len(ax))
     R["arxiv_primary"] = B.n(sum(1 for v in ax.values() if v == "cs.HC"))
     # phrases per work, by the page's lens and weight codes (venue papers have weight code 1)
@@ -130,22 +226,79 @@ def recompute(work, raw):
     R["sig_yc"] = B.n(sum(1 for i in range(N) if it["l"][i] == lenses.index("yc") and (sg[i] or 0) > 0))
     # the chapter's pictures: the stranded case from stranded.json, the streams from meta.stream_n, the example place
     mv = {m["id"]: m for m in sj["moves"]}
-    case = mv["H17477"]
+    fg = json.load(open(os.path.join(ROOT, "method", "data", "figures.json")))
+    case_id = fg["stranded"]["id"]   # the example the figures were drawn for; a data refresh can take it away
+    if case_id not in mv:
+        raise SystemExit(f"the stranded example {case_id} is no longer among the moves in stranded.json: "
+                         "pick another one in scripts/launch/method_figures.py (CASE) and rerun it")
+    case = mv[case_id]
     R["case_from"] = A["regions"][case["from"]["region"]]["name"]
     R["case_to"] = A["regions"][case["to"]["region"]]["name"]
     R["case_far"] = f"{case['far']:.2f}"
     R["st_far_max"] = f"{max(m['far'] for m in sj['moves']):.2f}"
     for name, tot in zip(A["streams"], A["meta"]["stream_n"]):
         R[f"sm_{name}_total"] = B.n(tot)
-    fg = json.load(open(os.path.join(ROOT, "method", "data", "figures.json")))
     if fg["space"] != A["meta"]["space"] or fg["atlas_works"] != N - len(twin):
         fail("method/data/figures.json was computed on another map: rerun scripts/launch/method_figures.py")
     ex = json.load(open(os.path.join(ROOT, "method", "facts.json")))["facts"].get("ex_code")
     R["ex_works"] = B.n(next(c["works"] for c in A["clusters"] if c["code"] == ex))
+    # the first screen (Echoes): the rule's constants from the picks build's own source, the pairs from the picks file
+    mjs = open(os.path.join(ROOT, "scripts", "launch", "build_picks.mjs")).read()
+    body = re.search(r"export const FRESH = \{(.*?)\}", mjs).group(1)
+    C = {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", body)}
+    for key, const in (("echo_recent", "RECENT"), ("echo_gap", "GAP"), ("echo_keep", "N_PAIRS"), ("echo_show", "SHOW")):
+        R[key] = B.n(C[const])
+    R["echo_pair_cos"], R["echo_title_cos"] = f"{C['PAIR_COS']:g}", f"{C['TITLE_COS']:g}"
+    R["echo_hit"], R["echo_then_hit"] = B.pc(C["HIT"]), B.pc(C["THEN_HIT"])
+    R["echo_title_model"] = re.search(r"TITLE_SPACE: 'emb-(.+?)-short\.npy'", body).group(1)
+    months = A["meta"]["months"]
+    R["echo_from"], R["echo_to"] = B.month_name(months[-int(C["RECENT"])]), B.month_name(months[-1])
+    fresh = json.load(open(os.path.join(ROOT, "atlas-v4", "picks.v1.json")))["fresh"]
+    pairs, show = fresh["pairs"], int(C["SHOW"])
+    R["echo_pairs"] = B.n(len(pairs))
+    lead = [p["now"]["side"] for p in pairs[:show]]   # the group of the recent work a pair starts from
+    R["echo_first_builders"] = B.n(sum(1 for x in lead if x != "research"))
+    R["echo_first_research"] = B.n(sum(1 for x in lead if x == "research"))
+    R["echo_ex_gap"] = B.n(month_no(pairs[0]["now"]["month"]) - month_no(pairs[0]["then"]["month"]))
+    R["echo_ex_cos"], R["echo_ex_tcos"] = f"{pairs[0]['cos']:.2f}", f"{pairs[0]['tcos']:.2f}"
+    R["echo_candidates"], R["echo_start"] = B.n(fresh["candidates"]), B.month_name(fresh["start"])
+    order = re.search(r"FRESH\.ORDER = `(.*?)`;", mjs)
+    if order and "ORDER" in fresh["rule"]:
+        R["echo_order"] = order.group(1).replace("${FRESH.SHOW}", str(show))
+    elif order:
+        notes.append("build_picks.mjs states the order of the pairs (FRESH.ORDER) and picks.v1.json does not carry it yet: "
+                     "rebuild the picks, then this page")
+    # what the page says of every pair must hold for every pair in the file
+    if len(pairs) > C["N_PAIRS"] or fresh["candidates"] < len(pairs):
+        fail(f"the picks file holds {len(pairs)} pairs of {fresh['candidates']} candidates; the rule keeps {C['N_PAIRS']:g}")
+    if not any(x != "research" for x in lead):
+        fail(f"none of the first {show} pairs starts from a Builders work; the page says at least one does")
+    seen = [p[w]["id"] for p in pairs for w in ("now", "then")]
+    if len(seen) != len(set(seen)):
+        fail("a work is in two pairs; the page says one pair only")
+    recent = {B.month_name(m)[:3] + " " + m[:4] for m in months[-int(C["RECENT"]):]}
+    for p in pairs:
+        gap_m = month_no(p["now"]["month"]) - month_no(p["then"]["month"])
+        if p["cos"] < C["PAIR_COS"] or p["tcos"] < C["TITLE_COS"] or gap_m < C["GAP"] or gap_m != p["gap"] \
+                or p["now"]["month"] not in recent or p["now"]["side"] == p["then"]["side"]:
+            fail(f"the pair starting from {p['now']['id']} breaks the rule the page states")
+    # the cap check: the figure again, and only from a file that compares this map's works. The build stops on a
+    # stale file; without this a page built earlier would still pass here after the map changed.
+    cc = json.load(open(os.path.join(work, "map_cap_check.json")))
+    if cc["items_compared"] != N - len(twin) or cc["space"] != A["meta"]["space"]:
+        fail(f"map_cap_check.json compares {cc['items_compared']} works and the map holds {N - len(twin)}: "
+             "rerun scripts/corpus/map_cap_check.py, then build_method.py")
+    else:
+        R["cap_ari"] = f"{cc['region_ari']:.2f}"
     # seed stability: the means again from the pairs
     sp = os.path.join(ROOT, "method", "data", "seed-stability.json")
     if os.path.exists(sp):
         ss = json.load(open(sp))
+        if ss["works"] != N - len(twin):
+            fail(f"seed-stability.json was measured on {ss['works']} works and the map holds {N - len(twin)}")
+        said = "That is lower than between any two seeds" in open(os.path.join(ROOT, "method", "index.html")).read()
+        if said != (cc["region_ari"] < min(p["ari"] for p in ss["pairs"]["region"])):
+            fail("the page's sentence on the cap check against the seeds does not match the two files")
         for lv, a, s in (("region", "reg_ari", "reg_same"), ("cluster", "cl_ari", "cl_same")):
             P = ss["pairs"][lv]
             R[a] = f"{sum(p['ari'] for p in P) / len(P):.2f}"
@@ -186,9 +339,18 @@ def main():
     notes.append(f"{len(R)} of {len(F)} facts recomputed by separate code")
     # 4. banned strings
     low = page.lower()
-    for bad in ("ts.net", "tailfa", "workers.dev", "EMPLOYER_REDACTED", "EMPLOYER_REDACTED", "dotclaude", ".config/jev", "localhost"):
+    for bad in ("ts.net", "tailfa", "workers.dev", "dotclaude", ".config/jev", "localhost"):
         if bad in low:
             fail(f"the page holds {bad}")
+    # organisations the maintainer keeps out: the patterns live in a local file, and a hit is never printed
+    ex = exclude_list()
+    if ex is None:
+        msg = "no areas/ai-discourse/exclude_orgs.local.txt here or in the main checkout: the page was not read against it"
+        fail(msg) if "--public" in sys.argv else notes.append(msg)
+    elif any(c.search(page) for c in ex):
+        fail("the page matches the local exclude list (areas/ai-discourse/exclude_orgs.local.txt)")
+    else:
+        notes.append(f"the page matches none of the {len(ex)} patterns of the local exclude list")
     if re.search(r"family=Inter\b|['\"]Inter( Tight)?['\"]", page):
         fail("the page names Inter")
     if "—" in page:
@@ -206,7 +368,9 @@ def main():
             if key in o and o[key] not in text:
                 fail(f"no {key} on the page for: {o['says']}")
     opened = [o for o in ob if o.get("open")]
-    notes.append(f"{len(ob)} objections answered on the page, {len(opened)} of them open until Peter decides")
+    notes.append(f"{len(ob)} objections answered on the page" + (f", {len(opened)} of them open until Peter decides" if opened else ""))
+    if opened and "--public" in sys.argv:
+        fail(f"{len(opened)} objections are still open: answer them on the page before a public build")
     # 6. scripts named in the rerun steps exist; the data ships titles, not texts
     for name in re.findall(r"<code>([\w\-/]+\.py)", page):
         hits = glob.glob(os.path.join(ROOT, "scripts", "**", os.path.basename(name)), recursive=True) + \
