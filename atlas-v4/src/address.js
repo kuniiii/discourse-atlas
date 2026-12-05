@@ -107,12 +107,13 @@ function applyHash(h) {
     for (const k of Object.keys(TM_DEF)) TM[k] = x[k] != null && TM_OK[k].includes(x[k]) ? x[k] : TM_DEF[k];
     if (o.w) { const a = MONTHS.indexOf(o.w[0]), b = MONTHS.indexOf(o.w[1]); if (a >= 0 && b >= 0) st.win = [Math.min(a, b), Math.max(a, b)]; }
     if (TM.tm === 'decay') st.win = [0, LASTM];
-    let jo = {}; try { jo = x.j ? JSON.parse(x.j) : {}; } catch (e) { jo = {}; }
+    const tools = !BUILD.public;   // a launch build (build_site.py --launch) ignores the jig, its settings and the start variants in an address
+    let jo = {}; try { jo = x.j && tools ? JSON.parse(x.j) : {}; } catch (e) { jo = {}; }
     applyJ({ ...JDEF, ...jo });
     applyF({ wc: x.wc, phr: x.fp, work: x.fw, draw: x.fd });
     st.lens = { side: ['r', 'b'].includes(x.sd) ? x.sd : 'all', src: x.src && gByKey.has(x.src) && !SIDE_GROUP[x.src] ? x.src : '' };
-    st.entry = ENTRY_OK.includes(x.entry) ? x.entry : 'a';
-    st.jig = x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
+    st.entry = tools && ENTRY_OK.includes(x.entry) ? x.entry : 'a';
+    st.jig = tools && x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
     if (st.jig) document.body.classList.add('jig-avail');
     document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);
     $('jig-open').setAttribute('aria-pressed', String(st.jig));

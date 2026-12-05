@@ -26,10 +26,12 @@ body { font-family: "Schibsted Grotesk"; }
 </html>
 """
 JS_CLEAN = """(async function () {
+const BUILD = {"worker":"","test":false};
 /* ======== src/data.js ======== */
 const r = await fetch('atlas.v1.json', { cache: 'force-cache' });
 const pk = fetch('picks.v1.json'), ky = () => fetch('keys.v1.json');
 const METHOD_PAGE = '';
+const PLACE_PAGES = true;
 /* ======== src/panel.js ======== */
 const LINK = 'https://arxiv.org/abs/2401.00001';
 })();
@@ -48,10 +50,39 @@ def fake_v4(root, js=JS_CLEAN, data=DATA):
     return v4
 
 
-def run(root, **kw):
+def run(root, extra=(), **kw):
     v4 = fake_v4(root, **kw)
-    code = build_site.main(["--v4", str(v4), "--out", str(root / "public-site"), "--review", str(root / "review")])
-    return code, json.loads((root / "review" / "scan.json").read_text())
+    code = build_site.main(["--v4", str(v4), "--out", str(root / "public-site"), "--review", str(root / "review"), *extra])
+    f = root / "review" / "scan.json"
+    return code, json.loads(f.read_text()) if f.exists() else None
+
+
+METHOD = """<!doctype html>
+<html lang="en">
+<head>
+<title>Atlas method</title>
+<meta name="description" content="How the atlas is made.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk&display=swap">
+<style>body { margin: 0; }</style>
+</head>
+<body><p>Fonts are served from this site.</p>{{TODO}}</body>
+</html>
+"""
+
+
+def fake_plugins(root, site="https://atlas.example", todo=""):
+    pl = root / "plugins"
+    (pl / "p" / "a-place").mkdir(parents=True)
+    (pl / "p" / "index.json").write_text(json.dumps({"site": site, "places": []}))
+    (pl / "p" / "a-place" / "index.html").write_text(f'<!doctype html><title>A place</title>\n<meta name="robots" content="noindex, nofollow">\n<link rel="canonical" href="{site}/p/a-place/">')
+    (pl / "og").mkdir()
+    (pl / "og" / "home.0123456789.png").write_bytes(b"\x89PNG")
+    (pl / "method").mkdir()
+    (pl / "method" / "index.html").write_text(METHOD.replace("{{TODO}}", todo))
+    (pl / "_redirects").write_text("/p/r1/ /p/a-place/ 301\n")
+    (pl / "home-head.html").write_text(f'<meta property="og:image" content="{site}/og/home.0123456789.png">\n')
+    return pl
 
 
 class TestBuild(unittest.TestCase):
@@ -108,6 +139,69 @@ class TestBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             with self.assertRaises(AssertionError):
                 run(pathlib.Path(t), js=JS_CLEAN.replace("fetch('atlas.v1.json'", "fetch('data.json'"))
+
+
+class TestLaunch(unittest.TestCase):
+    """--launch: the build for the real address. Draft builds keep noindex and Disallow."""
+
+    def test_draft_without_place_pages_copies_map_links(self):
+        with tempfile.TemporaryDirectory() as t:
+            code, _ = run(pathlib.Path(t))
+            self.assertEqual(code, 0)
+            js = next((pathlib.Path(t) / "public-site").glob("assets/app.*.js")).read_text()
+            self.assertIn("const PLACE_PAGES = false;", js)
+            self.assertNotIn('"public":true', js)
+
+    def test_launch_needs_parts_and_a_real_address(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(run(pathlib.Path(t), extra=["--launch"])[0], 1)
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            pl = fake_plugins(root, site="https://ai-discourse-atlas.invalid")
+            self.assertEqual(run(root, extra=["--launch", "--plugins", str(pl)])[0], 1)
+
+    def test_launch_build_lets_card_crawlers_in(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            pl = fake_plugins(root)
+            code, r = run(root, extra=["--launch", "--plugins", str(pl)])
+            self.assertEqual(code, 0, r and r["launch_gate"])
+            site = root / "public-site"
+            robots = (site / "robots.txt").read_text()
+            self.assertNotIn("Disallow: /", robots)
+            for bot in ("Twitterbot", "LinkedInBot", "facebookexternalhit"):
+                self.assertIn(bot, robots)
+            self.assertNotIn('name="robots"', (site / "index.html").read_text())
+            self.assertNotIn('name="robots"', (site / "p" / "a-place" / "index.html").read_text())
+            self.assertNotIn("X-Robots-Tag", (site / "_headers").read_text())
+            self.assertNotIn("interest-cohort", (site / "_headers").read_text())
+            self.assertIn('"public":true', next(site.glob("assets/app.*.js")).read_text())
+            m = (site / "method" / "index.html").read_text()
+            self.assertIn('<meta property="og:url" content="https://atlas.example/method/">', m)
+            self.assertIn('og:image" content="https://atlas.example/og/home.0123456789.png"', m)
+            self.assertNotIn("googleapis", m)
+
+    def test_launch_keep_noindex(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            code, _ = run(root, extra=["--launch", "--keep-noindex", "--plugins", str(fake_plugins(root))])
+            self.assertEqual(code, 0)
+            self.assertIn("X-Robots-Tag: noindex", (root / "public-site" / "_headers").read_text())
+            self.assertNotIn("Disallow: /", (root / "public-site" / "robots.txt").read_text())
+
+    def test_launch_fails_on_a_placeholder_or_invalid_address(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            code, r = run(root, extra=["--launch", "--plugins", str(fake_plugins(root, todo='<span class="todo">Peter decides</span>'))])
+            self.assertEqual(code, 1)
+            self.assertTrue(any("placeholder" in x for x in r["launch_gate"]))
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            pl = fake_plugins(root)
+            (pl / "p" / "a-place" / "index.html").write_text('<link rel="canonical" href="https://ai-discourse-atlas.invalid/p/a-place/">')
+            code, r = run(root, extra=["--launch", "--plugins", str(pl)])
+            self.assertEqual(code, 1)
+            self.assertTrue(any(".invalid" in x for x in r["launch_gate"]))
 
 
 class TestScan(unittest.TestCase):
