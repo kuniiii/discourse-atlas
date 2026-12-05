@@ -222,7 +222,7 @@ function aboutParts() {
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
   return [
     sec('onmap-h', 'What is on the map',
-      P('Each dot is one work, placed by its full text; near means similar text. ', int(SIDE_WORKS[0]), ' research works (venue papers and arXiv preprints; a venue paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' from industry and builders (talks, Hacker News stories, YC companies, podcast episodes).'),
+      P('Each dot is one work, placed by its full text; near means similar text. ', int(SIDE_WORKS[0]), ' research works (venue papers and arXiv preprints; a venue paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' from builders (talks, Hacker News stories, YC companies, podcast episodes).'),
       P('The words on the map are phrases found by code, each placed where its works crowd; more come up as you zoom in. The grey fog is where works are dense. Region and place names (uppercase) and their summaries are written by a model; every count is computed by code.')),
     J.marks ? sec('guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, E('span', { text: '◆' }), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + m.text() }))))) : null,
     sec('how-h', 'How this map is made',

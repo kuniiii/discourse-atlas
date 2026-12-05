@@ -110,7 +110,7 @@ class Source(Protocol):
 ```yaml
 # areas/ai-discourse/area.yaml
 area: ai-discourse
-title: AI Discourse Atlas
+title: Discourse Atlas
 window: {start: 2025-01-01, end: 2026-11-30}
 sides:                                   # N named sides, not a hard-coded binary
   research: {label: Research, lenses: [research]}

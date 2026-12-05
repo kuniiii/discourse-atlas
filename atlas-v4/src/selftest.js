@@ -150,7 +150,7 @@ window.atlasSelfTest = async function () {
   const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
   ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
-  ok('visitor mode: the tab is called AI Discourse Atlas, with a description', document.title === 'AI Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
+  ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
