@@ -204,6 +204,45 @@
    "2026": 173
   }
  },
+ "spoken_text": {
+  "podcasts|AI Engineer": {
+   "show notes, key points and chapters (YouTube)": 34,
+   "show notes, key points and chapters (feed)": 14
+  },
+  "podcasts|Dive Club": {
+   "show notes, key points and chapters (YouTube)": 40,
+   "show notes, key points and chapters (feed)": 4
+  },
+  "podcasts|Lenny": {
+   "show notes, key points and chapters (feed)": 61
+  },
+  "podcasts|Pragmatic Engineer": {
+   "show notes, key points and chapters (feed)": 31
+  },
+  "talks|CODE": {
+   "title and YouTube description": 70
+  },
+  "talks|Europe": {
+   "title and YouTube description": 191,
+   "title only": 4
+  },
+  "talks|Figma Config": {
+   "title and YouTube description": 177
+  },
+  "talks|Hatch": {
+   "title and YouTube description": 23
+  },
+  "talks|NYC": {
+   "title and YouTube description": 160
+  },
+  "talks|Summit NY": {
+   "title and YouTube description": 69
+  },
+  "talks|World's Fair": {
+   "title and YouTube description": 834,
+   "title only": 11
+  }
+ },
  "months": {
   "news|2025-01": 144,
   "news|2025-02": 131,

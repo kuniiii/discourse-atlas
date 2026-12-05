@@ -38,6 +38,10 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     emb, centre, is_space = args[0], "--centre" in sys.argv, "--space" in sys.argv
     assert not (centre and is_space), "a --space is centred already"
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from preflight import need
+    need("build_map.py", [("corpus/items.jsonl", "make corpus"), (f"corpus/work/{emb}", "make space"),
+                          ("corpus/phrases.json", "make phrases"), ("corpus/item_phrases.json", "make phrases")])
     space_meta = json.load(open(os.path.join(W, emb[:-4] + ".json"))) if is_space else None
     items = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))]
     E = np.load(os.path.join(W, emb)).astype(np.float64)

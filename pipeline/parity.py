@@ -7,6 +7,8 @@ first differing keys. It also says which build inputs differ from the golden sna
 step 4 changes items.jsonl on purpose).
 
   .venv/bin/python pipeline/parity.py              # build, recompute, compare
+  .venv/bin/python pipeline/parity.py --check      # `make check`: build, recompute, label hashes and guards; no golden
+                                                   # comparison, so anyone's rebuild can pass it
   .venv/bin/python pipeline/parity.py --no-build   # compare the data.json on disk only
   .venv/bin/python pipeline/parity.py --twice      # build twice and say whether the two data.json are identical
   .venv/bin/python pipeline/parity.py --snapshot   # (re)write GOLDEN/hashes.json (and pipeline/golden-hashes.json) from the files on disk
@@ -21,7 +23,9 @@ that the compass worker's fixed.json is what compass.json and the names give (je
 Without the golden folder (it holds fetched text and is not public), data.json is compared by sha256 with the committed
 pipeline/golden-hashes.json instead; a rebuild from freshly fetched sources will differ, since the sources move.
 
-Run it inside the memory cap (README: Install), as `make check` does.
+Run it inside the memory cap (README: Install), as `make check` and `make parity` do. `make check` (--check) is what
+every build ends with and anyone can pass; `make parity` adds the golden comparison, a regression check for the
+maintainer's own data.
 
 Determinism (measured 5 Dec 2026): see GOLDEN/determinism.json. Floats are compared with a relative tolerance of
 FLOAT_TOL (0 means exact); everything else must be equal.
@@ -163,11 +167,19 @@ def golden_hashes():
     return json.loads(((GOLDEN / "hashes.json") if (GOLDEN / "hashes.json").exists() else HASHES).read_text())["files"]
 
 
+# inputs that differ from the golden snapshot on purpose, and why (data.json is still compared in full)
+WHY = {"corpus/items.jsonl": "migration step 4 added a stable `key` to every item; the page does not read it"}
+
+
 def inputs_report():
     rec = golden_hashes()
     changed = [NOW[rel] for rel in INPUTS if not (ROOT / NOW[rel]).exists() or sha(ROOT / NOW[rel]) != rec[rel]["sha256"]]
-    print("inputs: " + ("all equal to golden" if not changed else "differ from golden (expected only when a step "
-                                                                      "changes them on purpose): " + ", ".join(changed)))
+    known = [f"{c} ({WHY[c]})" for c in changed if c in WHY]
+    other = [c for c in changed if c not in WHY]
+    if known:
+        print("inputs: differ from golden on purpose: " + "; ".join(known))
+    print("inputs: " + ("every other input equals golden" if not other else "differ from golden (expected only when a step "
+                                                                                "changes them on purpose): " + ", ".join(other)))
     # the corpus/work copies of the labels stay for older readers; say when they drift from the committed ones
     drift = [f.name for f in sorted(LABELS.glob("*")) if f.name != "MANIFEST.json" and (ROOT / "corpus" / "work" / f.name).exists()
              and sha(f) != sha(ROOT / "corpus" / "work" / f.name)]
@@ -196,6 +208,8 @@ def refit():
         T = pathlib.Path(tmp)
         (T / "corpus" / "work").mkdir(parents=True)
         (T / "scripts").symlink_to(ROOT / "scripts")
+        if (ROOT / "data").exists():   # build_currents.py reads round 1's currents for its optional overlay
+            (T / "data").symlink_to(ROOT / "data")
         for f in ("items.jsonl", "phrases.json", "item_phrases.json"):
             (T / "corpus" / f).symlink_to(ROOT / "corpus" / f)
         for f in (space, space[:-4] + ".ids.json", space[:-4] + ".json"):
@@ -268,6 +282,9 @@ def main():
     if "--no-build" not in a:
         ok = build() and recompute()
     ok = side_checks() and ok
+    if "--check" in a:   # the checks every build must pass; the golden comparison is the maintainer's (`make parity`)
+        print("CHECK " + ("PASSES" if ok else "FAILS"))
+        return 0 if ok else 1
     inputs_report()
     if golden_data.exists():
         ok = compare(golden_data, DATA) and ok

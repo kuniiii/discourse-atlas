@@ -63,7 +63,28 @@ def clean_conf_title(t):
     return t.strip(" -|:"), speakers or None, org
 
 
+def youtube_text_check(stats):
+    """The YouTube text (descriptions, chapters) comes from yt-dlp's cache, corpus/raw/spoken/<source>/v/*.json, which
+    a fresh clone does not have and `make fetch` does not make (yt-dlp needs the maintainer's OK: README, Talks).
+    Without it the AI Engineer talks keep their titles only, the conference talks drop out and the podcasts fall back
+    to their feed notes: a different corpus. So an empty cache stops the build, unless --no-spoken-text says to go on."""
+    names = ["aie-talks"] + list(SRC["conferences"]) + [s + "-yt" for s, c in SRC["podcasts"].items() if c.get("youtube")]
+    have = {n: len(glob.glob(os.path.join(RAW, n, "v", "*.json"))) for n in names}
+    stats["YouTube text files per spoken source"] = have
+    empty = [n for n, k in have.items() if not k]
+    if not empty:
+        return
+    msg = (f"no YouTube text for {len(empty)} of {len(names)} spoken sources ({', '.join(empty)}; files per source: {have}). "
+           "The talks would keep titles only, the conference talks would drop out, and the podcasts would use feed notes.")
+    if "--no-spoken-text" not in sys.argv:
+        sys.exit(msg + "\nFetch them (README: Talks), or build without them on purpose: make corpus NO_SPOKEN_TEXT=1 "
+                 "(build_corpus.py --no-spoken-text).")
+    print("\n" + "!" * 100 + "\nWARNING: " + msg + "\n" + "!" * 100 + "\n")
+    stats["WARNING spoken text missing"] = empty
+
+
 def add_spoken(out, ai_flag, period, stats):
+    youtube_text_check(stats)
     # 1. AI Engineer talks: description and chapters
     aie = vids("aie-talks")
     drop_aie = repeated_lines([v.get("description") or "" for v in aie.values()])
@@ -87,7 +108,10 @@ def add_spoken(out, ai_flag, period, stats):
     # 2. Conference talks
     k = 0
     for conf, cfg in SRC["conferences"].items():
-        L = json.load(open(os.path.join(RAW, conf, "list.json")))["entries"]
+        lp = os.path.join(RAW, conf, "list.json")
+        if not os.path.exists(lp) and "--no-spoken-text" in sys.argv:
+            continue   # youtube_text_check warned
+        L = json.load(open(lp))["entries"]
         V = vids(conf)
         drop_c = repeated_lines([v.get("description") or "" for v in V.values()], 10)
         rows = []

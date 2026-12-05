@@ -14,7 +14,7 @@ Fitted on the items with in_fit (the map's capped set), applied to every item. W
   space-<...>.ids.json, space-<...>.json   row ids; how it was made
   space-<...>-tf.npz                       lens means and per-lens maps, to place a free query as an item of each lens
 """
-import argparse, json, os
+import argparse, json, os, sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -68,6 +68,9 @@ def main():
     ap.add_argument("emb", nargs="?", default="emb-gemma-rich-full.npy")
     ap.add_argument("--shrink", type=float, default=0.3)
     a = ap.parse_args()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from preflight import need
+    need("make_space.py", [("corpus/items.jsonl", "make corpus"), (f"corpus/work/{a.emb}", "make embed (about 95 minutes on CPU)")])
     items, X = load(a.emb)
     lens = np.array([r["lens"] for r in items])
     fitmask = np.array([bool(r.get("in_fit")) for r in items])

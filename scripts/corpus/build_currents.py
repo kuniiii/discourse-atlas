@@ -181,6 +181,10 @@ def describe(comms, stab, G, items, P, denom, old_items):
 
 
 def main():
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from preflight import need
+    need("build_currents.py", [("corpus/items.jsonl", "make corpus"), ("corpus/phrases.json", "make phrases")])
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
     PJ = json.load(open(os.path.join(ROOT, "corpus", "phrases.json")))
     P = {p["key"]: p for p in PJ["phrases"]}
