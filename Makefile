@@ -10,6 +10,7 @@
 #   make test       the offline unit tests (seconds; `uv sync --frozen` installs pytest with the dev group)
 #   make browser-check   the browser checks (Node 22; npm ci, then verify.mjs on its own local server)
 #   make export DEST=../atlas-public   the public repository from the allowlist (fresh history; publishing needs the maintainer's OK)
+#   make demo AREA=examples/tiny   another area from its committed fixtures to runs/<area>/export/atlas.v1.json (offline)
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
 #
 # Not targets: the phrase review and the names of regions, clusters and currents are a model's judgement, committed
@@ -22,7 +23,8 @@
 #   CAP=                 run the heavy steps without the memory cap (the default uses systemd-run when it exists)
 #   AREA=name            another area under areas/ (README: Another area)
 
-# the area under areas/ (area.yaml, lexicon/, labels/); outputs still go to corpus/ and atlas-v3/
+# the area under areas/ (area.yaml, lexicon/, labels/); ai-discourse writes to corpus/ and atlas-v3/, any other area
+# to runs/<area>/ (scripts/corpus/paths.py)
 AREA ?= ai-discourse
 export DAP_AREA := $(AREA)
 PY   ?= .venv/bin/python -I
@@ -33,7 +35,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
+.PHONY: demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -92,6 +94,15 @@ test:
 
 browser-check:
 	cd atlas-v3/checks && npm ci && node verify.mjs
+
+# a generic area (README: Make an atlas for another area): every stage of scripts/corpus/stages.py, in order, under the cap
+DEMO_STAGES = normalise select text phrases embed space map currents export method
+demo:
+ifeq ($(AREA),ai-discourse)
+	$(error make demo is for another area (make demo AREA=examples/tiny); this area builds with make build)
+endif
+	@for s in $(DEMO_STAGES); do echo "== $$s"; $(CAP) $(PY) scripts/corpus/stages.py $$s || exit 1; done
+	@echo "the page data: runs/$(AREA)/export/atlas.v1.json (open it with the v4 page: README, Make an atlas for another area)"
 
 export:
 ifndef DEST
