@@ -88,6 +88,10 @@ function sizeCanvas() {
   const W = Math.max(280, Math.floor(mapEl.clientWidth || 1280)), H = Math.max(240, Math.floor(mapEl.clientHeight || 760));
   dpr = Math.min(2, window.devicePixelRatio || 1);
   if (phone()) safeB = parseFloat(getComputedStyle($('scroll')).paddingBottom) || 0;
+  /* the stops in the stylesheet (vh or dvh) are the first paint; from here the script's numbers are the only ones, so
+     the sheet's resting height and the map's open area cannot disagree (vh is the tall viewport where dvh is missing) */
+  { const r = document.documentElement.style, S = phone() ? sheetStops() : null;
+    ['--peek', '--half', '--full'].forEach((k, i) => (S ? r.setProperty(k, S[i] + 'px') : r.removeProperty(k))); }
   if (W * H * dpr * dpr > PIXEL_BUDGET) dpr = Math.sqrt(PIXEL_BUDGET / (W * H));
   for (const id of ['gl', 'ov']) { const c = $(id); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; }
   layoutOverlays(W);

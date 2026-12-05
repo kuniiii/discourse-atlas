@@ -15,7 +15,7 @@ function placePoster() {
   const l = !P && has('jig', '1') ? Math.min(W * 0.4, document.getElementById('jig').offsetWidth || 256) : 0;
   const r = P ? 0 : panelOn ? Math.min(W * 0.5, (document.getElementById('panel').offsetWidth || 372) + 12) : 0;
   /* a phone: the sheet is up at half from the first paint, or at its peek when the address closes the panel and names no focus */
-  if (P && !panelOn && !/(^|[#&])(pl|nb|b|l)=/.test(h)) document.body.classList.add('sheet-min');
+  if (P && (!panelOn || innerHeight < 480) && !/(^|[#&])(pl|nb|b|l)=/.test(h)) document.body.classList.add('sheet-min');
   const th = document.getElementById('time').offsetHeight;   // a phone hides the strip at half: no height
   const t = P ? 10 : 44, b = P ? (th ? th + 40 : 22) + document.getElementById('panel').offsetHeight : (th || 64) + 22;
   const aw = Math.max(200, W - l - r), ah = Math.max(120, H - t - b), s0 = Math.min(aw - (P ? 16 : 110), ah - 16);

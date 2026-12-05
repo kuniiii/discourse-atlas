@@ -8,7 +8,8 @@ if (!initGL()) {
   throw new Error('no WebGL2');
 }
 readColours();
-st.jig = false; st.intro = !phone(); st.sheet = 1;   // the jig is the designer's tool: closed unless the address asks (#jig=1)
+st.jig = false; st.intro = !phone();   // the jig is the designer's tool: closed unless the address asks (#jig=1)
+st.sheet = phone() && innerHeight < 480 ? 0 : 1;   // a short screen (a small phone on its side) starts at the peek, or the sheet is all there is
 document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); sheetMark();
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();

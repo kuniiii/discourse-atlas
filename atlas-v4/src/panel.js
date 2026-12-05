@@ -67,7 +67,8 @@ $('grab').addEventListener('click', () => setSheet(st.sheet === 1 ? 0 : 1));   /
 {
   const head = document.querySelector('.side-head'), el = $('panel');
   let d = null, dragAt = -1e9;
-  head.addEventListener('pointerdown', (e) => { if (phone() && !e.button) d = { id: e.pointerId, y: e.clientY, h: el.offsetHeight, on: false, s: [[e.timeStamp, e.clientY]] }; });
+  /* one finger owns the drag: a second one on the head does not take it over. A new touch is a new gesture, so its click is real. */
+  head.addEventListener('pointerdown', (e) => { if (phone() && !e.button && e.isPrimary !== false && !(d && d.on)) { dragAt = -1e9; d = { id: e.pointerId, y: e.clientY, h: el.offsetHeight, on: false, s: [[e.timeStamp, e.clientY]] }; } });
   head.addEventListener('pointermove', (e) => {
     if (!d || e.pointerId !== d.id) return;
     if (!d.on) {
@@ -86,10 +87,10 @@ $('grab').addEventListener('click', () => setSheet(st.sheet === 1 ? 0 : 1));   /
     const q = d; d = null;
     if (!q.on) return;
     placePin.drag = false;
-    dragAt = e.timeStamp;
+    dragAt = performance.now();   // one clock for the release and the click (event stamps of a touch and its click can differ)
     const S = sheetStops(), h = el.offsetHeight, a = q.s[0], b = q.s[q.s.length - 1];
     /* the speed over the last few moves, up is positive; a finger that rested before it lifted has none */
-    const vel = e.type === 'pointercancel' || b[0] <= a[0] || e.timeStamp - b[0] > 80 ? 0 : (a[1] - b[1]) / (b[0] - a[0]);
+    const vel = e.type !== 'pointerup' || b[0] <= a[0] || e.timeStamp - b[0] > 80 ? 0 : (a[1] - b[1]) / (b[0] - a[0]);
     let n = 0;
     for (let i = 1; i < 3; i++) if (Math.abs(S[i] - h) < Math.abs(S[n] - h)) n = i;
     if (vel > 0.5) { n = 2; for (let i = 2; i >= 0; i--) if (S[i] > h + 1) n = i; }
@@ -97,8 +98,11 @@ $('grab').addEventListener('click', () => setSheet(st.sheet === 1 ? 0 : 1));   /
     setSheet(n, h);
   };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+  /* a release that never arrives (the capture is taken away, the app goes to the background) still ends at a stop */
+  head.addEventListener('lostpointercapture', (e) => { if (e.target === head) end(e); });   // the head's own capture, not the one a child loses when the head takes over
+  document.addEventListener('visibilitychange', () => { if (!d) return; const on = d.on; d = null; if (on) setSheet(st.sheet, el.offsetHeight); });
   /* the click a browser sends after a drag must not switch a tab or toggle the sheet */
-  head.addEventListener('click', (e) => { if (e.timeStamp - dragAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+  head.addEventListener('click', (e) => { if (performance.now() - dragAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
 const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
