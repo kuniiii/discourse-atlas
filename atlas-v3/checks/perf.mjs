@@ -1,5 +1,7 @@
-// The speed benchmark (agent P, 4 Dec 2026).
-//   node atlas-v3/checks/perf.mjs [--runs 3] [--only v2,v3,v3f] [--dpr 1] [--prof] [--name NAME] [--v3url URL]
+// The speed benchmark (4 Dec 2026).
+//   node atlas-v3/checks/perf.mjs [--runs 3] [--only v3,v3f] [--dpr 1] [--prof] [--name NAME] [--url URL] [--cdp PORT]
+// The page: --url (or the older --v3url), or ATLAS_BASE_URL, or atlas-v3/ served on 127.0.0.1 (checks/base.mjs).
+// --cdp PORT uses a Chrome remote-debugging port on 127.0.0.1 instead of a fresh headless Chrome.
 // Opens a fresh headless Chrome (agent-browser session p-perf), then for each target and run a fresh tab at 1280 x 800,
 // and drives the same scripted input through Chrome's own input pipeline (CDP Input.*): load, pan (60 frames of drag),
 // zoom (24 wheel steps in, 24 out, around one point, through the label bands), focus (a click on the region name
@@ -14,6 +16,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { pageBase } from './base.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -21,12 +24,10 @@ const has = (k) => process.argv.includes(k);
 const CATS = ['toplevel', 'devtools.timeline', 'blink.user_timing', ...(arg('--cats', '') ? arg('--cats', '').split(',') : [])];   // --cats adds categories for a deeper look
 const EXP = arg('--exp', '');   // an experiment: code run in the page before its own scripts (e.g. turn one drawing call off)
 const RUNS = +arg('--runs', 3), DPR = +arg('--dpr', 1), PROF = has('--prof');
-const NAME = arg('--name', 'latest'), ONLY = arg('--only', 'v2,v3,v3f').split(',');
-const SHELF = 'https://private-shelf.invalid/pages/';
-const V3 = arg('--v3url', SHELF + 'canon-atlas-v3/');
+const NAME = arg('--name', 'latest'), ONLY = arg('--only', 'v3,v3f').split(',');
+const { base: V3 } = await pageBase(process.argv, process.argv.includes('--v3url') ? '--v3url' : '--url');
 const PETER = '#c=7b&w=2025-01.2026-11&l=p%3Avisualization&s=none&b=none&z=1.000,0.5233,0.3845&t=focus&pl=r9&in=0';
 const TARGETS = {
-  v2: { kind: 'v2', url: SHELF + 'canon-atlas-v2/', hash: '#c=3a&w=2025-01.2026-11&s=none&b=8375,2825,9375,3825&t=box&jig=0' },
   v3: { kind: 'v3', url: V3, hash: '#in=0' },
   v3f: { kind: 'v3', url: V3, hash: PETER },
   // the page as it was before the speed work (checks/perf/v3-before: attempts/page.0-baseline.html, built), for a
@@ -306,7 +307,7 @@ function selfTimes(p) {
 
 /* ---------------- main ---------------- */
 const ab = (...a) => execFileSync('agent-browser', ['--session', 'p-perf', ...a], { encoding: 'utf8', timeout: 60000 }).trim();
-const CDP = arg('--cdp', '');   // a debugging port on 127.0.0.1 (the Mac's Chrome through laptop-browser) instead of a box Chrome
+const CDP = arg('--cdp', '');   // a Chrome remote-debugging port on 127.0.0.1 instead of a fresh headless Chrome
 let wsUrl = '';
 if (CDP) wsUrl = (await (await fetch('http://127.0.0.1:' + CDP + '/json/version')).json()).webSocketDebuggerUrl;
 else {
@@ -315,7 +316,7 @@ else {
   for (let k = 0; k < 5 && !wsUrl.startsWith('ws'); k++) { try { ab('open', 'about:blank'); wsUrl = ab('get', 'cdp-url').split('\n').pop(); } catch (e) { await sleep(2000); } }
 }
 const B = cdp(wsUrl); await B.ready;
-const cpu = CDP ? 'the Mac (the-laptop, through laptop-browser)' : os.cpus()[0].model + ' x' + os.cpus().length;
+const cpu = CDP ? 'remote Chrome via --cdp ' + CDP : os.cpus()[0].model + ' x' + os.cpus().length;
 const load = os.loadavg().map((x) => x.toFixed(2)).join(' ');
 const version = (await B.send('Browser.getVersion')).product;
 console.log('perf:', NAME, '|', cpu, '| load', load, '|', version, '| dpr', DPR);

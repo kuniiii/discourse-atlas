@@ -1,12 +1,15 @@
-// Where one frame's canvas time goes, by drawing call (agent P, 4 Dec 2026).
+// Where one frame's canvas time goes, by drawing call (4 Dec 2026). The page: --url, or ATLAS_BASE_URL, or atlas-v3/
+// served on 127.0.0.1 (checks/base.mjs).
 //   node atlas-v3/checks/perf-ops.mjs [--url URL] [--hash HASH] [--dpr 1]
 // Opens the page in a fresh headless Chrome at 1280 x 800, sets a few zoom levels with atlasDo.view, and draws each
 // frame twice: once plain (draw() then a 1-pixel read, which makes Chrome rasterize the recorded frame), and once with
 // every drawing call wrapped so that it is followed by a 1-pixel read: the time of each call including its raster, by
 // call and by the style it used (a gradient or a colour). The read's own cost (measured on an empty call) is taken off.
 import { execFileSync } from 'node:child_process';
+import { pageBase } from './base.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const URL = arg('--url', 'https://private-shelf.invalid/pages/canon-atlas-v3/'), HASH = arg('--hash', '#in=0'), DPR = +arg('--dpr', 1);
+const { base: URL } = await pageBase();
+const HASH = arg('--hash', '#in=0'), DPR = +arg('--dpr', 1);
 const ab = (...a) => execFileSync('agent-browser', ['--session', 'p-ops', ...a], { encoding: 'utf8', timeout: 60000 }).trim();
 try { ab('close'); } catch (e) { /* none */ }
 let ws = '';
