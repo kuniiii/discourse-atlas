@@ -98,7 +98,7 @@ def card(D, pts, lit, title, lines, eyebrow="AI DISCOURSE ATLAS", tag=None):
     # the key to the colours, bottom left, on one row
     fk = font(SANS, 19, 450)
     kx, ky = TEXT_X * SS, (H - 66) * SS
-    for side, label in (("research", "Research"), ("builders", "Industry and builders")):
+    for side, label in (("research", "Research"), ("builders", "Builders")):
         dr.ellipse((kx, ky + 7 * SS, kx + 14 * SS, ky + 21 * SS), fill=SIDE[side])
         dr.text((kx + 22 * SS, ky), label, font=fk, fill=MUTED)
         kx += 22 * SS + dr.textlength(label, font=fk) + 28 * SS

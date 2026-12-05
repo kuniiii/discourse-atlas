@@ -1,7 +1,7 @@
 /* lens.js: the lens: a circle at the pointer for a close look. The works
    inside it (in the window and under the lenses) are listed around it, the first by their own signal, in two columns
    left and right of the rim, each on a leader from its dot, in its dots' top-to-bottom order (excentric labels,
-   Fekete and Plaisant 1999). Under the rim: how many works, the research and industry split, the clusters most of them
+   Fekete and Plaisant 1999). Under the rim: how many works, the research and builders split, the clusters most of them
    sit in. Shift + scroll resizes it; plain scroll zooms the map; a click holds it (another frees it); hover its titles
    shows their card; a click on a title pins that work. Drawn on the 2D overlay only: moving it never draws the map.
    On a phone: the Lens button or a long press puts a held lens where the finger is.
@@ -88,7 +88,7 @@ function drawLens(c, v) {
     LP.hits.push({ i: L.i, box: B });
   });
   const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CA.clip(CL[g].name, 30) + ' ' + int(k));
-  const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · industry ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
+  const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · research ' + Math.round(100 * nr / n) + '% · builders ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > shown.length ? ' · ' + shown.length + ' named' : '');
   const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [phone() ? 'tap to move it · tap a title to pin it' : LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
   c.font = FONTS.mark; const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t) => c.measureText(t).width)) + 16), lh = 16 * lines.length + 14;
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }

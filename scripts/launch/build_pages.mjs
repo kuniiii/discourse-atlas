@@ -38,7 +38,7 @@ function tags({ title, desc, url, image, alt }) {
     `<meta name="description" content="${esc(desc)}">`,
     `<link rel="canonical" href="${esc(url)}">`,
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="AI Discourse Atlas">`,
+    `<meta property="og:site_name" content="Discourse Atlas">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${esc(url)}">`,
@@ -61,7 +61,7 @@ for (const [kind, g] of places) {
   const key = kind + ':' + g.id, P = PK.places[key], slug = slugs.byKey.get(key);
   const pct = Math.round(100 * P.share), url = SITE + '/p/' + slug + '/', image = SITE + '/og/' + OG[key];
   const region = kind === 'c' ? D.regions[g.region] : null;
-  const title = g.name + ' · AI Discourse Atlas';
+  const title = g.name + ' · Discourse Atlas';
   const picks = P.picks.slice(0, 3).map((q) => clip(q.title, 60));
   const desc = `${P.works.toLocaleString('en-US')} works on a map of what AI builders and HCI research say (${span}), ${pct}% of them research papers.` +
     (picks.length ? ' Picks: ' + picks.join('; ') + '.' : '');
@@ -79,7 +79,7 @@ ${tags({ title, desc, url, image, alt: 'A map of ' + D.meta.works.toLocaleString
 </head>
 <body>
 <main>
-<p class="eyebrow"><a href="../../">AI Discourse Atlas</a>${region ? ' · ' + esc(region.name) : ''}</p>
+<p class="eyebrow"><a href="../../">Discourse Atlas</a>${region ? ' · ' + esc(region.name) : ''}</p>
 <h1>${esc(g.name)}</h1>
 <p class="tag">Named by a model</p>
 <p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% research papers</p>
@@ -138,7 +138,7 @@ h2 { font-size: 17px; margin: 28px 0 8px; }
 .picks span { display: block; font-size: 14px; color: var(--muted); }
 .open a { display: inline-block; margin-top: 18px; border: 1.5px solid var(--ink); padding: 8px 14px; background: #fff; box-shadow: 2px 2px 0 var(--ink); text-decoration: none; font-weight: 600; }
 `);
-const home = tags({ title: 'AI Discourse Atlas', desc: `A map of ${D.meta.works.toLocaleString('en-US')} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, ${span}, placed by what they say. Each dot is one work, one click from its source.`, url: SITE + '/', image: SITE + '/og/' + OG.home, alt: 'A map of ' + D.meta.works.toLocaleString('en-US') + ' works as dots, research in purple, industry and builders in orange' })
+const home = tags({ title: 'Discourse Atlas', desc: `A map of ${D.meta.works.toLocaleString('en-US')} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, ${span}, placed by what they say. Each dot is one work, one click from its source.`, url: SITE + '/', image: SITE + '/og/' + OG.home, alt: 'A map of ' + D.meta.works.toLocaleString('en-US') + ' works as dots, research in purple, builders in orange' })
   .split('\n').filter((l) => !/^<title>|name="description"/.test(l)).join('\n');   // the shell has its own title and description
 fs.writeFileSync(path.join(OUT, 'home-head.html'), home + '\n');
 console.log(`${manifest.length} place pages in ${path.join(OUT, 'p')}, home tags, ${redirects.length} redirects; site ${SITE}`);

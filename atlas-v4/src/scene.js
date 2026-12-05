@@ -95,7 +95,7 @@ function buildScene(v, U, Lf) {
     if (f.where && f.where.k === 'n') ops.push({ t: 'c', x: VX(v, M.X[f.where.i]), y: VY(v, M.Y[f.where.i]), r: rr + 3.5, sw: 2, stroke: inkA(1) });
     if (f.where && f.where.k === 's') otherSpotOps(v, f.where, ops, drawn);
     // 5. one tag: the name and the count
-    const S = fStats(), [tx, ty, an] = tagAt(v, f, dots), tagName = focusTitle(f, f.what ? 20 : f.where && f.where.k === 's' ? 72 : 44), tagSub = fmtW(S.n) + (S.n === 1 ? ' work' : ' works');
+    const S = fStats(), [tx, ty, an] = tagAt(v, f, dots), tagName = focusTitle(f, f.what ? 20 : f.where && f.where.k === 's' ? 72 : 44), tagSub = tagCount(S);
     st.tagRect = tagOp(v, tx, ty, tagName, tagSub, an, ops);
     st.fscene = { key: focusKey(f), mode, shape: sh ? f.where.k : 'dots', stroke: sh && mode !== 'halo', dim: mode === 'dim', tag: { ...st.tagRect, name: tagName, sub: tagSub, at: [tx, ty, an] }, on, inView: dots.length, ul };
     st.treat.push({ of: 'focus', kind: mode, shape: sh ? f.where.k : 'dots' });

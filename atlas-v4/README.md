@@ -1,4 +1,4 @@
-# AI Discourse Atlas, the map (atlas-v4)
+# Discourse Atlas, the map (atlas-v4)
 
 ![The whole map: region names in boxes, phrases where their works crowd, the fog of density with its contours](screenshot.jpg)
 

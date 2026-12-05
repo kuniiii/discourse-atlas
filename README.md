@@ -1,4 +1,4 @@
-# AI Discourse Atlas
+# Discourse Atlas
 
 > This is the maintainer's private working copy: it holds fetched text and a long history, and is not the public
 > repository. The public one is made from it with `make export` (pipeline/PUBLISHING.md says what goes in).

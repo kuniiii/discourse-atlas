@@ -1,17 +1,17 @@
 {
- "data": "eeef7e33d368",
- "made": "atlas.v1.json of 5 Dec 2026 (after names-fit renamed 11 places); counts read from the page on 5 Dec 2026, the same as the data before",
- "whole": 16057,
- "region": 1327,
- "narrow": 280,
+ "data": "6c08a3ac924c",
+ "made": "atlas.v1.json of 5 Dec 2026 on the launch branch (names-fit plus the podcasts data: How I AI out, 465 episodes); counts read from the page on 5 Dec 2026",
+ "whole": 16338,
+ "region": 1343,
+ "narrow": 288,
  "title": "“designers” in Design, creativity…",
- "box": 173,
- "boxAlone": 329,
+ "box": 179,
+ "boxAlone": 338,
  "lens": [
-  464,
-  155,
-  95
+  468,
+  158,
+  98
  ],
- "phrase": 535,
+ "phrase": 541,
  "research": 853
 }

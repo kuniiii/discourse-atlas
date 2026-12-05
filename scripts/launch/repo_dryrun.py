@@ -72,7 +72,7 @@ def main():
         if (rel / name).exists():
             shutil.copy2(rel / name, out / name)
     (out / "README.md").write_text(
-        "# AI Discourse Atlas\n\nA map of what AI builders and HCI research say about interfaces, products and design.\n\n"
+        "# Discourse Atlas\n\nA map of what AI builders and HCI research say about interfaces, products and design.\n\n"
         "- `atlas-v4/` the app: `python3 atlas-v4/build.py` bundles `src/` and `atlas.v1.json` into `index.html`.\n"
         "- `scripts/corpus/` the pipeline, stage by stage (fetch, corpus, text, embed, map, phrases, currents, names).\n"
         "- `areas/ai-discourse/labels/` the committed model answers the pipeline reads.\n"
@@ -84,7 +84,7 @@ def main():
     r = git(["init", "-q", "-b", "main"], out)
     assert r.returncode == 0, r.stderr
     git(["add", "-A"], out)
-    r = git(["commit", "-q", "-m", "AI Discourse Atlas: first public commit (dry run)"], out)
+    r = git(["commit", "-q", "-m", "Discourse Atlas: first public commit (dry run)"], out)
     assert r.returncode == 0, r.stderr
     remotes = git(["remote"], out).stdout.split()
     assert not remotes, "the dry-run copy must have no remote"
