@@ -213,6 +213,18 @@
    "publishable": true,
    "why": "scores and model-written names about public items; no fetched text",
    "sha256": "6f6f3ff9e69e532bd22b645fb93476a2202157a7819670c615096d94a1a88c98"
+  },
+  "podcast-segment-labels.json": {
+   "what": "Jev's pick of one of the map's 64 cluster names for each podcast segment (a chapter or a key point of an episode), with its probability and the next two",
+   "source": "model: Jev (TypeSafe) jev-1.14.0, paid (cost_usd in the file), via scripts/corpus/podcast_segments.py label",
+   "read_by": [
+    "scripts/corpus/podcast_segments.py build"
+   ],
+   "written_by": "scripts/corpus/podcast_segments.py label",
+   "keyed_by": "the episode's stable key, the chapter start in seconds (or p<n> for a key point) and the first 8 hex of the sha1 of the chapter title",
+   "publishable": true,
+   "why": "cluster ids and probabilities only, no chapter text; same Jev terms check as the other Jev files",
+   "sha256": "79a11fdbd42b4bca486ab0cebd4fac903c03fff7ae994dd1a1a7ea476cfc22ed"
   }
  }
 }
