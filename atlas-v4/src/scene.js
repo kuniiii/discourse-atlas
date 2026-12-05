@@ -7,7 +7,7 @@
 const INK = [0x1E / 255, 0x1E / 255, 0x2E / 255];
 const inkA = (a) => [INK[0], INK[1], INK[2], a];
 const sideRGBA = (sd, a) => { const c = hexf(COL.side[sd]); return [c[0], c[1], c[2], a]; };
-const TITLE_N = 5, TITLE_CLIP = 40, TITLE_H = 18, TITLE_GAP = 3, TITLE_OFF = 12;
+const TITLE_N = 5, TITLE_CLIP = 40, TITLE_H = 18, TITLE_LH = 15, TITLE_W = 250, TITLE_GAP = 3, TITLE_OFF = 12;   // a title in place: up to 2 lines of TITLE_W px
 const titleHead = (i) => CA.clip(D.sources[IT.s[i]] || SNAME[M.STR[i]], 18);
 /* where the tag goes: above the piece of the focus that holds most works, or above a what's place */
 function tagAt(v, f, dots) {
@@ -121,10 +121,12 @@ function otherSpotOps(v, wh, ops, drawn) {
     const o = spotWhere(j), x = VX(v, o.x), y = VY(v, o.y), rp = Math.max(6, o.r * s);
     if (x + rp < v.ins.l || x - rp > v.W - v.ins.r || y + rp < v.ins.t || y - rp > v.H - v.ins.b) continue;
     ops.push({ t: 'c', x, y, r: rp, sw: 1, stroke: inkA(0.75), dash: [3, 3] });
-    const word = phDisp(o.t) + ' near ' + CA.clip(spotPlace(j), 40), n = int(o.ids.length), S = getSprite('sp|' + word + '|' + n, () => rasterNameCount(word, n)), ty = y - rp - 9, w = S.tw;
+    // its name in up to two lines (the place's name wraps rather than ending early in an ellipsis), the count after it
+    const n = int(o.ids.length), lines = wrapLines(phDisp(o.t) + ' near ' + spotPlace(j), phone() ? 200 : 260, 2, (t) => measure(t, 'markB'), 0).lines, word = lines.join('\n');
+    const S = getSprite('sp|' + word + '|' + n, () => rasterNameCount(lines, n)), hh = 18 + (lines.length - 1) * 15, ty = y - rp - hh / 2, w = S.tw;
     ops.push({ t: 's', S, x, y: ty, a: 1, col: INK });
-    drawn.push({ kind: 'sp', id: j, box: { x: x - Math.max(w / 2, rp) - 2, y: ty - 9, w: Math.max(w, 2 * rp) + 4, h: rp * 2 + 18 } });
-    st.spotMarks.push({ j, n: o.ids.length, x, y, rp, head: { x: x - w / 2 - 3, y: ty - 9, w: w + 6, h: 18 } });
+    drawn.push({ kind: 'sp', id: j, box: { x: x - Math.max(w / 2, rp) - 2, y: ty - hh / 2, w: Math.max(w, 2 * rp) + 4, h: rp * 2 + hh } });
+    st.spotMarks.push({ j, n: o.ids.length, x, y, rp, head: { x: x - w / 2 - 3, y: ty - hh / 2, w: w + 6, h: hh } });
   }
 }
 /* titles in place, as callouts: with a place open, its picks (entry.js: calloutWorks; else the panel's first TITLE_N works) get their source
@@ -160,28 +162,29 @@ function titleOps(v, r, ops, drawn) {
       if (!col.length) continue;
       const edge = Gp.ring ? Gp.ring.x + side * (Gp.ring.R + TITLE_OFF) : side < 0 ? Math.min(...col.map((p) => p.x)) - TITLE_OFF : Math.max(...col.map((p) => p.x)) + TITLE_OFF;
       col.forEach((p, n) => {
-        const head = titleHead(p.i), text = CA.clip(titleOf(p.i), TITLE_CLIP), hw = measure(head + ' ', 'markB'), w = hw + measure(text, 'mark') + 2;
+        const head = titleHead(p.i), hw = measure(head + ' ', 'markB'), mwT = (t) => measure(t, 'mark'), lines = wrapLines(titleOf(p.i), phone() ? 180 : TITLE_W, 2, mwT, hw).lines, text = lines.join(' ');
+        const w = Math.max(hw + mwT(lines[0]), ...lines.slice(1).map(mwT)) + 2, th = TITLE_H + (lines.length - 1) * TITLE_LH;
         const near = p.x + side * (rd + TITLE_OFF), ax0 = near + tcol * (edge - near);
         const ax = side < 0 ? Math.max(ax0, open[0] + w + 6) : Math.min(ax0, open[2] - w - 6);
-        labs.push({ ...p, grp: Gp.grp, j: Gp.j, side, n, head, text, w, ax, y0: p.y, ly: p.y, col: Gp.grp + (Gp.j || '') + side });
+        labs.push({ ...p, grp: Gp.grp, j: Gp.j, side, n, head, text, lines, w, th, ax, y0: p.y, ly: p.y, col: Gp.grp + (Gp.j || '') + side });
       });
     }
   }
-  const boxOf = (L) => ({ x: (L.side < 0 ? L.ax - L.w : L.ax) - 4, y: L.ly - TITLE_H / 2, w: L.w + 8, h: TITLE_H });
+  const boxOf = (L) => ({ x: (L.side < 0 ? L.ax - L.w : L.ax) - 4, y: L.ly - L.th / 2, w: L.w + 8, h: L.th });
   const ov = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   for (let it = 0; it < 60; it++) {
     let moved = false;
     for (let a = 0; a < labs.length; a++) {
       const A = labs[a];
-      for (const F of fixed) if (ov(boxOf(A), F)) { const up = A.y0 < F.y + F.h / 2; A.ly = up ? F.y - TITLE_H / 2 - TITLE_GAP : F.y + F.h + TITLE_H / 2 + TITLE_GAP; moved = true; }
+      for (const F of fixed) if (ov(boxOf(A), F)) { const up = A.y0 < F.y + F.h / 2; A.ly = up ? F.y - A.th / 2 - TITLE_GAP : F.y + F.h + A.th / 2 + TITLE_GAP; moved = true; }
       for (let b = a + 1; b < labs.length; b++) {
         const B = labs[b];
         if (!ov(boxOf(A), boxOf(B))) continue;
         const first = A.col === B.col ? (A.n < B.n ? A : B) : (A.y0 < B.y0 || (A.y0 === B.y0 && a < b) ? A : B), second = first === A ? B : A;
-        const need = (first.ly + TITLE_H + TITLE_GAP - second.ly) / 2;
+        const need = (first.ly + (first.th + second.th) / 2 + TITLE_GAP - second.ly) / 2;
         first.ly -= need; second.ly += need; moved = true;
       }
-      A.ly = Math.max(open[1] + TITLE_H / 2, Math.min(open[3] - TITLE_H / 2, A.ly));
+      A.ly = Math.max(open[1] + A.th / 2, Math.min(open[3] - A.th / 2, A.ly));
     }
     if (!moved) break;
   }
@@ -194,7 +197,7 @@ function titleOps(v, r, ops, drawn) {
     L.lead = Math.round(dl);
   }
   for (const L of kept) {
-    const B = boxOf(L), bx = L.side < 0 ? L.ax - L.w : L.ax, S = getSprite('tt|' + L.head + '|' + L.text, () => rasterTitle(L.head, L.text));
+    const B = boxOf(L), bx = L.side < 0 ? L.ax - L.w : L.ax, S = getSprite('tt|' + L.head + '|' + L.lines.join('\n'), () => rasterTitle(L.head, L.lines));
     ops.push({ t: 's', S, x: bx, y: L.ly, a: 1 });
     drawn.push({ kind: 'wt', id: L.i, box: B });
     st.titles.push({ i: L.i, grp: L.grp, j: L.j, rank: L.k + 1, text: L.text, head: L.head, x: L.x, y: L.y, box: B, lead: L.lead, side: L.side });
