@@ -1,0 +1,1818 @@
+{
+ "made": "scripts/launch/name_fit.mjs (a checker pass by code) on 5 Dec 2026; before = the names of 3 Dec, after = the names now. fit = mean of three shares that carry a word of the name: the central third of the place's works by text, its picks, its top 14 phrases. A word: its first 5 letters, a plural s dropped, words that fit any place (AI, LLM, model, language, large, generative, and) left out.",
+ "cut": "fit under 1/3: read again from top phrases and 16 central works across sources; renamed when the name missed what they hold, and a new name was kept only if it scored at least as high",
+ "date": "2026-12-05",
+ "checked": 78,
+ "under_cut": 17,
+ "renamed": 11,
+ "renamed_under_cut": 10,
+ "kept_under_cut": 7,
+ "renamed_mixed": 1,
+ "places": [
+  {
+   "place": "c:52",
+   "name": "Evals, retrieval and AI lab startups",
+   "was": "Mixed: big-picture AI and thin descriptions",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0,
+    "central": 0,
+    "picks": 0,
+    "top": 0,
+    "n_central": 23,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.127,
+    "central": 0.13,
+    "picks": 0,
+    "top": 0.25,
+    "n_central": 23,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "r:6",
+   "name": "AI-native firms, startups and finance",
+   "was": "AI at work, money and business",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.001,
+    "central": 0.002,
+    "picks": 0,
+    "top": 0,
+    "n_central": 440,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.117,
+    "central": 0.136,
+    "picks": 0,
+    "top": 0.214,
+    "n_central": 440,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:32",
+   "name": "Workplace AI, jobs and hiring",
+   "was": "Jobs, hiring and AI at work",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.071,
+    "central": 0.069,
+    "picks": 0,
+    "top": 0.143,
+    "n_central": 87,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.274,
+    "central": 0.207,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 87,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:40",
+   "name": "How people judge AI: morality, bias and sycophancy",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.133,
+    "central": 0.186,
+    "picks": 0,
+    "top": 0.214,
+    "n_central": 70,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.133,
+    "central": 0.186,
+    "picks": 0,
+    "top": 0.214,
+    "n_central": 70,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:34",
+   "name": "Cybersecurity and AI attacks",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.156,
+    "central": 0.125,
+    "picks": 0.2,
+    "top": 0.143,
+    "n_central": 104,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.156,
+    "central": 0.125,
+    "picks": 0.2,
+    "top": 0.143,
+    "n_central": 104,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:60",
+   "name": "Coding agents, IDEs and code generation",
+   "was": "Programming with LLMs",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.194,
+    "central": 0.167,
+    "picks": 0.2,
+    "top": 0.214,
+    "n_central": 126,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.586,
+    "central": 0.659,
+    "picks": 0.6,
+    "top": 0.5,
+    "n_central": 126,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:43",
+   "name": "Surveillance, policing and AI justice",
+   "was": "AI, justice and social impact",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.195,
+    "central": 0.113,
+    "picks": 0.4,
+    "top": 0.071,
+    "n_central": 80,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.278,
+    "central": 0.163,
+    "picks": 0.6,
+    "top": 0.071,
+    "n_central": 80,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:27",
+   "name": "AI funding, finance and trading",
+   "was": "Finance, funding and AI money",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.195,
+    "central": 0.042,
+    "picks": 0.4,
+    "top": 0.143,
+    "n_central": 118,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.222,
+    "central": 0.051,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 118,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:50",
+   "name": "LLMs in research and scholarly work",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.221,
+    "central": 0.2,
+    "picks": 0.25,
+    "top": 0.214,
+    "n_central": 70,
+    "n_picks": 4
+   },
+   "after": {
+    "fit": 0.221,
+    "central": 0.2,
+    "picks": 0.25,
+    "top": 0.214,
+    "n_central": 70,
+    "n_picks": 4
+   }
+  },
+  {
+   "place": "c:0",
+   "name": "Data center power, energy and climate",
+   "was": "Energy, climate and agriculture",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.228,
+    "central": 0.27,
+    "picks": 0.2,
+    "top": 0.214,
+    "n_central": 37,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.397,
+    "central": 0.432,
+    "picks": 0.4,
+    "top": 0.357,
+    "n_central": 37,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:28",
+   "name": "Compute markets, ERP and supply chains",
+   "was": "Supply chains, ERP and logistics",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.253,
+    "central": 0.14,
+    "picks": 0.333,
+    "top": 0.286,
+    "n_central": 50,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.367,
+    "central": 0.22,
+    "picks": 0.667,
+    "top": 0.214,
+    "n_central": 50,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:55",
+   "name": "LLM behavior and how people talk to LLMs",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.285,
+    "central": 0.117,
+    "picks": 0.667,
+    "top": 0.071,
+    "n_central": 103,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.285,
+    "central": 0.117,
+    "picks": 0.667,
+    "top": 0.071,
+    "n_central": 103,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:31",
+   "name": "AI teammates, meetings and groups",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.289,
+    "central": 0.321,
+    "picks": 0.333,
+    "top": 0.214,
+    "n_central": 53,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.289,
+    "central": 0.321,
+    "picks": 0.333,
+    "top": 0.214,
+    "n_central": 53,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "r:8",
+   "name": "Society, social media, law and governance",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.296,
+    "central": 0.275,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 473,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.296,
+    "central": 0.275,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 473,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:53",
+   "name": "AI futures, AGI and human cognition",
+   "was": "AI futures, AGI and human-AI symbiosis",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.3,
+    "central": 0.352,
+    "picks": 0.333,
+    "top": 0.214,
+    "n_central": 54,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.324,
+    "central": 0.352,
+    "picks": 0.333,
+    "top": 0.286,
+    "n_central": 54,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "r:11",
+   "name": "Model training, evals, reasoning and trust",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "kept after a read",
+   "before": {
+    "fit": 0.308,
+    "central": 0.308,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 603,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.308,
+    "central": 0.308,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 603,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:45",
+   "name": "GPUs, chips and fast inference",
+   "was": "GPUs, chips and AI hardware",
+   "under_cut": true,
+   "why": "fit under a third",
+   "action": "renamed",
+   "before": {
+    "fit": 0.315,
+    "central": 0.33,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 109,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.348,
+    "central": 0.431,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 109,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:17",
+   "name": "Sensing, gestures and haptics",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.337,
+    "central": 0.463,
+    "picks": 0.333,
+    "top": 0.214,
+    "n_central": 214,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.337,
+    "central": 0.463,
+    "picks": 0.333,
+    "top": 0.214,
+    "n_central": 214,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:10",
+   "name": "Drones, defense and industrial operations",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.342,
+    "central": 0.217,
+    "picks": 0.667,
+    "top": 0.143,
+    "n_central": 23,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.342,
+    "central": 0.217,
+    "picks": 0.667,
+    "top": 0.143,
+    "n_central": 23,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:44",
+   "name": "Open models and LLM inference",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.364,
+    "central": 0.206,
+    "picks": 0.6,
+    "top": 0.286,
+    "n_central": 141,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.364,
+    "central": 0.206,
+    "picks": 0.6,
+    "top": 0.286,
+    "n_central": 141,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:13",
+   "name": "Agent products, browsers and sandboxes",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.367,
+    "central": 0.414,
+    "picks": 0.4,
+    "top": 0.286,
+    "n_central": 377,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.367,
+    "central": 0.414,
+    "picks": 0.4,
+    "top": 0.286,
+    "n_central": 377,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:29",
+   "name": "Startups, sales and pricing",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.373,
+    "central": 0.361,
+    "picks": 0.4,
+    "top": 0.357,
+    "n_central": 83,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.373,
+    "central": 0.361,
+    "picks": 0.4,
+    "top": 0.357,
+    "n_central": 83,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:42",
+   "name": "AI governance, policy and auditing",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.385,
+    "central": 0.183,
+    "picks": 0.4,
+    "top": 0.571,
+    "n_central": 109,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.385,
+    "central": 0.183,
+    "picks": 0.4,
+    "top": 0.571,
+    "n_central": 109,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:38",
+   "name": "Social media platforms and creators",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.401,
+    "central": 0.589,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 73,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.401,
+    "central": 0.589,
+    "picks": 0.4,
+    "top": 0.214,
+    "n_central": 73,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:3",
+   "name": "XR, sensing, accessibility, music and video",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.433,
+    "central": 0.213,
+    "picks": 0.8,
+    "top": 0.286,
+    "n_central": 657,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.433,
+    "central": 0.213,
+    "picks": 0.8,
+    "top": 0.286,
+    "n_central": 657,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:54",
+   "name": "Benchmarks, evals and AGI",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.451,
+    "central": 0.467,
+    "picks": 0.6,
+    "top": 0.286,
+    "n_central": 45,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.451,
+    "central": 0.467,
+    "picks": 0.6,
+    "top": 0.286,
+    "n_central": 45,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:57",
+   "name": "LLM reasoning, judges and post-training",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.471,
+    "central": 0.328,
+    "picks": 0.8,
+    "top": 0.286,
+    "n_central": 116,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.471,
+    "central": 0.328,
+    "picks": 0.8,
+    "top": 0.286,
+    "n_central": 116,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:12",
+   "name": "Accessibility and assistive technology",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.472,
+    "central": 0.536,
+    "picks": 0.667,
+    "top": 0.214,
+    "n_central": 84,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.472,
+    "central": 0.536,
+    "picks": 0.667,
+    "top": 0.214,
+    "n_central": 84,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:41",
+   "name": "Prompts, intent and LLMs in HCI",
+   "was": "Mixed: prompting, intent and LLMs in HCI research",
+   "under_cut": false,
+   "why": "name began \"Mixed:\"",
+   "action": "renamed",
+   "before": {
+    "fit": 0.475,
+    "central": 0.688,
+    "picks": 0.667,
+    "top": 0.071,
+    "n_central": 16,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.475,
+    "central": 0.688,
+    "picks": 0.667,
+    "top": 0.071,
+    "n_central": 16,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "r:4",
+   "name": "Learning, teaching and children",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.478,
+    "central": 0.748,
+    "picks": 0.4,
+    "top": 0.286,
+    "n_central": 317,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.478,
+    "central": 0.748,
+    "picks": 0.4,
+    "top": 0.286,
+    "n_central": 317,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:24",
+   "name": "Biology, chemistry and drug discovery",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.48,
+    "central": 0.654,
+    "picks": 0.5,
+    "top": 0.286,
+    "n_central": 26,
+    "n_picks": 4
+   },
+   "after": {
+    "fit": 0.48,
+    "central": 0.654,
+    "picks": 0.5,
+    "top": 0.286,
+    "n_central": 26,
+    "n_picks": 4
+   }
+  },
+  {
+   "place": "r:9",
+   "name": "Inference, open models, search and data",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.497,
+    "central": 0.335,
+    "picks": 0.8,
+    "top": 0.357,
+    "n_central": 457,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.497,
+    "central": 0.335,
+    "picks": 0.8,
+    "top": 0.357,
+    "n_central": 457,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:16",
+   "name": "VR, AR and 3D scenes",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.499,
+    "central": 0.47,
+    "picks": 0.6,
+    "top": 0.429,
+    "n_central": 66,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.499,
+    "central": 0.47,
+    "picks": 0.6,
+    "top": 0.429,
+    "n_central": 66,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:35",
+   "name": "Agent identity, permissions and payments",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.501,
+    "central": 0.547,
+    "picks": 0.6,
+    "top": 0.357,
+    "n_central": 53,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.501,
+    "central": 0.547,
+    "picks": 0.6,
+    "top": 0.357,
+    "n_central": 53,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:36",
+   "name": "Misinformation, moderation and news",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.502,
+    "central": 0.481,
+    "picks": 0.667,
+    "top": 0.357,
+    "n_central": 79,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.502,
+    "central": 0.481,
+    "picks": 0.667,
+    "top": 0.357,
+    "n_central": 79,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:1",
+   "name": "Heritage, cities and critical design",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.513,
+    "central": 0.444,
+    "picks": 0.667,
+    "top": 0.429,
+    "n_central": 90,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.513,
+    "central": 0.444,
+    "picks": 0.667,
+    "top": 0.429,
+    "n_central": 90,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:59",
+   "name": "Coding agents and software teams",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.525,
+    "central": 0.546,
+    "picks": 0.6,
+    "top": 0.429,
+    "n_central": 216,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.525,
+    "central": 0.546,
+    "picks": 0.6,
+    "top": 0.429,
+    "n_central": 216,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:15",
+   "name": "EEG, brain-computer interfaces and emotion",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.561,
+    "central": 0.896,
+    "picks": 0.5,
+    "top": 0.286,
+    "n_central": 154,
+    "n_picks": 4
+   },
+   "after": {
+    "fit": 0.561,
+    "central": 0.896,
+    "picks": 0.5,
+    "top": 0.286,
+    "n_central": 154,
+    "n_picks": 4
+   }
+  },
+  {
+   "place": "c:30",
+   "name": "AI product teams and deployment",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.562,
+    "central": 0.4,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 50,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.562,
+    "central": 0.4,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 50,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:8",
+   "name": "Fabrication, textiles and electronics",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.566,
+    "central": 0.673,
+    "picks": 0.667,
+    "top": 0.357,
+    "n_central": 49,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.566,
+    "central": 0.673,
+    "picks": 0.667,
+    "top": 0.357,
+    "n_central": 49,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "r:12",
+   "name": "AI coding and software engineering",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.573,
+    "central": 0.547,
+    "picks": 0.6,
+    "top": 0.571,
+    "n_central": 342,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.573,
+    "central": 0.547,
+    "picks": 0.6,
+    "top": 0.571,
+    "n_central": 342,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:26",
+   "name": "Clinical AI, patients and clinicians",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.581,
+    "central": 0.8,
+    "picks": 0.8,
+    "top": 0.143,
+    "n_central": 130,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.581,
+    "central": 0.8,
+    "picks": 0.8,
+    "top": 0.143,
+    "n_central": 130,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:10",
+   "name": "Writing, games and research work",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.583,
+    "central": 0.578,
+    "picks": 0.6,
+    "top": 0.571,
+    "n_central": 185,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.583,
+    "central": 0.578,
+    "picks": 0.6,
+    "top": 0.571,
+    "n_central": 185,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:7",
+   "name": "Security, privacy and agent permissions",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.603,
+    "central": 0.581,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 217,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.603,
+    "central": 0.581,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 217,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:20",
+   "name": "Autism, ADHD and neurodivergence",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.605,
+    "central": 0.864,
+    "picks": 0.667,
+    "top": 0.286,
+    "n_central": 22,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.605,
+    "central": 0.864,
+    "picks": 0.667,
+    "top": 0.286,
+    "n_central": 22,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "r:5",
+   "name": "Health, care and AI companions",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.607,
+    "central": 0.663,
+    "picks": 0.8,
+    "top": 0.357,
+    "n_central": 427,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.607,
+    "central": 0.663,
+    "picks": 0.8,
+    "top": 0.357,
+    "n_central": 427,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:9",
+   "name": "CAD, construction and hardware design",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.619,
+    "central": 0.828,
+    "picks": 0.6,
+    "top": 0.429,
+    "n_central": 29,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.619,
+    "central": 0.828,
+    "picks": 0.6,
+    "top": 0.429,
+    "n_central": 29,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:6",
+   "name": "Autonomous vehicles and driver trust",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.651,
+    "central": 0.797,
+    "picks": 0.8,
+    "top": 0.357,
+    "n_central": 74,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.651,
+    "central": 0.797,
+    "picks": 0.8,
+    "top": 0.357,
+    "n_central": 74,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:62",
+   "name": "Browser agents and the web",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.652,
+    "central": 0.729,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 59,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.652,
+    "central": 0.729,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 59,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:14",
+   "name": "Video and animation",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.653,
+    "central": 0.787,
+    "picks": 0.6,
+    "top": 0.571,
+    "n_central": 89,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.653,
+    "central": 0.787,
+    "picks": 0.6,
+    "top": 0.571,
+    "n_central": 89,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:4",
+   "name": "Image and 3D generation",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.666,
+    "central": 0.641,
+    "picks": 1,
+    "top": 0.357,
+    "n_central": 64,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.666,
+    "central": 0.641,
+    "picks": 1,
+    "top": 0.357,
+    "n_central": 64,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:1",
+   "name": "Robots, vehicles and fabrication",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.669,
+    "central": 0.707,
+    "picks": 0.8,
+    "top": 0.5,
+    "n_central": 273,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.669,
+    "central": 0.707,
+    "picks": 0.8,
+    "top": 0.5,
+    "n_central": 273,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:13",
+   "name": "Music, sound and dance",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.672,
+    "central": 0.788,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 52,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.672,
+    "central": 0.788,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 52,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:22",
+   "name": "AI companions and relationships",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.674,
+    "central": 0.738,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 80,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.674,
+    "central": 0.738,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 80,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:56",
+   "name": "Explainable AI, trust and reliance",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.675,
+    "central": 0.667,
+    "picks": 1,
+    "top": 0.357,
+    "n_central": 96,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.675,
+    "central": 0.667,
+    "picks": 1,
+    "top": 0.357,
+    "n_central": 96,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:21",
+   "name": "Mental health and therapy chatbots",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.675,
+    "central": 0.924,
+    "picks": 0.6,
+    "top": 0.5,
+    "n_central": 79,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.675,
+    "central": 0.924,
+    "picks": 0.6,
+    "top": 0.5,
+    "n_central": 79,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:23",
+   "name": "Older adults, caregivers and health at home",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.702,
+    "central": 0.819,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 83,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.702,
+    "central": 0.819,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 83,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:51",
+   "name": "Reinforcement learning and model training",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.708,
+    "central": 0.766,
+    "picks": 1,
+    "top": 0.357,
+    "n_central": 77,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.708,
+    "central": 0.766,
+    "picks": 1,
+    "top": 0.357,
+    "n_central": 77,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:0",
+   "name": "Design, creativity and generative images",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.722,
+    "central": 0.795,
+    "picks": 0.8,
+    "top": 0.571,
+    "n_central": 443,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.722,
+    "central": 0.795,
+    "picks": 0.8,
+    "top": 0.571,
+    "n_central": 443,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:37",
+   "name": "Recommender systems and personalization",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.724,
+    "central": 0.957,
+    "picks": 1,
+    "top": 0.214,
+    "n_central": 23,
+    "n_picks": 4
+   },
+   "after": {
+    "fit": 0.724,
+    "central": 0.957,
+    "picks": 1,
+    "top": 0.214,
+    "n_central": 23,
+    "n_picks": 4
+   }
+  },
+  {
+   "place": "c:18",
+   "name": "Children, teens and parents",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.726,
+    "central": 0.891,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 46,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.726,
+    "central": 0.891,
+    "picks": 1,
+    "top": 0.286,
+    "n_central": 46,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:19",
+   "name": "Students, teachers and AI in education",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.728,
+    "central": 0.956,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 272,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.728,
+    "central": 0.956,
+    "picks": 0.8,
+    "top": 0.429,
+    "n_central": 272,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:47",
+   "name": "Search, retrieval and RAG",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.733,
+    "central": 0.7,
+    "picks": 1,
+    "top": 0.5,
+    "n_central": 100,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.733,
+    "central": 0.7,
+    "picks": 1,
+    "top": 0.5,
+    "n_central": 100,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:48",
+   "name": "Games and play",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.742,
+    "central": 0.925,
+    "picks": 0.8,
+    "top": 0.5,
+    "n_central": 53,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.742,
+    "central": 0.925,
+    "picks": 0.8,
+    "top": 0.5,
+    "n_central": 53,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:61",
+   "name": "Claude Code, Codex and agent products",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.744,
+    "central": 0.804,
+    "picks": 1,
+    "top": 0.429,
+    "n_central": 163,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.744,
+    "central": 0.804,
+    "picks": 1,
+    "top": 0.429,
+    "n_central": 163,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:5",
+   "name": "Art, artists and creativity support",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.75,
+    "central": 0.75,
+    "picks": 1,
+    "top": 0.5,
+    "n_central": 96,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.75,
+    "central": 0.75,
+    "picks": 1,
+    "top": 0.5,
+    "n_central": 96,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "r:2",
+   "name": "Voice and speech",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.751,
+    "central": 0.81,
+    "picks": 0.8,
+    "top": 0.643,
+    "n_central": 147,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.751,
+    "central": 0.81,
+    "picks": 0.8,
+    "top": 0.643,
+    "n_central": 147,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:33",
+   "name": "Privacy and personal data",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.758,
+    "central": 0.903,
+    "picks": 0.8,
+    "top": 0.571,
+    "n_central": 62,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.758,
+    "central": 0.903,
+    "picks": 0.8,
+    "top": 0.571,
+    "n_central": 62,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:2",
+   "name": "Designers and design tools",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.774,
+    "central": 0.807,
+    "picks": 0.8,
+    "top": 0.714,
+    "n_central": 83,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.774,
+    "central": 0.807,
+    "picks": 0.8,
+    "top": 0.714,
+    "n_central": 83,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:63",
+   "name": "Agent infrastructure: sandboxes, tools and observability",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.778,
+    "central": 0.763,
+    "picks": 1,
+    "top": 0.571,
+    "n_central": 156,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.778,
+    "central": 0.763,
+    "picks": 1,
+    "top": 0.571,
+    "n_central": 156,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:39",
+   "name": "Law, lawyers and legal AI",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.782,
+    "central": 0.846,
+    "picks": 1,
+    "top": 0.5,
+    "n_central": 26,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.782,
+    "central": 0.846,
+    "picks": 1,
+    "top": 0.5,
+    "n_central": 26,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:11",
+   "name": "Voice agents, speech and audio",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.786,
+    "central": 0.844,
+    "picks": 0.8,
+    "top": 0.714,
+    "n_central": 147,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.786,
+    "central": 0.844,
+    "picks": 0.8,
+    "top": 0.714,
+    "n_central": 147,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:25",
+   "name": "AI-native insurance",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.856,
+    "central": 0.9,
+    "picks": 1,
+    "top": 0.667,
+    "n_central": 10,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.856,
+    "central": 0.9,
+    "picks": 1,
+    "top": 0.667,
+    "n_central": 10,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:49",
+   "name": "Writing and storytelling with AI",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.86,
+    "central": 0.937,
+    "picks": 1,
+    "top": 0.643,
+    "n_central": 63,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.86,
+    "central": 0.937,
+    "picks": 1,
+    "top": 0.643,
+    "n_central": 63,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:46",
+   "name": "Data visualization and analysis",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.865,
+    "central": 0.881,
+    "picks": 1,
+    "top": 0.714,
+    "n_central": 109,
+    "n_picks": 3
+   },
+   "after": {
+    "fit": 0.865,
+    "central": 0.881,
+    "picks": 1,
+    "top": 0.714,
+    "n_central": 109,
+    "n_picks": 3
+   }
+  },
+  {
+   "place": "c:3",
+   "name": "UI and UX design with AI",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.873,
+    "central": 0.905,
+    "picks": 1,
+    "top": 0.714,
+    "n_central": 74,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.873,
+    "central": 0.905,
+    "picks": 1,
+    "top": 0.714,
+    "n_central": 74,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:7",
+   "name": "Robots and physical AI",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.895,
+    "central": 0.898,
+    "picks": 1,
+    "top": 0.786,
+    "n_central": 98,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.895,
+    "central": 0.898,
+    "picks": 1,
+    "top": 0.786,
+    "n_central": 98,
+    "n_picks": 5
+   }
+  },
+  {
+   "place": "c:58",
+   "name": "LLM agents, memory and human-agent interaction",
+   "under_cut": false,
+   "why": "",
+   "action": "kept",
+   "before": {
+    "fit": 0.919,
+    "central": 0.901,
+    "picks": 1,
+    "top": 0.857,
+    "n_central": 91,
+    "n_picks": 5
+   },
+   "after": {
+    "fit": 0.919,
+    "central": 0.901,
+    "picks": 1,
+    "top": 0.857,
+    "n_central": 91,
+    "n_picks": 5
+   }
+  }
+ ]
+}
