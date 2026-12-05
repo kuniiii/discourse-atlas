@@ -225,3 +225,38 @@ dedup:
   twins: [doi, title]
   news: title
   news_keep_repeats_from: [AINews]
+
+# The page (atlas-v3/build.py): the source picker's groups in bit order (each a `match` on item fields: a list means one
+# of, `not` must not match; `pool` when the group spans streams of different sizes) and the small maps by source, in
+# the spec's order: builders first, then the venues, then arXiv. built_in: the streams, series, signals and the checks
+# against this area's counts.json rows are written in atlas-v3/build.py for this area.
+page:
+  built_in: ai-discourse
+  groups:
+  - {key: talks, label: Talks, og: Sources, match: {lens: talks}}
+  - {key: research, label: "Research papers, venues and arXiv", og: Sources, match: {lens: research}, pool: true}
+  - {key: news, label: "Hacker News stories, 150+ points", og: Sources, match: {lens: news}}   # sources.hn.min_points
+  - {key: yc, label: YC companies, og: Sources, match: {lens: yc}}
+  - {key: podcasts, label: Podcast episodes, og: Sources, match: {lens: podcasts}}
+  - {key: builders, label: "Builder sources (talks, YC, Hacker News, podcasts)", og: Sources,
+     match: {lens: [talks, news, yc, podcasts]}, pool: true}
+  - {key: uist, label: "UIST main track, all papers", og: Research venues, match: {lens: research, source_group: UIST}}
+  - {key: uist_ai, label: "UIST main track, about AI", og: Research venues, match: {lens: research, source_group: UIST, ai: true}}
+  - {key: uist_noai, label: "UIST main track, not about AI", og: Research venues,
+     match: {lens: research, source_group: UIST, ai: false}}
+  - {key: chi, label: CHI, og: Research venues, match: {lens: research, source_group: CHI}}
+  - {key: iui, label: IUI, og: Research venues, match: {lens: research, source_group: IUI}}
+  - {key: dis, label: DIS, og: Research venues, match: {lens: research, source_group: DIS}}
+  - {key: cscw, label: PACM HCI (CSCW and others), og: Research venues, match: {lens: research, source_group: PACM HCI}}
+  - {key: cc, label: C&C, og: Research venues, match: {lens: research, source_group: C&C}}
+  - {key: venue, label: "All venue papers, no arXiv", og: Research venues, match: {lens: research, not: {source_group: arXiv}}}
+  - {key: arxiv, label: arXiv cs.HC preprints, og: Research venues, match: {lens: research, source_group: arXiv}}
+  - {key: aie, label: AI Engineer talks, og: Talks, match: {lens: talks, not: {source_group: [Figma Config, Hatch]}}}
+  - {key: config, label: Figma Config talks, og: Talks, match: {lens: talks, source_group: Figma Config}}
+  - {key: hatch, label: Hatch talks, og: Talks, match: {lens: talks, source_group: Hatch}}
+  - {key: pod_lenny, label: "Lenny's Podcast", og: Podcast shows, match: {lens: podcasts, source_label: "Lenny's Podcast"}}
+  - {key: pod_howi, label: How I AI, og: Podcast shows, match: {lens: podcasts, source_label: How I AI}}
+  - {key: pod_ls, label: Latent Space, og: Podcast shows, match: {lens: podcasts, source_label: Latent Space}}
+  - {key: pod_dive, label: Dive Club, og: Podcast shows, match: {lens: podcasts, source_label: Dive Club}}
+  - {key: pod_prag, label: The Pragmatic Engineer, og: Podcast shows, match: {lens: podcasts, source_label: The Pragmatic Engineer}}
+  dishes: [aie, config, hatch, yc, news, podcasts, chi, uist, dis, iui, cc, cscw, arxiv]
