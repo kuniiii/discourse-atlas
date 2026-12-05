@@ -22,7 +22,7 @@ function loupeMove(px, py, cx0, cy0) {
   if (LP.held) return true;
   LP.x = px; LP.y = py; drawOverlayNow(); return false;
 }
-const drawOverlayNow = () => { if (st.view) drawOverlay(st.view); };
+const drawOverlayNow = () => { if (!st.view) return; if (LP.on && ztl.size) redraw(); else drawOverlay(st.view); };   // titles when zoomed in make way for the lens: a whole frame
 function setTool(t, at) {
   st.tool = t; mapEl.dataset.tool = t; $('tool-lens').setAttribute('aria-pressed', String(t === 'lens'));
   if (t === 'lens' && !LP.on) { LP.at = performance.now(); const v = st.view; LP.x = at ? at[0] : v.ox; LP.y = at ? at[1] : v.oy; LP.R = phone() ? 70 : LP.R; }
@@ -93,6 +93,7 @@ function drawLens(c, v) {
   c.font = FONTS.mark; const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t) => c.measureText(t).width)) + 16), lh = 16 * lines.length + 14;
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
   const sx = Math.max(i0.l + 4, Math.min(v.W - i0.r - 4 - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
+  LP.box = { x: sx, y: sy, w: lw, h: lh };
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
   if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
   lines.forEach((t, k) => { c.fillStyle = k === lines.length - 1 ? COL.ink2 : COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });

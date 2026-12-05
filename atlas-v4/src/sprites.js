@@ -171,3 +171,11 @@ function rasterTitle(head, text) {
   });
   s.tw = w; return s;
 }
+/* a work's title when zoomed in (labels.js: titles): fill and a thin halo, like a word, anchored at its left middle */
+function rasterZTitle(text) {
+  mctx.font = ZT_FONT; mctx.letterSpacing = '0px'; const w = Math.ceil(mctx.measureText(text).width) + 1, wc = w + 6, hc = 16;
+  const s = makeSprite(wc, hc, 3, hc / 2, 1, (c) => {
+    c.font = ZT_FONT; c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = GREEN; c.strokeText(text, 0, 0); c.fillStyle = RED; c.fillText(text, 0, 0);
+  });
+  s.tw = w; return s;
+}

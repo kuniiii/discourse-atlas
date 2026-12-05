@@ -354,12 +354,14 @@ window.atlasSelfTest = async function () {
   st.view = clampV({ ...st.view, k: K_MAX, cx: dens[1], cy: dens[2] }); draw(); await frame2();
   const titles = new Set(); for (const i of ORDER) titles.add(titleOf(i));
   const drawnTexts = st.drawn.map((L) => (L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : ''));
-  ok('no titles on the map at the deepest zoom without a place', st.drawn.every((L) => ['t', 'r', 'm'].includes(L.kind)) && !drawnTexts.some((t) => t.length > 30 && titles.has(t)), st.drawn.length);
+  // (5 Dec 2026: Peter turned titles beside their dots on when zoomed in, the jig's ti; a title is never a word, and none shows with ti off)
+  const ztN = st.drawn.filter((L) => L.kind === 'zt').length; setJ('ti', false); draw(); const ztOff = st.drawn.filter((L) => L.kind === 'zt').length; setJ('ti', true); draw();
+  ok('at the deepest zoom without a place, titles come only beside their dots (the jig\u2019s titles when zoomed in), never as words; none with the switch off', st.drawn.every((L) => ['t', 'r', 'm', 'zt'].includes(L.kind)) && !drawnTexts.some((t) => t.length > 30 && titles.has(t)) && ztN > 0 && ztOff === 0, { drawn: st.drawn.length, ztN, ztOff });
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
   // 13. every jig control changes the picture
-  const ALT = { pal: 'blue', r: 2.4, emph: 0.1, smooth: 'strong', lean: true, leanS: 0.2, fog: false, lev: 8, ld: 0.3, rbox: true, marks: true };
+  const ALT = { pal: 'blue', r: 2.4, emph: 0.1, smooth: 'strong', lean: true, leanS: 0.2, fog: false, lev: 8, ld: 0.3, rbox: true, marks: true, ti: false };
   for (const k of Object.keys(JDEF)) {
-    st.view = ['emph', 'r', 'pal'].includes(k) ? clampV({ ...homeView(st.view.W, st.view.H), k: 4 }) : homeView(st.view.W, st.view.H);
+    st.view = ['emph', 'r', 'pal'].includes(k) ? clampV({ ...homeView(st.view.W, st.view.H), k: 4 }) : k === 'ti' ? clampV({ ...homeView(st.view.W, st.view.H), k: 16, cx: 0.62, cy: 0.45 }) : homeView(st.view.W, st.view.H);
     applyJ(k === 'leanS' ? { ...JDEF, lean: true } : JDEF); draw(); const a = pixSig();
     setJ(k, ALT[k] === JDEF[k] ? (typeof ALT[k] === 'boolean' ? !ALT[k] : ALT[k]) : ALT[k]); draw(); draw(); const b = pixSig();
     ok('jig: ' + k + ' changes the map', a !== b);
@@ -628,6 +630,67 @@ window.atlasSelfTest = async function () {
     findEl.value = 'CHI 2026'; openList(); const w8 = shownRows.filter((e) => e.work != null).length, more = shownRows.findIndex((e) => e.more);
     choose(more); const w16 = shownRows.filter((e) => e.work != null).length; closeList(); findEl.value = '';
     ok('find: the first words of a title put the work first; “CHI 2026” lists 8 papers, then 8 more on request', first && first.work === i && w8 === 8 && more >= 0 && w16 === 16, [q, first && first.kind, w8, w16]); }
+  // titles when zoomed in (the jig's ti): on by default, off hides them, clear of each other and of every label, in
+  // priority order, stable under a pan, fading in, a title is its dot to the pointer, and the address keeps the switch
+  { const keepV = st.view, keepW = st.win.slice(), zts = () => st.drawn.filter((L) => L.kind === 'zt');
+    pick(-1); commit({ where: null, what: null }, {}); setWindow([0, LASTM]); applyJ(JDEF); st.noFade = true;
+    const base = ztScale0(), kT = base / st.view.s0, spot = [0.62, 0.45];
+    st.view = clampV({ ...homeView(st.view.W, st.view.H), k: kT * 0.9, cx: spot[0], cy: spot[1] }); draw(); draw(); const below = zts().length;
+    st.view = clampV({ ...st.view, k: Math.min(K_MAX, kT * 1.3) }); draw(); draw(); const on = zts().length;
+    const hashOn = stateHash();
+    ok('titles when zoomed in: on by default from the zoom where the median dot spacing is a title line (zoom ' + kT.toFixed(1) + ' here), none before it, and the default writes nothing to the address',
+      JDEF.ti === true && J.ti === true && below === 0 && on >= 10 && !/(^|[#&])j=/.test(hashOn), { kT: +kT.toFixed(2), medianNN: ztstats.medianNN, below, on, hash: hashOn.slice(0, 80) });
+    // no overlaps: titles with titles, words, region names, marks, callouts, spot names, the tag
+    const ovl = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+    const clash = () => { const T = zts(), O = st.drawn.filter((L) => L.kind !== 'zt' && (L.kind !== 't' || L.a == null || L.a > 0.05)), bad = [];
+      T.forEach((A, n) => { for (const B of T.slice(n + 1)) if (ovl(A.box, B.box)) bad.push('title/title ' + A.id + ' ' + B.id); for (const B of O) if (ovl(A.box, B.box)) bad.push('title/' + B.kind + ' ' + A.id); if (st.tagRect && ovl(A.box, st.tagRect)) bad.push('title/tag ' + A.id); });
+      return { n: T.length, bad }; };
+    const cl = [];
+    for (const [k, x, y] of [[kT * 1.3, spot[0], spot[1]], [kT * 2, 0.3, 0.55], [Math.min(K_MAX, kT * 3.5), TERMS[0][1], TERMS[0][2]]]) { st.view = clampV({ ...st.view, k, cx: x, cy: y }); draw(); draw(); cl.push(clash()); }
+    commit({ where: { k: 'c', id: M.C[ztOrder().order[0]], how: 'map' }, what: null }, {}); st.view = fitTo(whereFrame(st.focus.where)); st.view = clampV({ ...st.view, k: Math.max(st.view.k, kT * 1.5) }); draw(); draw(); cl.push(clash());
+    ok('titles when zoomed in: never over each other, a word, a region name, a callout or the tag (3 views and a place open)', cl.every((c) => !c.bad.length) && cl.filter((c) => c.n > 0).length >= 3, cl.map((c) => c.n + (c.bad.length ? ' ' + c.bad.slice(0, 3).join(', ') : '')));
+    // priority: the candidates run focus, then in range, then out of range, each by rank in its group, then centrality;
+    // and with a place open, its works in view carry titles more often than the rest
+    const v = st.view, inV = (i) => { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); return x > v.ins.l && x < v.W - v.ins.r && y > v.ins.t && y < v.H - v.ins.b; };
+    const placedIn = (test) => { draw(); const P = ztPlaced(v.s0 * v.k); let n = 0; if (P) for (const i of P.at.keys()) if (inV(i) && test(i)) n++; return n; };
+    const fm0 = fMask(st.focus), inF = (i) => !!fm0[i], fWith = placedIn(inF);
+    const fcKeep = st.focus; commit({ where: null, what: null }, {}); const fWithout = placedIn(inF); commit(fcKeep, {});
+    setWindow([LASTM - 5, LASTM]); draw();
+    const C = ztCands(), fm = fMask(st.focus), lm = lensMask(), cls = (i) => (fm && fm[i] ? 0 : ztInRange(i, lm, MW()) ? 1 : 2), Z = ztOrder();
+    let mono = true, within = true;
+    for (let n = 1; n < C.length; n++) { const a = cls(C[n - 1]), b = cls(C[n]); if (b < a) mono = false; else if (a === b && (Z.rk(C[n]) < Z.rk(C[n - 1]) - 1e-12 || (Z.rk(C[n]) === Z.rk(C[n - 1]) && Z.cen[C[n]] < Z.cen[C[n - 1]]))) within = false; }
+    commit({ where: null, what: null }, {});
+    const wN = st.win.slice(), inR = (i) => CA.dotInW(M, i, wN), rWith = placedIn(inR); setWindow([0, LASTM]); const rWithout = placedIn(inR); setWindow([LASTM - 5, LASTM]);
+    ok('titles when zoomed in: priority is the focus’s works, then works in the window and sources, then rank in their group, then centrality (a place open titles more of its works; a window, more of its months)',
+      mono && within && C.length === ORDER.length && fWith > fWithout && rWith > rWithout, { mono, within, focusWorksTitled: [fWith, fWithout], windowWorksTitled: [rWith, rWithout] });
+    setWindow([0, LASTM]); commit({ where: null, what: null }, {});
+    // a pan moves no title to another side of its dot
+    st.view = clampV({ ...st.view, k: kT * 1.6, cx: spot[0], cy: spot[1] }); draw(); draw();
+    const side0 = new Map(zts().map((L) => [L.id, L.side])); let same = 0, moved = 0;
+    for (let n = 0; n < 10; n++) { st.view = panPx(st.view, 23, 9); draw(); for (const L of zts()) if (side0.has(L.id)) { if (side0.get(L.id) === L.side) same++; else moved++; } }
+    ok('titles when zoomed in: a pan never moves a title to another side of its dot', same > 20 && moved === 0, { same, moved });
+    // a title that joins fades in (zoom in by one step at rest), never pops
+    st.noFade = false; st.view = clampV({ ...st.view, k: kT * 1.6, cx: spot[0], cy: spot[1] }); draw(); await wait(LFADE + 80); draw();
+    st.view = clampV({ ...st.view, k: kT * 1.6 * ZT.F * 1.02 }); draw();
+    const freshT = zts().filter((L) => L.a < 1).length; await wait(LFADE + 150); draw(); const afterT = zts().filter((L) => L.a < 1).length;
+    ok('titles when zoomed in: titles that join at a step fade in, never pop', freshT > 0 && afterT === 0, [freshT, afterT]);
+    st.noFade = true; draw();
+    // the pointer: a title hovers and pins as its dot
+    const T0 = zts().find((L) => L.box.x > v.ins.l + 20 && L.box.x + L.box.w < v.W - v.ins.r - 20);
+    let hv = null, pk = -1;
+    if (T0) { const x = T0.box.x + T0.box.w * 0.6, y = T0.box.y + T0.box.h / 2, h = hitAt(x, y); hv = h && h.kind + ':' + h.id; atlasDo.clickAt(x, y); pk = st.picked; }
+    ok('titles when zoomed in: hovering a title is hovering its dot, a click pins its work', T0 && hv === 'i:' + T0.id && pk === T0.id, { title: T0 && T0.id, hit: hv, picked: pk });
+    pick(-1);
+    // the switch: off hides them all; the address keeps it and brings it back; on again shows them
+    setJ('ti', false); draw(); const off = zts().length, hOff = stateHash();
+    applyJ(JDEF); draw(); const back = zts().length;
+    applyHash(hOff); draw(); const offAgain = J.ti === false && zts().length === 0;
+    setJ('ti', true); draw(); const hOn = stateHash(), onAgain = zts().length;
+    const jig = $('j-ti');
+    ok('titles when zoomed in: the jig switch turns them off and on, and the address keeps the switch (j={"ti":false}) only when off',
+      off === 0 && back > 0 && offAgain && onAgain > 0 && /%22ti%22%3Afalse|"ti":false/.test(hOff) && !/ti/.test(decodeURIComponent((hOn.match(/[#&]j=([^&]*)/) || ['', ''])[1])) && !!jig && jig.type === 'checkbox' && jig.checked,
+      { off, back, offAgain, onAgain, hOff: hOff.slice(0, 120) });
+    st.view = keepV; setWindow(keepW); st.noFade = true; draw(); }
   // visitor mode: no internal word in what a visitor reads, over every kind of focus, the About tab, a card and a hover card
   { const seen = [], bad = [];
     const look = (label) => { const t = visibleWords(); seen.push(label); for (const re of VISITOR_BAD) { const m = t.match(re); if (m) bad.push(label + ': …' + t.slice(Math.max(0, m.index - 40), m.index + 20).replace(/\s+/g, ' ') + '…'); } };
@@ -671,3 +734,14 @@ window.atlasPoster = () => { const c = st.posterCheck, a = POSTER && POSTER.at, 
 window.atlasViewAt = (k, x, y) => { stopFly(); st.view = clampV({ ...st.view, k: k || 1, cx: x == null ? 0.5 : x, cy: y == null ? 0.5 : y }); draw(); return { k: st.view.k, cx: st.view.cx, cy: st.view.cy }; };
 window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2 })); };
 window.atlasDot = (n) => { const v = st.view, out = [], c = glc.getBoundingClientRect(); for (const i of ORDER) { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x > v.ins.l + 40 && x < v.W - v.ins.r - 40 && y > 60 && y < v.H - v.ins.b - 20) { out.push({ i, id: M.ID[i], title: titleOf(i), x, y, pageX: x + c.left, pageY: y + c.top }); if (out.length >= (n || 1)) break; } } return out; };
+/* titles when zoomed in, for the checks: the threshold, and what one view at zoom k draws */
+window.atlasZT = {
+  base() { const t0 = performance.now(), b = ztScale0(), ms = performance.now() - t0; return { base: b, medianNN: ztstats.medianNN, line: ZT.LINE, s0: st.view.s0, kAt: b / st.view.s0, ms: +ms.toFixed(1) }; },
+  at(k, x, y) {
+    stopFly(); st.view = clampV({ ...st.view, k, cx: x == null ? st.view.cx : x, cy: y == null ? st.view.cy : y });
+    const b0 = ztstats.buildMs, t0 = performance.now(); drawNow(1e9); const ms = performance.now() - t0; drawNow(1e9);
+    const n = ztStepOf(st.view.s0 * st.view.k), P = n >= 0 ? zt.steps[n] : null;
+    return { k: +st.view.k.toFixed(2), step: n, placed: P ? P.at.size : 0, shown: ztstats.shown, hidden: ztstats.hidden, drawn: st.drawn.filter((L) => L.kind === 'zt').length, buildMs: +(ztstats.buildMs - b0).toFixed(1), firstMs: +ms.toFixed(1), frameMs: +st.lastDrawMs.toFixed(1), titleMs: +ztstats.frameMs.toFixed(2) };
+  },
+  stats() { return { ...ztstats, sprites: sprites.size, pages: spritePages.length, steps: zt.steps.map((P) => P && P.at.size) }; },
+};

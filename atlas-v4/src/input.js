@@ -17,7 +17,7 @@ function hitAt(px, py, touch) {
   if (close >= 0) return { kind: 'i', id: close };
   for (let i = st.drawn.length - 1; i >= 0; i--) {
     const L = st.drawn[i], b = L.box;
-    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return { kind: L.kind, id: L.id, label: L };
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L.kind === 'zt' ? { kind: 'i', id: L.id, label: L } : { kind: L.kind, id: L.id, label: L };   // a title when zoomed in is its dot
   }
   const it = nearestItem(x, y, Math.max(touch ? 14 : 8, r + 4) / s, okFn);
   return it >= 0 ? { kind: 'i', id: it } : null;

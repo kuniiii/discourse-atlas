@@ -354,6 +354,7 @@ function drawNow(budget) {
   }
 }
 function drawFrame(budget) {
+  const full = budget != null && budget >= 1e9;   // a check's frame: the titles are built and rastered at once too
   // the sprite atlas starts over here, never in the middle of a frame; this frame then rasters all it shows
   if (spritesDue()) { resetSprites(); budget = 1e9; }
   const t0 = performance.now(), kinds = [];
@@ -365,6 +366,7 @@ function drawFrame(budget) {
   Lnow = labelFrame(t0, budget == null ? 2.5 : budget);
   st.drawn = Lnow.drawn;
   const sc = buildScene(v, U, Lnow);   // the focus, its marks, titles, compass, tools: an op list (focus.js scene)
+  const Zt = titleFrame(t0, full);      // works' titles when zoomed in, clear of all the above (labels.js)
   // draw
   gl.viewport(0, 0, glc.width, glc.height); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
   { const P = G.P.ground, u = P.u; gl.useProgram(P.p); gl.bindVertexArray(G.empty);
@@ -375,10 +377,12 @@ function drawFrame(budget) {
     gl.drawArrays(gl.TRIANGLES, 0, 3); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   drawDots(U, 0, 0.001, 0.3); drawDots(U, 0, 0.3, 9);
-  drawSprites(Lnow.list, U);
+  drawSprites(Lnow.list, U); drawSprites(Zt.under, U);
   runOps(sc.ops, U);
+  drawSprites(Zt.over, U);
   gl.disable(gl.STENCIL_TEST); gl.bindVertexArray(null);
-  if (Lnow.rast) kinds.push('raster');
+  if (Lnow.rast || Zt.rast) kinds.push('raster');
+  if (Zt.busy) need.gl = true;
   if (Lnow.fading) kinds.push('fade');
   if (Lnow.fading || Lnow.rast) need.gl = true;
   // the DOM that follows the map, and the 2D overlay (only when it has something)
