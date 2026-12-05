@@ -15,6 +15,7 @@ runs/<area>/ by default), never corpus/.
   map         build_map.py: UMAP 2D and 10D, Ward levels (area.yaml map)               map.json
   currents    build_currents.py: phrase communities (area.yaml currents)               currents.json
   export      atlas-v3/build.py with the area's page section                          export/atlas.v1.json
+  check       recount the export's main numbers from the stage files, apart from the packer
   method      what made each output: config, inputs and outputs with sha256            method.json, export/method.json
 
 space, map, currents and export run the real area's scripts on this area (they read its config and write under its
@@ -338,9 +339,67 @@ def export():
     _script("atlas-v3/build.py")
 
 
-ORDER = ["normalise", "select", "text", "phrases", "embed", "space", "map", "currents", "export", "method"]
+def check():
+    """Recount the export's main numbers from the stage files (items.jsonl, map.json, item_phrases.json, currents.json),
+    with code apart from the packer's, and stop on any difference. Not yet the full independent recompute the AI area
+    has (atlas-v3/checks/recompute.py runs the page's own pure functions on fixed cases)."""
+    import base64, struct
+    _need("check", [("export/atlas.v1.json", "stages.py export")])
+    D = json.load(open(paths.out("export", "atlas.v1.json")))
+    items = {r["id"]: r for r in _read(paths.out("items.jsonl"))}
+    mp = json.load(open(paths.out("map.json")))
+    ip = json.load(open(paths.out("item_phrases.json")))
+    cur = json.load(open(paths.out("currents.json")))
+    I = D["items"]
+    bad = []
+
+    def same(what, a, b):
+        if a == b:
+            return
+        if isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and len(a) > 8:
+            diff = [k for k in range(len(a)) if a[k] != b[k]]
+            bad.append(f"{what}: {len(diff)} of {len(a)} differ, first at {diff[0]}: export {a[diff[0]]!r}, recount {b[diff[0]]!r}")
+        else:
+            bad.append(f"{what}: export {a!r}, recount {b!r}"[:300])
+    ids = I["id"]
+    same("items", sorted(ids), sorted(items))
+    same("lenses", D["lenses"], CFG["lenses"])
+    same("lens_n", D["lens_n"], [sum(1 for r in items.values() if r["lens"] == l) for l in CFG["lenses"]])
+    same("lens per item", [D["lenses"][k] for k in I["l"]], [items[i]["lens"] for i in ids])
+    same("month per item", [D["meta"]["months"][k] for k in I["mo"]], [items[i]["month"] for i in ids])
+    pos = {m["id"]: m for m in mp["items"]}
+    same("cluster per item", I["c"], [pos[i]["cluster"] for i in ids])
+    same("x per item", I["x"], [int(round(pos[i]["x"] * 10000)) for i in ids])
+    for c in D["clusters"]:
+        same(f"cluster {c['id']} n", c["n"], sum(1 for m in mp["items"] if m["cluster"] == c["id"]))
+    for r in D["regions"]:
+        same(f"region {r['id']} n", r["n"], sum(1 for m in mp["items"] if m["region"] == r["id"]))
+    for b, g in enumerate(D["groups"]):   # each group's count from the item masks, and from area.yaml's match
+        spec = next(x for x in CFG["page"]["groups"] if x["key"] == g["key"])
+
+        def hit(it, m=spec["match"]):
+            return all((it.get(k) in v) if isinstance(v, list) else (not hit(it, v)) if k == "not" else it.get(k) == v
+                       for k, v in m.items())
+        same(f"group {g['key']} n (mask)", g["n"], sum(1 for m in I["m"] if m >> b & 1))
+        same(f"group {g['key']} n (area.yaml)", g["n"], sum(1 for i in ids if hit(items[i])))
+    same("series n", sum(s_["n"] for s_ in D["series"]), len(items))
+    off = struct.unpack(f"<{len(ids) + 1}I", base64.b64decode(D["ph"]["off"]))
+    flat = struct.unpack(f"<{off[-1]}H", base64.b64decode(D["ph"]["flat"])) if off[-1] else ()
+    voc = [v[0] for v in D["vocab"]]
+    same("phrases per item", [sorted(voc[t] for t in flat[off[k]:off[k + 1]]) for k in range(len(ids))],
+         [sorted(ip.get(i, [])) for i in ids])
+    same("currents", len(D["currents"]), len(cur["communities"]))
+    for c, cm in zip(D["currents"], cur["communities"]):
+        same(f"current {c['id']} n", c["n"], cm["n_items"])
+    if bad:
+        raise SystemExit("check: the export differs from a recount\n  " + "\n  ".join(bad[:20]))
+    print(f"check: {len(items)} items, {len(D['clusters'])} clusters, {len(D['groups'])} groups, {len(D['currents'])} "
+          f"currents, {off[-1]} item-phrase links recounted; every number matches")
+
+
+ORDER = ["normalise", "select", "text", "phrases", "embed", "space", "map", "currents", "export", "check", "method"]
 STAGES = {"normalise": normalise, "select": select, "text": text, "embed": embed, "embed-fixture": embed_fixture,
-          "phrases": phrases, "space": space, "map": map_, "currents": currents, "export": export, "method": method}
+          "phrases": phrases, "space": space, "map": map_, "currents": currents, "export": export, "check": check, "method": method}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in STAGES:

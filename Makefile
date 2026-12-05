@@ -96,7 +96,7 @@ browser-check:
 	cd atlas-v3/checks && npm ci && node verify.mjs
 
 # a generic area (README: Make an atlas for another area): every stage of scripts/corpus/stages.py, in order, under the cap
-DEMO_STAGES = normalise select text phrases embed space map currents export method
+DEMO_STAGES = normalise select text phrases embed space map currents export check method
 demo:
 ifeq ($(AREA),ai-discourse)
 	$(error make demo is for another area (make demo AREA=examples/tiny); this area builds with make build)
