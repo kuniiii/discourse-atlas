@@ -132,7 +132,7 @@ function placePin() {
 function paintLegend() {
   const key = $('legend'), sw = (col, text, n) => E('span', { class: 'sw' }, E('span', { text }), n != null ? E('span', { class: 'num', text: int(n) }) : null, E('span', { class: 'dt', style: { background: col } }));
   const parts = [E('div', { class: 'lg' }, E('span', { class: 'lg-h', text: 'ONE DOT PER WORK' }), sw(COL.side[0], SIDE_NAME[0], SIDE_WORKS[0]), sw(COL.side[1], SIDE_NAME[1], SIDE_WORKS[1])),
-    E('div', { class: 'lg' }, E('span', { class: 'sw lg-note', text: 'Region and place names: a model’s' }))];
+    E('div', { class: 'lg' }, E('span', { class: 'sw lg-note', text: 'Region and place names: written by a model' }))];
   const extra = [];
   if (J.lean) extra.push('Tint: a place where one side is 2 times or more as common as the other, each against its own total');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
