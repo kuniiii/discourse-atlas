@@ -94,7 +94,7 @@ const topLink = (q) => E('span', { class: 'entry-top' }, E('a', { class: 'item-t
    one button. Each row: the recent work (title, where from, month), then the older one on the other side and how many
    months earlier; the words are the data's (build.py's static start prints the same). The pin frames both works on the
    map (a box around the two). */
-const ECHO_NOW = 52, ECHO_THEN = 42;
+const ECHO_NOW = 120, ECHO_THEN = 120;   // whole titles that wrap, not an early ellipsis (Peter, 5 Dec 2026: "the ellipsis cuts useful stuff very early")
 const ECHOES = !(PK && PK.fresh) ? [] : PK.fresh.pairs.filter((p) => ID_INDEX.has(p.now.id) && ID_INDEX.has(p.then.id))
   .map((p) => ({ ...p, i: ID_INDEX.get(p.now.id), j: ID_INDEX.get(p.then.id) }));
 const ECHO_SHOW = PK && PK.fresh ? PK.fresh.rule.SHOW : 0;

@@ -7,7 +7,7 @@
 //      with reasons above the fold, from 2 or more sources where the place has them
 //   3. any dot: hover shows the work, a click pins the card with its link
 //   4. each pick's reason is one line of plain words (no rank line, at most 140 characters)
-//   5. word budgets: the start 60 to 100 words (entries e, the default, and a), the panel's first screen at most 155, the bar at most 16
+//   5. word budgets: the start 60 to 130 words for Echoes (entry e, the default: whole titles), 60 to 100 for entry a, the panel's first screen at most 155, the bar at most 16
 //   6. every place's picks (78 places, the "Mixed:" ones out of the start): 3 to 5 (fewer only when its core holds fewer
 //      works with a title, or one source only: the rule takes at most 2 per source), from 2 or more sources where its
 //      core has them (the works the picks rule may take: the central third of their cluster, half their text neighbours there)
@@ -49,7 +49,9 @@ ab('set', 'viewport', '1280', '800');
       panelWords: wordsIn(panel).length, entryWords: entry ? wordsIn(entry).length : null, bar: wordsIn(document.querySelector('.topbar')).length + (document.getElementById('find').placeholder.split(/\\s+/).length) }); })()`);
   ok('cold open: 3 or more outbound links to works on screen within 2 s of the map being ready, no click', c.ready && c.links >= 3 && c.ms <= 2000, c);
   ok('the panel’s first screen holds at most 155 words', c.panelWords <= 155, c.panelWords);
-  if (entry === 'e' || entry === 'a') ok('the start (entry ' + entry + ') holds 60 to 100 words', c.entryWords >= 60 && c.entryWords <= 100, c.entryWords);
+  // Echoes shows whole titles that wrap (Peter, 5 Dec 2026: "the ellipsis cuts useful stuff very early"), so its cap is 130
+  const cap = entry === 'e' ? 130 : 100;
+  if (entry === 'e' || entry === 'a') ok('the start (entry ' + entry + ') holds 60 to ' + cap + ' words', c.entryWords >= 60 && c.entryWords <= cap, c.entryWords);
   ok('the bar holds at most 16 words', c.bar <= 16, c.bar);
   // 2a. a click on a place on the map: the name of the region that holds "Voice agents, speech and audio"
   const p = js(`(async () => { ${HELPERS} const D = atlasApi.data, c = D.clusters.find((x) => x.name === 'Voice agents, speech and audio'), r = D.regions[c.region];

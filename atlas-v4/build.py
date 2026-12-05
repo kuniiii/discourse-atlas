@@ -188,9 +188,9 @@ def static_entry(d, pk):
         for k, q in enumerate(pairs):
             n, t = q["now"], q["then"]
             out.append(f'<li class="echo"{" hidden" if k >= show else ""} data-dir="{q["dir"]}" data-now="{esc(n["id"])}" data-then="{esc(t["id"])}" title="Nearest by text: cosine {q["cos"]:.3f} by full text, {q["tcos"]:.3f} by title">'
-                       f'<span class="echo-now"><a class="item-title" href="{esc(n["url"])}" target="_blank" rel="noopener" title="{esc(n["title"])}">{esc(clip(n["title"], 52))}</a>'
+                       f'<span class="echo-now"><a class="item-title" href="{esc(n["url"])}" target="_blank" rel="noopener" title="{esc(n["title"])}">{esc(clip(n["title"], 120))}</a>'
                        f'<span class="entry-why"> {esc(n["what"])}, {esc(n["month"])}</span></span>'
-                       f'<span class="echo-then"><span class="echo-lead">{esc(t["lead"])} </span><a class="item-title" href="{esc(t["url"])}" target="_blank" rel="noopener" title="{esc(t["title"])}">{esc(clip(t["title"], 42))}</a>'
+                       f'<span class="echo-then"><span class="echo-lead">{esc(t["lead"])} </span><a class="item-title" href="{esc(t["url"])}" target="_blank" rel="noopener" title="{esc(t["title"])}">{esc(clip(t["title"], 120))}</a>'
                        f'<span class="entry-why"> {esc(t["what"])} </span><a class="echo-map" href="#pl=b{box(q)}" title="Show the two on the map" aria-label="Show the two on the map">{pin}</a></span></li>')
         more = len(pairs) - show
         out.append('</ol><p class="sub entry-foot">' + (f'<button class="echo-more" type="button">{more} more</button>' if more > 0 else '')
