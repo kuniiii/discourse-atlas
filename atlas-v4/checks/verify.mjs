@@ -107,4 +107,5 @@ const bench = JSON.parse(fs.readFileSync(path.join(OUT, rows[0][0], 'state.json'
 const summary = table + `\n\n${rows.length} states, ${warns} warns. Trace cost per frame: ${(bench.steadyMs * 1000).toFixed(1)} us steady, ${(bench.changedMs * 1000).toFixed(1)} us when the scene changes (frame ${bench.frameMs.toFixed(1)} ms). Saved in ${OUT}`;
 fs.writeFileSync(path.join(OUT, 'summary.txt'), summary + '\n');
 console.log(summary);
+try { ab('close'); } catch (e) { /* gone */ }   // the box keeps at most 3 browsers
 process.exit(warns ? 1 : 0);

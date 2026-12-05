@@ -25,3 +25,5 @@ if (res) {
   for (const f of res.failed) console.log('FAIL', f.name, JSON.stringify(f.detail).slice(0, 300));
 }
 try { const e = ab('errors'); if (e.trim()) console.log('page errors:', e.slice(0, 1500)); } catch (e) { /* */ }
+
+try { ab('close'); } catch (e) { /* gone */ }
