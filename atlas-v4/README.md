@@ -29,6 +29,9 @@ precompute, loaded the first time the find field is used); `--compass --live` ad
 | `src/page.html` | markup and CSS; build.py puts the fonts block, the computed loading line and the script in it |
 | `src/*.js` | the modules (below), joined in order into one script |
 | `atlas.v1.json` | the data: `{"version": "atlas.v1", ...}`, fetched by the page |
+| `picks.v1.json` | the picks of every place and the three findings (`scripts/launch/build_picks.mjs`), fetched beside the data |
+| `keys.v1.json` | the stable corpus key of every work (`scripts/launch/build_keys.py`), fetched only to make or open a link to one work |
+| `favicon.svg` | the tab's icon |
 | `index.html` | the built page (kept in git, so the folder serves without a build) |
 | `index.test.html` | the built page plus `src/selftest.js`, for the checks (not in git) |
 | `_headers` | Content-Security-Policy with the inline script's hash, nosniff, a referrer policy (for a static host) |
@@ -48,6 +51,8 @@ only once (build.py checks). A function can call a name declared later, because 
 | module | what it holds |
 |---|---|
 | model.js | the data model and every number (pure, no DOM; tested in node) |
+| picks.js | the picks of a set of works, each with its reason (pure; build_picks.mjs runs it in node) |
+| slug.js | a place's page address, /p/<slug>/ (pure; build_pages.mjs runs it in node) |
 | ui.js | DOM helpers (`E`, `S`, `fmt`, the tooltip) and the error note |
 | data.js | fetching atlas.v1.json; names, the words and their sizes, the grids, the dot order |
 | state.js | the state in one place (`st`, `J`, `FJ`, `TM`), the memo, what is dirty |
@@ -60,6 +65,8 @@ only once (build.py checks). A function can call a name declared later, because 
 | scene.js | what the map draws over the words for the focus: treatment, dots, tag, titles |
 | cards.js | item rows, hover cards, the pinned card, the legend |
 | panel.js | the side panel: Focus, Compass and About tabs |
+| entry.js | the start (three findings, or #entry=b and c for the comparison) and every focus's picks |
+| share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set) |
 | find.js | the find bar: chips, lenses, ⌘K |
 | time.js | the time strip, play, quarters, decay |
@@ -111,3 +118,16 @@ only once (build.py checks). A function can call a name declared later, because 
 `--url` can also come from `ATLAS_URL`. The self test's story counts live in `checks/story.fixture.json` with a hash
 of the data they belong to; after a data change the self test says the fixture is out of date instead of failing.
 Run results (`checks/runs/`, `checks/shots/`, `checks/*.json` results) stay out of git.
+
+## The public build and the share pages
+
+```
+.venv/bin/python scripts/launch/og.py                 # public-pages/og/: a 1200 x 630 card per place and the home card
+node scripts/launch/build_pages.mjs --site https://ADDRESS   # public-pages/p/<slug>/ (78), home tags, _redirects
+python3 scripts/launch/build_site.py --plugins public-pages  # public-site/: the shell, hashed assets, p/, og/, method/
+python3 scripts/launch/check_pages.py                 # every page's tags, every image's size, the picks as links
+```
+
+A place page carries its own title, description, og and twitter tags and its picks as plain links; in a browser with
+WebGL2 it goes straight to the place on the map. The address (`--site`) is Peter's call; without it the pages point at
+https://ai-discourse-atlas.invalid.

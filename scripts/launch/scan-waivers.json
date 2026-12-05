@@ -4,5 +4,17 @@
     "file": "assets/atlas\\.v1\\.[0-9a-f]{10}\\.json",
     "context": "Discourse on Bluesky Across Trump",
     "why": "the title of a public arXiv paper about Bluesky, not a post from Peter's follow lists (ruling 5 Dec 2026, open for Peter)"
+  },
+  {
+    "rule": "long-text",
+    "file": "assets/atlas\\.v1\\.[0-9a-f]{10}\\.json",
+    "context": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set",
+    "why": "meta.names_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)"
+  },
+  {
+    "rule": "long-text",
+    "file": "assets/atlas\\.v1\\.[0-9a-f]{10}\\.json",
+    "context": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set",
+    "why": "meta.cnames_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)"
   }
 ]

@@ -116,6 +116,7 @@ window.atlasStory = async function () {
 };
 /* the story's counts come from checks/story.fixture.json (build.py puts it in BUILD.fixture, with the hash of the data
    it was made for). Other data: one step says the fixture is out of date, and the steps that pin counts are skipped. */
+const ID_OF_VOICE = () => CL.findIndex((c) => c.name === 'Voice agents, speech and audio');
 const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
 /* what a visitor reads: the visible text of the bar, the panel, the cards, the legend and the intro, without the
    works' own titles (a title may say anything) */
@@ -548,6 +549,14 @@ window.atlasSelfTest = async function () {
   // the memo keeps at most a few hundred keys, never dropping the lens, decay or where masks
   { lensMask(); for (let k = 0; k < 1000; k++) remember('zz|' + k, () => k);
     ok('the memo stays small and keeps the masks every frame reads', memo.size <= MEMO_MAX && memo.has('lens|' + lensKey()), memo.size); forget('zz|'); }
+  // share links: a place's own page; a work by its stable key, there and back through the address
+  { commit({ where: { k: 'c', id: ID_OF_VOICE(), how: 'find' }, what: null }, {}); await frame2();
+    const u = placeUrl('c', ID_OF_VOICE()), btn = !!$('fx-copy');
+    const i = ID_INDEX.get('H11011'); pick(i); renderPin(true); const cardBtn = !!$('card-copy'); pick(-1);
+    let wu = '', back = false;
+    try { wu = await workUrl(i); applyHash(wu.slice(wu.indexOf('#'))); for (let k = 0; k < 40 && st.picked !== i; k++) await wait(50); back = st.picked === i; } catch (e) { wu = String(e); }
+    pick(-1); stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); draw();
+    ok('share: a place copies its page (/p/voice-agents-speech-and-audio/), a work its key (#it=hn:46886735), and that link opens the work with its card', btn && cardBtn && /\/p\/voice-agents-speech-and-audio\/$/.test(u) && /#it=hn%3A46886735$/.test(wu) && back, [u, wu, back]); }
   // find yourself: a title's first words put the work first; a venue and year lists 8 of its works, then a row for more
   { const i = ID_INDEX.get('H11011'), q = titleOf(i).split(/\s+/).slice(0, 3).join(' ');
     findEl.value = q; openList(); const first = shownRows[0];

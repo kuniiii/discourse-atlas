@@ -110,7 +110,8 @@ function renderPin(force) {
     E('ul', { class: 'items' }, itemRow(i)),
     E('div', { class: 'pin-meta' },
       M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
-      E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }), '.')));
+      E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }), '.'),
+      copyButton('card-copy', 'Copy link', () => workUrl(i))));
   document.body.append(pinEl); pinFor = i;
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();

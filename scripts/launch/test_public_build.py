@@ -12,6 +12,8 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <title>Atlas v4</title>
+<link rel="preload" href="atlas.v1.json" as="fetch" crossorigin>
+<link rel="preload" href="picks.v1.json" as="fetch" crossorigin>
 {{FONTS}}
 <style>
 body { font-family: "Schibsted Grotesk"; }
@@ -26,6 +28,8 @@ body { font-family: "Schibsted Grotesk"; }
 JS_CLEAN = """(async function () {
 /* ======== src/data.js ======== */
 const r = await fetch('atlas.v1.json', { cache: 'force-cache' });
+const pk = fetch('picks.v1.json'), ky = () => fetch('keys.v1.json');
+const METHOD_PAGE = '';
 /* ======== src/panel.js ======== */
 const LINK = 'https://arxiv.org/abs/2401.00001';
 })();
@@ -39,6 +43,8 @@ def fake_v4(root, js=JS_CLEAN, data=DATA):
     (v4 / "build.py").write_text(f"FONTS = {FONTS!r}\n")
     (v4 / "index.html").write_text(PAGE.replace("{{FONTS}}", FONTS).replace("/*{{JS}}*/", js))
     (v4 / "atlas.v1.json").write_text(json.dumps(data))
+    (v4 / "picks.v1.json").write_text(json.dumps({"version": "picks.v1"}))
+    (v4 / "keys.v1.json").write_text(json.dumps({"version": "keys.v1", "keys": ["hn:1"]}))
     return v4
 
 

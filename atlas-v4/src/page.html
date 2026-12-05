@@ -7,6 +7,7 @@
 <meta name="description" content="{{DESC}}">
 <link rel="preload" href="atlas.v1.json" as="fetch" crossorigin>
 <link rel="preload" href="picks.v1.json" as="fetch" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 {{FONTS}}
 <style>
 /* The AI Discourse Atlas map (atlas-v4, 5 Dec 2026): atlas-v3's look, rebuilt. The map is WebGL2 (ground, dots, words, names, the focus and its
@@ -231,6 +232,9 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .more { justify-self: start; }
 .wtag { font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--ink); padding: 0 5px; background: var(--white); letter-spacing: .03em; }
 .rank { color: var(--ink-2); }
+.copylink { font: 12px/1 var(--font-mono); background: var(--white); border: 1.5px solid var(--ink); box-shadow: 1.5px 1.5px 0 var(--ink); padding: 4px 8px; cursor: pointer; }
+.copylink[data-done="1"] { background: var(--sel); box-shadow: none; transform: translate(1.5px, 1.5px); }
+.fx-headrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* the start (entry.js) and the picks of a focus */
 .entry { gap: 10px; }
 .entry .finding { display: grid; gap: 3px; padding-top: 2px; }

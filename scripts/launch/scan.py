@@ -27,7 +27,7 @@ RULES = [
             r"|(?:api[_-]?key|secret|token)['\"]?\s*[:=]\s*['\"][A-Za-z0-9._-]{16,}['\"]", 0, "a credential"),
     ("bluesky", r"bluesky|bsky\.(?:app|social)", re.I, "Peter's Bluesky follows left the corpus on 1 Dec; any trace needs a look"),
     ("google-fonts", r"googleapis|gstatic", re.I, "a third-party request an HN reader sees"),
-    ("third-party-request", r"""(?:<(?:link|script|img|iframe|source|video|audio|embed|object|image|use)\b[^>]*?\b(?:src|href|srcset|poster|data)\s*=\s*["']?"""
+    ("third-party-request", r"""(?:<(?:link(?![^>]*\brel=["']?canonical)|script|img|iframe|source|video|audio|embed|object|image|use)\b[^>]*?\b(?:src|href|srcset|poster|data)\s*=\s*["']?"""
                             r"""|url\(\s*["']?|@import\s+["']?)(?:https?:)?//(?!www\.w3\.org/)"""
                             r"""|\b(?:fetch|import|new\s+URL|new\s+Worker|new\s+EventSource|new\s+WebSocket|sendBeacon)\(\s*['"`](?:https?:|wss?:)?//""",
      re.I, "a request to another host on load (an outbound link a person clicks is fine and is not matched in JS strings)"),
@@ -40,7 +40,10 @@ ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"robots\.txt", r"_heade
          r"assets/app\.[0-9a-f]{10}\.(?:js|css)", r"assets/atlas\.v1\.[0-9a-f]{10}\.json", r"assets/picks\.v1\.[0-9a-f]{10}\.json",
          r"assets/fonts/[a-z0-9-]+\.[0-9a-f]{10}\.woff2", r"licences/[a-z0-9-]+-OFL\.txt",
          r"p/[a-z0-9-]+(?:/index)?\.html", r"method/index\.html", r"method/[a-z0-9-]+\.(?:svg|png|webp)",
-         r"og/[a-z0-9-]+\.(?:png|jpg)", r"data/[a-z0-9.-]+\.(?:json|csv|txt)"]
+         r"og/[a-z0-9-]+\.(?:png|jpg)", r"data/[a-z0-9.-]+\.(?:json|csv|txt)",
+         # share-links-og: the works' keys, the place pages and their card images, the place codes' redirects
+         r"assets/keys\.v1\.[0-9a-f]{10}\.json", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
+         r"p/(?:p\.css|go\.js|index\.json)", r"og/(?:home|[rc]\d+)\.[0-9a-f]{10}\.png", r"og/index\.json"]
 ALLOW_RE = re.compile("^(?:" + "|".join(ALLOW) + ")$")
 
 

@@ -125,6 +125,7 @@ function applyHash(h) {
     st.focus = { where, what }; st.ask = null; st.offer = null;
     if (!st.intro) st.gestured = true;
     st.picked = x.it && ID_INDEX.has(x.it) ? ID_INDEX.get(x.it) : -1;
+    if (x.it && st.picked < 0 && x.it.includes(':')) openWorkKey(x.it);   // a shared work: its stable key (share.js)
     setTab(o.t, true);
   } finally { applying = false; }
   dirty.dots = dirty.focus = dirty.ground = true;
