@@ -117,17 +117,73 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   return { places, findings, home, homeNear, sameU32, counts, P };
 }
 
+/* ---------- the fresh start: recent works (5 Dec 2026, Peter: "it should be more recent stuff") ----------
+   The last RECENT months of the data, by each work's first public month (a venue paper with an earlier preprint counts
+   at the preprint). Two things a first screen can show, both by code:
+   pairs   a recent work and the nearest work by text from the other side (research or builders), published GAP or more
+           months before it. echo: a recent builder hit (top tenth of its own group: points on Hacker News, views within
+           a talk event or a show) and the nearest venue paper (CHI, UIST, DIS, IUI, CSCW, C&C). lag: a recent research
+           work and the nearest builder hit (top quarter of its group). A pair counts only at cosine PAIR_COS or more and
+           when the older work is among the recent work's 15 nearest works of all, so it is a real neighbour, not the best
+           of a poor lot. One pair per work, best cosine first.
+   rising  the words on the map (a phrase where its works crowd) with more works in the recent months than the year
+           before predicts for the same mix of sources: each source family (a venue, a talk event, else a stream) gives
+           expected = its works under the word in the year before / all its works that year * all its works now. */
+export const FRESH = { RECENT: 3, GAP: 6, PAIR_COS: 0.5, HIT: 0.1, THEN_HIT: 0.25, K: 15, MIN_RISING: 8, N_PAIRS: 6, N_RISING: 8 };
+export function buildFresh({ D, M, CA, PICKS }, space) {
+  const P = PICKS.prepare(M), NM = M.NM, R0 = NM - FRESH.RECENT, S = P.SRCI;
+  const research = (v) => S[v] === 1 || S[v] === 2;
+  const stand = (v) => (P.RK[v] > 0 && M.SG[v] > 0 ? (P.RK[v] - 1) / P.RGN[v] : 1);
+  const works = []; for (let v = 0; v < M.N; v++) if (!M.TW[v]) works.push(v);
+  const recent = works.filter((v) => M.MP[v] >= R0);
+  const Dm = space.dim, cos = (a, b) => { const x = space.vec(a), y = space.vec(b); let s = 0; for (let d = 0; d < Dm; d++) s += x[d] * y[d]; return s; };
+  const nearest = (v, list) => { let best = -2, bw = -1; for (const w of list) { const s = cos(v, w); if (s > best || (s === best && w < bw)) { best = s; bw = w; } } return [best, bw]; };
+  const pairs = [];
+  const venue = works.filter((v) => S[v] === 1), hitsThen = works.filter((v) => !research(v) && stand(v) < FRESH.THEN_HIT);
+  const tryPair = (dir, v, pool) => {
+    const [c, w] = nearest(v, pool.filter((x) => M.MP[x] <= M.MP[v] - FRESH.GAP));
+    if (w >= 0 && c >= FRESH.PAIR_COS && space.neighbours(v, FRESH.K).includes(w)) pairs.push({ dir, now: v, then: w, cos: c, gap: M.MP[v] - M.MP[w] });
+  };
+  for (const v of recent) if (!research(v) && stand(v) < FRESH.HIT) tryPair('echo', v, venue);
+  for (const v of recent) if (research(v)) tryPair('lag', v, hitsThen);
+  pairs.sort((a, b) => b.cos - a.cos || a.now - b.now);
+  const used = new Set(), keep = { echo: [], lag: [] };
+  for (const p of pairs) { if (used.has(p.then) || used.has(p.now) || keep[p.dir].length >= FRESH.N_PAIRS) continue; used.add(p.then); used.add(p.now); keep[p.dir].push(p); }
+  const pairOut = (p) => ({ dir: p.dir, now: M.ID[p.now], then: M.ID[p.then], cos: Math.round(p.cos * 1000) / 1000, gap: p.gap });
+  // rising words
+  const famKey = (v) => { const s = S[v]; if (s === 1) return 'v' + D.series[M.SE[v]].name.replace(/\s*\d{4}$/, '');
+    if (s === 0) for (const g of ['aie', 'config', 'hatch']) { const b = M.gBit.get(g); if (b != null && (M.MASK[v] & (1 << b))) return 't' + g; }
+    return 's' + s; };
+  const fk = new Map(), FAM = new Int32Array(M.N); for (const v of works) { const k = famKey(v); if (!fk.has(k)) fk.set(k, fk.size); FAM[v] = fk.get(k); }
+  const NF = fk.size, P0 = R0 - 12, totR = new Array(NF).fill(0), totP = new Array(NF).fill(0);
+  for (const v of works) { if (M.MP[v] >= R0) totR[FAM[v]]++; else if (M.MP[v] >= P0) totP[FAM[v]]++; }
+  const termR = (j) => (D.term_levels ? D.term_levels[D.terms[j][7] || 0][0] : D.term_r);
+  const rising = D.terms.map((q, j) => {
+    const ids = CA.spotWorks(M, q[0], q[1], q[2], termR(j)), r = new Array(NF).fill(0), p = new Array(NF).fill(0);
+    for (const v of ids) { if (M.MP[v] >= R0) r[FAM[v]]++; else if (M.MP[v] >= P0) p[FAM[v]]++; }
+    let n = 0, prior = 0, exp = 0;
+    for (let f = 0; f < NF; f++) { prior += p[f]; if (totP[f]) { n += r[f]; exp += (p[f] / totP[f]) * totR[f]; } }   // a family new in the window has no expectation: left out of both
+    const top = ids.filter((v) => M.MP[v] >= R0).sort((a, b) => stand(a) - stand(b) || (M.SG[b] || 0) - (M.SG[a] || 0) || a - b);
+    return { j, phrase: q[0], n, exp: Math.round(exp * 10) / 10, prior, lift: (n + 1) / (exp + 1), top: top.slice(0, 3).map((v) => M.ID[v]) };
+  }).filter((x) => x.n >= FRESH.MIN_RISING).sort((a, b) => b.lift - a.lift || b.n - a.n || a.j - b.j);
+  const seenPh = new Set(), risingOut = [];
+  for (const x of rising) { if (seenPh.has(x.phrase) || risingOut.length >= FRESH.N_RISING) continue; seenPh.add(x.phrase); risingOut.push({ ...x, lift: Math.round(x.lift * 100) / 100 }); }
+  return { from: D.meta.months[R0], to: D.meta.months[NM - 1], prior: [D.meta.months[P0], D.meta.months[R0 - 1]], rule: { ...FRESH },
+    pairs: [...keep.echo, ...keep.lag].map(pairOut), rising: risingOut };
+}
+
 if (import.meta.url === 'file://' + process.argv[1]) {
   const A = loadAtlas();
   const space = loadSpace(A.D, corpus);
   const t0 = Date.now();
   const { places, findings, home, homeNear, sameU32, counts } = buildPicks(A, space);
+  const fresh = buildFresh(A, space);
   const atlasFile = path.join(ROOT, 'atlas-v4', 'atlas.v1.json');
   const out = {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,
     atlas: { version: A.D.version, sha256: crypto.createHash('sha256').update(fs.readFileSync(atlasFile)).digest('hex').slice(0, 16) },
-    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64'),
+    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, fresh, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64'),
     same: Buffer.from(sameU32.buffer).toString('base64') };
   const file = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
   fs.writeFileSync(file, JSON.stringify(out));
@@ -135,6 +191,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   console.log(`${file} ${(fs.statSync(file).size / 1e3).toFixed(0)} kB in ${Date.now() - t0} ms: ${np.length} places, picks per place ${Math.min(...np)} to ${Math.max(...np)}, ${np.filter((x) => x < 3).length} under 3`);
   for (const f of findings) console.log(`${f.title}: ${f.places.map((p) => p.name + ' ' + Math.round(100 * p.share) + '%').join('; ')}`);
   console.log('counts', JSON.stringify(counts));
+  console.log('fresh', fresh.from, 'to', fresh.to, JSON.stringify(fresh.pairs), JSON.stringify(fresh.rising.map((x) => [A.D.vocab[x.phrase][0], x.n, x.exp])));
   for (const key of (opt('--show', '') || '').split(',').filter(Boolean)) {
     const p = places[key];
     console.log(`\n== ${key} ${p.name} (${p.works} works, ${Math.round(100 * p.share)}% research)`);
