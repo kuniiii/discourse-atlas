@@ -1,10 +1,10 @@
 // A small driver for agent-browser on the box: open v4 at 1280 x 800 (or W x H), wait for it, run JS, print the result
-// and the page's errors.   node atlas-v4/checks/ab.mjs [--session S] [--hash H] [--fresh] [--size 1280x800] [--no-open] < code.js
+// and the page's errors.   node atlas-v4/checks/ab.mjs [--url BASE] [--session S] [--hash H] [--fresh] [--size 1280x800] [--no-open] < code.js
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const S = arg('--session', 'v4'), HASH = arg('--hash', '#in=0'), [W, H] = arg('--size', '1280x800').split('x');
-const BASE = arg('--url', 'https://private-shelf.invalid/pages/canon-atlas-v4/');
+const BASE = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html';
 const ab = (...a) => execFileSync('agent-browser', ['--session', S, ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 300000 });
 export function js(code) {
   const out = execFileSync('agent-browser', ['--session', S, '--json', 'eval', '--stdin'], { input: code, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 300000 });

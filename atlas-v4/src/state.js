@@ -20,10 +20,17 @@ const st = {
   debug: /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),
   // what the last frame drew (for hit tests, atlasWhy and the invariants)
   drawn: [], titles: [], titlesSkipped: [], spotMarks: [], tagRect: null, fscene: null, treat: [], treatMax: 0, scene: null,
-  dotsDrawn: 0, focusDrawn: 0, deep: false, deepCalls: 0, lastDrawMs: 0, noFade: false, selfTesting: false,
+  dotsDrawn: 0, focusDrawn: 0, lastDrawMs: 0, noFade: false, selfTesting: false,
 };
-const memo = new Map();
-const remember = (key, f) => { if (!memo.has(key)) memo.set(key, f()); return memo.get(key); };
+/* memo: derived values by key, most recently used last. Past 400 keys the oldest go, but never the lenses, the decay
+   weights or a where's mask (lens|, mw|, wh|), which every frame reads */
+const memo = new Map(), MEMO_MAX = 400, MEMO_KEEP = /^(lens|mw|wh)\|/;
+function remember(key, f) {
+  if (memo.has(key)) { const v = memo.get(key); memo.delete(key); memo.set(key, v); return v; }
+  const v = f(); memo.set(key, v);
+  if (memo.size > MEMO_MAX) for (const k of memo.keys()) { if (memo.size <= MEMO_MAX * 0.8) break; if (!MEMO_KEEP.test(k)) memo.delete(k); }
+  return v;
+}
 const forget = (prefix) => { for (const k of [...memo.keys()]) if (k.startsWith(prefix)) memo.delete(k); };
 const MW = () => (TM.tm === 'decay' ? remember('mw|' + TM.hl, () => CA.decayWeights(NM, +TM.hl)) : null);
 const wkey = () => st.win.join('.') + (TM.tm === 'decay' ? '|d' + TM.hl : '');

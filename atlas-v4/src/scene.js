@@ -17,8 +17,8 @@ function tagAt(v, f, dots) {
   let sx = 0, sy = 0; for (const i of dots) { sx += M.X[i]; sy += M.Y[i]; }
   return dots.length ? [VX(v, sx / dots.length), VY(v, sy / dots.length) - 34, 'c'] : [v.ox, v.ins.t + 8, 'c'];
 }
-function tagOp(v, x, y, name, sub, anchor, ops) {
-  const S = getSprite('tag|' + name + '|' + sub, () => rasterTag(name, sub)), w = S.tw, h = S.th, i0 = v.ins;
+function tagOp(v, x, y, name, sub, anchor, ops, slot) {
+  const S = tagSprite(slot || 'focus', name, sub), w = S.tw, h = S.th, i0 = v.ins;
   let x0 = anchor === 'c' ? x - w / 2 : x;
   x0 = Math.max(i0.l + 8, Math.min(v.W - i0.r - w - 8, x0));
   const y0 = Math.max(i0.t + 2, Math.min(v.H - i0.b - h - 6, y));
@@ -53,7 +53,7 @@ function buildScene(v, U, Lf) {
     const B = d.box, x0 = Math.round(VX(v, B[0])) + 0.5, y0 = Math.round(VY(v, B[1])) + 0.5, x1 = Math.round(VX(v, B[2])) + 0.5, y1 = Math.round(VY(v, B[3])) + 0.5, c = inkA(0.9);
     for (const [a, b, e, g] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]) ops.push({ t: 'l', x0: a, y0: b, x1: e, y1: g, hw: 0.8, col: c });
     const sub = fmtW(d.n || 0) + (d.n === 1 ? ' work' : ' works');
-    st.tagRect = tagOp(v, x0, y0 - 30, 'This box', sub, 'l', ops);
+    st.tagRect = tagOp(v, x0, y0 - 30, 'This box', sub, 'l', ops, 'box');
     st.treat.push({ of: 'drag', kind: 'outline' }); st.treatMax = Math.max(st.treatMax, 1);
     st.fscene = { key: 'drag', drag: true, tag: { ...st.tagRect, name: 'This box', sub }, on: 0 };
   } else if (!isEmpty(f)) {

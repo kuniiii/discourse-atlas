@@ -25,7 +25,7 @@ function terrain() {
   const sorted = (() => { const a = []; for (const v of g) if (v > 0.01) a.push(v); return Float32Array.from(a).sort(); })();
   const q97 = sorted[Math.floor(0.97 * (sorted.length - 1))] || 1, fogA = new Uint8ClampedArray(TG * TG);
   for (let i = 0; i < g.length; i++) fogA[i] = Math.round(255 * 0.24 * Math.pow(Math.min(1, g[i] / q97), 0.7));
-  const L = Math.max(2, J.lev | 0), levels = [];
+  const L = Math.min(40, Math.max(2, J.lev | 0)), levels = [];   // the shader holds 40 levels
   if (J.lev >= 2) for (let k = 0; k < L; k++) { const q = 0.06 + 0.925 * k / (L - 1); levels.push(sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))]); }
   let med = 0; { const a = []; for (let i = 0; i < g.length; i += 7) if (g[i] > 0.01) a.push(g[i]); a.sort((p, q) => p - q); med = a[a.length >> 1] || 1; }
   ter = { key, smooth: J.smooth, grid: g, fogA, levels, med, gridChanged: !ter || ter.smooth !== J.smooth };

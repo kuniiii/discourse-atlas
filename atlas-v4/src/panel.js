@@ -187,13 +187,13 @@ function renderFocus() {
     works.length ? E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))) : E('p', { class: 'empty', text: 'None under these lenses.' }),
     works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
   if (isEmpty(f)) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'OR ASK THE JEV COMPASS' }),
-    E('p', { class: 'small', text: 'Type in the find field (⌘K): a phrase opens the compass on it, its rings show here and on the map. A sentence goes to Jev live when you press Enter.' }),
+    E('p', { class: 'small', text: 'Type in the find field (⌘K): a phrase opens the compass on it, its rings show here and on the map. ' + liveLine() }),
     E('div', { class: 'cmp-ex' }, CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => askCompass(q) })))));
   return secs;
 }
 /* the About tab: what is on the map, how it is made, what it cannot show, method and data, keys */
 function aboutParts() {
-  const P = (...k) => E('p', null, ...k), code = (t) => E('code', { text: t }), A = (href, text) => E('a', { href, target: '_blank', rel: 'noopener', text });
+  const P = (...k) => E('p', null, ...k), code = (t) => E('code', { text: t });
   const Wt = MT.weights, sec = (id, h, ...kids) => E('section', { class: 'sec about' }, E('h3', { id, text: h }), ...kids);
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
   return [
@@ -217,7 +217,7 @@ function aboutParts() {
       P('What a talk said. A talk is its title, the conference’s abstract where one was found, and the channel’s own description.'),
       P('Time in the words. The words are placed on all months; the window and decay change the dots, the tint and the counts, not the words.')),
     sec('method-h', 'Method and data',
-      P('The corpus, its sources and every guard: ', A('https://private-shelf.invalid/pages/canon-atlas-corpus/', 'Atlas corpus'), '. Every item with its full text: ', A('https://private-shelf.invalid/pages/canon-atlas-table/', 'Corpus table'), '.'),
+      P('The method notes and the full corpus table are not public yet.'),
       P('Phrases: ', MT.phrases_by, '. Currents: ', MT.currents_by, '. Names of regions and clusters: ', MT.names_by)),
     sec('keys-h', 'Keys and gestures',
       P('Drag pans; the wheel or a pinch zooms around the pointer; a double click zooms in (Shift: out). Shift and drag draws a box. Hover a dot to see the work; click (or tap) to pin it. L or the Lens button: a lens that lists the works under it (a long press on a phone). Arrows pan, + and − zoom, 0 fits, B puts a box in the middle, , and . step the window, P plays, Esc closes the latest card or lens, ` opens the jig, ⌘K finds.')),

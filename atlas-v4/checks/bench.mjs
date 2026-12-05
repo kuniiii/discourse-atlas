@@ -1,7 +1,7 @@
 // v3 against v4 on Peter's Mac (the spike's bench, atlas-v4-spike/checks/bench.mjs, with v4 as its target): pan, zoom
 // and hover with no focus, a region open (Peter's state) and a spot open.
 //   LAPTOP_BROWSER_NAME=v4build laptop-browser open about:blank   (port in ~/.local/state/laptop-browser.json)
-//   node atlas-v4/checks/bench.mjs --cdp PORT [--reps 3] [--targets v3,v4] [--states none,region,spot] [--ops pan,zoom,hover] [--name NAME]
+//   node atlas-v4/checks/bench.mjs --cdp PORT [--url BASE] [--v3-url URL] [--reps 3] [--targets v3,v4] [--states none,region,spot] [--ops pan,zoom,hover] [--name NAME]
 // The input and the GPU probe follow atlas-v3/checks/focus-bench.mjs (attempt 12, the diagnosis): input goes through
 // Chrome's own pipeline 8 ms apart; after every frame the page draws, its canvas is copied into a WebGL texture and one
 // pixel read back, which waits for the GPU to finish that frame. A headless Chrome does not wait for the GPU between
@@ -14,10 +14,10 @@ import path from 'node:path';
 import { connect, openTab, sleep } from './cdp.mjs';
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const W = 1800, H = 1038, DPR = 2, REPS = +arg('--reps', 2), NAME = arg('--name', 'bench');
-const SHELF = 'https://private-shelf.invalid/pages/';
+const V4 = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html', V3 = arg('--v3-url', process.env.ATLAS_V3_URL || '');   // v3: its page's URL
 const PETER = '#c=10c&w=2026-07.2026-09&s=none&b=none&z=2.880,0.6857,0.2292&t=focus&pl=r6&wc=spot&fp=replace&j=%7B%22pal%22%3A%22mauve%22%2C%22r%22%3A0.85%2C%22emph%22%3A1%2C%22smooth%22%3A%22none%22%2C%22lean%22%3Atrue%2C%22lev%22%3A10%2C%22ld%22%3A0.45%2C%22rbox%22%3Atrue%7D&in=0';
 const BUST = '?b=' + Date.now();
-const TARGETS = arg('--targets', 'v3,v4').split(','), STATES = arg('--states', 'none,region,spot').split(','), OPS = arg('--ops', 'pan,zoom,hover').split(',');
+const TARGETS = arg('--targets', V3 ? 'v3,v4' : 'v4').split(','), STATES = arg('--states', 'none,region,spot').split(','), OPS = arg('--ops', 'pan,zoom,hover').split(',');
 const here = path.dirname(new URL(import.meta.url).pathname);
 const q = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 const r1 = (x) => (x == null || Number.isNaN(x) ? null : Math.round(x * 10) / 10);
@@ -51,7 +51,7 @@ let v3view = null, SPOTXY = null;
 const SPOT = '#w=2025-01.2026-11&s=none&b=none&z=4.500,SX,SY&t=focus&pl=s806&in=0';
 async function open(target, state) {
   const hash = state === 'none' ? PETER.replace('&pl=r6', '') : state === 'spot' ? SPOT.replace('SX', SPOTXY[0]).replace('SY', SPOTXY[1]) : PETER;
-  const url = SHELF + (target === 'v3' ? 'canon-atlas-v3/' : 'canon-atlas-v4/') + BUST + hash;
+  const url = (target === 'v3' ? V3 : V4) + BUST + hash;
   const P = await openTab(B, url, { W, H, DPR, ready: target === 'v3' ? 'window.atlasState && window.atlasDo && window.atlasFrames' : 'window.atlasReady' });
   await sleep(target === 'v3' ? 2500 : 1500);
   const info = await P.ev(`(() => { const s = atlasState(), c = document.querySelector('canvas'); return { view: s.view, focus: s.focus, cw: c.width, ch: c.height, titles: s.titles }; })()`);
@@ -130,7 +130,7 @@ const OUT = path.join(here, 'perf', NAME); fs.mkdirSync(OUT, { recursive: true }
 const all = [];
 // v3's view in Peter's state, and the spot's place (from v4's data, the same as v3's)
 { const P = await open('v3', 'region'); v3view = P.info.view; await P.close(); }
-{ const P = await openTab(B, SHELF + 'canon-atlas-v4/' + BUST + '#in=0', { W, H, DPR, ready: 'window.atlasReady' }); SPOTXY = await P.ev(`[atlasApi.data.terms[806][1].toFixed(4), atlasApi.data.terms[806][2].toFixed(4)]`); await P.close(); }
+{ const P = await openTab(B, V4 + BUST + '#in=0', { W, H, DPR, ready: 'window.atlasReady' }); SPOTXY = await P.ev(`[atlasApi.data.terms[806][1].toFixed(4), atlasApi.data.terms[806][2].toFixed(4)]`); await P.close(); }
 const gl = await (async () => { const P = await openTab(B, 'about:blank', { W, H, DPR }); const r = await P.ev(`(() => { const c = document.createElement('canvas').getContext('webgl2'); const d = c.getExtension('WEBGL_debug_renderer_info'); return d ? c.getParameter(d.UNMASKED_RENDERER_WEBGL) : c.getParameter(c.RENDERER); })()`); await P.close(); return r; })();
 console.log(`bench ${NAME} | ${version} | ${gl} | ${W}x${H} dpr ${DPR} | reps ${REPS} | v3 view s0 ${v3view.s0} ox ${v3view.ox} oy ${v3view.oy} k ${v3view.k}`);
 all.push({ version, renderer: gl, v3view });

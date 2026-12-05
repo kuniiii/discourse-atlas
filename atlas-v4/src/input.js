@@ -2,11 +2,12 @@
    pointer, a double click zooms in (Shift: out), Shift-drag draws a box, a click or tap opens what it hits: a dot (a
    dot right under the pointer wins), then a label, then the nearest dot within 8 px (14 on touch); open ground at zoom
    2.6 or more opens its cluster. A long press on touch opens a held lens there. A hover changes the DOM card and ring;
-   a word or name hovered asks for one frame.
+   a word or name hovered asks for one frame. A double click acts once: its second click opens nothing (the browser's
+   own click count says which click it is), then the dblclick zooms.
    Exports: hitAt, setHover, activate, hint, zoomBy, fitHome, pointerOn. */
 const local = (e) => { const r = glc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const pointers = new Map();
-let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse';
+let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse', outside = true;
 function hitAt(px, py, touch) {
   const v = st.view, x = WX(v, px), y = WY(v, py), s = v.s0 * v.k, r = dotRad(v.k);
   // a dot you cannot see is not under the pointer: at the whole map only the focus's works and the pinned dot are
@@ -37,7 +38,7 @@ function setHover(h, cx0, cy0) {
 }
 function queueHover(px, py, cx0, cy0) {
   hoverQ = [px, py, cx0, cy0];
-  if (!hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const q = hoverQ; if (q && !st.drag) setHover(hitAt(q[0], q[1]), q[2], q[3]); });
+  if (!hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const q = hoverQ; if (q && !st.drag && !outside) setHover(hitAt(q[0], q[1]), q[2], q[3]); });
 }
 function activate(h, px, py) {
   if (!h) { const v = st.view, o = px == null ? -1 : ownerAtWorld(WX(v, px), WY(v, py)); return o >= 0 && st.view.k >= 2.6 ? openPlace('c', o, 'map') : undefined; }
@@ -52,9 +53,11 @@ function activate(h, px, py) {
 function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); } }
 glc.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 && e.pointerType === 'mouse') return;
-  lastPointerType = e.pointerType || 'mouse';
+  lastPointerType = e.pointerType || 'mouse'; outside = false;
+  const prevFly = fly;
   stopFly(); stopInertia();
   const [px, py] = local(e);
+  if (st.drag && st.drag.kind === 'pinch') { pointers.set(e.pointerId, [px, py]); return; }   // a third finger changes nothing
   pointers.set(e.pointerId, [px, py]);
   if (pointers.size === 2) {   // two fingers: pinch to zoom around their middle (and pan with it)
     const [a, b] = [...pointers.values()];
@@ -63,13 +66,22 @@ glc.addEventListener('pointerdown', (e) => {
     return;
   }
   const box = e.shiftKey && e.pointerType === 'mouse';
-  st.drag = { kind: box ? 'box' : 'pan', x0: px, y0: py, view: st.view, moved: 0, trail: [[performance.now(), px, py]], touch: e.pointerType !== 'mouse' };
+  st.drag = { kind: box ? 'box' : 'pan', x0: px, y0: py, view: st.view, moved: 0, trail: [[performance.now(), px, py]], touch: e.pointerType !== 'mouse', prevFly };
   if (st.drag.touch) st.drag.longT = setTimeout(() => { const d = st.drag; if (d && d.kind === 'pan' && d.moved < 6) { d.long = true; setTool('lens', [px, py]); trace('input', 'long press', 'a held lens'); } }, 520);
   try { glc.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
   if (box) mapEl.classList.add('is-boxing');
   tip.hide();
 });
+/* the mouse event after a pointerdown carries the click count: a second click is the half of a double click. It opens
+   nothing, and the flight the first click started goes on (the dblclick that follows replaces it with a zoom). */
+glc.addEventListener('mousedown', (e) => {
+  const d = st.drag;
+  if (!d || e.detail < 2 || d.kind !== 'pan') return;
+  d.dbl = true;
+  if (d.prevFly && !fly) { fly = d.prevFly; requestAnimationFrame(() => redraw()); }
+});
 glc.addEventListener('pointermove', (e) => {
+  outside = false;
   const [px, py] = local(e), d = st.drag, v = st.view;
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [px, py]);
   if (!d && LP.on && e.pointerType === 'mouse') { if (loupeMove(px, py, e.clientX, e.clientY)) queueHover(px, py, e.clientX, e.clientY); return; }
@@ -99,7 +111,13 @@ function endDrag(e, cancel) {
   const d = st.drag;
   if (!d) return;
   if (d.longT) clearTimeout(d.longT);
-  if (d.kind === 'pinch') { if (pointers.size === 0) { st.drag = null; scheduleHash(); redraw(); } return; }
+  if (d.kind === 'pinch') {
+    if (pointers.size === 1) {   // one finger stays after a pinch: it pans, and its lift is never a tap
+      const [q] = [...pointers.values()];
+      st.drag = { kind: 'pan', x0: q[0], y0: q[1], view: st.view, moved: 99, trail: [], touch: true };
+    } else if (pointers.size === 0) { st.drag = null; mapEl.classList.remove('is-panning'); scheduleHash(); redraw(); }
+    return;
+  }
   st.drag = null;
   mapEl.classList.remove('is-panning', 'is-boxing');
   if (d.long) { redraw(); return; }
@@ -111,6 +129,7 @@ function endDrag(e, cancel) {
     else { LP.held = !LP.held; if (!LP.held) { LP.x = px; LP.y = py; } trace('input', 'lens ' + (LP.held ? 'held' : 'free'), 'a click'); drawOverlayNow(); }
     return;
   }
+  if (!cancel && d.dbl && d.moved <= 4) { trace('input', 'second click of a double click', 'nothing opens; the dblclick zooms'); return; }
   if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch); trace('input', 'click at ' + Math.round(px) + ',' + Math.round(py), h ? 'hit ' + h.kind + ':' + h.id : 'open ground'); activate(h, px, py); return; }
   trace('input', d.kind === 'box' ? 'box drag end' : 'pan end', 'moved ' + Math.round(d.moved) + ' px');
   if (d.kind === 'box') { dirty.dots = true; if (!cancel && d.box && Math.abs(px - d.x0) >= 6 && Math.abs(py - d.y0) >= 6) setBox(d.box, 'drawn'); }
@@ -122,7 +141,12 @@ function endDrag(e, cancel) {
 }
 glc.addEventListener('pointerup', (e) => endDrag(e, false));
 glc.addEventListener('pointercancel', (e) => endDrag(e, true));
-glc.addEventListener('pointerleave', (e) => { if (!st.drag && e.pointerType === 'mouse') setHover(null); });
+glc.addEventListener('pointerleave', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  outside = true; cancelAnimationFrame(hoverRaf); hoverRaf = 0; hoverQ = null; clearTimeout(wheelT);
+  if (!st.drag) setHover(null);
+});
+glc.addEventListener('pointerenter', () => { outside = false; });
 glc.addEventListener('contextmenu', (e) => { if (lastPointerType !== 'mouse') e.preventDefault(); });
 glc.addEventListener('dblclick', (e) => { e.preventDefault(); const [px, py] = local(e); zoomBy(e.shiftKey ? 0.5 : 2, px, py, true); });
 let wheelT = 0;
@@ -138,13 +162,14 @@ glc.addEventListener('wheel', (e) => {
   const f = Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0022));
   st.view = zoomAround(st.view, Math.max(0.5, Math.min(2, f)), px, py);
   redraw();
-  clearTimeout(wheelT); wheelT = setTimeout(() => { trace('input', 'wheel end', 'zoom ' + st.view.k.toFixed(2)); scheduleHash(); queueHover(px, py, e.clientX, e.clientY); }, 140);
+  outside = false;
+  clearTimeout(wheelT); wheelT = setTimeout(() => { trace('input', 'wheel end', 'zoom ' + st.view.k.toFixed(2)); scheduleHash(); if (!outside) queueHover(px, py, e.clientX, e.clientY); }, 140);
   if (st.hover) setHover(null);
 }, { passive: false });
 function zoomBy(f, px, py, smooth) {
   const v = st.view, to = zoomAround(v, f, px == null ? v.ox : px, py == null ? v.oy : py);
   setHover(null);
-  if (smooth) flyTo(to, 220); else { st.view = to; redraw(); scheduleHash(); }
+  if (smooth) flyTo(to, 220); else { stopInertia(); st.view = to; redraw(); scheduleHash(); }
 }
 const fitHome = () => { flyTo(homeView(st.view.W, st.view.H), 280); };
 let hintT = 0;
@@ -171,12 +196,16 @@ function mapKey(e) {
   else if (e.key === 'Enter' && e.target === mapEl) { e.preventDefault(); const it = nearestItem(v.cx, v.cy, 30 / (v.s0 * v.k)); if (it >= 0) clickWork(it); }
   else if (e.key === '[') { e.preventDefault(); goHist(-1); }
   else if (e.key === ']') { e.preventDefault(); goHist(1); }
-  else if (e.key === 'Escape') { escape(); tip.hide(); }
 }
+/* Esc closes the latest thing from anywhere but a field (a link or a button in the panel or a card too); [ and ]
+   also work on a link; the other keys only on the map or the page itself */
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = (t && t.tagName) || '';
-  if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(tag) && t !== mapEl) { if (e.key === 'Escape' && tag === 'BUTTON') { escape(); tip.hide(); } return; }
+  if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+  if (e.key === 'Escape') { trace('input', 'key Escape', tag === 'MAIN' ? 'on the map' : 'on ' + tag.toLowerCase()); escape(); tip.hide(); return; }
+  if (tag === 'A' && (e.key === '[' || e.key === ']')) { e.preventDefault(); goHist(e.key === ']' ? 1 : -1); return; }
+  if (tag === 'BUTTON' && t !== mapEl) return;
   if (t !== mapEl && t !== document.body && !(t && t.closest && t.closest('#map'))) return;
   trace('input', 'key ' + e.key, 'on the map');
   mapKey(e);

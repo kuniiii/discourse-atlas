@@ -1,7 +1,8 @@
 /* address.js: Back and Forward, and the address. Every change of where or what is a history step (pushState); the
    view of a step comes back with it. The address keeps v3's keys, so an atlas-v3 link opens the same view here:
    w (the window), l (the what: p:<phrase> or k:<current>), z (the view), t (the tab), pl (a region r<code>, a cluster
-   c<code> or a spot s<j>), b (a box), nb (a work's neighbourhood), cq=1 (the phrase from the compass), sd and src (the
+   c<code> or a spot s:<phrase>@<x>,<y>, the phrase's spot nearest that point, so a link survives new data; the old
+   s<j> still opens), b (a box), nb (a work's neighbourhood), cq=1 (the phrase from the compass), sd and src (the
    lenses), tm, hl, f (time), wc, fp, fw, fd (the focus switches), it (the pinned work), j (the jig, its changes from
    the defaults), jig=0, pn=0, in=0.
    Exports: hist, histStep, goHist, scheduleHash, writeHash, applyHash, stateHash. */
@@ -45,15 +46,26 @@ window.addEventListener('popstate', (e) => {
 });
 const scheduleHash = () => { if (applying) return; clearTimeout(hashT); hashT = setTimeout(() => { st.invDue = true; redraw(); writeHash(); }, 250); };
 const whatUrl = (wt) => (!wt ? '' : wt.k === 'p' ? 'p:' + VOC[wt.t][0] : wt.k === 'k' ? 'k:' + wt.id : '');
-const whereUrl = (wh) => (!wh ? '' : wh.k === 'r' ? 'r' + REG[wh.id].code : wh.k === 'c' ? 'c' + CL[wh.id].code : wh.k === 'b' ? 'b' + wh.B.map((x) => Math.round(x * 1e4)).join(',') : wh.k === 's' ? 's' + wh.j : 'n' + M.ID[wh.i]);
+const whereUrl = (wh) => (!wh ? '' : wh.k === 'r' ? 'r' + REG[wh.id].code : wh.k === 'c' ? 'c' + CL[wh.id].code : wh.k === 'b' ? 'b' + wh.B.map((x) => Math.round(x * 1e4)).join(',') : wh.k === 's' ? spotUrl(wh.j) : 'n' + M.ID[wh.i]);
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const spotUrl = (j) => 's:' + VOC[TERMS[j][0]][0] + '@' + Math.round(TERMS[j][1] * 1e4) + ',' + Math.round(TERMS[j][2] * 1e4);
+function spotFromUrl(v) {   // ':<phrase>@<x>,<y>' -> the phrase's spot nearest the point
+  const at = v.lastIndexOf('@'), t = at > 1 ? VKEY.get(v.slice(1, at)) : undefined;
+  if (t == null) return -1;
+  const [x, y] = v.slice(at + 1).split(',').map((q) => +q / 1e4);
+  let best = -1, bd = Infinity;
+  for (let j = 0; j < TN; j++) if (TERMS[j][0] === t) { const d = Number.isFinite(x) && Number.isFinite(y) ? (TERMS[j][1] - x) ** 2 + (TERMS[j][2] - y) ** 2 : -TERMS[j][3]; if (d < bd) { bd = d; best = j; } }
+  return best;
+}
 function whereFromUrl(s, how) {
   if (!s) return null;
   const k = s[0], v = s.slice(1);
   if (k === 'r') { const r = REG.findIndex((g) => g.code === v); return r >= 0 ? { k, id: r, how } : null; }
   if (k === 'c') return codeToId.has(v) ? { k, id: codeToId.get(v), how } : null;
-  if (k === 'b') { const B = v.split(',').map((x) => +x / 1e4); return B.length === 4 && B.every(isFinite) ? { k, B, how } : null; }
+  if (k === 'b') { const B = v.split(',').map((x) => +x / 1e4); return B.length === 4 && B.every(Number.isFinite) ? { k, B: CA.normBox([clamp01(B[0]), clamp01(B[1])], [clamp01(B[2]), clamp01(B[3])]), how } : null; }
   if (k === 'n' && ID_INDEX.has(v)) { const i = CA.workOf(M, ID_INDEX.get(v)); return { k, i, ids: CA.nearestWorks(M, i, NEIGH_K), how }; }
-  if (k === 's' && /^\d+$/.test(v)) return spotWhere(+v, how);
+  if (k === 's' && v[0] === ':') { const j = spotFromUrl(v); return j >= 0 ? spotWhere(j, how) : null; }
+  if (k === 's' && /^\d+$/.test(v) && +v < TN) return spotWhere(+v, how);
   return null;
 }
 function whatFromUrl(l, cq, how) {
@@ -104,7 +116,7 @@ function applyHash(h) {
     $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show';
     sizeCanvas();
     st.view = o.z ? clampV({ ...st.view, k: o.z.k, cx: o.z.cx, cy: o.z.cy }) : homeView(st.view.W, st.view.H);
-    const where = whereFromUrl(x.pl, 'address') || (o.b && o.b.length === 4 && o.b.every(isFinite) ? { k: 'b', B: o.b, how: 'address' } : null) || whereFromUrl(x.nb ? 'n' + x.nb : '', 'address');
+    const where = whereFromUrl(x.pl, 'address') || (o.b && o.b.length === 4 && o.b.every(Number.isFinite) ? { k: 'b', B: CA.normBox([clamp01(o.b[0]), clamp01(o.b[1])], [clamp01(o.b[2]), clamp01(o.b[3])]), how: 'address' } : null) || whereFromUrl(x.nb ? 'n' + x.nb : '', 'address');
     const what = whatFromUrl(o.l || '', x.cq === '1', 'address');
     if (cx.on) closeCompassQuiet();
     st.focus = { where, what }; st.ask = null; st.offer = null;

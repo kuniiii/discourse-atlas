@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atlas v4</title>
 <meta name="description" content="AI Discourse Atlas, the open map rebuilt on WebGL: the same map, labels that keep their size">
+<link rel="preload" href="atlas.v1.json" as="fetch" crossorigin>
 {{FONTS}}
 <style>
 /* Atlas v4 (5 Dec 2026): atlas-v3's look, rebuilt. The map is WebGL2 (ground, dots, words, names, the focus and its
@@ -299,9 +300,16 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .sq { width: 40px; height: 40px; }
   .dbg-log { left: 8px; width: calc(100vw - 16px); }
 }
+/* while the data loads: the intro and a loading line; no controls that cannot work yet */
+body.loading .combo, body.loading .fnav, body.loading #jig-open, body.loading #legend, body.loading #zoomctl, body.loading #time,
+body.loading #jig, body.loading #panel, body.loading .dock-tab, body.loading #how-to, body.loading #intro-x { visibility: hidden; }
+.loading-note { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); margin: 0; font-size: 13px; color: var(--muted-2); font-family: var(--font-mono); }
+body:not(.loading) .loading-note { display: none; }
+.errnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; max-width: min(460px, calc(100vw - 32px)); background: var(--white); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 10px 14px; font-size: 13px; line-height: 1.45; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.errnote .btn { flex: none; }
 </style>
 </head>
-<body>
+<body class="loading">
 <header class="topbar">
   <div class="name">AI Discourse Atlas</div>
   <nav class="about" aria-label="About the map"><button type="button" data-about="how-h">Method</button><button type="button" data-about="method-h">Data</button><button type="button" data-about="about-h">About</button></nav>
@@ -323,10 +331,11 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 <main class="stage" id="map" tabindex="0" role="application" aria-roledescription="map" aria-label="Map of every work as a dot">
   <canvas id="gl"></canvas>
   <canvas id="ov"></canvas>
+  <p class="loading-note" id="loading" role="status">Loading the map: {{WORKS}} works, about {{MB}} MB.</p>
   <div class="ring" id="hoverring" hidden></div>
   <div class="ov intro" id="intro" data-open="1">
     <h1>What the field is saying</h1>
-    <p id="lede"></p>
+    <p id="lede">{{LEDE}}</p>
     <div class="row"><h2>What the field is saying</h2><span id="how-to" class="howto"></span><button type="button" id="intro-x" aria-expanded="true">Hide</button></div>
   </div>
   <div class="ov legend" id="legend" aria-label="Key to the map"></div>

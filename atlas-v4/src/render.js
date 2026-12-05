@@ -8,7 +8,7 @@
       the ops the focus, titles, compass and tools add (circles, lines, sprites), batched in their order
    A pan or a zoom changes uniforms and the sprites' positions; nothing is rastered again.
    Rare things go on #ov, a 2D canvas: the lens and the debug overlay.
-   Exports: gl, redraw, drawNow, resizeGL, glOK, frames, glRead, glDataURL, dotSlot. */
+   Exports: gl, redraw, drawNow, glOK, frames, glRead, glDataURL, dotSlot. */
 const glc = $('gl'), ovc = $('ov'), ovx = ovc.getContext('2d');
 let gl = null, glOK = false, G = null;
 const frames = [];   // [t0, ms, kind, k] per frame (checks/bench.mjs reads it)
@@ -168,7 +168,7 @@ const dotPos = new Float32Array(2 * ND), dotAttr = new Uint8Array(4 * ND);
 ORDER.forEach((i, k) => { dotPos[2 * k] = M.X[i]; dotPos[2 * k + 1] = M.Y[i]; dotAttr[4 * k] = sideOf(i); });
 
 function initGL() {
-  gl = glc.getContext('webgl2', { antialias: false, stencil: true, alpha: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  gl = glc.getContext('webgl2', { antialias: false, stencil: true, alpha: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' });
   if (!gl) return false;
   AW = Math.min(AW_MAX, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
   G = { P: {} };
@@ -199,7 +199,6 @@ function initGL() {
   glOK = true;
   return true;
 }
-function resizeGL() { /* the canvas size is set by sizeCanvas; viewports follow it each frame */ }
 glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glOK = false; showGLNote('The map lost its graphics context (the GPU was busy or reset). It comes back by itself; reload if it does not.'); });
 glc.addEventListener('webglcontextrestored', () => { try { initGL(); hideGLNote(); redraw(); } catch (err) { showGLNote('The map could not restore its graphics context: ' + (err && err.message || err) + '. Reload the page.'); } });
 /* leaving the page frees the GPU context at once (a software GPU otherwise holds the next page's context up); a page
@@ -346,8 +345,17 @@ let raf = 0, booted = false;
 function redraw() { need.gl = true; if (!raf) raf = requestAnimationFrame(frame); }
 function frame() { raf = 0; drawNow(booted ? 2.5 : 1e9); }
 let Lnow = null;
+let frameErrs = 0;
 function drawNow(budget) {
   if (!glOK || !st.view) return;
+  try { drawFrame(budget); } catch (e) {   // a broken frame: say so once, log a few, and keep the page alive
+    if (frameErrs++ < 3) console.error(e);
+    showErrorNote(e);
+  }
+}
+function drawFrame(budget) {
+  // the sprite atlas starts over here, never in the middle of a frame; this frame then rasters all it shows
+  if (spritesDue()) { resetSprites(); budget = 1e9; }
   const t0 = performance.now(), kinds = [];
   need.gl = false;
   const v = st.view, s = v.s0 * v.k, ox = v.ox - v.cx * s, oy = v.oy - v.cy * s, U = { view: [ox * dpr, oy * dpr, s * dpr], k: v.k, s, ox, oy };
@@ -377,7 +385,6 @@ function drawNow(budget) {
   placeHoverRing(); placePin();
   drawOverlay(v);
   sceneEnd(v, Lnow, sc);
-  const deep = v.k >= DEEP_K; if (deep !== st.deep) onDeepZoom(deep, v);
   crumbSoon();
   const ms = performance.now() - t0;
   st.lastDrawMs = ms;
@@ -402,10 +409,4 @@ function glDataURL(q) {
   const c = document.createElement('canvas'); c.width = glc.width; c.height = glc.height;
   const x = c.getContext('2d'); x.drawImage(glc, 0, 0); x.drawImage(ovc, 0, 0);
   return c.toDataURL('image/jpeg', q || 0.72);
-}
-/* the closest zoom: a hook for concepts made elsewhere (atlasDeepZoom, the atlas:deepzoom event) */
-function onDeepZoom(entering, view) {
-  st.deep = entering; st.deepCalls++;
-  try { if (typeof window.atlasDeepZoom === 'function') window.atlasDeepZoom(entering, { ...view }, window.atlasApi); } catch (e) { /* a broken hook never breaks the map */ }
-  try { window.dispatchEvent(new CustomEvent('atlas:deepzoom', { detail: { entering, k: view.k, cx: view.cx, cy: view.cy } })); } catch (e) { /* old engines */ }
 }

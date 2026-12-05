@@ -114,8 +114,13 @@ window.atlasStory = async function () {
   setWindow([0, LASTM]);
   return steps;
 };
+/* the story's counts come from checks/story.fixture.json (build.py puts it in BUILD.fixture, with the hash of the data
+   it was made for). Other data: one step says the fixture is out of date, and the steps that pin counts are skipped. */
+const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
 window.atlasSelfTest = async function () {
   const out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); };
+  const okFx = (name, pass, detail) => { if (FX_OK) ok(name, pass, detail); };
+  if (!FX_OK) ok('fixture out of date: checks/story.fixture.json was made for data ' + (FX.data || 'none') + ', this is ' + BUILD.data + ' (update its counts)', false, FX.made || '');
   window.atlasSelfTestSteps = out;
   const de = document.documentElement, loadKey = st.loadKey;
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setLens('side', 'all'); setLens('src', '');
@@ -178,24 +183,24 @@ window.atlasSelfTest = async function () {
   await frame2();
   const bw = st.focus.where;
   ok('Shift-drag draws a box: the where, counted the long way, the camera unmoved', bw && bw.k === 'b' && fStats().n === countIn(bw.B, st.win) && Math.abs(st.view.k - 4) < 1e-9 && dragTreat === 'drag', bw && [fStats().n, countIn(bw.B, st.win), dragTreat]);
-  // 6. the story of board 41 (narrow); 5 Dec 2026 counts, after 388 stranded works moved
+  // 6. the story (the phrase narrows the place); its counts from the fixture
   st.selfTesting = true;
   try { await compassCore(); } catch (e) { /* reported below */ }
   ok('the compass loads (compass.js, compass.json)', !!core && core.data.phrases.length > 3000, core && core.data.phrases.length);
   setF('phr', 'narrow');
   const S1 = await window.atlasStory(), sn = (k) => S1.find((s) => s.step.startsWith(k));
-  ok('story: whole map 16,057; the region 1,327', sn('01').n === 16057 && sn('02').n === 1327 && /^r0\|$/.test(sn('02').key), S1.map((s) => s.n).join(' '));
-  ok('story (narrow): “designers” in the region 280, the title one sentence', sn('03').n === 280 && sn('03').title === '“designers” in Design, creativity…' && !sn('03').ask, [sn('03').n, sn('03').title]);
-  ok('story: a box replaces the region, the phrase stays: 173 of the box’s 329', sn('04').n === 173 && sn('04').boxAlone === 329 && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
-  ok('story: Back undoes the box (280), Forward brings it back (173)', sn('05 ').n === 280 && sn('05b').n === 173, [sn('05 ').n, sn('05b').n]);
-  ok('story: a time lens filters every count, never the focus: 464, 155, 95 in Jun to Nov 2026', sn('06').region === 464 && sn('06').phrase === 155 && sn('06').n === 95 && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
+  okFx('story: whole map ' + int(FX.whole) + '; the region ' + int(FX.region), sn('01').n === FX.whole && sn('02').n === FX.region && /^r0\|$/.test(sn('02').key), S1.map((s) => s.n).join(' '));
+  okFx('story (narrow): “designers” in the region ' + FX.narrow + ', the title one sentence', sn('03').n === FX.narrow && sn('03').title === FX.title && !sn('03').ask, [sn('03').n, sn('03').title]);
+  okFx('story: a box replaces the region, the phrase stays: ' + FX.box + ' of the box’s ' + FX.boxAlone, sn('04').n === FX.box && sn('04').boxAlone === FX.boxAlone && sn('04').key.startsWith('b') && /\|q|\|p/.test(sn('04').key), [sn('04').n, sn('04').boxAlone, sn('04').key]);
+  okFx('story: Back undoes the box (' + FX.narrow + '), Forward brings it back (' + FX.box + ')', sn('05 ').n === FX.narrow && sn('05b').n === FX.box, [sn('05 ').n, sn('05b').n]);
+  okFx('story: a time lens filters every count, never the focus: ' + FX.lens.join(', ') + ' in the last six months', sn('06').region === FX.lens[0] && sn('06').phrase === FX.lens[1] && sn('06').n === FX.lens[2] && sn('06').key === sn('05 ').key, [sn('06').region, sn('06').phrase, sn('06').n]);
   ok('story: at most one focus treatment at every step, and one tag', S1.every((s) => s.treat.length <= 1) && S1.slice(1).every((s) => s.treat.length === 1), S1.map((s) => s.treat.join('+')).join(' '));
   setF('phr', 'replace'); const S2 = await window.atlasStory(), sr = (k) => S2.find((s) => s.step.startsWith(k));
-  ok('phrase switch, replace: the phrase on the whole map (535), “Only in” offered, then 280', sr('03 ').n === 535 && sr('03 ').offer && sr('03 ').key.startsWith('|') && sr('03c').n === 280 && sr('04').n === 173, S2.map((s) => s.step.slice(0, 3) + ' ' + s.n).join(', '));
+  okFx('phrase switch, replace: the phrase on the whole map (' + FX.phrase + '), “Only in” offered, then ' + FX.narrow, sr('03 ').n === FX.phrase && sr('03 ').offer && sr('03 ').key.startsWith('|') && sr('03c').n === FX.narrow && sr('04').n === FX.box, S2.map((s) => s.step.slice(0, 3) + ' ' + s.n).join(', '));
   setF('phr', 'ask'); forgetAsk(); const S3 = await window.atlasStory(), sa = (k) => S3.find((s) => s.step.startsWith(k));
-  const askedOnce = sa('03 ').ask && sa('03b') && sa('03b').n === 535 && askRule === 'replace';
+  const askedOnce = sa('03 ').ask && sa('03b') && sa('03b').n === FX.phrase && askRule === 'replace';
   commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); setWhat({ k: 'p', t: VKEY.get(STORY.phrase), how: 'find' }); await frame2();
-  ok('phrase switch, ask once: a question the first time, the answer kept for the session', askedOnce && !st.ask && !st.focus.where && fStats().n === 535 && !!st.offer, [sa('03 ').ask, askRule, fStats().n]);
+  okFx('phrase switch, ask once: a question the first time, the answer kept for the session', askedOnce && !st.ask && !st.focus.where && fStats().n === FX.phrase && !!st.offer, [sa('03 ').ask, askRule, fStats().n]);
   forgetAsk(); setF('phr', FDEF.phr);
   // 8. three treatments, each one only; no pink, no yellow box
   const T = VKEY.get(STORY.phrase);
@@ -217,7 +222,7 @@ window.atlasSelfTest = async function () {
   setLens('side', 'r'); const nR = fStats().n; setLens('side', 'all');
   setLens('src', 'chi'); const nC = fStats().n, chiChip = $('f-lenses').textContent; setLens('src', '');
   setWindow([NM - 6, LASTM]); const chip = document.querySelector('.lchip[data-lens="time"] .lv').textContent, strip = $('win-text').textContent; setWindow([0, LASTM]);
-  ok('lenses: research only 853 of 1,327; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === 853 && nC > 0 && nC < 1327 && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
+  okFx('lenses: research only ' + int(FX.research) + ' of ' + int(FX.region) + '; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === FX.research && nC > 0 && nC < FX.region && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
   // 11. Back and Forward
   commit({ where: null, what: null }, {}); activate({ kind: 'r', id: 3 }); setWhat({ k: 'p', t: T, how: 'find' }); await frame2();
   const kA = focusKey(st.focus);
@@ -227,14 +232,12 @@ window.atlasSelfTest = async function () {
   ok('Back and Forward: the button, the ] key and the browser’s Back walk every focus change', kB === 'r3|' && kC === kA && kD === 'r3|' && /pl=r/.test(location.hash), [kA, kB, kC, kD]);
   // 12. the deepest zoom
   commit({ where: null, what: null }, {}); stopFly();
-  const calls = st.deepCalls, dens = TERMS[0];
+  const dens = TERMS[0];
   st.view = clampV({ ...st.view, k: K_MAX, cx: dens[1], cy: dens[2] }); draw(); await frame2();
   const titles = new Set(); for (const i of ORDER) titles.add(titleOf(i));
   const drawnTexts = st.drawn.map((L) => (L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : ''));
   ok('no titles on the map at the deepest zoom without a place', st.drawn.every((L) => ['t', 'r', 'm'].includes(L.kind)) && !drawnTexts.some((t) => t.length > 30 && titles.has(t)), st.drawn.length);
-  ok('closest-zoom hook called', st.deep && st.deepCalls > calls);
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
-  ok('closest-zoom hook called on the way out', !st.deep);
   // 13. every jig control changes the picture
   const ALT = { pal: 'blue', r: 2.4, emph: 0.1, smooth: 'strong', lean: true, leanS: 0.2, fog: false, lev: 8, ld: 0.3, rbox: true, marks: true };
   for (const k of Object.keys(JDEF)) {
@@ -431,13 +434,13 @@ window.atlasSelfTest = async function () {
   const t0 = performance.now(); for (let k = 0; k < 20; k++) { st.view = panPx(st.view, 3, 0); drawNow(2.5); } const ms = (performance.now() - t0) / 20;
   commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H); draw();
   ok('a frame draws in under 30 ms here (with a region and phrase focus; the box draws on its CPU)', ms < 30, ms.toFixed(1) + ' ms');
-  // the trace, the invariants and the overlay: Peter's "visualizations in Society" state
+  // the trace, the invariants and the overlay agree, on a region with a phrase (“visualization” in Society)
   const hVZ = VKEY.get('visualization'), hSOC = REG.findIndex((g) => g.code === '9');
   commit({ where: { k: 'r', id: hSOC, how: 'address' }, what: { k: 'p', t: hVZ, how: 'address' } }, {}); st.view = homeView(st.view.W, st.view.H); draw(); await wait(90); draw();
   const hKinds = new Set(window.atlasTrace.entries().map((e) => e.kind));
   ok('the trace holds inputs, state changes, frames and panel renders', ['input', 'state', 'draw', 'panel'].every((k) => hKinds.has(k)) && window.atlasTrace.count > 0, [...hKinds]);
   const hIv = window.atlasInv(), hG = focusGeom(st.focus);
-  ok('Peter’s state: every invariant holds', hIv.every((r) => r.pass !== false) && hIv.length >= 7, hIv.filter((r) => r.pass === false).map((r) => r.rule + ': ' + r.detail));
+  ok('trace, invariants and overlay agree: every invariant holds on a region with a phrase', hIv.every((r) => r.pass !== false) && hIv.length >= 7, hIv.filter((r) => r.pass === false).map((r) => r.rule + ': ' + r.detail));
   ok('the outline is where the works are: 80% or more of the counted works inside, the tag on the piece that holds most', hG.share >= 0.8 && tagPiece(hG, st.scene.focus) === 0, [hG.n, hG.inside, hG.pieces.map((p) => p.n)]);
   ok('“visualizations” is not drawn as the focus’s word outside the outline', ulAll(st.scene).every((u) => insideRings(hG.rings, u.x, u.y)), ulAll(st.scene).length);
   const hWhy = window.atlasWhy();
@@ -452,12 +455,51 @@ window.atlasSelfTest = async function () {
   // the GPU context: lost and restored, the map comes back
   commit({ where: null, what: null }, {}); draw(); const g0 = pixSig();
   if (window.atlasDo.loseContext()) { await wait(150); const lost = !glOK; await wait(500); await frame2(); draw(); await frame2(); ok('a lost GPU context is restored and the map draws the same again', lost && glOK && pixSig() === g0, [lost, glOK]); }
+  // a double click on a word: one spot, one history step, then the zoom (its second click opens nothing)
+  { stopFly(); commit({ where: null, what: null }, {}); setF('wc', 'spot'); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
+    const L = st.drawn.find((q) => q.kind === 't'), r = glc.getBoundingClientRect(), h0 = hist.at, k0 = st.view.k;
+    if (L) {
+      const x = L.box.x + L.box.w / 2, y = L.box.y + L.box.h / 2, mouse = (type, detail) => glc.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y, detail, button: 0 }));
+      for (const n of [1, 2]) { pointerOn(glc, 'pointerdown', x, y); mouse('mousedown', n); pointerOn(glc, 'pointerup', x, y); mouse('click', n); }
+      mouse('dblclick', 2); await wait(320); await frame2();
+    }
+    ok('a double click on a word opens its spot once (one history step) and then zooms', !!L && st.focus.where && st.focus.where.k === 's' && st.focus.where.j === L.id && hist.at === h0 + 1 && st.view.k > k0 * 1.5, L && [termText(L.id), hist.at - h0, st.view.k.toFixed(2)]); }
+  stopFly(); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H); draw();
+  // Esc from a link in the pinned card closes the card
+  { const i = dotOnScreen(); pick(i ? i[0] : ORDER[0]); await frame2(); const a = document.querySelector('#card a');
+    if (a) { a.focus(); a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2(); }
+    ok('Esc with the focus on a link in the pinned card closes the card', !!a && st.picked === -1, [!!a, st.picked]); pick(-1); mapEl.focus(); }
+  // values from the address are made safe: the jig's ranges, a palette that exists, a box inside the map; spot links
+  { applyJ({ lev: 1e9, pal: 'constructor', r: -5, smooth: 'constructor', ld: 'x' });
+    const jOk = J.lev === 40 && J.pal === JDEF.pal && J.r === 0.5 && J.smooth === JDEF.smooth && J.ld === JDEF.ld && terrain().levels.length <= 40;
+    const jSeen = { ...J }; applyJ(JDEF);
+    const wb = whereFromUrl('b-50000,0,90000,20000', 'address');
+    ok('address values are clamped: jig numbers to their range, unknown palette and smoothing to the default, a box to the map', jOk && wb && wb.B.every((v) => v >= 0 && v <= 1), [jSeen, wb && wb.B]);
+    let jm = -1; for (let j = TN - 1; j >= 0 && jm < 0; j--) if (otherSpots({ j, t: TERMS[j][0] }).length) jm = j;
+    const back = jm >= 0 ? whereFromUrl(spotUrl(jm), 'address') : null, old = whereFromUrl('s' + jm, 'address');
+    ok('a spot link names its phrase and point, opens the same spot, and the old s<index> form still opens', back && back.j === jm && old && old.j === jm && spotUrl(jm).startsWith('s:' + VOC[TERMS[jm][0]][0] + '@'), [jm, spotUrl(jm)]); }
+  // a tag whose count changes while a box is drawn is rastered in one slot: the sprite cache does not grow
+  { draw(); const n0 = sprites.size, p0 = spritePages.length, x0 = st.view.ox - 80, y0 = st.view.oy - 60;
+    pointerOn(glc, 'pointerdown', x0, y0, { shiftKey: true });
+    const subs = new Set();
+    for (let k = 1; k <= 12; k++) { pointerOn(glc, 'pointermove', x0 + 12 * k, y0 + 9 * k, { shiftKey: true }); draw(); if (st.fscene && st.fscene.tag) subs.add(st.fscene.tag.sub); }
+    pointerOn(glc, 'pointercancel', x0 + 144, y0 + 108, { shiftKey: true }); draw();
+    ok('a box being drawn changes its count without new sprites', subs.size >= 4 && sprites.size === n0 && spritePages.length === p0, [subs.size, sprites.size - n0, spritePages.length]); }
+  // a full sprite atlas starts over at the start of a frame, and that frame still draws every label
+  { stopFly(); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 2.6, cx: TERMS[0][1], cy: TERMS[0][2] }); st.noFade = true; draw(); draw();
+    const want = st.drawn.length, g = spriteGen; spritesFull = true; draw();
+    const got = Lnow.list.filter((q) => q.S && q.S.gen === spriteGen).length;
+    ok('a full sprite atlas starts over between frames and no label blinks out', spriteGen === g + 1 && !spritesFull && st.drawn.length === want && got >= want, [want, st.drawn.length, got]);
+    st.view = homeView(st.view.W, st.view.H); draw(); st.noFade = false; }   // back home with no word mid-fade
+  // the memo keeps at most a few hundred keys, never dropping the lens, decay or where masks
+  { lensMask(); for (let k = 0; k < 1000; k++) remember('zz|' + k, () => k);
+    ok('the memo stays small and keeps the masks every frame reads', memo.size <= MEMO_MAX && memo.has('lens|' + lensKey()), memo.size); forget('zz|'); }
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };
 window.atlasState = () => ({ view: { ...st.view, ins: undefined }, focus: focusKey(st.focus), title: focusTitle(st.focus), n: fStats().n, F: { ...FJ }, lens: { ...st.lens }, ask: !!st.ask, offer: !!st.offer,
   treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheetMin: st.sheetMin,
-  drawn: st.drawn.length, drawnKinds: [...new Set(st.drawn.map((L) => L.kind))], deep: st.deep, lastDrawMs: st.lastDrawMs, J: { ...J }, dpr, cw: glc.width, ch: glc.height,
+  drawn: st.drawn.length, drawnKinds: [...new Set(st.drawn.map((L) => L.kind))], lastDrawMs: st.lastDrawMs, J: { ...J }, dpr, cw: glc.width, ch: glc.height,
   sprites: sprites.size, pages: spritePages.length, lstats: { ...lstats }, titles: st.titles.length, tool: st.tool, lens: { on: LP.on, held: LP.held, stats: LP.stats },
   compass: { on: cx.on, status: cx.status, label: cx.label, from: cx.res && cx.res.from, marked: st.drawn.filter((L) => L.kind === 'cp').length } });
 window.atlasLabelCounts = (centres) => {
