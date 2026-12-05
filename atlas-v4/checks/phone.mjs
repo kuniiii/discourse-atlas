@@ -92,7 +92,7 @@ const PIN = `(() => { const R = (el) => { if (!el) return null; const r = el.get
     x: xr, xTop: !!x && document.elementFromPoint((xr[0] + xr[2]) / 2, (xr[1] + xr[3]) / 2) === x, small: c ? [...c.querySelectorAll('a, button')].map((e) => R(e)).filter((q) => q[3] - q[1] < 43.95).length : -1,   /* rects are rounded to 0.1 px: 44 can read 43.99999 */ focus: s.focus, stop: s.sheet }; })()`;
 const pk = await ev(PIN);
 ok('a tap on a dot pins its work in a card docked over the sheet (8 px from each side, its lower edge over the sheet\u2019s top), with a title link at 15 px or more, a 44 px close button, every link 44 px tall, and Fit and Lens above it',
-  pk.picked === d.id && pk.card && pk.r[0] === 8 && pk.r[2] === 382 && pk.r[3] <= pk.panel[1] - 8 && pk.r[3] >= pk.panel[1] - 30 && /^https?:/.test(pk.href) && pk.font >= 15 && pk.x[2] - pk.x[0] >= 44 && pk.x[3] - pk.x[1] >= 44 && pk.xTop && pk.small === 0 && pk.zoom[3] <= pk.r[1], { dot: d, pk });
+  pk.picked === d.id && pk.card && pk.r[0] === 8 && pk.r[2] === 382 && pk.r[3] <= pk.panel[1] - 8 && pk.r[3] >= pk.panel[1] - 30 && /^https?:/.test(pk.href) && pk.font >= 15 && pk.x[2] - pk.x[0] >= 43.95 && pk.x[3] - pk.x[1] >= 43.95 && pk.xTop && pk.small === 0 && pk.zoom[3] <= pk.r[1], { dot: d, pk });
 await shot('3-pinned');
 // the card stays where it is while the map moves, and a tap on the open map closes it (and does nothing else)
 { await ev(`atlasDo.view(1); 1`); await sleep(500); const a = await ev(PIN);
