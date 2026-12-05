@@ -356,6 +356,9 @@ def main():
     JEV = json.load(open(jp))["answers"] if os.path.exists(jp) else {}
     jr = os.path.join(LABELS, "jev-about-ai-raw.json")  # history items: cached by source key
     JEVR = json.load(open(jr))["answers"] if os.path.exists(jr) else {}
+    # jev-about-ai.json is keyed by positional id: stop if an id now names another item than the one Jev was asked about
+    import idkeys
+    idkeys.check([(r["id"], item_key(r)) for r in out if not r.get("source_key") and r["id"] in JEV], "labels/jev-about-ai.json")
     for r in out:
         w = bool(r["ai"])
         p = ((JEVR.get(r["source_key"]) if r.get("source_key") else JEV.get(r["id"])) or {}).get("yes")

@@ -22,25 +22,30 @@ def dur(s):
     return sum(v * 60 ** i for i, v in enumerate(reversed(p))) if p else None
 
 
-for show, c in S["podcasts"].items():
-    d = os.path.join(ROOT, "corpus", "raw", "spoken", show); os.makedirs(d, exist_ok=True)
-    try:
-        raw = polite.get(c["rss"], agent=AGENT, timeout=60)
-    except polite.Blocked as e:  # this feed's host refused us: stop this show, never retry; the other shows go on
-        print(f"{show}: stopped, {e}", file=sys.stderr, flush=True)
-        continue
-    open(os.path.join(d, "feed.xml"), "wb").write(raw)
-    eps = []
-    for it in ET.fromstring(raw).iter("item"):
-        pd = it.findtext("pubDate")
-        dt = email.utils.parsedate_to_datetime(pd).date().isoformat() if pd else None
-        if not dt or dt < "2025-01-01":
+def main():
+    for show, c in S["podcasts"].items():
+        d = os.path.join(ROOT, "corpus", "raw", "spoken", show); os.makedirs(d, exist_ok=True)
+        try:
+            raw = polite.get(c["rss"], agent=AGENT, timeout=60)
+        except polite.Blocked as e:  # this feed's host refused us: stop this show, never retry; the other shows go on
+            print(f"{show}: stopped, {e}", file=sys.stderr, flush=True)
             continue
-        notes = it.findtext("content:encoded", namespaces=NS) or it.findtext("description") or ""
-        tr = it.find("podcast:transcript", NS)
-        eps.append({"title": (it.findtext("title") or "").strip(), "date": dt, "link": it.findtext("link"),
-                    "guid": it.findtext("guid"), "duration": dur(it.findtext("itunes:duration", namespaces=NS)),
-                    "episode_type": it.findtext("itunes:episodeType", namespaces=NS), "notes_html": notes,
-                    "transcript_url": tr.get("url") if tr is not None else None})
-    json.dump(eps, open(os.path.join(d, "episodes.json"), "w"), ensure_ascii=False)
-    print(show, len(eps), "episodes since 2025;", sum(1 for e in eps if e["episode_type"] == "full"), "full")
+        open(os.path.join(d, "feed.xml"), "wb").write(raw)
+        eps = []
+        for it in ET.fromstring(raw).iter("item"):
+            pd = it.findtext("pubDate")
+            dt = email.utils.parsedate_to_datetime(pd).date().isoformat() if pd else None
+            if not dt or dt < "2025-01-01":
+                continue
+            notes = it.findtext("content:encoded", namespaces=NS) or it.findtext("description") or ""
+            tr = it.find("podcast:transcript", NS)
+            eps.append({"title": (it.findtext("title") or "").strip(), "date": dt, "link": it.findtext("link"),
+                        "guid": it.findtext("guid"), "duration": dur(it.findtext("itunes:duration", namespaces=NS)),
+                        "episode_type": it.findtext("itunes:episodeType", namespaces=NS), "notes_html": notes,
+                        "transcript_url": tr.get("url") if tr is not None else None})
+        json.dump(eps, open(os.path.join(d, "episodes.json"), "w"), ensure_ascii=False)
+        print(show, len(eps), "episodes since 2025;", sum(1 for e in eps if e["episode_type"] == "full"), "full")
+
+
+if __name__ == "__main__":   # runs only as a script: importing it must never refetch the feeds
+    main()

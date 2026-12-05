@@ -6,7 +6,7 @@ Writes corpus/phrases.json: one row per phrase with its type (as reviewed by a m
 counts per lens / half-year / quarter, and its place in the hierarchy (head parent: the shorter phrase it ends with,
 "coding agent" -> "agent"; modifier parent: the shorter phrase it starts with, "harness engineering" -> "harness").
 """
-import csv, json, os, re, collections
+import csv, json, os, re, sys, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
@@ -82,6 +82,11 @@ def fix_key(k):
 def main():
     items = {json.loads(l)["id"]: json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl"))}
     cands = json.load(open(os.path.join(LABELS, "candidates_merged.json")))
+    # candidates_merged.json lists items by positional id: stop if an id now names another item
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import idkeys
+    idkeys.check([(i, items[i]["key"] if i in items else None) for i in sorted({i for c in cands for i in c["ids"]})],
+                 "labels/candidates_merged.json")
     rev = {}
     import glob
     for f in sorted(glob.glob(os.path.join(LABELS, "review-out-*.tsv"))):  # first round 1..4, then new1..N for later sources
