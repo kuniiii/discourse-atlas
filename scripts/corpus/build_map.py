@@ -3,7 +3,7 @@
   .venv/bin/python -I scripts/corpus/build_map.py EMB.npy [--centre]
   .venv/bin/python -I scripts/corpus/build_map.py --space SPACE.npy      the map since 3 Dec 2026 (see below)
 
-Space: the given embedding (free local model, see embed.py); --centre subtracts each lens's mean vector first, so
+Space: the given embedding (free local model, see embed_rich.py); --centre subtracts each lens's mean vector first, so
 the layout groups by subject more than by the kind of text. --space takes a space made by make_space.py (full text,
 each lens centred and CORAL-mapped, unit length; its sidecar SPACE.json says how) and uses it as it is. Row ids come
 from <stem>.ids.json next to the file, or work/emb-ids.json. Layout: UMAP 2D (cosine). Clusters: UMAP 10D, then

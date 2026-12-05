@@ -4,6 +4,7 @@ The seed is data/derived/items.json (round 1, 30 Nov 2026) as build_corpus.py us
 abstracts it took from data/derived/abstracts.json, news_text.json and the dead raw files venue-abstracts-s2.json and
 arxiv-abstracts.json. build_corpus.py now reads the frozen file instead, so none of those files are read any more.
 This script is the record of how the frozen file was made; it only needs to run again if the seed itself changes.
+data/derived/ was made by attic/code/scripts/build_derived.sh from the round-1 data/ files; neither is public.
 
 What each frozen row is for (its "_role", dropped when build_corpus reads the row):
   talk        the AI Engineer talks (1,359 rows; 1,339 reach the corpus). Kept whole: title only, no fetched text.
@@ -15,7 +16,7 @@ What each frozen row is for (its "_role", dropped when build_corpus reads the ro
               the old theme and currents overlay, and the url, lens, source group, venue and track that match it.
   newsletter  newsletter posts. They always leave the corpus (the clean-up of 1 Dec), but a Hacker News story whose
               title one of them shares lists it in also_in. Kept without their text.
-Left out:     the 136 Bluesky posts. They came from Peter's follow lists in the social media agent, always left the
+Left out:     the 136 social posts. They came from a personal list, not an AI source, always left the
               corpus, and never set an also_in. (So corpus/work/dropped-not-ai.jsonl no longer lists them.)
 
   .venv/bin/python scripts/corpus/freeze_seed.py           # writes the file
