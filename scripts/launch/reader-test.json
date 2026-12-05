@@ -1,0 +1,38 @@
+{
+  "what": "The picks-data reader test (INTENT-AND-PLAN.md 3.1): three reader personas judge the picks of 10 random places; the bar is at least 9 of 10 places with no off-topic pick. Judged by the builder agent (Claude Opus, 5 Dec 2026) reading each persona's way, from the titles and reasons a visitor sees. A model's judgement, not readers'.",
+  "personas": {
+    "hn": "Hacker News visitor: a builder, opens a link only when the title says why it belongs here",
+    "academic": "HCI academic: knows the venues, asks whether the papers are the ones the field would name",
+    "startup": "Startup innovation person: wants the company and the talk worth the time, reads fast"
+  },
+  "rounds": [
+    { "rule": "central third by text only; regions by each cluster's centre", "seed": 20261205, "off": ["c:53", "r:5", "r:0"],
+      "note": "r:5 led with an AI-native commercial insurance broker, r:0 with an offshore wind datacenter company (both the most central YC company of a small fringe cluster); c:53 with a story about a neural nets textbook." },
+    { "rule": "regions also inside the half of the region closest to its centre; no top-half signal rule", "seed": 20261205, "off": ["c:54", "c:42"], "weak": ["c:53"],
+      "note": "Thin texts sit near any centre: 'The Agent Network' (a podcast on agents) led Benchmarks, a YC one-liner 'Diffusing AI into critical industries' sat in AI governance." },
+    { "rule": "the rule now: also half of the 15 nearest works by text in the place", "seed": 20261205, "off": ["c:53"], "clean": 9 },
+    { "rule": "the rule now, held-out sample, no change after reading it", "seed": 20261206, "off": ["c:52"], "clean": 9 }
+  ],
+  "verdicts": [
+    { "place": "c:53", "seed": 20261205, "hn": ["off", "Michael Nielsen's neural nets book coming down is not about AI futures."], "academic": ["off", "Same story; the HCAI paper is fine."], "startup": ["off", "Same; and no talk or company here, only 3 picks."] },
+    { "place": "c:58", "seed": 20261205, "hn": ["ok", "'Agent memory as a file format' is the one to open."], "academic": ["ok", "ChoiceMates and MetaAgents are the cited agent papers."], "startup": ["ok", "The context management talk is worth the time."] },
+    { "place": "r:5", "seed": 20261205, "hn": ["ok", "o1 diagnosing ER patients is the story people remember."], "academic": ["ok", "The two AI companion papers lead the region by citations."], "startup": ["ok", "Kaigo Health fits care at home."] },
+    { "place": "c:16", "seed": 20261205, "hn": ["ok", "Hunyuan3D and Voyager are real 3D releases."], "academic": ["ok", "ImaginateAR and Sensible Agent, both UIST 2025."], "startup": ["ok", "On topic, but no company or talk."] },
+    { "place": "c:43", "seed": 20261205, "hn": ["ok", "Scraping as theft of labor, shredded books: on point."], "academic": ["ok", "Thin signal: two CHI 2026 papers tied at 7 citations."], "startup": ["ok", "Readable, nothing to buy or build here."] },
+    { "place": "c:2", "seed": 20261205, "hn": ["ok", "Claude Design, 1,235 points."], "academic": ["ok", "A C&C paper on designerly thinking, an arXiv paper on practice."], "startup": ["ok", "Figma keynote and a Dive Club episode: the best place in the sample."] },
+    { "place": "r:0", "seed": 20261205, "hn": ["ok", "Same design picks lead the region."], "academic": ["ok", "Artographer from heritage and critical design adds breadth."], "startup": ["ok", "awen, a visual tool, fits."] },
+    { "place": "c:54", "seed": 20261205, "hn": ["ok", "ARC-AGI-3 twice (story and episode) and an eval study."], "academic": ["ok", "Benchmarks all through."], "startup": ["ok", "ARC Prize Foundation and an evals talk."] },
+    { "place": "c:47", "seed": 20261205, "hn": ["ok", "A search engine from scratch, 699 points."], "academic": ["ok", "A CHI 2026 taxonomy of web search."], "startup": ["ok", "Turbopuffer episode, Airweave, a 104k-view talk."] },
+    { "place": "c:42", "seed": 20261205, "hn": ["ok", "The two most argued policy stories."], "academic": ["ok", "AI audit tooling, 112 citations. One title ends in 'CSCW006', a data slip."], "startup": ["ok", "A governance talk; no company, fine."] },
+    { "place": "c:47", "seed": 20261206, "hn": ["ok", "As above."], "academic": ["ok", "As above."], "startup": ["ok", "As above."] },
+    { "place": "r:7", "seed": 20261206, "hn": ["ok", "Project Glasswing, the lethal trifecta talk."], "academic": ["ok", "PrivWeb for web agents."], "startup": ["ok", "A pentesting company and a red-teaming episode."] },
+    { "place": "r:13", "seed": 20261206, "hn": ["ok", "Claude Fable 5 is a model release, close enough to agent products."], "academic": ["ok", "Cocoa, 78 citations."], "startup": ["ok", "Claude Code talk and episode, browser infra company."] },
+    { "place": "c:32", "seed": 20261206, "hn": ["ok", "Two CEO-and-AI stories."], "academic": ["ok", "Future of workers and manager clone agents."], "startup": ["ok", "On topic; no company."] },
+    { "place": "c:12", "seed": 20261206, "hn": ["weak", "Vid2Coach's title does not say accessibility."], "academic": ["ok", "VLM help for blind users; Vid2Coach is for blind users too."], "startup": ["ok", "Research only, as the place is."] },
+    { "place": "c:39", "seed": 20261206, "hn": ["ok", "Astra for Law, note takers and lawyers."], "academic": ["ok", "LLM vs lawyer advice, 33 citations."], "startup": ["ok", "A legal AI company."] },
+    { "place": "c:20", "seed": 20261206, "hn": ["ok", "Nothing from HN, but on topic."], "academic": ["ok", "AACessTalk, 41 citations."], "startup": ["ok", "Research only; the place is all research."] },
+    { "place": "c:52", "seed": 20261206, "hn": ["off", "'Cute for Good' and 'Efference' say nothing."], "academic": ["off", "A grab bag; the model named it 'Mixed'."], "startup": ["off", "Nothing to open."] },
+    { "place": "c:56", "seed": 20261206, "hn": ["ok", "Research only."], "academic": ["ok", "Conversational XAI, cognitive forcing: the right papers."], "startup": ["ok", "Readable."] },
+    { "place": "c:5", "seed": 20261206, "hn": ["ok", "Generative art over the years."], "academic": ["ok", "A DIS systematic review, a C&C paper on creativity tools."], "startup": ["ok", "A Config India talk and a visual tool."] }
+  ]
+}
