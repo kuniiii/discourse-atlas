@@ -118,9 +118,11 @@ const PICKS = (() => {
      opts.coreOf(v) -> the name of the part a pick is central in, or null for the set itself (the default); a region
      passes the work's cluster name, with opts.centre giving closeness within each cluster.
      opts.near(v, inSet) -> share of v's nearest works by text in the set; without it the neighbour test is skipped.
+     opts.perSource -> at most this many from one source (default PER_SOURCE; the page's sources filter raises it when
+     the filter keeps one or two sources, where the cap would leave every place under MIN).
      Returns [{ i, id, source, side, signal, reason, rank, of, group, centre, near, loose? }] in display order. */
   function picksFor(M, ids, n = 5, opts = {}) {
-    const P = prepare(M);
+    const P = prepare(M), CAP = Math.max(PER_SOURCE, opts.perSource || 0);
     const works = CA.worksOf(M, ids).filter((v) => !M.TW[v]);
     if (!works.length || n <= 0) return [];
     if (typeof opts.centre !== 'function') throw new Error('picksFor needs opts.centre');
@@ -162,7 +164,7 @@ const PICKS = (() => {
     const take = (v, reason, extra) => {
       titles.add(normTitle(titleOf(v)));
       const s = P.SRCI[v];
-      perSrc.set(s, (perSrc.get(s) || 0) + 1);   // at most PER_SOURCE
+      perSrc.set(s, (perSrc.get(s) || 0) + 1);   // at most CAP
       out.push({ i: v, id: M.ID[v], source: SRC[s], side: sideOfSrc(s), signal: M.SG[v] ?? null, reason,
         rank: P.RK[v] || null, of: P.RGN[v] || null, group: P.GRP[v] >= 0 ? P.gNames[P.GRP[v]] : null,
         centre: Math.round(centreOf(v) * 1000) / 1000, near: nearOf(v) == null ? null : Math.round(nearOf(v) * 100) / 100, ...extra });
@@ -178,14 +180,15 @@ const PICKS = (() => {
       const sides = new Set(out.map((p) => p.side));
       const prefer = (v) => { const s = P.SRCI[v]; return (perSrc.get(s) ? 4 : 0) + (sides.has(sideOfSrc(s)) ? 2 : 0) + (s === 4 ? 0 : 1); };
       let best = -1;
-      for (const v of loose) if (!titles.has(normTitle(titleOf(v))) && (perSrc.get(P.SRCI[v]) || 0) < PER_SOURCE && (best < 0 || prefer(v) < prefer(best)) && onTopic(v) && !repeats(v)) best = v;   // loose is most central first
+      for (const v of loose) if (!titles.has(normTitle(titleOf(v))) && (perSrc.get(P.SRCI[v]) || 0) < CAP && (best < 0 || prefer(v) < prefer(best)) && onTopic(v) && !repeats(v)) best = v;   // loose is most central first
       if (best < 0) return false;
       const key = P.SRCI[best] + '|' + coreOf(best), k = 1 + out.filter((p) => p.loose && P.SRCI[p.i] + '|' + coreOf(p.i) === key).length;
       take(best, looseReason(P, best, k, coreOf(best)), { loose: true });
       return true;
     };
     // round 1: the best of each signalled source, one slot kept for a work with no count; round 2: the second best
-    for (let round = 0; round < 2 && out.length < n; round++) {
+    // (and on to round CAP when a filter keeps few sources)
+    for (let round = 0; round < CAP && out.length < n; round++) {
       const heads = [];
       for (const s of bySrc.keys()) if ((perSrc.get(s) || 0) === round) { const v = nextOf(s); if (v >= 0) heads.push(v); }
       const onSide = (v) => out.filter((p) => p.side === sideOfSrc(P.SRCI[v])).length;
@@ -205,7 +208,7 @@ const PICKS = (() => {
         .sort((a, b) => centreOf(a) - centreOf(b) || (M.ID[a] < M.ID[b] ? -1 : 1));
       for (const v of wide) {
         if (out.length >= Math.min(n, MIN)) break;
-        if (titles.has(normTitle(titleOf(v))) || (perSrc.get(P.SRCI[v]) || 0) >= PER_SOURCE || repeats(v)) continue;
+        if (titles.has(normTitle(titleOf(v))) || (perSrc.get(P.SRCI[v]) || 0) >= CAP || repeats(v)) continue;
         take(v, wideReason(M, P, v), { wide: true });
       }
     }

@@ -2,8 +2,8 @@
    view of a step comes back with it. The address keeps v3's keys, so an atlas-v3 link opens the same view here:
    w (the window), l (the what: p:<phrase> or k:<current>), z (the view), t (the tab), pl (a region r<code>, a cluster
    c<code> or a spot s:<phrase>@<x>,<y>, the phrase's spot nearest that point, so a link survives new data; the old
-   s<j> still opens), b (a box), nb (a work's neighbourhood), cq=1 (the phrase from the compass), sd and src (the
-   lenses), tm, hl, f (time), wc, fp, fw, fd (the focus switches), it (the pinned work), j (the jig, its changes from
+   s<j> still opens), b (a box), nb (a work's neighbourhood), cq=1 (the phrase from the compass), src (the
+   sources filter, #src=chi,uist; an older sd, the side, still opens), tm, hl, f (time), wc, fp, fw, fd (the focus switches), it (the pinned work), j (the jig, its changes from
    the defaults), jig=1 (the jig open; it is closed for a visitor), pn=0, in=0.
    Exports: hist, histStep, goHist, scheduleHash, writeHash, applyHash, stateHash. */
 const hist = { at: 0, top: 0, list: [], native: true };
@@ -85,8 +85,7 @@ function xHash() {
   if (f.where && (f.where.k === 'r' || f.where.k === 'c' || f.where.k === 's')) x.pl = whereUrl(f.where);
   if (f.where && f.where.k === 'n') x.nb = M.ID[f.where.i];
   if (f.what && f.what.k === 'p' && f.what.cmp) x.cq = '1';
-  if (st.lens.side !== 'all') x.sd = st.lens.side;
-  if (st.lens.src) x.src = st.lens.src;
+  if (lensOn()) x.src = srcToAddr(srcIdx());   // the sources filter: #src=chi,uist
   if (FJ.wc !== FDEF.wc) x.wc = FJ.wc;
   if (FJ.phr !== FDEF.phr) x.fp = FJ.phr; if (FJ.work !== FDEF.work) x.fw = FJ.work; if (FJ.draw !== FDEF.draw) x.fd = FJ.draw;
   if (st.picked >= 0) x.it = KEYS ? KEYS[st.picked] : M.ID[st.picked];   // the stable key once keys.v1.json is in (share.js)
@@ -111,7 +110,7 @@ function applyHash(h) {
     let jo = {}; try { jo = x.j && tools ? JSON.parse(x.j) : {}; } catch (e) { jo = {}; }
     applyJ({ ...JDEF, ...jo });
     applyF({ wc: x.wc, phr: x.fp, work: x.fw, draw: x.fd });
-    st.lens = { side: ['r', 'b'].includes(x.sd) ? x.sd : 'all', src: x.src && gByKey.has(x.src) && !SIDE_GROUP[x.src] ? x.src : '' };
+    st.lens = { src: srcFromAddr(x.src, x.sd).map((k) => SRC.units[k].key) };   // an older address's side (sd) too
     st.entry = tools && ENTRY_OK.includes(x.entry) ? x.entry : 'a';
     st.jig = tools && x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
     if (st.jig) document.body.classList.add('jig-avail');
@@ -130,7 +129,7 @@ function applyHash(h) {
     setTab(o.t, true);
   } finally { applying = false; }
   dirty.dots = dirty.focus = dirty.ground = true;
-  paintTM(); renderTimeline(); paintBar(); paintWindow(); paintLegend(); renderPanel(); renderPin(); redraw();
+  paintTM(); renderTimeline(); paintBar(); paintWindow(); paintLegend(); renderPanel(); renderPin(); paintSrcList(); redraw();
   if (st.focus.what && st.focus.what.cmp && st.focus.what.k === 'p') openCompassOn(st.focus.what.t);
 }
 /* a hand-edited address (not a step of the trail: popstate handles those) */

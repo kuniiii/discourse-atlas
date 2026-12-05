@@ -91,6 +91,30 @@ button { font-family: inherit; color: var(--ink); }
 .fpop button { display: block; width: 100%; text-align: left; font-size: 13px; border: 0; background: none; padding: 5px 12px; cursor: pointer; }
 .fpop button:hover, .fpop button[aria-pressed="true"] { background: var(--sel); }
 .combo .model-tag { position: absolute; left: 10px; top: calc(100% + 4px); }
+/* the sources list (sources.js): in the bar's popover, and in the phone sheet's Sources tab */
+.fpop.wide { width: 452px; max-width: 92vw; padding: 10px 14px 10px; max-height: calc(100vh - var(--bar) - 24px); }
+.srcl { display: grid; gap: 10px; font-size: 13px; }
+.srcl-pre { display: flex; flex-wrap: wrap; gap: 5px; }
+.fpop .srcl-pre button.srcp, .srcp { display: inline-block; width: auto; font: inherit; font-size: 12px; line-height: 1.5; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--white); cursor: pointer; }
+.fpop .srcl-pre button.srcp:hover, .srcp:hover { background: var(--surface-2); }
+.fpop .srcl-pre button.srcp[aria-pressed="true"], .srcp[aria-pressed="true"] { background: var(--sel); font-weight: 600; }
+.srcl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; align-items: start; border-top: 1.5px solid var(--ink); padding-top: 4px; }
+.srcl-kind { display: grid; padding-top: 6px; }
+.srcl-row { display: grid; grid-template-columns: 13px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 22px; cursor: pointer; }
+.srcl-row .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srcl-row .n { font-family: var(--font-mono); font-size: 11px; color: var(--muted-2); }
+.srcl-row[data-zero="1"] .lab { color: var(--muted); }
+.srcl-row:hover .lab { text-decoration: underline; text-underline-offset: 3px; }
+.srcl-h .lab { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; font-weight: 500; }
+.srcl-d .lab { font-weight: 500; }
+.srcl-in { padding-left: 21px; }
+.srcl-h { margin-top: 2px; }
+.srcl-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.srcl input { appearance: none; -webkit-appearance: none; margin: 0; width: 13px; height: 13px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--white); cursor: pointer; }
+.srcl input:checked { background: var(--ink); box-shadow: inset 0 0 0 2px var(--white); }
+.srcl input:indeterminate { background: linear-gradient(var(--ink), var(--ink)) center / 7px 1.5px no-repeat var(--white); }
+.srcl-note { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--muted-2); }
+.tab[data-tab="sources"] { display: none; }
 .opts { width: 34rem; max-width: 92vw; list-style: none; }
 .opt { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 14px; cursor: pointer; font-size: 14px; }
 .opt[aria-selected="true"] { background: var(--sel); }
@@ -320,6 +344,11 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .tstrip #presets { display: none; }
   .tl { height: 30px; }
   .opts { position: fixed; left: 8px; right: 8px; top: calc(var(--bar) + 4px); width: auto; }
+  .tab[data-tab="sources"] { display: inline-flex; }
+  .srcl-cols { grid-template-columns: minmax(0, 1fr); }
+  .srcl-row { min-height: 34px; font-size: 14.5px; grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .srcl input { width: 18px; height: 18px; }
+  .srcp { font-size: 13.5px; line-height: 2; }
   .opt { grid-template-columns: 4rem minmax(0, 1fr) auto; font-size: 15px; padding: 9px 12px; }
   .pin-card { width: calc(100vw - 24px); }
   .sq { width: 40px; height: 40px; }
@@ -419,6 +448,7 @@ body:not(.loading) .loading-note { display: none; }
       <button class="tab" type="button" role="tab" data-tab="focus" aria-selected="true">Focus <span class="num" id="tab-focus-n"></span></button>
       <button class="tab" type="button" role="tab" data-tab="compass" aria-selected="false">Compass</button>
       <button class="tab" type="button" role="tab" data-tab="about" aria-selected="false">About</button>
+      <button class="tab" type="button" role="tab" data-tab="sources" aria-selected="false">Sources <span class="num" id="tab-src-n"></span></button>
     </div>
     <button class="side-x" type="button" id="panel-close" aria-label="Close the panel">×</button>
   </div>

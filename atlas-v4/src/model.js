@@ -243,19 +243,6 @@ const CA = (() => {
     }
     return f;
   }
-  /* the side and source lenses as a mask of works (null: no lens) */
-  function lensWorks(M, side, src) {
-    if ((!side || side === 'all') && !src) return null;
-    const g = src ? groupSet(M, src) : null, f = new Uint8Array(M.N);
-    for (let v = 0; v < M.N; v++) {
-      if (M.TW[v]) continue;
-      if (side === 'r' && M.L[v] !== 1) continue;
-      if (side === 'b' && M.L[v] === 1) continue;
-      if (g && !dotLit(M, g, v)) continue;
-      f[v] = 1;
-    }
-    return f;
-  }
   /* ---------- the sources a visitor can filter to, read from the data (never listed by hand) ----------
      Each of the data's dishes (a venue, arXiv, an event series, Hacker News, YC, the podcasts) is one source. A dish
      whose items carry several source names (the year and "online" dropped) is split into them: AI Engineer talks into
@@ -364,7 +351,7 @@ const CA = (() => {
     p.push('b=' + (s.b ? s.b.map((x) => Math.round(x * 1e4)).join(',') : 'none'));
     if (s.z) p.push('z=' + s.z.k.toFixed(3) + ',' + s.z.cx.toFixed(4) + ',' + s.z.cy.toFixed(4));
     if (s.t) p.push('t=' + s.t);
-    for (const [k, v] of Object.entries(s.x || {})) if (v != null && v !== '') p.push(k + '=' + encodeURIComponent(v));
+    for (const [k, v] of Object.entries(s.x || {})) if (v != null && v !== '') p.push(k + '=' + encodeURIComponent(v).replace(/%2C/g, ','));
     return '#' + p.join('&');
   }
   function decodeHash(h) {
@@ -396,6 +383,6 @@ const CA = (() => {
     return (sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.:;!?-]+$/, '') + '…';
   }
   return { inBox, normBox, b64u8, stemsOf, model, rankKey, byRank, inW, dotInW, groupSet, litSet, dotLit, workOf, worksOf, eachPh,
-    decayWeights, monthWorks, boxStats, distinctPhrases, FIND_MIN, BRIDGE_LIFT, boxFinding, whereItems, spotWorks, focusWorks, lensWorks, sourceUnits, srcWorks, srcCounts, unitsOfGroup, slugOf,
+    decayWeights, monthWorks, boxStats, distinctPhrases, FIND_MIN, BRIDGE_LIFT, boxFinding, whereItems, spotWorks, focusWorks, sourceUnits, srcWorks, srcCounts, unitsOfGroup, slugOf,
     focusCount, nearestWorks, encodeHash, decodeHash, wrap, clip };
 })();

@@ -1,11 +1,11 @@
-/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus, Compass and About. The Focus tab is one template
+/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus, Compass and About (and Sources on a phone). The Focus tab is one template
    for any focus: the trail with Back and Forward, how it was made, the sentence, the count, the sides with a
    tick for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
    Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheetMin, relayout, timeOn, timeLabel, lensWords. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
-  t = ['focus', 'about'].concat(COMPASS ? ['compass'] : []).includes(t) ? t : 'focus';
+  t = ['focus', 'about'].concat(COMPASS ? ['compass'] : [], phone() ? ['sources'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   if (!quiet) { if (!st.panel) setPanelOpen(true); if (st.sheetMin) setSheetMin(false); renderPanel(); scheduleHash(); }
@@ -17,6 +17,7 @@ function renderPanel(keepScroll) {
   paintTabs();
   if (st.tab === 'compass') parts.push(renderCompass());
   else if (st.tab === 'about') parts.push(...aboutParts());
+  else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('sheet')));   // a phone: the bar's list, in the sheet
   else parts.push(...renderFocus());
   scrollEl.replaceChildren(...parts);
   if (keepScroll) scrollEl.scrollTop = scroll;
@@ -35,7 +36,7 @@ $('grab').addEventListener('click', () => setSheetMin(!st.sheetMin));
 const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
 const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return w[0] === w[1] ? a : a.slice(-4) === b.slice(-4) ? a.slice(0, 3) + ' to ' + b : a + ' to ' + b; };
 const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
-const lensWords = () => [st.lens.side === 'r' ? 'research only' : st.lens.side === 'b' ? 'industry and builders only' : '', st.lens.src ? gByKey.get(st.lens.src).label + ' only' : ''].filter(Boolean).join(', ');
+const lensWords = () => (lensOn() ? srcWords() + ' only' : '');
 const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'newer weighs more' }) : null);
 const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' });
 /* the lean: within 5 points of the whole map in the same window is "about as common" */
@@ -161,7 +162,7 @@ function renderFocus() {
   const f = st.focus, S = fStats(), wh = f.where, secs = [];
   const status = compassStatus();
   /* the start (entry.js): a or c in place of the whole map's panel, unless the compass or a question is speaking */
-  if (isEmpty(f) && PK && st.entry !== 'b' && !status && !st.ask) return entryParts();
+  if (isEmpty(f) && PK && st.entry !== 'b' && !status && !st.ask && !lensOn()) return entryParts();
   const head = E('section', { class: 'sec', id: 'fx-head' });
   if (status) head.append(...[].concat(status));
   if (st.ask) head.append(askBox());
@@ -169,7 +170,7 @@ function renderFocus() {
   if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', { class: 'fx-headrow' }, modelTag(), f.what ? null : copyButton('fx-copy', 'Copy link', () => placeUrl(wh.k, wh.id))));
   secs.push(head);
   /* the picks first, above the fold, before any count (J1); then the numbers */
-  const picks = isEmpty(f) ? null : picksSection(f);
+  const picks = isEmpty(f) && !lensOn() ? null : picksSection(f);   // under a sources filter the whole map has picks too
   if (picks) secs.push(picks);
   const stats = picks ? E('section', { class: 'sec', id: 'fx-stats' }) : head;
   if (wh && wh.k === 's') stats.append(spotLine(wh));
@@ -178,7 +179,7 @@ function renderFocus() {
   const F = findingParts(f, S);
   if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
   if (F.acts.length) stats.append(E('div', { class: 'fx-acts' }, F.acts));
-  if (isEmpty(f)) stats.append(E('p', { class: 'small', text: 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
+  if (isEmpty(f) && !lensOn()) stats.append(E('p', { class: 'small', text: 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
   if (stats !== head) secs.push(stats);
   if (f.what && f.what.cmp && cx.on && cx.res) secs.push(ringsSection());
   if (!isEmpty(f)) {
@@ -201,9 +202,10 @@ function renderFocus() {
   return secs;
 }
 /* the method lines in the data name their files; a visitor reads the words without them */
-const noFiles = (s) => String(s || '').replace(/\s*\((?:[^()]*?[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl))[^()]*\)/g, '')
-  .replace(/\s*(?:from|in) (?:[\w-]+\/)+[\w.-]+\.(?:json|py|npy|jsonl)(?:, [\w./-]+\.(?:json|py|npy|jsonl))*/g, '')
-  .replace(/[^.]*\b[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl)\b[^.]*\.\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+const noFiles = (s) => String(s || '').replace(/\s*\((?:[^()]*?[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl|mjs))[^()]*\)/g, '')
+  .replace(/\s*(?:from|in) (?:[\w-]+\/)+[\w.-]+\.(?:json|py|npy|jsonl|mjs)(?:, [\w./-]+\.(?:json|py|npy|jsonl|mjs))*/g, '')
+  .replace(/[^.]*\b[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl|mjs)\b[^.]*\.\s*/g, ' ')
+  .replace(/[;,]?\s*[^;.]*?\b[\w-]+\.(?:json|py|npy|jsonl|mjs)\b[^;.]*(?=[.;])/g, '').replace(/\s{2,}/g, ' ').trim();   // a bare file name's clause
 /* the About tab: what is on the map, how it is made, what it cannot show, method and data, keys */
 function aboutParts() {
   const P = (...k) => E('p', null, ...k);

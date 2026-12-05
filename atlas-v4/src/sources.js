@@ -1,0 +1,130 @@
+/* sources.js: the Sources filter (Peter, 5 Dec 2026: "filtering down to different sources, not just binary industry vs
+   academia"). Any set of the data's sources (model.js: sourceUnits reads them from the data): CHI and UIST, Hacker
+   News, the AI Engineer talks, two podcasts. The Sources chip in the bar opens the list; on a phone the same list is the
+   sheet's Sources tab. The list: presets (the two sides among them), then each kind with its sources, every one with
+   its works in the window and a checkbox. Nothing checked is every source. The filter fades the dots outside it, and
+   every count, the panel, the picks, find and the address (#src=chi,uist) follow it.
+   Exports: SRC_KINDS, SRC_PRESETS, srcIdx, setSources, toggleUnits, srcWords, srcFromAddr, srcToAddr, srcListEl,
+   paintSrcList, srcN. */
+const SRC_STREAM = (() => { const s = new Int8Array(SRC.units.length).fill(-1); for (let i = 0; i < N; i++) if (s[SRC.UI[i]] < 0) s[SRC.UI[i]] = M.STR[i]; return s; })();
+/* the kinds in their order (papers first), each with its dishes; a kind of one source shows as one row */
+const SRC_KINDS = KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAME[k], dishes: SRC.dishes.filter((d) => d.kind === k) }))
+  .filter((K) => K.dishes.length).map((K) => ({ ...K, units: K.dishes.flatMap((d) => d.units) }));
+const SRC_ORDER = SRC_KINDS.flatMap((K) => K.units);   // units in the list's order
+const unitsWhere = (f) => SRC.units.map((u, k) => k).filter((k) => f(SRC.units[k], k));
+/* presets: every source, the two sides, then the kinds a visitor asked for by name; a preset no data fills is left out */
+const SRC_PRESETS = [
+  { key: 'all', name: 'All', words: '', units: [] },
+  { key: 'research', name: 'Research', words: 'research', units: unitsWhere((u) => u.kind === 1), title: 'Research: venue papers and arXiv' },
+  { key: 'builders', name: 'Industry', words: 'industry and builders', units: unitsWhere((u) => u.kind !== 1), title: 'Industry and builders: talks, Hacker News, YC, podcasts' },
+  { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, no arXiv' },
+  { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
+  { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
+  { key: 'hn', name: 'HN', words: 'Hacker News', units: unitsWhere((u) => u.kind === 2), title: 'Hacker News' },
+  { key: 'podcasts', name: 'Podcasts', words: 'podcasts', units: unitsWhere((u) => u.kind === 4) },
+].filter((p) => p.key === 'all' || p.units.length);
+/* a set of units, in the data's order; every source is the same as none (no filter) */
+const normUnits = (idx) => { const a = [...new Set(idx.filter((k) => k >= 0 && k < SRC.units.length))].sort((x, y) => x - y); return a.length === SRC.units.length ? [] : a; };
+const srcIdx = () => st.lens.src.map((k) => SRC.byKey.get(k));
+const sameSet = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+/* names: a source alone in its kind goes by the kind (Hacker News, YC); talks drop the word under the Talks head */
+const kindOf = (k) => SRC_KINDS.find((K) => K.kind === SRC.units[k].kind);
+const unitName = (k) => (kindOf(k).units.length === 1 ? kindOf(k).name : SRC.units[k].label);
+const rowName = (k) => unitName(k).replace(/\s+talks$/i, '');
+const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+/* the filter in a few words: a preset's words, else whole kinds, whole split dishes and sources, at most three named */
+function srcWords(idx) {
+  idx = normUnits(idx || srcIdx());
+  if (!idx.length) return '';
+  const p = SRC_PRESETS.find((q) => q.key !== 'all' && sameSet(normUnits(q.units), idx));
+  if (p) return p.words;
+  const left = new Set(idx), parts = [], has = (k) => left.has(k);
+  for (const K of SRC_KINDS) if (K.units.length > 1 && K.units.every(has)) { parts.push(K.name); K.units.forEach((k) => left.delete(k)); }
+  for (const d of SRC.dishes) if (d.split && d.units.length > 1 && d.units.every(has) && kindOf(d.units[0]).dishes.length > 1) { parts.push(d.label); d.units.forEach((k) => left.delete(k)); }
+  for (const k of SRC_ORDER) if (left.has(k)) parts.push(unitName(k));
+  return parts.length <= 3 ? andList(parts) : parts.slice(0, 2).join(', ') + ' and ' + (parts.length - 2) + ' more';
+}
+/* ---------- the address: #src=chi,uist; a data group's key stands for its sources when all of them are in ---------- */
+const SRC_GROUPS = GR.map((g) => ({ key: g.key, units: CA.unitsOfGroup(M, g.key) })).filter((g) => g.units.length > 1 && !SRC.byKey.has(g.key))
+  .sort((a, b) => b.units.length - a.units.length);
+function srcToAddr(idx) {
+  const left = new Set(normUnits(idx)), out = [];
+  for (const g of SRC_GROUPS) if (g.units.every((k) => left.has(k))) { out.push(g.key); g.units.forEach((k) => left.delete(k)); }
+  for (const k of SRC_ORDER) if (left.has(k)) out.push(SRC.units[k].key);
+  return out.join(',');
+}
+/* a source's key, a group's key (research, aie, podcasts, ...; an older address's one-source lens), or an older
+   address's side (sd=r, sd=b), which narrows whatever src holds */
+function srcFromAddr(src, sd) {
+  const want = [];
+  for (const t of String(src || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (SRC.byKey.has(t)) want.push(SRC.byKey.get(t));
+    else if (M.gBit.has(t)) want.push(...CA.unitsOfGroup(M, t));
+  }
+  let idx = normUnits(want);
+  if (sd === 'r' || sd === 'b') { const side = SRC_PRESETS.find((p) => p.key === (sd === 'r' ? 'research' : 'builders')).units; idx = idx.length ? idx.filter((k) => side.includes(k)) : side.slice(); if (!idx.length) idx = side.slice(); }
+  return normUnits(idx);
+}
+/* ---------- counts in the window (decay: weighted), per source and per group of sources ---------- */
+const srcCountsNow = () => remember('srcc|' + wkey(), () => CA.srcCounts(M, st.win, MW()));
+function srcN(idx) {
+  if (idx.length === 1) return srcCountsNow()[idx[0]];
+  return remember('srcn|' + wkey() + '|' + idx.join(','), () => {
+    const m = CA.srcWorks(M, idx), mw = MW(); let n = 0;
+    for (let v = 0; v < N; v++) if (m[v]) n += mw ? mw[M.MP[v]] : CA.dotInW(M, v, st.win) ? 1 : 0;
+    return n;
+  });
+}
+/* ---------- the change ---------- */
+function setSources(idx, how) {
+  idx = normUnits(idx);
+  const keys = idx.map((k) => SRC.units[k].key);
+  if (keys.join(',') !== st.lens.src.join(',')) {
+    st.lens.src = keys;
+    trace('state', 'sources = ' + (keys.join(',') || 'all'), how || 'the sources list');
+    paintWindow(); paintLegend(); paintTabs(); renderPanel(true); countsChanged(); scheduleHash();
+    $('live').textContent = 'Sources: ' + (srcWords(idx) || 'all') + '. ' + fmtW(fStats().n) + ' works in the focus.';
+  }
+  paintSrcList();
+}
+/* a source, a split dish or a kind: all of it in takes it out, else puts all of it in */
+function toggleUnits(idx, how) {
+  const cur = new Set(srcIdx()), allIn = idx.every((k) => cur.has(k));
+  for (const k of idx) { if (allIn) cur.delete(k); else cur.add(k); }
+  setSources([...cur], how);
+}
+/* ---------- the list: the bar's popover and the phone sheet's Sources tab build the same one ---------- */
+function srcListEl(where) {
+  const box = (units, cls, name, dot) => E('label', { class: 'srcl-row ' + cls, dataset: { units: units.join(',') } },
+    E('input', { type: 'checkbox', onchange: () => toggleUnits(units, where) }),
+    E('span', { class: 'lab' }, dot != null ? E('i', { class: 'srcl-dot', style: { background: COL.side[dot] }, title: SIDE_NAME[dot] }) : null, name), E('span', { class: 'n' }));
+  const block = (K) => {
+    const rows = [box(K.units, 'srcl-h', K.name.toUpperCase(), K.kind === 1 ? 0 : 1)];
+    if (K.units.length > 1) for (const d of K.dishes) {
+      if (d.split && K.dishes.length > 1) { rows.push(box(d.units, 'srcl-d', d.label.replace(/\s+talks$/i, ''))); for (const k of d.units) rows.push(box([k], 'srcl-u srcl-in', rowName(k))); }
+      else for (const k of d.units) rows.push(box([k], 'srcl-u', rowName(k)));
+    }
+    return E('div', { class: 'srcl-kind', dataset: { kind: String(K.kind) } }, rows);
+  };
+  const cols = [SRC_KINDS.filter((K) => K.kind === 1), SRC_KINDS.filter((K) => K.kind !== 1)].filter((c) => c.length);
+  const el = E('div', { class: 'srcl', dataset: { where } },
+    E('div', { class: 'srcl-pre', role: 'group', 'aria-label': 'Presets' }, SRC_PRESETS.map((p) => E('button', { type: 'button', class: 'srcp', dataset: { preset: p.key }, title: p.title || null, text: p.name, onclick: (e) => { e.stopPropagation(); setSources(p.units, 'preset ' + p.key); } }))),
+    E('div', { class: 'srcl-cols' }, cols.map((c) => E('div', { class: 'srcl-col' }, c.map(block)))),
+    E('p', { class: 'srcl-note' }));
+  paintSrcList(el);
+  return el;
+}
+/* the checkboxes, the presets and the counts, in place (the list keeps its focus and its scroll) */
+function paintSrcList(only) {
+  const cur = new Set(srcIdx()), idx = normUnits([...cur]);
+  for (const el of only ? [only] : document.querySelectorAll('.srcl')) {
+    for (const r of el.querySelectorAll('.srcl-row')) {
+      const units = r.dataset.units.split(',').map(Number), on = units.filter((k) => cur.has(k)).length, cb = r.querySelector('input'), n = srcN(units);
+      cb.checked = on === units.length; cb.indeterminate = on > 0 && on < units.length;
+      r.querySelector('.n').textContent = fmtW(n); r.dataset.zero = n ? '0' : '1';
+    }
+    for (const b of el.querySelectorAll('.srcp')) b.setAttribute('aria-pressed', String(sameSet(normUnits(SRC_PRESETS.find((p) => p.key === b.dataset.preset).units), idx)));
+    el.querySelector('.srcl-note').textContent = (weighted() ? 'Works, newer weigh more.' : 'Works in ' + winShort(st.win) + '.') + ' None checked: every source. A paper with its preprint counts under both.';
+  }
+  const tn = $('tab-src-n'); if (tn) tn.textContent = idx.length ? String(idx.length) : '';
+}

@@ -32,7 +32,7 @@ ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
 PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
 MODULES = ["model", "picks", "slug", "ui", "poster", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
-           "entry", "share", "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
+           "entry", "share", "jev", "sources", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
 FIXTURE = HERE / "checks" / "story.fixture.json"

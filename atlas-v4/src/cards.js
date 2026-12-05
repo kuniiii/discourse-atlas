@@ -137,8 +137,7 @@ function paintLegend() {
   if (J.lean) extra.push('Tint: a place where one side is 2 times or more as common as the other, each against its own total');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
   else if (st.win[0] > 0 || st.win[1] < LASTM) extra.push('Faded: outside ' + winText(st.win));
-  if (st.lens.side !== 'all') extra.push('Faded: ' + (st.lens.side === 'r' ? 'industry and builders' : 'research') + ' (side lens)');
-  if (st.lens.src) extra.push('Faded: all but ' + gByKey.get(st.lens.src).label + ' (source lens)');
+  if (lensOn()) extra.push('Faded: all but ' + srcWords() + ' (sources)');
   if (extra.length) parts.push(E('div', { class: 'lg' }, ...extra.map((t) => E('span', { class: 'sw', style: { maxWidth: '230px' }, text: t }))));
   key.replaceChildren(...parts);
 }
