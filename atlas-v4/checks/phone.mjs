@@ -1,6 +1,7 @@
 // The phone check in a Chrome over CDP: v4 at 390 x 844, dpr 3, touch, with real touch input through
 // Chrome's pipeline (CDP Input.dispatchTouchEvent). Layout, a one-finger pan, a pinch, a tap that pins a dot's card,
-// the lens from its button (a tap moves it, a tap on a title pins), the panel's sheet (fold and open), a long press.
+// the lens from its button (a tap moves it, a tap on a title pins), the panel's sheet (fold and open), its Sources tab,
+// a long press.
 //   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE] [--no-shots]   ->  checks/phone.json, checks/shots/phone-*.png
 // --no-shots: the checks without pictures (when a session's screenshot budget is spent)
 // PORT: a Chrome started with --remote-debugging-port. BASE: the atlas-v4 folder over http (ATLAS_URL; default
@@ -84,6 +85,20 @@ await tap(Math.round(g.x + g.w / 2), Math.round(g.y + g.h / 2)); await sleep(400
 const sh = await rect('#panel'), title = await ev(`(document.getElementById('fx-title') || {}).textContent || ''`);
 ok('the handle opens the sheet (about half the height) with the focus in it', sh.h > 300 && sh.h < 480 && Math.abs(sh.b - 844) < 1 && title.length > 3, [sh.h, title]);
 await shot('5-sheet');
+// the sources list in the sheet: the Sources tab, a tap on a source filters to it, All clears it
+{ const t = await rect('.tab[data-tab="sources"]');
+  await tap(Math.round(t.x + t.w / 2), Math.round(t.y + t.h / 2)); await sleep(300);
+  const rowAt = (re) => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => ${re}.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2, h: b.height, n: r.querySelector('.n').textContent }; })()`);
+  const hn = await rowAt('/^HACKER NEWS$/'); await sleep(150);
+  const hn2 = await rowAt('/^HACKER NEWS$/');
+  if (hn2) await tap(Math.round(hn2.x), Math.round(hn2.y));
+  const a = await ev(`({ src: atlasState().src.join(','), n: atlasState().n, tab: document.getElementById('tab-src-n').textContent, rows: document.querySelectorAll('#scroll .srcl-row').length })`);
+  const all = await ev(`(() => { const b = document.querySelector('#scroll .srcp[data-preset="all"]'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await tap(Math.round(all.x), Math.round(all.y));
+  const z = await ev(`atlasState().src.length`);
+  ok('the sheet’s Sources tab: the same list, rows a finger tall; a tap on Hacker News filters to it, All clears it', hn && hn.h >= 30 && a.src === 'news' && a.tab === '1' && a.rows > 15 && z === 0, { hn, a, z });
+  await shot('5b-sources');
+  const f = await rect('.tab[data-tab="focus"]'); await tap(Math.round(f.x + f.w / 2), Math.round(f.y + f.h / 2)); await sleep(200); }
 await tap(Math.round(g.x + g.w / 2), Math.round(sh.y + g.h / 2)); await sleep(400);
 ok('the handle folds it again', (await rect('#panel')).h <= 46);
 // a long press opens a held lens where the finger is
