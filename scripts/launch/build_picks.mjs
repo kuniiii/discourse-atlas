@@ -2,8 +2,9 @@
 //
 //   node scripts/launch/build_picks.mjs [--corpus DIR] [--show c:11,r:2]
 //
-// Reads atlas-v4/atlas.v1.json and the text embedding named in corpus/map.json (corpus/work/*.npy, read only; in a
-// worktree pass --corpus /home/pk/Development/ai-canon-atlas/corpus). Writes atlas-v4/picks.v1.json:
+// Reads atlas-v4/atlas.v1.json and the text embedding named in corpus/map.json (corpus/work/*.npy, read only;
+// corpus/work is not in git, so in a fresh worktree pass --corpus DIR, a corpus folder that has it). Writes
+// atlas-v4/picks.v1.json:
 //   places   "c:ID" (64 clusters) and "r:ID" (14 regions): name, works, research share, picks (id, title, url, source,
 //            side, date, signal, reason, centre, near, loose)
 //   findings three, three places each, by the share of research among a place's works (as the page counts it)
@@ -117,9 +118,9 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   return { places, findings, home, homeNear, sameU32, counts, P };
 }
 
-/* ---------- the start: echoes, recent works and their nearest work on the other side (5 Dec 2026) ----------
-   Peter on the findings start: "these are all indexing on older aggregated stuff. not enough aha! from it and it should
-   be more recent stuff." Three designs from recent works were put to three reader personas (an HN regular, an HCI
+/* ---------- the start: echoes, recent works and their nearest older work from the other group (5 Dec 2026) ----------
+   The findings start counts works of every age, so it told a first-time reader little that was new or recent. Three
+   designs from recent works were put to three reader personas (an HN regular, an HCI
    academic, a founder) next to the findings: these pairs ("echoes"), the words rising in the last three months, and the
    most signalled works of the last month. All three ranked the pairs first; all three called some pairs loose, and
    "who got there first" a priority claim that nearness of text cannot carry. So the start says "nearest by text", and
@@ -142,8 +143,27 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
      group) by the map's text space, published GAP or more months before it
    - a pair needs cosine PAIR_COS or more in the map's space and TITLE_COS or more in the title space; ranked by the sum
      of the two; each work in one pair only. A work the title space lacks (added after it was made) pairs with nothing.
+   - the first screen: at least one of the SHOW pairs shown first is an echo (it starts from a recent Builders work).
+     orderPairs below has the reason and the step; ORDER says it in words for the page.
    Each pair carries its display text, so the page and build.py's static start print the same words. */
 export const FRESH = { RECENT: 3, GAP: 6, PAIR_COS: 0.5, TITLE_COS: 0.35, HIT: 0.1, THEN_HIT: 0.25, N_PAIRS: 8, SHOW: 3, TITLE_SPACE: 'emb-bge-base-en-v1.5-short.npy' };
+FRESH.ORDER = `Pairs are ranked by how close their texts are, their texts and their titles together. At least one of the first ${FRESH.SHOW} starts from a recent Builders work: when the ranking alone gives none, the best-ranked such pair moves up to number ${FRESH.SHOW}.`;
+/* The order on screen. Ranked pairs first: each work in one pair only, N_PAIRS at most. Then the first screen. A pair
+   that starts from a paper tends to score higher (an abstract gives both text spaces more to agree on than a Hacker
+   News title), so the SHOW pairs a visitor sees first can all start from research, and the start then reads as one
+   group's news. So at least one of them is an echo: when the ranking alone gives none, the best-ranked echo that shares
+   no work with the pairs above it takes the last shown place, and every other pair keeps its rank.
+   cands: [{dir, now, then, ...}], best first. Returns the kept pairs in order; a pair moved up carries lifted: true. */
+export function orderPairs(cands) {
+  const pick = (first) => { const used = new Set(), keep = [];
+    for (const p of first.concat(cands)) { if (used.has(p.then) || used.has(p.now) || keep.length >= FRESH.N_PAIRS) continue; used.add(p.then); used.add(p.now); keep.push(p); }
+    return keep; };
+  const keep = pick([]), top = keep.slice(0, FRESH.SHOW - 1);
+  if (keep.slice(0, FRESH.SHOW).some((p) => p.dir === 'echo')) return keep;
+  const taken = new Set(top.flatMap((p) => [p.now, p.then]));
+  const up = cands.find((p) => p.dir === 'echo' && !taken.has(p.now) && !taken.has(p.then));
+  return up ? pick([...top, { ...up, lifted: true }]) : keep;
+}
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /* the title space: corpus/work/emb-bge-base-en-v1.5-short.npy (rows in corpus/work/emb-ids.json order), centred by lens
    over its rows and unit length, as scripts/corpus/map_cap_check.py reads it. cos(a, b) -> null for a work it lacks. */
@@ -182,8 +202,7 @@ export function buildFresh({ D, M, CA, PICKS, urlOf }, space, titles, NM = M.NM)
   };
   for (const v of works) if (M.MP[v] >= R0 && M.MP[v] < NM) { if (!research(v) && stand(v) < FRESH.HIT) tryPair('echo', v, venue); else if (research(v)) tryPair('lag', v, hitsThen); }
   cands.sort((a, b) => (b.cos + b.tcos) - (a.cos + a.tcos) || a.now - b.now);
-  const used = new Set(), keep = [];
-  for (const p of cands) { if (used.has(p.then) || used.has(p.now) || keep.length >= FRESH.N_PAIRS) continue; used.add(p.then); used.add(p.now); keep.push(p); }
+  const keep = orderPairs(cands);
   const month = (v) => { const [y, m] = D.meta.months[M.MP[v]].split('-'); return MON[+m - 1] + ' ' + y; };
   const kS = (x) => (x >= 1e6 ? (x / 1e6).toFixed(x >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : x >= 1e4 ? Math.round(x / 1e3) + 'k' : x >= 1e3 ? (x / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(x)));
   // where a work comes from, with its count where the count means something: "1,293 HN points", "CHI 2026"
@@ -194,7 +213,7 @@ export function buildFresh({ D, M, CA, PICKS, urlOf }, space, titles, NM = M.NM)
     return D.series[M.SE[v]].name; };
   const work = (v) => ({ id: M.ID[v], title: D.items.t[v], url: urlOf(v), what: what(v), month: month(v), side: research(v) ? 'research' : 'builders' });
   const pairs = keep.map((p) => ({ dir: p.dir, cos: Math.round(p.cos * 1000) / 1000, tcos: Math.round(p.tcos * 1000) / 1000, gap: p.gap,
-    now: work(p.now), then: { ...work(p.then), lead: (research(p.then) ? 'Research' : 'Builders') + ', ' + p.gap + ' months earlier:' } }));
+    now: work(p.now), then: { ...work(p.then), lead: (research(p.then) ? 'Research' : 'Builders') + ', ' + p.gap + ' months earlier:' }, ...(p.lifted ? { lifted: true } : {}) }));
   return { from: D.meta.months[R0], to: D.meta.months[NM - 1], start: D.meta.months[0], candidates: cands.length, rule: { ...FRESH }, pairs };
 }
 
@@ -218,7 +237,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   for (const f of findings) console.log(`${f.title}: ${f.places.map((p) => p.name + ' ' + Math.round(100 * p.share) + '%').join('; ')}`);
   console.log('counts', JSON.stringify(counts));
   console.log(`echoes ${fresh.from} to ${fresh.to}: ${fresh.candidates} candidate pairs, ${fresh.pairs.length} kept`);
-  for (const p of fresh.pairs) console.log(`  ${p.cos} ${p.tcos} ${p.now.title} (${p.now.what}, ${p.now.month})\n     ${p.then.lead} ${p.then.title} (${p.then.what})`);
+  for (const p of fresh.pairs) console.log(`  ${p.dir}${p.lifted ? ' (moved up)' : ''} ${p.cos} ${p.tcos} ${p.now.title} (${p.now.what}, ${p.now.month})\n     ${p.then.lead} ${p.then.title} (${p.then.what})`);
   for (const key of (opt('--show', '') || '').split(',').filter(Boolean)) {
     const p = places[key];
     console.log(`\n== ${key} ${p.name} (${p.works} works, ${Math.round(100 * p.share)}% research)`);

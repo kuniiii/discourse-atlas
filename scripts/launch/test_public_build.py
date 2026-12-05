@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the public build and its scan.   python3 -m unittest scripts/launch/test_public_build.py"""
-import json, pathlib, re, sys, tempfile, unittest
+import contextlib, hashlib, io, json, pathlib, re, sys, tempfile, unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -11,7 +12,7 @@ PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Atlas v4</title>
+<title>Discourse Atlas</title>
 <link rel="preload" href="atlas.v1.json" as="fetch" crossorigin>
 <link rel="preload" href="picks.v1.json" as="fetch" crossorigin>
 {{FONTS}}
@@ -20,13 +21,13 @@ body { font-family: "Schibsted Grotesk"; }
 </style>
 </head>
 <body>
-<header>AI Discourse Atlas</header>
+<header>Discourse Atlas, made by <a href="https://peterkun.com" rel="author">Peter Kun</a></header>
 <script>/*{{JS}}*/</script>
 </body>
 </html>
 """
 JS_CLEAN = """(async function () {
-const BUILD = {"worker":"","test":false};
+const BUILD = {"worker":"","test":false,"data":"{{DATA}}"};
 /* ======== src/data.js ======== */
 const r = await fetch('atlas.v1.json', { cache: 'force-cache' });
 const pk = fetch('picks.v1.json'), ky = () => fetch('keys.v1.json');
@@ -37,24 +38,46 @@ const LINK = 'https://arxiv.org/abs/2401.00001';
 })();
 """
 DATA = {"version": "atlas.v1", "meta": {"made": "test"}, "packed": "QUJD" * 200, "items": {"t": ["A paper title"]}}
+OLD_NAME = "AI " + "Discourse Atlas"   # in two pieces, so this file passes a search for it
 
 
-def fake_v4(root, js=JS_CLEAN, data=DATA):
+def sha(data=DATA, n=16):
+    """The hash every part records: of atlas.v1.json as fake_v4 writes it."""
+    return hashlib.sha256(json.dumps(data).encode()).hexdigest()[:n]
+
+
+def picks_text(data=DATA, pairs=()):
+    fresh = {"fresh": {"pairs": [{"now": {"id": i}} for i in pairs]}} if pairs else {}
+    return json.dumps({"version": "picks.v1", "atlas": {"version": "atlas.v1", "sha256": sha(data)}, **fresh})
+
+
+def fake_v4(root, js=JS_CLEAN, data=DATA, body=""):
+    """A built atlas-v4 folder whose page, picks and keys all name the data's hash. body: more markup for the page."""
     v4 = root / "v4"
     v4.mkdir()
     (v4 / "build.py").write_text(f"FONTS = {FONTS!r}\n")
-    (v4 / "index.html").write_text(PAGE.replace("{{FONTS}}", FONTS).replace("/*{{JS}}*/", js))
+    page = PAGE.replace("{{FONTS}}", FONTS).replace("/*{{JS}}*/", js.replace("{{DATA}}", sha(data, 12)))
+    (v4 / "index.html").write_text(page.replace("</header>", "</header>" + body))
     (v4 / "atlas.v1.json").write_text(json.dumps(data))
-    (v4 / "picks.v1.json").write_text(json.dumps({"version": "picks.v1"}))
-    (v4 / "keys.v1.json").write_text(json.dumps({"version": "keys.v1", "keys": ["hn:1"]}))
+    (v4 / "picks.v1.json").write_text(picks_text(data))
+    (v4 / "keys.v1.json").write_text(json.dumps({"version": "keys.v1", "atlas": {"sha256": sha(data)}, "keys": ["hn:1"]}))
     return v4
 
 
-def run(root, extra=(), **kw):
-    v4 = fake_v4(root, **kw)
-    code = build_site.main(["--v4", str(v4), "--out", str(root / "public-site"), "--review", str(root / "review"), *extra])
+def run(root, extra=(), v4=None, **kw):
+    v4 = v4 or fake_v4(root, **kw)
+    with mock.patch.object(build_site, "ROOT", root):   # a fake build sees only its own folder, never the repo's Method page
+        code = build_site.main(["--v4", str(v4), "--out", str(root / "public-site"), "--review", str(root / "review"), *extra])
     f = root / "review" / "scan.json"
     return code, json.loads(f.read_text()) if f.exists() else None
+
+
+def said(root, extra=(), v4=None, **kw):
+    """run(), with what the build printed: (exit code, text)."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code, _ = run(root, extra, v4, **kw)
+    return code, out.getvalue()
 
 
 METHOD = """<!doctype html>
@@ -66,20 +89,28 @@ METHOD = """<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk&display=swap">
 <style>body { margin: 0; }</style>
 </head>
-<body><p>Fonts are served from this site.</p>{{TODO}}</body>
+<body><p>Fonts are served from this site.</p>{{MAKER}}{{TODO}}</body>
 </html>
 """
 
 
-def fake_plugins(root, site="https://atlas.example", todo=""):
+MAKER = '<p>Made by <a href="https://peterkun.com" rel="author">Peter Kun</a> and his agent buddies</p>'
+
+
+def fake_plugins(root, site="https://atlas.example", todo="", maker=MAKER, data=DATA):
+    """What og.py and build_pages.mjs make, from the same data and picks as fake_v4's."""
     pl = root / "plugins"
     (pl / "p" / "a-place").mkdir(parents=True)
-    (pl / "p" / "index.json").write_text(json.dumps({"site": site, "places": []}))
+    picks = hashlib.sha256(picks_text(data).encode()).hexdigest()[:16]
+    (pl / "p" / "index.json").write_text(json.dumps({"site": site, "data": sha(data), "picks": picks, "places": [{"slug": "a-place", "image": "c1.0123456789.png"}]}))
+    (pl / "p" / "p.css").write_text("@font-face{src:url(../assets/fonts/schibsted.woff2)}\n@font-face{src:url(../assets/fonts/spline-mono.woff2)}\n")
     (pl / "p" / "a-place" / "index.html").write_text(f'<!doctype html><title>A place</title>\n<meta name="robots" content="noindex, nofollow">\n<link rel="canonical" href="{site}/p/a-place/">')
     (pl / "og").mkdir()
-    (pl / "og" / "home.0123456789.png").write_bytes(b"\x89PNG")
+    for card in ("home.0123456789.png", "c1.0123456789.png"):
+        (pl / "og" / card).write_bytes(b"\x89PNG")
+    (pl / "og" / "index.json").write_text(json.dumps({"data": sha(data), "home": "home.0123456789.png", "c:1": "c1.0123456789.png"}))
     (pl / "method").mkdir()
-    (pl / "method" / "index.html").write_text(METHOD.replace("{{TODO}}", todo))
+    (pl / "method" / "index.html").write_text(METHOD.replace("{{MAKER}}", maker).replace("{{TODO}}", todo))
     (pl / "_redirects").write_text("/p/r1/ /p/a-place/ 301\n")
     (pl / "home-head.html").write_text(f'<meta property="og:image" content="{site}/og/home.0123456789.png">\n')
     return pl
@@ -109,6 +140,11 @@ class TestBuild(unittest.TestCase):
             headers = (site / "_headers").read_text()
             self.assertIn("X-Robots-Tag: noindex", headers)
             self.assertIn("immutable", headers)
+            self.assertIn("  Strict-Transport-Security: max-age=31536000\n", headers)
+            self.assertIn("/og/*\n  Cache-Control: public, max-age=31536000, immutable\n", headers)
+            for icon in ("favicon.svg", "favicon.ico", "apple-touch-icon.png"):
+                self.assertTrue((site / icon).stat().st_size > 0, icon)
+            self.assertIn('<link rel="apple-touch-icon" href="apple-touch-icon.png">', shell)
             css = next(site.glob("assets/app.*.css")).read_text()
             for m in re.findall(r"url\((fonts/[^)]+)\)", css):
                 self.assertTrue((site / "assets" / m).exists(), m)
@@ -157,7 +193,7 @@ class TestLaunch(unittest.TestCase):
             self.assertEqual(run(pathlib.Path(t), extra=["--launch"])[0], 1)
         with tempfile.TemporaryDirectory() as t:
             root = pathlib.Path(t)
-            pl = fake_plugins(root, site="https://ai-discourse-atlas.invalid")
+            pl = fake_plugins(root, site="https://discourse-atlas.invalid")
             self.assertEqual(run(root, extra=["--launch", "--plugins", str(pl)])[0], 1)
 
     def test_launch_build_lets_card_crawlers_in(self):
@@ -180,6 +216,11 @@ class TestLaunch(unittest.TestCase):
             self.assertIn('<meta property="og:url" content="https://atlas.example/method/">', m)
             self.assertIn('og:image" content="https://atlas.example/og/home.0123456789.png"', m)
             self.assertNotIn("googleapis", m)
+            self.assertFalse((site / "og" / "index.json").exists(), "the cards' index is a build input, it does not ship")
+            fonts = re.findall(r"url\(\.\./(assets/fonts/[^)]+)\)", (site / "p" / "p.css").read_text())
+            self.assertEqual(len(fonts), 2)
+            for f in fonts:
+                self.assertTrue((site / f).exists(), f)
 
     def test_launch_keep_noindex(self):
         with tempfile.TemporaryDirectory() as t:
@@ -198,10 +239,102 @@ class TestLaunch(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             root = pathlib.Path(t)
             pl = fake_plugins(root)
-            (pl / "p" / "a-place" / "index.html").write_text('<link rel="canonical" href="https://ai-discourse-atlas.invalid/p/a-place/">')
+            (pl / "p" / "a-place" / "index.html").write_text('<link rel="canonical" href="https://discourse-atlas.invalid/p/a-place/">')
             code, r = run(root, extra=["--launch", "--plugins", str(pl)])
             self.assertEqual(code, 1)
             self.assertTrue(any(".invalid" in x for x in r["launch_gate"]))
+
+    def test_launch_fails_without_the_maker_link(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            code, r = run(root, extra=["--launch", "--plugins", str(fake_plugins(root, maker="<p>Made by Peter Kun</p>"))])
+            self.assertEqual(code, 1)
+            self.assertEqual([x for x in r["launch_gate"] if "peterkun.com" in x][0].split(" ")[0], "method/index.html")
+
+
+class TestStale(unittest.TestCase):
+    """Parts made from other data stop the build before anything is copied, with the part and the command to run."""
+
+    def stops(self, part, cmd, change, plugins=False, **kw):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            v4 = fake_v4(root, **kw)
+            pl = fake_plugins(root, data=kw.get("data", DATA)) if plugins else None
+            change(v4, pl)
+            code, text = said(root, ["--plugins", str(pl)] if pl else [], v4)
+            self.assertEqual(code, 1, part)
+            lines = [l for l in text.splitlines() if l.startswith("STALE: ")]
+            self.assertEqual(len(lines), 1, text)
+            self.assertIn(part, lines[0])
+            self.assertTrue(lines[0].endswith("run " + cmd), lines[0])
+            self.assertEqual(sorted(x.name for x in root.iterdir() if x.name.startswith(("public-site", "review"))), [], "something was copied")
+
+    def test_page(self):
+        other = lambda v4, pl: (v4 / "index.html").write_text((v4 / "index.html").read_text().replace(sha(n=12), "0" * 12))
+        none = lambda v4, pl: (v4 / "index.html").write_text((v4 / "index.html").read_text().replace(',"data":"' + sha(n=12) + '"', ""))
+        for change in (other, none):
+            self.stops("index.html (the page)", "python3 atlas-v4/build.py", change)
+
+    def test_picks_and_keys(self):
+        self.stops("picks.v1.json", "node scripts/launch/build_picks.mjs",
+                   lambda v4, pl: (v4 / "picks.v1.json").write_text(picks_text({**DATA, "meta": {"made": "before"}})))
+        self.stops("keys.v1.json", ".venv/bin/python scripts/launch/build_keys.py",
+                   lambda v4, pl: (v4 / "keys.v1.json").write_text(json.dumps({"version": "keys.v1", "keys": []})))
+
+    def test_page_built_before_the_picks(self):
+        rows = '<ol><li class="echo" data-dir="lag" data-now="A1" data-then="H1">a</li><li class="echo" hidden data-dir="echo" data-now="H2" data-then="V2">b</li></ol>'
+        self.stops("index.html (the page) was built before picks.v1.json changed", "python3 atlas-v4/build.py",
+                   lambda v4, pl: (v4 / "picks.v1.json").write_text(picks_text(pairs=["H2", "A1"])), body=rows)
+        with tempfile.TemporaryDirectory() as t:   # the same pairs in the page's order: nothing is stale
+            root = pathlib.Path(t)
+            v4 = fake_v4(root, body=rows)
+            (v4 / "picks.v1.json").write_text(picks_text(pairs=["A1", "H2", "A3"]))
+            self.assertEqual(run(root, v4=v4)[0], 0)
+
+    def test_cards_and_place_pages(self):
+        def edit(name, **new):
+            def change(v4, pl):
+                d = json.loads((pl / name).read_text())
+                (pl / name).write_text(json.dumps({**d, **new}))
+            return change
+        pages = "node scripts/launch/build_pages.mjs --site https://ADDRESS"
+        self.stops("og/ (the share cards)", ".venv/bin/python scripts/launch/og.py", edit("og/index.json", data="0" * 16), plugins=True)
+        self.stops("og/ (the share cards)", ".venv/bin/python scripts/launch/og.py", lambda v4, pl: (pl / "og" / "index.json").rename(pl / "og.json"), plugins=True)
+        self.stops("p/ (the place pages) was made from data", pages, edit("p/index.json", data="0" * 16), plugins=True)
+        self.stops("p/ (the place pages) was made from other picks", pages, edit("p/index.json", picks="0" * 16), plugins=True)
+        self.stops("p/ (the place pages) names 1 share cards that are not in og/ (the first: c1.0123456789.png)", pages,
+                   lambda v4, pl: (pl / "og" / "c1.0123456789.png").rename(pl / "og" / "c1.9876543210.png"), plugins=True)
+
+    def test_method_page(self):
+        cmd = ".venv/bin/python -I scripts/launch/build_method.py"
+        counted = {**DATA, "meta": {"made": "test", "works": 1234}}
+        facts = lambda d: (lambda v4, pl: (pl / "method" / "facts.json").write_text(json.dumps(d)))
+        self.stops("method/ (the Method page) was made from data", cmd, facts({"data": "0" * 16, "facts": {"works": "1,234"}}), plugins=True, data=counted)
+        self.stops("method/ (the Method page) counts 1,200 works, atlas.v1.json has 1,234", cmd, facts({"facts": {"works": "1,200"}}), plugins=True, data=counted)
+        with tempfile.TemporaryDirectory() as t:   # the page's count is the data's, and facts.json does not ship
+            root = pathlib.Path(t)
+            pl = fake_plugins(root, data=counted)
+            (pl / "method" / "facts.json").write_text(json.dumps({"data": sha(counted), "facts": {"works": "1,234"}}))
+            self.assertEqual(run(root, ["--plugins", str(pl)], data=counted)[0], 0)
+            self.assertFalse((root / "public-site" / "method" / "facts.json").exists())
+
+
+class TestOldName(unittest.TestCase):
+    def test_old_name_fails_the_build(self):
+        for text in (OLD_NAME, "the " + OLD_NAME.upper() + " page", "https://" + OLD_NAME.lower().replace(" ", "-") + ".example/"):
+            with tempfile.TemporaryDirectory() as t:
+                root = pathlib.Path(t)
+                code, out = said(root, body=f"<p>{text}</p>")
+                self.assertEqual(code, 1, text)
+                self.assertFalse((root / "public-site").exists())
+                r = json.loads((root / "review" / "scan.json").read_text())
+                self.assertEqual(r["summary"]["by_rule"], {"old-name": 1})
+                line = [l for l in out.splitlines() if l.startswith("OLD NAME: ")][0]
+                self.assertIn("PNG cards", line)
+
+    def test_the_name_alone_passes(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(run(pathlib.Path(t), body="<p>Back to Discourse Atlas. About AI: the Discourse Atlas.</p>")[0], 0)
 
 
 class TestScan(unittest.TestCase):
@@ -212,12 +345,12 @@ class TestScan(unittest.TestCase):
             (d / name).write_text(text)
         return d
 
-    def rules(self, files, waivers=()):
-        return [h["rule"] for h in scan.scan(self.site(files), list(waivers)) if not h["waived"]]
+    def rules(self, files, waivers=(), local=()):
+        return [h["rule"] for h in scan.scan(self.site(files), list(waivers), list(local)) if not h["waived"]]
 
     def test_each_rule_fires(self):
         cases = {
-            "employer": "a EMPLOYER_REDACTED slide", "dotclaude": "~/dotclaude/skills", "jev-key-path": "~/.config/jev/env",
+            "old-name": "the " + OLD_NAME + " page", "dotclaude": "~/dotclaude/skills", "jev-key-path": "~/.config/jev/env",
             "local-path": "/home/pk/Development", "key": "const k = 'sk-ant-abcdefghijklmnopqrstuvwxyz'",
             "bluesky": "my bsky.app post", "google-fonts": "fonts.gstatic.com",
         }
@@ -236,7 +369,7 @@ class TestScan(unittest.TestCase):
 
     def test_long_text_but_not_packed_numbers(self):
         prose = json.dumps({"a": "word " * 80, "b": "QUJD" * 200, "c": "015SE94d-_" * 40})
-        hits = [h for h in scan.scan(self.site({"assets/atlas.v1.0123456789.json": prose}), []) if h["rule"] == "long-text"]
+        hits = [h for h in scan.scan(self.site({"assets/atlas.v1.0123456789.json": prose}), [], []) if h["rule"] == "long-text"]
         self.assertEqual([h["where"] for h in hits], ["$.a"])
 
     def test_allowlist(self):
@@ -246,9 +379,66 @@ class TestScan(unittest.TestCase):
     def test_waiver_marks_but_keeps_the_hit(self):
         w = [{"rule": "bluesky", "context": "Discourse on Bluesky Across", "why": "a paper title"}]
         files = {"assets/atlas.v1.0123456789.json": '["Discourse on Bluesky Across Trump", "Bluesky posts"]'}
-        hits = scan.scan(self.site(files), w)
+        hits = scan.scan(self.site(files), w, [])
         self.assertEqual(len(hits), 2)
         self.assertEqual(sorted(bool(h["waived"]) for h in hits), [False, True])
+
+    def test_old_name_in_any_case(self):
+        for text in (OLD_NAME, OLD_NAME.lower(), OLD_NAME.upper(), OLD_NAME.replace(" ", "-").lower(), OLD_NAME.replace(" ", "\n")):
+            self.assertEqual(self.rules({"p/a-place/index.html": text}), ["old-name"], text)
+        for text in ("Discourse Atlas", "the Discourse Atlas", "about AI. Discourse Atlas", "AI discourse, an atlas"):
+            self.assertEqual(self.rules({"p/a-place/index.html": text}), [], text)
+
+    def test_working_title(self):
+        self.assertEqual(self.rules({"404.html": "<title>Atlas " + "v4</title>"}), ["working-title"])
+        for text in ("atlas-v4/index.html", "Discourse Atlas", "Atlas v40"):   # a folder name in a path is not the title
+            self.assertEqual(self.rules({"404.html": text}), [], text)
+
+
+class TestLocalList(unittest.TestCase):
+    """The organisations kept out of the data: named in a git ignored file, never in the scan or its report."""
+    LOCAL = [(scan.LOCAL_RULE, "acme corp", re.I, "on the list")]
+
+    def site(self, text):
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "index.html").write_text(text)
+        return d
+
+    def test_a_hit_says_where_but_not_what(self):
+        w = [{"rule": scan.LOCAL_RULE, "context": "ACME Corp", "why": "nobody can wave this through"}]
+        hits = scan.scan(self.site("line one\na slide from ACME Corp, 2026"), w, self.LOCAL)
+        self.assertEqual([(h["rule"], h["file"], h["line"], h["waived"]) for h in hits], [(scan.LOCAL_RULE, "index.html", 2, None)])
+        self.assertNotIn("acme", json.dumps(hits).lower())
+        self.assertEqual(scan.summary(hits)["failing"], 1)
+
+    def test_no_list_no_rule(self):
+        self.assertEqual(scan.scan(self.site("a slide from ACME Corp"), [], []), [])
+
+    def test_the_list_is_read_from_the_checkout_or_its_main_checkout(self):
+        with tempfile.TemporaryDirectory() as t:
+            main, tree = pathlib.Path(t) / "main", pathlib.Path(t) / "tree"
+            (main / "areas" / "one").mkdir(parents=True)
+            tree.mkdir()
+            rules, note = scan.local_rules(main)
+            self.assertEqual(rules, [])
+            self.assertIn("exclude_orgs.local.txt", note)
+            self.assertNotIn("\n", note)
+            (main / "areas" / "one" / "exclude_orgs.local.txt").write_text("# who\n\nacme corp\n(?:globex|initech)\n")
+            rules, note = scan.local_rules(main)
+            self.assertEqual((rules, note), ([(scan.LOCAL_RULE, "acme corp", re.I, rules[0][3]), (scan.LOCAL_RULE, "(?:globex|initech)", re.I, rules[0][3])], None))
+            (tree / ".git").write_text(f"gitdir: {main}/.git/worktrees/tree\n")   # a worktree has no ignored files of its own
+            self.assertEqual(scan.local_rules(tree), (rules, None))
+            hits = scan.scan(self.site("Globex and INITECH"), [], rules)
+            self.assertEqual([h["rule"] for h in hits], [scan.LOCAL_RULE] * 2)
+
+    def test_a_broken_line_is_named_by_number(self):
+        with tempfile.TemporaryDirectory() as t:
+            (pathlib.Path(t) / "areas" / "one").mkdir(parents=True)
+            (pathlib.Path(t) / "areas" / "one" / "exclude_orgs.local.txt").write_text("acme corp\n(globex\n")
+            with self.assertRaises(SystemExit) as e:
+                scan.local_rules(pathlib.Path(t))
+            self.assertIn("line 2", str(e.exception))
+            self.assertNotIn("globex", str(e.exception))
 
 
 if __name__ == "__main__":

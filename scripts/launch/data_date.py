@@ -4,7 +4,9 @@ What date can the page honestly print? For each source: when it was fetched (the
 they record one), and the newest work in the page data. For Hacker News also: stories per day over the last two weeks
 of the window, since a story enters at 150 points and the last days had little time to get there.
 
-Run: .venv/bin/python scripts/launch/data_date.py --root /home/pk/Development/ai-canon-atlas
+Run: .venv/bin/python scripts/launch/data_date.py [--root DIR]
+--root is the checkout whose data is read (default: this one). The untracked corpus files are not in git: from a
+fresh worktree, pass the checkout that has them.
 Writes launch-checks/data-embarrassments/data-date.json.
 """
 import argparse

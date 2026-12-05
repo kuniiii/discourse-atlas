@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Share images, 1200 x 630, one per place and one for the whole map (INTENT-AND-PLAN 3.5). Drawn by code from the data,
-no browser: every dot grey, the place's dots in the two side colours, its name in Schibsted Grotesk, one count.
+"""Share images, 1200 x 630, one per place and one for the whole map. Drawn by code from the data, no browser: every
+dot grey, the place's dots in the two group colours (Research, Builders), its name in Schibsted Grotesk, one count.
 
   .venv/bin/python scripts/launch/og.py [--out DIR] [--only c:11,home]
 
-Reads atlas-v4/atlas.v1.json (positions, clusters, sides) and atlas-v4/picks.v1.json (each place's works and research
+Reads atlas-v4/atlas.v1.json (positions, clusters, groups) and atlas-v4/picks.v1.json (each place's works and research
 share, as the page counts them). Writes DIR/<key>.<hash>.png (key: home, r<id>, c<id>; hash: 10 hex of the image, so a
-changed image gets a new address and no network shows an old card) and DIR/index.json {place key: file name}.
+changed image gets a new address and no network shows an old card) and DIR/index.json {place key: file name}, plus
+"data": the first 16 hex of atlas.v1.json's sha256, so build_site.py can tell cards drawn from other data.
 Default DIR: public-pages/og (git ignored; scripts/launch/build_site.py --plugins public-pages plugs it in).
 Needs Pillow (its FreeType reads the woff2 fonts in atlas-v4/fonts/ and sets the variable weight).
 """
@@ -43,7 +44,7 @@ def wrap(draw, text, f, width):
     return lines + [cur] if cur else lines
 
 
-def card(D, pts, lit, title, lines, eyebrow="AI DISCOURSE ATLAS", tag=None):
+def card(D, pts, lit, title, lines, eyebrow="DISCOURSE ATLAS", tag=None):
     """pts: [(x, y, side)] for every work; lit: the indices of the place's works (all of them for the whole map)."""
     im = Image.new("RGB", (W * SS, H * SS), GROUND)
     dr = ImageDraw.Draw(im)
@@ -61,7 +62,7 @@ def card(D, pts, lit, title, lines, eyebrow="AI DISCOURSE ATLAS", tag=None):
         x, y = at(p)
         dr.ellipse((x - r0, y - r0, x + r0, y + r0), fill=GREY)
     order = list(lit)
-    if len(order) > 5000:   # the whole map: a fixed shuffle, so neither side is always on top (as the page draws it)
+    if len(order) > 5000:   # the whole map: a fixed shuffle, so neither group is always on top (as the page draws it)
         r = 11
         for k in range(len(order) - 1, 0, -1):
             r = (r * 1103515245 + 12345) % 2147483648
@@ -113,8 +114,12 @@ def main():
     ap.add_argument("--out", type=pathlib.Path, default=ROOT / "public-pages" / "og")
     ap.add_argument("--only", default="")
     a = ap.parse_args()
-    D = json.loads((V4 / "atlas.v1.json").read_text())
+    raw = (V4 / "atlas.v1.json").read_bytes()
+    D, data = json.loads(raw), hashlib.sha256(raw).hexdigest()[:16]
     PK = json.loads((V4 / "picks.v1.json").read_text())
+    if PK.get("atlas", {}).get("sha256") != data:   # the cards print each place's count from the picks file
+        sys.exit(f"og.py: atlas-v4/picks.v1.json was made for data {PK.get('atlas', {}).get('sha256')}, "
+                 f"atlas.v1.json is {data}: run node scripts/launch/build_picks.mjs first")
     it, twins = D["items"], {t for t, _ in D["twins"]}
     keep = [i for i in range(len(it["id"])) if i not in twins]          # a preprint sits on its paper's dot
     pos = {i: k for k, i in enumerate(keep)}
@@ -127,6 +132,10 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     idx_path = a.out / "index.json"
     index = json.loads(idx_path.read_text()) if only and idx_path.exists() else {}
+    if index.get("data", data) != data:   # --only keeps the other cards: they must be of this data too
+        sys.exit(f"og.py: the cards in {a.out} were drawn from data {index['data']}, atlas.v1.json is {data}: "
+                 "run without --only to draw them all again")
+    index["data"] = data
     for key, g in jobs:
         if only and key not in only:
             continue

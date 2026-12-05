@@ -23,7 +23,7 @@ function today(key, k) {
     why: M.RK[v] ? '#' + int(M.RK[v]) + ' of ' + int(M.RGN[v]) + ' in ' + D.series[M.SE[v]].name : 'no rank, newest first' }));
 }
 
-const pickLi = (x) => `<li class="pk"><span class="dot ${x.side}" title="${x.side === 'research' ? 'Research' : 'Industry and builders'}"></span><div>
+const pickLi = (x) => `<li class="pk"><span class="dot ${x.side}" title="${x.side === 'research' ? 'Research' : 'Builders'}"></span><div>
   <a class="t" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>
   <div class="m"><span class="src">${esc(x.source)}</span> ${esc(x.reason)}</div></div></li>`;
 const todayLi = (x) => `<li class="pk"><span class="dot ${x.side}"></span><div>
