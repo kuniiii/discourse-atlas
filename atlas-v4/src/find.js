@@ -69,14 +69,31 @@ const ENTRIES = (() => {
 })();
 const KO = { Region: 0, Place: 1, Theme: 2, Source: 3, Phrase: 4 };
 const KPL = { Region: 'Regions', Place: 'Places', Theme: 'Themes (phrases that go together, across places)', Source: 'Sources', Phrase: 'Phrases', Work: 'Works', Compass: 'Jev compass' };
-let TLOW = null;
+/* finding yourself (INTENT-AND-PLAN 3.10): a work by the words of its title in any order, a company by its name, a
+   paper by its venue and year ("CHI 2026"), a talk by its event. Each word typed must start a word of the title or of
+   its group (venue and year, event, show, YC batch). Titles that start with what was typed, and works whose group is
+   what was typed ("CHI 2026"), come first, then those
+   that hold it as one run of words, then the rest; within each, the highest signal in its own group first. */
+const normQ = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const WORK_ROWS = 8;
+let WSEARCH = null;
+function workIndex() {
+  if (WSEARCH) return WSEARCH;
+  const P = PICKS.prepare(M);
+  WSEARCH = ORDER.map((i) => { const t = normQ(titleOf(i)), g = P.GRP[i] >= 0 ? P.gNames[P.GRP[i]] : SER[M.SE[i]].name, gn = normQ(g + ' ' + (D.sources[IT.s[i]] || '')); return [i, t, ' ' + t + ' ' + gn + ' ', CA.clip(g, 26), ' ' + gn + ' ']; });
+  return WSEARCH;
+}
 function searchWorks(q) {
-  const toks = q.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
-  if (!toks.length || q.length < 3) return [];
-  if (!TLOW) { TLOW = new Map(); for (const i of ORDER) TLOW.set(i, titleOf(i).toLowerCase()); }
+  const qn = normQ(q), toks = qn.split(' ').filter((t) => t.length > 1 || /\d/.test(t));
+  if (!toks.length || q.trim().length < 3) return [];
   const hits = [];
-  for (const [i, t] of TLOW) if (toks.every((x) => t.includes(x))) hits.push(i);
-  return hits.sort(byRank).slice(0, 5).map((i) => ({ work: i, kind: 'Work', n: 0, label: () => titleOf(i) }));
+  for (const [i, t, s, g, gn] of workIndex()) {
+    if (!toks.every((x) => s.includes(' ' + x))) continue;
+    const tier = t.startsWith(qn) || gn.includes(' ' + qn + ' ') ? 0 : (' ' + t + ' ').includes(' ' + qn + ' ') || (' ' + t).includes(' ' + qn) ? 1 : toks.every((x) => (' ' + t).includes(' ' + x)) ? 2 : 3;
+    hits.push([tier, i, g]);
+  }
+  hits.sort((a, b) => a[0] - b[0] || byRank(a[1], b[1]));
+  return hits.map(([tier, i, g]) => ({ work: i, tier, kind: 'Work', n: 0, group: g, label: () => titleOf(i) }));
 }
 let shownRows = [], active = -1;
 function search(q) {
@@ -86,8 +103,10 @@ function search(q) {
   const exact = (e) => (e.exact && e.exact.includes(qq) ? 0 : 1), wordStart = (e) => (toks.every((t) => e.s.split(/[\s,]+/).some((w) => w.startsWith(t))) ? 0 : 1);
   return hits.sort((a, b) => exact(a) - exact(b) || KO[a.kind] - KO[b.kind] || wordStart(a) - wordStart(b) || b.n - a.n).slice(0, 80);
 }
+let workMore = WORK_ROWS, lastQ = '';
 function openList() {
   const q = findEl.value.trim();
+  if (q !== lastQ) { workMore = WORK_ROWS; lastQ = q; }
   shownRows = search(q);
   let sentence = false;
   if (q && core) {   // compass.js's typo-tolerant phrase matches join the phrase rows
@@ -104,18 +123,23 @@ function openList() {
     }
     sentence = !res.confident && (res.words.length >= 2 || res.chips.length > 0);
   }
-  if (q) shownRows.push(...searchWorks(q));
-  if (q) { const row = { kind: 'Compass', compass: true, q, n: 0, label: () => 'Ask the Jev compass: “' + q + '”' + (sentence ? ', live' : '') }; if (sentence || !shownRows.length) shownRows.unshift(row); else shownRows.push(row); }
+  /* works: 8, then a row for the rest (8 more each time it is chosen); a title that starts with what was typed puts the
+     works first, ahead of places and phrases */
+  const works = q ? searchWorks(q) : [], shownW = works.slice(0, workMore), rest = works.length - shownW.length;
+  const titleFirst = works.length && works[0].tier <= 1 && normQ(q).split(' ').length >= 2;
+  if (titleFirst) shownRows.unshift(...shownW); else shownRows.push(...shownW);
+  if (rest > 0) shownRows.splice(titleFirst ? shownW.length : shownRows.length, 0, { kind: 'Work', more: rest, n: 0, label: () => int(rest) + ' more ' + (rest === 1 ? 'work matches' : 'works match') + ': show ' + Math.min(WORK_ROWS, rest) + ' more' });
+  if (q) { const row = { kind: 'Compass', compass: true, q, n: 0, label: () => 'Ask the Jev compass: “' + q + '”' + (sentence ? ', live' : '') }; if ((sentence && !titleFirst) || !shownRows.length) shownRows.unshift(row); else shownRows.push(row); }
   active = shownRows.length ? 0 : -1;
   const rows = [];
   shownRows.forEach((e, i) => {
     if (!i || shownRows[i - 1].kind !== e.kind) {
-      const total = e.compass || e.work != null ? 1 : ENTRIES.filter((x) => x.kind === e.kind).length, many = shownRows.filter((x) => x.kind === e.kind).length;
+      const total = e.compass || e.work != null || e.more ? 1 : ENTRIES.filter((x) => x.kind === e.kind).length, many = shownRows.filter((x) => x.kind === e.kind).length;
       const head = KPL[e.kind] + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')');
       rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head }), ['Region', 'Place', 'Theme'].includes(e.kind) ? E('span', { class: 'model-tag', text: 'named by a model' }) : null));
     }
     rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
-      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass ? '' : e.work != null ? (D.sources[IT.s[e.work]] || '') : int(e.n) })));
+      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass || e.more ? '' : e.work != null ? e.group : int(e.n) })));
   });
   optsEl.replaceChildren(...rows, ...(shownRows.length ? [] : [E('li', { class: 'more', text: 'Nothing matches.' })]));
   optsEl.scrollTop = 0; optsEl.hidden = false; findEl.setAttribute('aria-expanded', 'true');
@@ -132,7 +156,9 @@ function moveActive(d) {
 /* a row chosen: a region or cluster is a where, a phrase or current a what (a phrase opens the compass on it), a
    source is a lens, a work follows the jig's "clicking a work" */
 function choose(i) {
-  const e = shownRows[i]; if (!e) return; closeList();
+  const e = shownRows[i]; if (!e) return;
+  if (e.more) { workMore += WORK_ROWS; openList(); moveActive(0); return; }
+  closeList();
   trace('input', 'find pick ' + (e.compass ? 'compass: ' + e.q : e.work != null ? 'work ' + M.ID[e.work] : e.lit), 'typed “' + findEl.value.trim() + '”');
   const typed = findEl.value.trim();
   findEl.value = '';

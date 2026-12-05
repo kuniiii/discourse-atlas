@@ -37,7 +37,9 @@ function run(entry) {
   const res = { entry, checks: [] }, ok = (name, pass, detail) => { res.checks.push({ name, pass: !!pass, detail }); if (!pass) fails++; console.log((pass ? 'pass ' : 'FAIL ') + '[' + entry + '] ' + name + ' ' + JSON.stringify(detail).slice(0, 260)); };
   try { ab('close'); } catch (e) { /* none */ }
   execFileSync('sleep', ['1']);
-  ab('open', 'about:blank'); ab('set', 'viewport', '1280', '800');
+  execFileSync('sleep', ['2']);
+for (let k = 0; ; k++) { try { ab('open', 'about:blank'); break; } catch (e) { if (k > 4) throw e; execFileSync('sleep', ['3']); } }
+ab('set', 'viewport', '1280', '800');
   ab('open', BASE + 'index.test.html?j1=' + Date.now() + (entry === 'a' ? '' : '#entry=' + entry));
   // 1. cold open
   const c = js(`(async () => { ${HELPERS} for (let k = 0; k < 400 && !window.atlasReady; k++) await new Promise((r) => setTimeout(r, 50));
