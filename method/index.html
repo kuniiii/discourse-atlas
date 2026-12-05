@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas method</title>
+<meta name="description" content="How the AI Discourse Atlas is made: what is in it, how each work gets its place, how much that place can move, and what the map cannot show.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --ground: #E6E1D2; --paper: #F6F3EA; --white: #FFFFFF; --ink: #1E1E2E; --ink-soft: #33354A; --muted: #6C6F85;
+  --rule: #DCD5C3; --edge: #1E1E2E; --focus: #1E66F5; --side-r: #8839EF; --side-b: #E2580A; --sel: #F9E2AF;
+  --font-body: "Schibsted Grotesk", system-ui, sans-serif; --font-mono: "Spline Sans Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.55 var(--font-body); }
+.wrap { max-width: 720px; margin: 0 auto; padding: 28px 16px 64px; }
+a { color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 2px; }
+a:hover { text-decoration-color: var(--ink); }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 500 12px/1 var(--font-mono);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.top a { color: var(--ink); }
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.05; letter-spacing: -.02em; margin: 22px 0 12px; font-weight: 700; }
+.lede { font-size: 19px; line-height: 1.45; color: var(--ink-soft); margin: 0 0 22px; max-width: 36em; }
+.glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1.5px solid var(--edge); background: var(--white);
+  border-radius: 6px; margin: 0 0 12px; }
+.glance div { padding: 10px 12px; border-left: 1px solid var(--rule); min-width: 0; }
+.glance div:first-child { border-left: 0; }
+.glance dt { font: 500 11px/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.glance dd { margin: 4px 0 0; font-weight: 600; font-size: 15px; line-height: 1.25; }
+nav.toc { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+nav.toc ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+nav.toc a { color: var(--ink-soft); }
+section { border-top: 1.5px solid var(--edge); margin-top: 34px; padding-top: 14px; }
+h2 { font-size: 22px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -.01em; display: flex; gap: 10px; align-items: baseline; }
+h2 .no { font: 500 13px/1 var(--font-mono); color: var(--muted); min-width: 1.6em; }
+p { margin: 0 0 12px; max-width: 40em; }
+.mono, code { font-family: var(--font-mono); font-size: .88em; }
+code { background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; padding: 0 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 6px 0 14px; background: var(--white); border: 1.5px solid var(--edge); border-radius: 6px; overflow: hidden; }
+th, td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--rule); vertical-align: top; }
+thead th { border-top: 0; font: 500 11px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--paper); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.side { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+.side.r { background: var(--side-r); } .side.b { background: var(--side-b); }
+.flow { margin: 16px 0 18px; }
+.flow ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: s; }
+.flow li { background: var(--white); border: 1.5px solid var(--edge); border-radius: 6px; padding: 10px 12px 12px; position: relative; counter-increment: s; min-width: 0; }
+.flow li::before { content: counter(s); position: absolute; top: 10px; right: 12px; font: 500 12px/1 var(--font-mono); color: var(--muted); }
+.flow .step { display: block; font: 500 11px/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.flow .num { display: block; font-size: 18px; line-height: 1.2; margin: 6px 0 4px; }
+.flow .txt { display: block; font-size: 13.5px; line-height: 1.4; color: var(--ink-soft); }
+.flow li:last-child { background: var(--sel); }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+ul.why, ul.limits, ul.credits { margin: 0 0 12px; padding-left: 0; list-style: none; max-width: 40em; }
+ul.why li, ul.limits li, ul.credits li { padding: 7px 0 7px 16px; border-top: 1px solid var(--rule); position: relative; }
+ul.why li::before, ul.limits li::before, ul.credits li::before { content: ""; position: absolute; left: 2px; top: 16px; width: 6px; height: 6px; background: var(--ink); }
+ul.why li:first-child, ul.limits li:first-child, ul.credits li:first-child { border-top: 0; }
+.tag { font: 500 10.5px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; padding: 2px 4px; white-space: nowrap; }
+.todo { background: var(--sel); border: 1px dashed var(--ink); border-radius: 3px; padding: 0 4px; font-family: var(--font-mono); font-size: .85em; }
+.draft { background: var(--sel); border: 1px dashed var(--ink); border-radius: 4px; padding: 6px 10px; font-size: 14px; }
+ol.steps { margin: 0 0 12px; padding-left: 22px; max-width: 40em; }
+ol.steps li { margin: 3px 0; }
+footer { margin-top: 40px; padding-top: 12px; border-top: 1.5px solid var(--edge); font-size: 14px; color: var(--muted); }
+@media (max-width: 640px) {
+  body { font-size: 15.5px; }
+  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glance div:nth-child(3) { border-left: 0; }
+  .glance div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .flow ol { grid-template-columns: minmax(0, 1fr); }
+  table { font-size: 13.5px; }
+  th, td { padding: 6px 7px; }
+  .hide-s { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><span>AI Discourse Atlas · Method</span><a href="../">Back to the map</a></div>
+<h1>How this map is made</h1>
+<p class="lede">16,057 works from HCI research and from AI builders, placed by what their text says. Here is what is in it, how a work gets its place, how much that place can move, and what the map cannot tell you. Code computed every number on this page from the data.</p>
+<dl class="glance">
+  <div><dt>Works</dt><dd>16,057</dd></div>
+  <div><dt>Window</dt><dd>January 2025 to November 2026</dd></div>
+  <div><dt>Fetched</dt><dd>1 to 2 December 2026</dd></div>
+  <div><dt>Made by</dt><dd><span class="todo">Peter decides the maker line</span></dd></div>
+</dl>
+<nav class="toc" aria-label="Sections"><ol>
+  <li><a href="#what">What this is</a></li><li><a href="#in">In and out</a></li><li><a href="#place">Place</a></li>
+  <li><a href="#stable">Stability</a></li><li><a href="#names">Who named what</a></li><li><a href="#picks">Picks</a></li>
+  <li><a href="#limits">Limits</a></li><li><a href="#rights">Credits</a></li><li><a href="#visitors">Visitors</a></li>
+  <li><a href="#rerun">Data and code</a></li><li><a href="#contact">Contact</a></li>
+</ol></nav>
+
+<section id="what">
+<h2><span class="no">01</span>What this is</h2>
+<p>A map of 16,057 works about AI: <span class="side r" aria-hidden="true"></span>8,316 from research (HCI venue papers and arXiv preprints) and <span class="side b" aria-hidden="true"></span>7,741 from industry and builders (talks, Hacker News stories, YC companies, podcast episodes), January 2025 to November 2026.</p>
+<p>A dot is one work. A venue paper and its arXiv preprint are one dot (910 pairs), so 16,967 items make 16,057 dots. It is a snapshot from 1 to 2 December 2026, not a live feed. The sources were chosen for user interfaces, AI products and AI design, so it is an opinionated map. Make up your own mind.</p>
+</section>
+
+<section id="in">
+<h2><span class="no">02</span>What is in, what is out</h2>
+<p>One rule per source. Listed is what the source held for the window; on the map is what the rule kept.</p>
+<table>
+<thead><tr><th>Source</th><th class="hide-s">Rule</th><th class="n">Listed</th><th class="n">On the map</th></tr></thead>
+<tbody>
+<tr><td><span class="side b"></span>AI Engineer talks</td><td class="hide-s">every talk of 8 events</td><td class="n">1,339</td><td class="n">1,339</td></tr>
+<tr><td><span class="side b"></span>Figma Config and Hatch talks</td><td class="hide-s">every talk (84 about AI)</td><td class="n">200</td><td class="n">200</td></tr>
+<tr><td><span class="side r"></span>UIST papers</td><td class="hide-s">every main-track paper (251 about AI)</td><td class="n">457</td><td class="n">457</td></tr>
+<tr><td><span class="side r"></span>CHI, DIS, IUI, C&amp;C, PACM HCI</td><td class="hide-s">main-track papers about AI</td><td class="n">5,130</td><td class="n">2,410</td></tr>
+<tr><td><span class="side r"></span>arXiv cs.HC</td><td class="hide-s">filed under cs.HC first (8,968 of 13,725 listed), about AI</td><td class="n">8,968</td><td class="n">6,359</td></tr>
+<tr><td><span class="side b"></span>Hacker News</td><td class="hide-s">stories with 150 points or more, about AI</td><td class="n">20,568</td><td class="n">4,696</td></tr>
+<tr><td><span class="side b"></span>YC companies</td><td class="hide-s">2025 and 2026 batches, about AI</td><td class="n">1,473</td><td class="n">1,322</td></tr>
+<tr><td><span class="side b"></span>Podcasts, 5 shows</td><td class="hide-s">AI episodes, a capped number per show and quarter, drawn with a fixed seed</td><td class="n">&nbsp;</td><td class="n">184</td></tr>
+</tbody>
+</table>
+<p><b>About AI.</b> An item counts when a fixed word list or a model says so. The model, Jev (jev-1.14.0), was asked "Is this item about AI?" for every item. Two judges read whole abstracts of samples to check the result. Precision is the share of kept items that are about AI; recall is the share of AI items kept. On 828 items: arXiv 93% and 99%, Hacker News 97% and 87%. On 608 venue papers: 92% and 99.9%, C&amp;C lowest at 86% precision. So about 13% of the AI stories on Hacker News are missing from the map.</p>
+<p><b>Left out.</b> Machine learning venues such as NeurIPS, ICML and ACL: the research side is HCI. Startups outside YC, unless a talk or a story is about them. Companion and adjunct tracks.</p>
+</section>
+
+<section id="place">
+<h2><span class="no">03</span>How a work gets its place</h2>
+<p>Each work is placed by its full text, not its title. A text model turns each text into 768 numbers, and works with close numbers sit close. For talks the text includes the conference abstract where one was found (961 of 1,539 talks).</p>
+<figure class="flow" aria-labelledby="flow-cap"><ol>
+<li><span class="step">Text</span><b class="num">16,967 items</b><span class="txt">an abstract, a description, show notes, or a post with its linked page and top comments</span></li>
+<li><span class="step">Numbers</span><b class="num">768 per item</b><span class="txt">from a text model, google/embeddinggemma-300m</span></li>
+<li><span class="step">Even out sources</span><b class="num">CORAL 0.3</b><span class="txt">each source centred and its spread matched, so style does not decide the place</span></li>
+<li><span class="step">Fit</span><b class="num">8,912 items</b><span class="txt">arXiv and Hacker News capped at 1,500 each; the other 8,055 placed onto the fit</span></li>
+<li><span class="step">Place and group</span><b class="num">14 regions, 64 clusters</b><span class="txt">UMAP in 2D draws the map; UMAP in 10D and Ward linkage make the groups</span></li>
+<li><span class="step">Check</span><b class="num">388 moved</b><span class="txt">a work stranded far from the works it reads like moves to them</span></li>
+</ol><figcaption id="flow-cap">From a text to a place on the map. Near means similar text. Far does not mean unrelated, and the axes mean nothing.</figcaption></figure>
+<p>UMAP draws the 2D map (cosine distance, 30 neighbours, minimum distance 0.08, seed 42). The groups come from a separate 10-dimensional UMAP of the same works, cut by Ward linkage into 14 regions and 64 clusters. Items outside the fit are placed onto it, and a preprint sits on its venue paper.</p>
+<ul class="why">
+<li><b>Cap at 1,500.</b> arXiv has 6,359 items and Hacker News 4,696, against 1,539 talks. Uncapped, the two biggest streams would decide the layout. Counts and time still use every item.</li>
+<li><b>Centring and CORAL 0.3.</b> Without them papers sit with papers because they all sound academic. In tests on a sample, CORAL was the only transform that mixed the sources more and kept topics together. A smaller value mixes more and holds topics less tight.</li>
+<li><b>google/embeddinggemma-300m.</b> Of the text models tried on a fixed sample, it grouped works by topic best.</li>
+<li><b>30 neighbours, minimum distance 0.08, 14 regions, 64 clusters.</b> No score picked these. The <a href="#stable">stability section</a> shows how much the groups move.</li>
+</ul>
+</section>
+
+<section id="stable">
+<h2><span class="no">04</span>How stable it is</h2>
+<p><b>Another seed.</b> Refitted with 5 seeds (42, 7, 13, 101, 2026) and nothing else changed, the regions agree at an adjusted Rand index of 0.75 on average (from 0.64 to 0.86; 1 is the same grouping, 0 is chance). Paired up one to one, 85% of works land in the matching region (at worst 74%). Clusters agree at 0.76, with 82% of works in the matching cluster.</p>
+<p><b>Another sample.</b> Fitted on every item instead of the capped sample, the regions agree with today's at an adjusted Rand index of 0.52.</p>
+<p><b>Stranded works.</b> The layout now and then strands a work far from the works it reads like: Nvidia buying Hugging Face once sat among EEG papers. A check finds them: a work more than 0.15 of the map's width from the middle of its 15 nearest works by text, with fewer than 20% of those in its region. 388 of 16,967 items (2.3%) moved to their neighbours and took their group.</p>
+<p><b>Outlines.</b> The groups come from 10 dimensions and the picture has 2, so 2,568 of 16,057 dots (16%) sit outside their own cluster's outline.</p>
+<p>So a region's edge is not a finding. A dense spot and the works around it are.</p>
+</section>
+
+<section id="names">
+<h2><span class="no">05</span>Who named what</h2>
+<p><b>Code</b> made every dot, group and count, and the phrases on the map: noun phrases found by spaCy and kept by fixed rules (4,104 of them). A model sorted them into topics, products and methods. Code also found the 49 currents, phrases that travel together.</p>
+<p><b>A model</b> wrote the names and one-line summaries of the regions, clusters and currents. Claude (Opus 5.5) wrote them from each group's central works, its phrases and a seeded sample of its works. On the map each carries the tag <span class="tag">named by a model</span>. On 3 December 2026, 77 groups got fresh names and 1 kept an earlier one. The fresh names have had no separate checker pass yet.</p>
+</section>
+
+<section id="picks">
+<h2><span class="no">06</span>How picks are chosen</h2>
+<p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>
+<p>A pick is a work worth opening in a place. Works are ranked by signal within their own group: views within a talk's event, citations within a venue and year, points among Hacker News stories. The best of each source comes first, at most 2 from one source, one per title, a paper and its preprint once. Each pick gives its reason in words, such as "most viewed talk at this event in this place".</p>
+<p>Signal is attention, not quality. It exists for 1,235 of 1,539 talks (views), 2,356 of 8,316 research works (citations above zero, from Semantic Scholar), 4,696 of 4,696 Hacker News stories (points) and 74 of 184 podcast episodes. YC companies have none. A source with no signal may fill one slot with the work nearest the middle of the place.</p>
+</section>
+
+<section id="limits">
+<h2><span class="no">07</span>What it cannot show</h2>
+<ul class="limits">
+<li><b>Exact borders.</b> See the outlines under <a href="#stable">stability</a>.</li>
+<li><b>Levels across sources.</b> A venue paper carries 9.9 phrases on average, an arXiv preprint 10.4, a Hacker News story 1.2. The words on the map lean toward what papers spell out.</li>
+<li><b>What a talk said.</b> A talk is its title, video description and conference abstract. No transcripts.</li>
+<li><b>All of Hacker News.</b> About 13% of its AI stories are missing.</li>
+<li><b>Even time.</b> Venues publish once a year, events happen on their dates, and 2026 Q4 holds 2 months.</li>
+<li><b>Quality.</b> Views, citations and points measure attention. New papers have had little time to be cited.</li>
+<li><b>Anything newer than 2 December 2026.</b> The map is not live.</li>
+</ul>
+</section>
+
+<section id="rights">
+<h2><span class="no">08</span>Rights and credits</h2>
+<p>Per work, the map ships a title, a link, a date, a place, a group, a signal and a few small codes for drawing. No abstract, description, show note or comment leaves the build. The texts place the works and stay behind.</p>
+<ul class="credits">
+<li>Thank you to arXiv for use of its open access interoperability. arXiv metadata is CC0. Not endorsed by arXiv.</li>
+<li>Bibliographic metadata from Crossref (crossref.org). Citation counts and some abstracts: Semantic Scholar (semanticscholar.org).</li>
+<li>Stories and points from Hacker News (news.ycombinator.com), via its public API and Algolia's HN Search.</li>
+<li>Companies from the Y Combinator company directory (ycombinator.com/companies), via the yc-oss mirror as of 30 November 2026.</li>
+<li>Talks by AI Engineer, Figma (Config) and Hatch on YouTube, and episodes of Lenny's Podcast, How I AI, Dive Club, Latent Space and The Pragmatic Engineer. Each title links to its source. Descriptions and notes belong to their makers.</li>
+<li>Models: google/embeddinggemma-300m by Google (placement), Jev by TypeSafe (the about-AI flag), Claude by Anthropic (names, phrase types).</li>
+<li>Affiliation with any source: <span class="todo">Peter states it</span></li>
+</ul>
+</section>
+
+<section id="visitors">
+<h2><span class="no">09</span>What is counted about visitors</h2>
+<p>Nothing. The map and this page set no cookies and run no analytics or tracking script. The map remembers which designer panels you folded in your own browser; that never leaves it. The fonts load from Google Fonts, so Google sees a request from your browser.</p>
+</section>
+
+<section id="rerun">
+<h2><span class="no">10</span>Data, code and how to rerun</h2>
+<p>Data download: <span class="todo">Peter decides, with its licence</span>. Code: <span class="todo">Peter decides, with its licence</span>.</p>
+<p>The pipeline is a chain of scripts, each writing a file the next one reads. Seeds are fixed. The about-AI flag cost $0.15 in model calls.</p>
+<ol class="steps">
+<li>Fetch: <code>fetch_history.py</code>, <code>fetch_venues.py</code>, <code>fetch_spoken.py</code>, <code>fetch_podcasts.py</code>, <code>fetch.py</code></li>
+<li>Corpus and the about-AI flag: <code>build_corpus.py</code></li>
+<li>Text and numbers: <code>rich_text.py</code>, <code>embed_rich.py</code>, <code>make_space.py</code></li>
+<li>Map and groups: <code>build_map.py --space</code>, <code>fix_stranded.py</code></li>
+<li>Phrases and currents: <code>build_phrases.py</code>, <code>build_currents.py</code></li>
+<li>The map's data: <code>atlas-v4/build.py --data</code>. This page: <code>build_method.py</code></li>
+</ol>
+</section>
+
+<section id="contact">
+<h2><span class="no">11</span>Contact</h2>
+<p>A work in the wrong place, a false name, a dead link? <span class="todo">Peter decides how to be reached</span></p>
+</section>
+
+<footer>AI Discourse Atlas. Data fetched 1 to 2 December 2026. Names tagged "named by a model" were written by a model; code computed everything else.</footer>
+</div>
+</body>
+</html>
