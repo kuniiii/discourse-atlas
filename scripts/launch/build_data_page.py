@@ -180,7 +180,7 @@ def review_page(m, w, st, months, rep):
     rights_mix = Counter(r for _, (_, cols) in FILES.items() for _, _, r, _ in cols)
     mix = "".join(f'<span>{dot(k)}{E(RIGHT_LABEL[k])} <span class="mono">{rights_mix[k]}</span></span>' for k in RIGHTS)
     body = f"""
-<p class="small">advisor / open-data-and-code / branch <span class="mono">advisor/open-data-and-code</span></p>
+<p class="small">Open data and code</p>
 <h1>Open data and code: release draft</h1>
 <p class="lede">The download is built and checked: {len(FILES)} files, {n(len(w))} works, every count equal to the page's.
 The code repo dry run works from a clean copy with one commit and no remote, and its scan lists what still has to go
@@ -193,7 +193,7 @@ before it can be public. Nothing is published. Four things wait on you.</p>
 <div class="small">It shows a route YouTube's terms bar. Out of the dry run today; the map still rebuilds from the cached text.</div></div>
 <div class="opt"><b>YC one-liners in the download?</b> <span class="tag rec">recommended: out</span>
 <div class="small">They are YC's company copy. The page already shows them as short quotes next to the name.</div></div>
-<h2 style="margin-top:16px">4. A lawyer's read</h2><p class="small">Before launch, given EU database rights and US sources (research/release-plan.md section 7). Your call.</p></section>
+<h2 style="margin-top:16px">4. A lawyer's read</h2><p class="small">Before launch, given EU database rights and US sources (pipeline/PUBLISHED.md). Your call.</p></section>
 
 <section class="box c5"><h2>The download</h2>
 <p><a class="dl" href="data/{E(RELEASE)}.zip">{E(RELEASE)}.zip <span class="mono">{mb(m["zip"]["bytes"])}</span></a>

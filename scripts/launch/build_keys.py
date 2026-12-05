@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The stable key of every work, for links to one work (INTENT-AND-PLAN 3.5: "#it=<key>").
+"""The stable key of every work, for links to one work ("#it=<key>" in the address).
 
   python3 scripts/launch/build_keys.py [--corpus DIR]
 

@@ -1,4 +1,4 @@
-// The map's poster (INTENT-AND-PLAN 3.8: first paint): the whole map's first frame as the page draws it, read from its
+// The map's poster (for the first paint): the whole map's first frame as the page draws it, read from its
 // own canvas (no screenshot) at 1280 x 800 and cut to the map's square, so the shell can show it before the data is in.
 //   node scripts/launch/poster.mjs --url BASE     (BASE serves atlas-v4/; writes atlas-v4/poster.webp)
 // Writes atlas-v4/poster.json too: where the image sits, in units of the map's square. The page places the poster over

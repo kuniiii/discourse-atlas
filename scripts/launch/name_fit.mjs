@@ -1,4 +1,4 @@
-// How well each place's name fits what it holds, by code (5 Dec 2026, advisor/names-fit).
+// How well each place's name fits what it holds, by code (5 Dec 2026).
 //
 //   node scripts/launch/name_fit.mjs [--corpus DIR] [--names FILE] [--json OUT]
 //

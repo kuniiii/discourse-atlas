@@ -1,4 +1,4 @@
-/* slug.js: the address of a place's own page, /p/<slug>/ (INTENT-AND-PLAN 3.5). Pure (no DOM): the page uses it for
+/* slug.js: the address of a place's own page, /p/<slug>/. Pure (no DOM): the page uses it for
    "Copy link" and scripts/launch/build_pages.mjs for the pages themselves, so the two never disagree.
    A slug is the place's name in lowercase ASCII words joined by dashes ("voice-agents-speech-and-audio"), at most 60
    characters, cut at a dash. Regions first, then clusters, each by id; a slug already taken gets "-region" or

@@ -1,5 +1,5 @@
 {
-  "what": "The picks-data reader test (INTENT-AND-PLAN.md 3.1): three reader personas judge the picks of 10 random places; the bar is at least 9 of 10 places with no off-topic pick. Judged by the builder agent (Claude Opus, 5 Dec 2026) reading each persona's way, from the titles and reasons a visitor sees. A model's judgement, not readers'.",
+  "what": "The picks-data reader test: three reader personas judge the picks of 10 random places; the bar is at least 9 of 10 places with no off-topic pick. Judged by the builder agent (Claude Opus, 5 Dec 2026) reading each persona's way, from the titles and reasons a visitor sees. A model's judgement, not readers'.",
   "personas": {
     "hn": "Hacker News visitor: a builder, opens a link only when the title says why it belongs here",
     "academic": "HCI academic: knows the venues, asks whether the papers are the ones the field would name",

@@ -1,4 +1,4 @@
-// First paint, measured (INTENT-AND-PLAN 3.8): a cold visit in Chrome over CDP, as a phone on a slow link (390 x 844,
+// First paint, measured: a cold visit in Chrome over CDP, as a phone on a slow link (390 x 844,
 // dpr 3, CPU 4 times slower, 1.6 Mbps down, 150 ms round trip) and as a laptop (1280 x 800, no throttling).
 //   node scripts/launch/perf.mjs --cdp PORT --url BASE [--label NAME]   ->  prints and appends to scripts/launch/perf-log.json
 // BASE: a public build served with gzip (scripts/launch/serve.mjs). Reports first contentful paint, largest contentful
