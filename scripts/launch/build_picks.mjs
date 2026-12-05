@@ -5,12 +5,12 @@
 // Reads atlas-v4/atlas.v1.json and the text embedding named in corpus/map.json (corpus/work/*.npy, read only; in a
 // worktree pass --corpus /home/pk/Development/ai-canon-atlas/corpus). Writes atlas-v4/picks.v1.json:
 //   places   "c:ID" (64 clusters) and "r:ID" (14 regions): name, works, research share, picks (id, title, url, source,
-//            side, date, signal, reason, centre, loose)
+//            side, date, signal, reason, centre, near, loose)
 //   findings three, three places each, by the share of research among a place's works (as the page counts it)
-//   home     base64 of one byte per item: its closeness to its own cluster's centre by text (0 the centre, 255 the
-//            farthest), and homeNear: one byte per item, the share of its 15 nearest works by text in its own cluster
-//            (0 to 255; 0 for works outside their cluster's central third), so the page can run picksFor live on any
-//            set (PICKS.fromArrays)
+//   home     base64 of a little-endian uint16 per item: its closeness to its own cluster's centre by text (share of
+//            the cluster closer to the centre, times 65535); homeNear: a byte per item, the share of its 15 nearest
+//            works by text in its own cluster (times 255; 0 outside the cluster's central third). With them the page
+//            runs picksFor live on any set (PICKS.fromArrays), and gets the same picks for a cluster as this build.
 //   rule     PICKS.RULE, the words for the Method page
 // Run it inside the memory cap: the embedding is 52 MB and is held as float32.
 //
@@ -23,6 +23,13 @@
 //     Transcribe 2", whose short titles carry no phrase.
 //   - text neighbours (half of the 15 nearest by text in the place): Kagi passed at 8 of 15.
 //   - closeness to the place's centre by text, the central third: rejects all four, keeps Whisper, Voxtral, Kitten TTS.
+//     But in the reader test (scripts/launch/reader_sample.mjs, seed 20261205) 3 of 10 places still had an off-topic
+//     pick: short, generic texts (YC one-liners, a podcast with no description) sit near any place's centre.
+//   - both, the central third AND half of the 15 text neighbours in the place (the rule now): 9 of 10 clean on that
+//     sample, 9 of 10 on a held-out one (seed 20261206). A region uses each work's closeness to its own cluster's
+//     centre (so picks span the region's clusters), and only inside the half of the region closest to its centre
+//     (without that, "AI-native insurance" brokers and offshore wind datacenters led Health and Design).
+// Takes about 2 minutes: the text neighbours are found by brute force for the works the rule looks at.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -38,18 +45,18 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   // the share of a work's 15 nearest works by text inside the set
   const near = (v, inSet) => { const nn = space.neighbours(v); return nn.filter((w) => inSet[CA.workOf(M, w)]).length / nn.length; };
   // closeness of every work to its own cluster's centre by text
-  const home = new Uint8Array(M.N).fill(255);
+  const home = new Uint16Array(M.N).fill(65535), H = 65535;
   const worksOfCluster = D.clusters.map((c) => CA.worksOf(M, placeItems(M, 'c', c.id)).filter((v) => !M.TW[v]));
-  for (const ws of worksOfCluster) for (const [v, s] of space.centre(ws)) home[v] = Math.min(254, Math.round(s * 255));
+  for (const ws of worksOfCluster) for (const [v, s] of space.centre(ws)) home[v] = Math.floor(s * H);   // floor keeps "< 1/3" exact
   // the share of a work's text neighbours in its own cluster, for the works in their cluster's central third (else 0)
   const homeNear = new Uint8Array(M.N);
   for (const ws of worksOfCluster) {
     const inC = new Uint8Array(M.N); for (const v of ws) inC[v] = 1;
-    for (const v of ws) if (home[v] / 255 < PICKS.CENTRE) homeNear[v] = Math.round(255 * near(v, inC));
+    for (const v of ws) if (home[v] / H < PICKS.CENTRE) homeNear[v] = Math.round(255 * near(v, inC));
   }
   for (const [t, v] of D.twins) { home[t] = home[v]; homeNear[t] = homeNear[v]; }
   // a region: central in its own cluster, and in the half of the region closest to the region's centre (else 1, out)
-  const regionCentre = (works) => { const rc = space.centre(works); return new Map(works.map((v) => [v, rc.get(v) < REGION_HALF ? home[v] / 255 : 1])); };
+  const regionCentre = (works) => { const rc = space.centre(works); return new Map(works.map((v) => [v, rc.get(v) < REGION_HALF ? home[v] / H : 1])); };
   const pick = (p) => ({ id: p.id, title: D.items.t[p.i], url: urlOf(p.i), source: p.source, side: p.side, date: D.items.d[p.i],
     signal: p.signal, reason: p.reason, centre: p.centre, near: p.near, ...(p.loose ? { loose: true } : {}) });
   const places = {};
@@ -96,7 +103,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,
     atlas: { version: A.D.version, sha256: crypto.createHash('sha256').update(fs.readFileSync(atlasFile)).digest('hex').slice(0, 16) },
-    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64') };
+    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64') };
   const file = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
   fs.writeFileSync(file, JSON.stringify(out));
   const np = Object.values(places).map((p) => p.picks.length);
