@@ -57,11 +57,11 @@ function fWorks(f, allMonths) {
 }
 const panelWorks = (f) => remember('fwl|' + focusKey(f) + '|' + lensKey() + '|' + wkey(), () => fWorks(f, false).sort(byRank));
 const countedWorks = (f) => remember('cw|' + focusKey(f) + '|' + lensKey() + '|' + wkey(), () => fWorks(f, false));
-const clusterName = (c, short) => (c >= 0 ? CA.clip(CL[c].code + ' ' + CL[c].name, short || 60) : 'none');
+const clusterName = (c, short) => (c >= 0 ? CA.clip(CL[c].name, short || 60) : 'none');   // a visitor sees names, never codes
 function whereName(wh, short) {
   if (!wh) return 'the whole map';
   if (wh.k === 'r') return short ? CA.clip(REG[wh.id].name, short) : REG[wh.id].name;
-  if (wh.k === 'c') { const t = CL[wh.id].code + ' ' + CL[wh.id].name; return short ? CA.clip(t, short) : t; }
+  if (wh.k === 'c') { const t = CL[wh.id].name; return short ? CA.clip(t, short) : t; }
   if (wh.k === 'b') return 'this box';
   if (wh.k === 's') { const t = phDisp(wh.t) + ' near ' + spotPlace(wh.j); return short ? CA.clip(t, short) : t; }
   return 'near “' + CA.clip(titleOf(wh.i), short || 60) + '”';
@@ -166,7 +166,7 @@ function wordCluster(j) {
 /* ---------- changing the focus ---------- */
 const HOW = { map: 'clicked on the map', find: 'from the find bar', drawn: 'drawn on the map', key: 'from the B key', panel: 'from the panel',
   card: 'from a work’s card', compass: 'from the compass', typing: 'while typing', mark: 'from a reading mark', wayfinding: 'from the line at the bottom',
-  work: 'a clicked work', word: 'a word clicked on the map', spot: 'another spot of the same word', address: 'from the address', api: 'handed over', hist: 'back in the trail' };
+  work: 'a clicked work', word: 'a word clicked on the map', spot: 'where the same word crowds again', address: 'from the address', api: 'handed over', hist: 'back in the trail' };
 const ASK_KEY = 'atlas.v4.phraseRule';
 let askRule = (() => { try { return sessionStorage.getItem(ASK_KEY) || ''; } catch (e) { return ''; } })();
 function commit(nf, o) {

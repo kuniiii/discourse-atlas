@@ -36,7 +36,7 @@ const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
 const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return w[0] === w[1] ? a : a.slice(-4) === b.slice(-4) ? a.slice(0, 3) + ' to ' + b : a + ' to ' + b; };
 const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
 const lensWords = () => [st.lens.side === 'r' ? 'research only' : st.lens.side === 'b' ? 'industry and builders only' : '', st.lens.src ? gByKey.get(st.lens.src).label + ' only' : ''].filter(Boolean).join(', ');
-const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'WEIGHTED' }) : null);
+const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'newer weighs more' }) : null);
 const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' });
 /* the lean: within 5 points of the whole map in the same window is "about as common" */
 function leanText(S) {
@@ -78,18 +78,18 @@ function trail() {
     E('button', { type: 'button', class: 'hb', id: 'fx-fwd', disabled: hist.at >= hist.top, title: 'Forward (key ])', text: 'Forward ›', onclick: () => goHist(1) }),
     E('nav', { class: 'fx-crumbs', 'aria-label': 'The focus' }, crumbs));
 }
-const KIND = { r: 'REGION', c: 'CLUSTER', b: 'BOX', n: 'A WORK AND ITS ' + NEIGH_K + ' NEAREST', s: 'SPOT' };
+const KIND = { r: 'REGION', c: 'PLACE', b: 'BOX', n: 'A WORK AND ITS ' + NEIGH_K + ' NEAREST', s: 'WORKS UNDER A WORD' };
 function kicker(f) {
-  const wh = f.where, wt = f.what, win = timeOn() ? ' · ' + (TM.tm === 'decay' ? 'WEIGHTED BY RECENCY' : winShort(st.win).toUpperCase()) : '';
-  if (isEmpty(f)) return 'NOTHING CHOSEN YET' + win;
-  const whatK = wt ? (wt.k === 'k' ? 'CURRENT' : wt.k === 'x' ? (wt.cmp ? 'ASKED' : 'SET') : wt.cmp ? 'COMPASS TERM' : 'PHRASE') : '';
+  const wh = f.where, wt = f.what, win = timeOn() ? ' · ' + (TM.tm === 'decay' ? 'NEWER WEIGHS MORE' : winShort(st.win).toUpperCase()) : '';
+  if (isEmpty(f)) return 'THE WHOLE MAP' + win;
+  const whatK = wt ? (wt.k === 'k' ? 'THEME' : wt.k === 'x' ? (wt.cmp ? 'ASKED' : 'SET') : wt.cmp ? 'COMPASS TERM' : 'PHRASE') : '';
   const how = (wt || wh).how;
   if (wh && wt) return (wh.k === 'b' ? 'BOX' : wh.k === 'n' ? 'NEAR A WORK' : 'PLACE') + ' AND ' + (whatK === 'PHRASE' || whatK === 'COMPASS TERM' ? 'PHRASE' : whatK) + win;
   return (wh ? KIND[wh.k] : whatK) + (how && HOW[how] ? ' · ' + HOW[how].toUpperCase() : '') + win;
 }
 function countLine(f, S) {
   const wh = f.where, wt = f.what, win = timeOn(), lw = lensWords(), b = (x) => E('b', { text: fmtW(x) });
-  const unit = (x) => (x === 1 ? ' work' : ' works'), inWin = win ? (TM.tm === 'decay' ? ', weighted by recency' : ' in ' + winShort(st.win)) : '';
+  const unit = (x) => (x === 1 ? ' work' : ' works'), inWin = win ? (TM.tm === 'decay' ? ', newer weighs more' : ' in ' + winShort(st.win)) : '';
   const kids = [b(S.n), unit(S.n) + inWin];
   if (isEmpty(f)) { if (!win) kids.push(', ' + winText([0, LASTM])); }
   else if (win && S.nAll) kids.push(' (of ' + int(S.nAll) + ')');
@@ -102,10 +102,10 @@ function countLine(f, S) {
 function spotLine(wh) {
   const os = otherSpots(wh), all = fCount({ where: null, what: { k: 'p', t: wh.t } }).nAll;
   const under = remember('sunder|' + wh.t, () => { const s = new Set(); for (const j of [wh.j, ...os]) for (const v of spotWhere(j).ids) s.add(v); return s.size; });
-  const chip = (j) => { const o = spotWhere(j), c = spotCluster(j); return E('button', { class: 'chip', type: 'button', dataset: { j: String(j) }, title: 'Open this spot: ' + int(o.ids.length) + ' works under the word' + (c >= 0 ? ', most in ' + clusterName(c) : ''), onclick: () => openSpot(j, 'spot') }, 'near ' + CA.clip(spotPlace(j), 34), E('b', { text: int(o.ids.length) })); };
+  const chip = (j) => { const o = spotWhere(j), c = spotCluster(j); return E('button', { class: 'chip', type: 'button', dataset: { j: String(j) }, title: 'Open the works under the word here: ' + int(o.ids.length) + ' works under the word' + (c >= 0 ? ', most in ' + clusterName(c) : ''), onclick: () => openSpot(j, 'spot') }, 'near ' + CA.clip(spotPlace(j), 34), E('b', { text: int(o.ids.length) })); };
   return E('div', { class: 'fx-spots', id: 'fx-spots' },
     E('p', { class: 'small', text: 'The works that say “' + phDisp(wh.t) + '” within ' + fmt.one(100 * wh.r) + '% of the map’s width of the word. ' + int(all) + ' works say it in all; ' + int(under) + ' of them sit under one of its ' + (os.length + 1) + (os.length ? ' words.' : ' word.') }),
-    E('p', { class: 'small', id: 'fx-spots-n', text: os.length ? 'Also in ' + os.length + (os.length === 1 ? ' other spot' : ' other spots') + ' (dashed rings on the map):' : 'Its only spot on the map.' }),
+    E('p', { class: 'small', id: 'fx-spots-n', text: os.length ? 'The phrase also crowds in ' + os.length + (os.length === 1 ? ' other place' : ' other places') + ' (dashed rings on the map):' : 'The phrase crowds in no other place on the map.' }),
     os.length ? E('div', { class: 'chips' }, os.map(chip)) : null);
 }
 function findingParts(f, S) {
@@ -191,6 +191,10 @@ function renderFocus() {
     E('div', { class: 'cmp-ex' }, CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => askCompass(q) })))));
   return secs;
 }
+/* the method lines in the data name their files; a visitor reads the words without them */
+const noFiles = (s) => String(s || '').replace(/\s*\((?:[^()]*?[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl))[^()]*\)/g, '')
+  .replace(/\s*(?:from|in) (?:[\w-]+\/)+[\w.-]+\.(?:json|py|npy|jsonl)(?:, [\w./-]+\.(?:json|py|npy|jsonl))*/g, '')
+  .replace(/[^.]*\b[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl)\b[^.]*\.\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 /* the About tab: what is on the map, how it is made, what it cannot show, method and data, keys */
 function aboutParts() {
   const P = (...k) => E('p', null, ...k), code = (t) => E('code', { text: t });
@@ -205,12 +209,12 @@ function aboutParts() {
     J.marks ? sec('guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, E('span', { text: '◆' }), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + m.text() }))))) : null,
     sec('how-h', 'How this map is made',
       P('Each item is placed by its full text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Embeddings: ', MT.model || MT.space, '. Layout: ', MT.layout, '.'),
-      MT.stranded ? P('The layout now and then strands a work far from its nearest works by text (Nvidia buying Hugging Face sat among EEG papers). A check finds them: a work more than ' + Math.round(100 * 0.15) + '% of the map’s width from the middle of its 15 nearest works by text (centred by source), with fewer than 20% of those in its region. ' + int(MT.stranded.moved) + ' of ' + int(MT.stranded.of) + ' works (' + fmt.one(100 * MT.stranded.moved / MT.stranded.of) + '%) were moved to their neighbours and took their cluster. Code: ' + MT.stranded.script + '.') : null,
+      MT.stranded ? P('The layout now and then strands a work far from its nearest works by text (Nvidia buying Hugging Face sat among EEG papers). A check finds them: a work more than ' + Math.round(100 * 0.15) + '% of the map’s width from the middle of its 15 nearest works by text (centred by source), with fewer than 20% of those in its region. ' + int(MT.stranded.moved) + ' of ' + int(MT.stranded.of) + ' works (' + fmt.one(100 * MT.stranded.moved / MT.stranded.of) + '%) were moved to their neighbours and took their cluster.') : null,
       P('Clusters by code: ', MT.clusters, '. The layout and the clusters were fitted on ', int(MT.fit_n), ' items (arXiv and Hacker News at ', int(MT.cap), ' each); the other ', int(MT.total - MT.fit_n), ' were placed on that map.'),
       P('Pooled sides count arXiv and Hacker News as ', int(MT.cap), ' items each (', Wt[2].toFixed(2), ' and ', Wt[3].toFixed(2), ' per item) and a preprint of a venue paper once, as its paper. The lean tint and the box finding use this rule.'),
       P('Time: each item sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. A paper and its preprint count once, at the first of the two dates.'),
       P('The about-AI flag finds about ', Math.round(100 * MT.hn_recall), '% of the Hacker News AI stories by title, so some are missing from the industry side.'),
-      P('Data: ', code('atlas.v1.json'), ' (', D.made, '); every number on the page is computed from it by the page’s code.')),
+      P('Data: titles, links, dates and places of ', int(MT.works), ' works; every number on the page is computed from it by the page’s code.')),
     sec('about-h', 'What it cannot show',
       P('Exact borders. Clusters come from a 10-dimensional layout and this map is a 2D one, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own cluster’s outline.'),
       P('Levels across sources. A venue paper carries ', fmt.one(phAvg(1)), ' kept phrases on average, an arXiv preprint ', fmt.one(phAvg(2)), ', a Hacker News title ', fmt.one(phAvg(3)), ', so the words lean toward what papers spell out.'),
@@ -218,7 +222,7 @@ function aboutParts() {
       P('Time in the words. The words are placed on all months; the window and decay change the dots, the tint and the counts, not the words.')),
     sec('method-h', 'Method and data',
       P('The method notes and the full corpus table are not public yet.'),
-      P('Phrases: ', MT.phrases_by, '. Currents: ', MT.currents_by, '. Names of regions and clusters: ', MT.names_by)),
+      P('Phrases: ', noFiles(MT.phrases_by), '. Themes: ', noFiles(MT.currents_by), '. Names of regions and places: ', noFiles(MT.names_by))),
     sec('keys-h', 'Keys and gestures',
       P('Drag pans; the wheel or a pinch zooms around the pointer; a double click zooms in (Shift: out). Shift and drag draws a box. Hover a dot to see the work; click (or tap) to pin it. L or the Lens button: a lens that lists the works under it (a long press on a phone). Arrows pan, + and − zoom, 0 fits, B puts a box in the middle, , and . step the window, P plays, Esc closes the latest card or lens, ` opens the jig, ⌘K finds.')),
   ].filter(Boolean);

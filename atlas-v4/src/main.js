@@ -8,7 +8,7 @@ if (!initGL()) {
   throw new Error('no WebGL2');
 }
 readColours();
-st.jig = !phone(); st.intro = !phone(); st.sheetMin = phone();
+st.jig = false; st.intro = !phone(); st.sheetMin = phone();   // the jig is the designer's tool: closed unless the address asks (#jig=1)
 document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); document.body.classList.toggle('sheet-min', st.sheetMin);
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();
@@ -18,7 +18,7 @@ mapEl.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.
 mapEl.setAttribute('aria-describedby', 'keys');
 sizeCanvas();
 if (location.hash && location.hash.length > 2) applyHash(location.hash);
-st.loadKey = focusKey(st.focus);
+st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;
 paintBar(); paintLegend(); renderTimeline(); setTab(st.tab, true); renderPanel(); renderPin();
 /* a reload keeps the browser's history entry: the trail resumes at its step, so Back here and the browser's Back agree */
 if (history.state && history.state.atlas && history.state.n > 0) { hist.at = hist.top = history.state.n; }

@@ -4,7 +4,7 @@
    c<code> or a spot s:<phrase>@<x>,<y>, the phrase's spot nearest that point, so a link survives new data; the old
    s<j> still opens), b (a box), nb (a work's neighbourhood), cq=1 (the phrase from the compass), sd and src (the
    lenses), tm, hl, f (time), wc, fp, fw, fd (the focus switches), it (the pinned work), j (the jig, its changes from
-   the defaults), jig=0, pn=0, in=0.
+   the defaults), jig=1 (the jig open; it is closed for a visitor), pn=0, in=0.
    Exports: hist, histStep, goHist, scheduleHash, writeHash, applyHash, stateHash. */
 const hist = { at: 0, top: 0, list: [], native: true };
 let lastPop = 0, hashT = 0, applying = false;
@@ -91,7 +91,7 @@ function xHash() {
   if (FJ.phr !== FDEF.phr) x.fp = FJ.phr; if (FJ.work !== FDEF.work) x.fw = FJ.work; if (FJ.draw !== FDEF.draw) x.fd = FJ.draw;
   if (st.picked >= 0) x.it = M.ID[st.picked];
   const jd = jDiff(); if (Object.keys(jd).length) x.j = JSON.stringify(jd);
-  if (!st.jig) x.jig = '0';
+  if (st.jig) x.jig = '1';
   if (!st.panel) x.pn = '0';
   if (!st.intro) x.in = '0';
   return x;
@@ -110,7 +110,8 @@ function applyHash(h) {
     applyJ({ ...JDEF, ...jo });
     applyF({ wc: x.wc, phr: x.fp, work: x.fw, draw: x.fd });
     st.lens = { side: ['r', 'b'].includes(x.sd) ? x.sd : 'all', src: x.src && gByKey.has(x.src) && !SIDE_GROUP[x.src] ? x.src : '' };
-    st.jig = x.jig !== '0' && !(phone() && x.jig == null); st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
+    st.jig = x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
+    if (st.jig) document.body.classList.add('jig-avail');
     document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);
     $('jig-open').setAttribute('aria-pressed', String(st.jig));
     $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show';

@@ -117,12 +117,39 @@ window.atlasStory = async function () {
 /* the story's counts come from checks/story.fixture.json (build.py puts it in BUILD.fixture, with the hash of the data
    it was made for). Other data: one step says the fixture is out of date, and the steps that pin counts are skipped. */
 const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
+/* what a visitor reads: the visible text of the bar, the panel, the cards, the legend and the intro, without the
+   works' own titles (a title may say anything) */
+const VISITOR_BAD = [/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/];
+function visibleWords() {
+  const parts = [];
+  for (const el of [document.querySelector('.topbar'), $('scroll'), $('card'), tip.el(), $('legend'), $('intro'), $('crumb'), optsEl]) {
+    if (!el || el.hidden) continue;
+    const c = el.cloneNode(true);
+    for (const t of c.querySelectorAll('.item-title, .tip-title, .opt .lab')) t.remove();
+    if (el === tip.el() && c.firstElementChild) c.firstElementChild.remove();   // the hover card's first line is the work's title
+    const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) parts.push(w.currentNode.textContent);
+  }
+  return parts.join(' \n ');
+}
+/* the bar's words as a visitor reads them: visible text and the find field's placeholder */
+function barWords() {
+  const out = [], walk = (el) => { if (el.nodeType === 3) { out.push(el.textContent); return; } if (el.nodeType !== 1 || getComputedStyle(el).display === 'none' || el.hidden) return; if (el.tagName === 'INPUT') out.push(el.placeholder); for (const k of el.childNodes) walk(k); };
+  walk(document.querySelector('.topbar'));
+  const words = out.join(' ').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  return { n: words.length, words: words.join(' ') };
+}
 window.atlasSelfTest = async function () {
   const out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); };
   const okFx = (name, pass, detail) => { if (FX_OK) ok(name, pass, detail); };
   if (!FX_OK) ok('fixture out of date: checks/story.fixture.json was made for data ' + (FX.data || 'none') + ', this is ' + BUILD.data + ' (update its counts)', false, FX.made || '');
   window.atlasSelfTestSteps = out;
   const de = document.documentElement, loadKey = st.loadKey;
+  // visitor mode (board 43), before the test opens the jig: closed and debug off unless the address asks; the bar
+  const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
+  ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
+  ok('visitor mode: the bar is the name, back and forward, find, one Filter chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
+  ok('visitor mode: the tab is called AI Discourse Atlas, with a description', document.title === 'AI Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setLens('side', 'all'); setLens('src', '');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
@@ -286,7 +313,7 @@ window.atlasSelfTest = async function () {
   setF('wc', 'spot'); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H);
   activate({ kind: 't', id: jTR }); stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
   const trO = otherSpots(st.focus.where), trChips = document.querySelectorAll('#fx-spots .chip').length;
-  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('Also in ' + trO.length + ' other spot').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
+  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('also crowds in ' + trO.length + ' other place').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
   const trTitles = st.titles.filter((t) => t.grp === 'focus').length, trN = Math.min(TITLE_N, panelWorks(st.focus).length);
   activate({ kind: 'sp', id: trO[0] }); stopFly();
   ok('a dashed ring hops to that spot (it replaces the focus)', st.focus.where.k === 's' && st.focus.where.j === trO[0] && !st.focus.what, focusKey(st.focus));
@@ -494,6 +521,23 @@ window.atlasSelfTest = async function () {
   // the memo keeps at most a few hundred keys, never dropping the lens, decay or where masks
   { lensMask(); for (let k = 0; k < 1000; k++) remember('zz|' + k, () => k);
     ok('the memo stays small and keeps the masks every frame reads', memo.size <= MEMO_MAX && memo.has('lens|' + lensKey()), memo.size); forget('zz|'); }
+  // visitor mode: no internal word in what a visitor reads, over every kind of focus, the About tab, a card and a hover card
+  { const seen = [], bad = [];
+    const look = (label) => { const t = visibleWords(); seen.push(label); for (const re of VISITOR_BAD) { const m = t.match(re); if (m) bad.push(label + ': …' + t.slice(Math.max(0, m.index - 40), m.index + 20).replace(/\s+/g, ' ') + '…'); } };
+    setTab('focus', true); commit({ where: null, what: null }, {}); look('whole map');
+    commit({ where: { k: 'r', id: 0, how: 'map' }, what: null }, {}); look('region');
+    commit({ where: { k: 'c', id: 3, how: 'map' }, what: null }, {}); look('place');
+    { let j = 0; while (j < TN && !otherSpots({ j, t: TERMS[j][0] }).length) j++; openSpot(j, 'map'); look('words under a word'); }
+    commit({ where: { k: 'b', B: [0.4, 0.4, 0.5, 0.5], how: 'drawn' }, what: null }, {}); look('box');
+    { const i = ORDER.find((v) => M.TWON[v] >= 0); commit({ where: { k: 'n', i, ids: CA.nearestWorks(M, i, NEIGH_K), how: 'card' }, what: null }, {}); look('near a work'); pick(i); renderPin(true); look('pinned card');
+      window.atlasDo.hoverAt(VX(st.view, M.X[i]), VY(st.view, M.Y[i])); look('hover card'); setHover(null); pick(-1); }
+    commit({ where: null, what: { k: 'k', id: 0, how: 'find' } }, {}); look('theme');
+    commit({ where: { k: 'c', id: 3, how: 'map' }, what: { k: 'p', t: TERMS[0][0], how: 'find' } }, {}); look('place and phrase');
+    setTM('tm', 'decay'); look('newer weighs more'); setTM('tm', 'win'); setWindow([0, LASTM]);
+    setTab('about', true); renderPanel(); look('about'); setTab('focus', true);
+    findEl.value = 'agent'; openList(); look('find list'); closeList(); findEl.value = '';
+    commit({ where: null, what: null }, {}); renderPanel();
+    ok('visitor mode: no internal ids, rank lines, WEIGHTED, file names or private hosts in ' + seen.length + ' views', !bad.length, bad.slice(0, 6)); }
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };

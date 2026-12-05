@@ -26,7 +26,7 @@ async function checkLive() {
 }
 const CMP_CAP = [12, 20];
 // 'agent memroy' is misspelt on purpose: it shows that the compass reads past typos
-const CMP_EX = ['multiplayer agents', 'interfaces for agentic development environments', 'agent memroy', 'what hacker news thinks of vibe coding', 'CHI 2026 trust in AI'];
+const CMP_EX = ['multiplayer agents', 'interfaces for agentic development environments', 'agent memory', 'what hacker news thinks of vibe coding', 'CHI 2026 trust in AI'];
 let corePromise = null, core = null, KOF = null, askSeq = 0, pauseT = 0;
 function compassCore() {
   if (!corePromise) {
