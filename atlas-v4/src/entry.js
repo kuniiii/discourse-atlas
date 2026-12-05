@@ -24,6 +24,9 @@ function picksOf(f) {
     return PICKS.picksFor(M, ids, 5, PICK_OPTS);
   });
 }
+/* the works the map labels for a focus (scene.js's callouts): its picks, so the map and the panel name the same works;
+   with no picks, the panel's first works */
+const calloutWorks = (f) => { const P = picksOf(f); return P.length ? P.map((p) => p.i) : panelWorks(f).slice(0, TITLE_N); };
 /* the sources a place's picks can come from: its works at the core by the picks rule (central third of their cluster,
    half of their text neighbours there), as a check reads them */
 function coreSources(kind, id) {
