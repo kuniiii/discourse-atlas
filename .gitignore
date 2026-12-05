@@ -29,3 +29,6 @@ research/talk-abstracts/raw/
 jev-compass/work/
 corpus/table/
 research/map-stability/**/out/
+
+# launch release drafts (scripts/launch/build_release.py, repo_dryrun.py): never committed
+release/
