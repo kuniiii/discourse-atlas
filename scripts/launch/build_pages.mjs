@@ -88,6 +88,7 @@ ${g.line ? `<p class="line">${esc(g.line)} <span class="sub">Summarised by a mod
 ${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No work here has a count to rank by, and none sits at its core.</p>'}
 <p class="open"><a id="open" href="${esc(open)}">Open ${esc(g.name)} on the map</a></p>
 <p class="sub">Picks by code: the highest signal in its own group (views at a talk event, citations in a venue and year, points on Hacker News) among the works at the core of this place. <a href="../../method/">How the map is made</a>.</p>
+<p class="sub maker">Made by <a href="https://peterkun.com" rel="author">Peter Kun</a> and his agent buddies.</p>
 </main>
 </body>
 </html>
@@ -133,6 +134,8 @@ h2 { font-size: 17px; margin: 28px 0 8px; }
 .tag { display: inline-block; border: 1.5px solid var(--ink); padding: 0 8px; font: 13px/1.6 ui-monospace, monospace; margin: 0; }
 .count { font-size: 19px; margin: 12px 0; }
 .line, .sub { color: var(--muted); font-size: 14px; }
+.maker { margin: 28px 0 0; }
+.maker a { color: inherit; }
 .picks { margin: 0; padding: 0 0 0 22px; display: grid; gap: 10px; }
 .picks a { font-weight: 560; }
 .picks span { display: block; font-size: 14px; color: var(--muted); }

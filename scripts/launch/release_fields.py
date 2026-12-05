@@ -8,6 +8,8 @@ RELEASE = "atlas-data-v1"
 
 # Who made it and how to reach them: the Method page, CREDITS.md and the repo README say the same.
 MAKER = "Made by Peter Kun and his agent buddies."
+MAKER_SITE = "https://peterkun.com"   # the maker's site: the name links to it once wherever a page or a README names the maker
+MAKER_MD = MAKER.replace("Peter Kun", f"[Peter Kun]({MAKER_SITE})", 1)   # the same sentence for Markdown
 CONTACT = "peter@peterkun.com"
 AFFILIATION = "No affiliation with any source."
 # The chosen licences (id, name, url, one plain sentence). They cover what this project made; third-party fields keep theirs.

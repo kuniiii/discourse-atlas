@@ -16,7 +16,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import release_scan  # noqa: E402
-from release_fields import RELEASE, LICENCE, MAKER, CONTACT, AFFILIATION  # noqa: E402
+from release_fields import RELEASE, LICENCE, MAKER_MD, CONTACT, AFFILIATION  # noqa: E402
 
 
 MARK = ".dryrun-copy"
@@ -82,7 +82,7 @@ def main():
         f"- `scripts/launch/` the data release ({RELEASE}) and the scans that guard what goes public.\n\n"
         "Fetched text is not in this repo: the pipeline fetches it again under each source's terms. Credits: CREDITS.md.\n"
         f"Licence: the code is {LICENCE['code']['name']} (LICENSE); the data release is {LICENCE['data']['name']} (LICENCE.md).\n\n"
-        f"{MAKER} Corrections and takedowns: {CONTACT}. {AFFILIATION}\n")
+        f"{MAKER_MD} Corrections and takedowns: {CONTACT}. {AFFILIATION}\n")
     (out / ".gitignore").write_text("/release/\n__pycache__/\n*.pyc\n/corpus/\n.venv/\n")
 
     r = git(["init", "-q", "-b", "main"], out)
