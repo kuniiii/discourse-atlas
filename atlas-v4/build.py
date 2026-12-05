@@ -31,7 +31,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
 PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
-MODULES = ["model", "picks", "slug", "ui", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
+MODULES = ["model", "picks", "slug", "ui", "poster", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
            "entry", "share", "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
@@ -113,12 +113,101 @@ def month_name(s):
     return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(s[5:]) - 1] + " " + s[:4]
 
 
-def page(js, d, raw, compass=False):
+def clip(t, n):
+    """model.js's CA.clip."""
+    if len(t) <= n:
+        return t
+    cut = t[:n]
+    sp = cut.rfind(" ")
+    return re.sub(r"[\s,.:;!?-]+$", "", cut[:sp] if sp > n * 0.6 else cut) + "\u2026"
+
+
+def kfmt(n):
+    """ui.js's fmt.k."""
+    if n >= 1e6:
+        s = f"{n / 1e6:.{0 if n >= 1e7 else 1}f}"
+        return s.removesuffix(".0") + "M"
+    if n >= 1e3:
+        s = f"{n / 1e3:.{0 if n >= 1e4 else 1}f}"
+        return s.removesuffix(".0") + "k"
+    return str(int(n))
+
+
+def static_entry(d, pk):
+    """The start (entry.js's entryParts, entry a) as plain HTML, so the first paint has the findings and their links
+    before the script and the data. The self test checks that the script renders the same words over it."""
+    if not pk:
+        return ""
+    it, ser, groups = d["items"], d["series"], [g["key"] for g in d["groups"]]
+    idx = {i: k for k, i in enumerate(it["id"])}
+    ev = [("aie", "AI Engineer "), ("config", "Figma "), ("hatch", "")]
+    shows = ["pod_lenny", "pod_howi", "pod_ls", "pod_dive", "pod_prag"]
+    show_name = {g["key"]: g.get("label", g["key"]) for g in d["groups"]}
+    def why(i):
+        se = ser[it["se"][i]]
+        s, x, m = se["stream"], it["sg"][i], it["m"][i]
+        if x is None or not x > 0:
+            return "a YC company at its core" if s == 4 else "an arXiv preprint at its core" if s == 2 else "at its core"
+        if s == 3:
+            return f"{x:,} points on Hacker News"
+        if s == 1:
+            return f"{x:,} citation{'' if x == 1 else 's'}, {se['name']}"
+        g = se["name"]
+        if s == 0:
+            for k, pre in ev:
+                if k in groups and m & (1 << groups.index(k)):
+                    g = pre + g
+                    break
+        elif s == 5:
+            for k in shows:
+                if k in groups and m & (1 << groups.index(k)):
+                    g = show_name[k]
+                    break
+        return f"{kfmt(x)} views, {g}"
+    esc = lambda t: (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
+    url = lambda i: d["url_prefixes"][it["p"][i]] + it["u"][i]
+    out = ['<section class="sec entry" id="entry" data-entry="a">']
+    for F in pk["findings"]:
+        places = [p for p in F["places"] if not re.match(r"Mixed\b", pk["places"][p["place"]]["name"], re.I)]
+        if not places:
+            continue
+        sh = [round(100 * p["share"]) for p in places]
+        rng = (str(min(sh)) if min(sh) == max(sh) else f"{min(sh)}\u2013{max(sh)}") + "% research"
+        links = []
+        for k, p in enumerate(places):
+            g = (d["clusters"] if p["place"][0] == "c" else d["regions"])[int(p["place"][2:])]
+            if k:
+                links.append('<span class="sep" aria-hidden="true"> · </span>')
+            links.append(f'<a class="placelink" href="#pl={p["place"][0]}{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a>')
+        top = next((pk["places"][p["place"]]["picks"][0] for p in places if pk["places"][p["place"]]["picks"]), None)
+        tl = ""
+        if top:
+            i = idx[top["id"]]
+            tl = (f'<span class="entry-top"><a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], 46))}</a>'
+                  f'<span class="entry-why"> {esc(why(i))}</span></span>')
+        out.append(f'<div class="finding" data-finding="{F["key"]}"><h3>{esc(F["title"])}<span class="mono sub">{rng}</span></h3>'
+                   f'<p class="entry-places">{"".join(links)}</p>{tl}</div>')
+    out.append('<p class="sub">Shares and picks by code.</p></section>')
+    return "".join(out)
+
+
+def poster_css():
+    """where poster.webp sits, in units of the map's square (scripts/launch/poster.mjs wrote poster.json)"""
+    f = HERE / "poster.json"
+    if not f.exists():
+        return ".poster { display: none; }"
+    a = json.loads(f.read_text())["at"]
+    return f".poster {{ --px: {a['x']}; --py: {a['y']}; --pw: {a['w']}; --ph: {a['h']}; }}"
+
+
+def page(js, d, raw, compass=False, pk=None):
     meta = d["meta"]
     p = (HERE / "src" / "page.html").read_text()
     fills = {
         "{{FONTS}}": FONTS,
         "{{WORKS}}": f"{meta['works']:,}",
+        "{{ENTRY}}": static_entry(d, pk),
+        "{{POSTER_CSS}}": poster_css(),
         "{{MB}}": f"{len(gzip.compress(raw, 6)) / 1e6:.1f}",
         "{{DESC}}": (f"A map of {meta['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, "
                      f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Each dot "
@@ -167,7 +256,8 @@ def bundle(compass, live):
     ky = json.loads((HERE / "keys.v1.json").read_bytes())
     assert ky.get("version") == "keys.v1" and ky["atlas"]["sha256"].startswith(dh) and len(ky["keys"]) == len(d["items"]["id"]), \
         f"keys.v1.json was made for data {ky.get('atlas')}, this is {dh}: run python3 scripts/launch/build_keys.py"
-    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles}), d, raw, compass)
+    poster = json.loads((HERE / "poster.json").read_text()) if (HERE / "poster.json").exists() else None
+    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles, "poster": poster}), d, raw, compass, pk)
     if not compass:
         for word in COMPASS_OFF:
             assert word not in html, f"the compass is off, yet the page names {word!r}"
@@ -175,8 +265,8 @@ def bundle(compass, live):
         assert word not in html, f"the page says {word!r}: a visitor never sees an internal word"
     (HERE / "index.html").write_text(html)
     fixture = json.loads(FIXTURE.read_text()) if FIXTURE.exists() else {}
-    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles})
-    (HERE / "index.test.html").write_text(page(test_js, d, raw, compass))
+    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles, "poster": poster})
+    (HERE / "index.test.html").write_text(page(test_js, d, raw, compass, pk))
     (HERE / "_headers").write_text("# written by build.py: the inline script's hash changes with every build\n/*\n"
                                    f"  Content-Security-Policy: {csp(html, worker)}\n"
                                    "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")

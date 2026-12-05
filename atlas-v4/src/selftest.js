@@ -158,6 +158,10 @@ window.atlasSelfTest = async function () {
   ok('opens on the whole map: no starting box, an empty bar, the start in the panel', loadKey === '|' && !$('f-chips').children.length && (PK ? !!$('entry') : $('fx-title') && $('fx-title').textContent === 'The whole map') && !st.treat.length, [loadKey, !!$('entry')]);
   // the start (entry.js): three findings, each three place links and one top pick with its link; no "Mixed:" door
   if (PK) {
+    ok('first paint: the start was in the page as plain HTML before the script, word for word what the script draws', !!st.staticEntry && st.staticEntry === $('entry').textContent && (!$('poster') || $('poster').dataset.off === '1'), (() => { const a = st.staticEntry, b = $('entry').textContent; let k = 0; while (k < a.length && a[k] === b[k]) k++; return [k, a.slice(k - 10, k + 40), b.slice(k - 10, k + 40), !$('poster')]; })());
+    { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v, want = c && a ? [c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, a.w * v.s0] : null;
+      const css = placePoster.css;
+      ok('first paint: the poster sat exactly where the map drew its first frame, by its CSS alone and after poster.js (within 1.5 px)', want && css && [c.r, css].every((r) => Math.abs(r.left - want[0]) < 1.5 && Math.abs(r.top - want[1]) < 1.5 && Math.abs(r.width - want[2]) < 1.5), c && [Math.round(c.r.left), Math.round(c.r.top), Math.round(c.r.width), css && [Math.round(css.left), Math.round(css.top), Math.round(css.width)], want && want.map(Math.round)]); }
     const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
     ok('the start: three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
     const pl = document.querySelector('#entry .placelink'), key = pl.dataset.place; pl.click(); await frame2();
@@ -601,6 +605,8 @@ window.atlasLabelCounts = (centres) => {
   st.noFade = false; st.view = keep; draw();
   return out;
 };
+/* first paint: where the poster sat (by CSS alone, after poster.js) and where the map drew its square */
+window.atlasPoster = () => { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v; return { css: placePoster.css || null, js: c && { left: c.r.left, top: c.r.top, width: c.r.width }, want: c && a ? { left: c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, top: c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, width: a.w * v.s0 } : null }; };
 window.atlasViewAt = (k, x, y) => { stopFly(); st.view = clampV({ ...st.view, k: k || 1, cx: x == null ? 0.5 : x, cy: y == null ? 0.5 : y }); draw(); return { k: st.view.k, cx: st.view.cx, cy: st.view.cy }; };
 window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2 })); };
 window.atlasDot = (n) => { const v = st.view, out = [], c = glc.getBoundingClientRect(); for (const i of ORDER) { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x > v.ins.l + 40 && x < v.W - v.ins.r - 40 && y > 60 && y < v.H - v.ins.b - 20) { out.push({ i, id: M.ID[i], title: titleOf(i), x, y, pageX: x + c.left, pageY: y + c.top }); if (out.length >= (n || 1)) break; } } return out; };

@@ -127,6 +127,13 @@ def build(v4, stage, plugins=None):
     for old, new in HEAD_REWRITES:
         assert head.count(old) == 1, f"head rewrite: {old!r} occurs {head.count(old)} times, expected 1"
         head = head.replace(old, new.format(**side))
+    poster_name = None
+    if (v4 / "poster.webp").exists() and 'src="poster.webp"' in before:   # first-paint's poster, hashed like the rest
+        pb = (v4 / "poster.webp").read_bytes()
+        poster_name = f"poster.{h10(pb)}.webp"
+        (stage / "assets" / poster_name).write_bytes(pb)
+        before = before.replace('src="poster.webp"', f'src="assets/{poster_name}"')
+        head = head.replace('href="poster.webp"', f'href="assets/{poster_name}"')
     method = (plugins / "method") if plugins and (plugins / "method").exists() else ROOT / "method"
     if (method / "index.html").exists():
         assert js.count(METHOD_REWRITE[0]) == 1, "the Method link's literal is not in the script once"

@@ -18,6 +18,7 @@ mapEl.setAttribute('aria-describedby', 'keys');
 sizeCanvas();
 if (location.hash && location.hash.length > 2) applyHash(location.hash);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;
+st.staticEntry = $('entry') ? $('entry').textContent : '';   // build.py's start, for the self test to compare
 paintBar(); paintLegend(); renderTimeline(); setTab(st.tab, true); renderPanel(); renderPin();
 /* a reload keeps the browser's history entry: the trail resumes at its step, so Back here and the browser's Back agree */
 if (history.state && history.state.atlas && history.state.n > 0) { hist.at = hist.top = history.state.n; }
@@ -25,7 +26,8 @@ hist.list[hist.at] = { fk: focusKey(st.focus), f: { ...st.focus } };
 try { history.replaceState(histState(), '', location.hash || stateHash()); } catch (e) { hist.native = false; }
 paintNav(); mountCompass();
 drawNow(1e9);
-document.body.classList.remove('loading'); errArmed = true;
+{ const pr = $('poster'); st.posterCheck = pr && !pr.hidden ? { r: pr.getBoundingClientRect(), m: mapEl.getBoundingClientRect(), v: { ...st.view } } : null; }   // for the self test
+document.body.classList.remove('loading'); errArmed = true; dropPoster();
 const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
 fontsReady.then(() => {
   mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;

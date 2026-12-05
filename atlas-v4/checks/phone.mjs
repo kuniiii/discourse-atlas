@@ -25,6 +25,9 @@ async function tap(x, y, hold) { await touch('touchStart', [[x, y]]); await slee
 async function drag(x0, y0, x1, y1, n) { await touch('touchStart', [[x0, y0]]); for (let i = 1; i <= n; i++) { await touch('touchMove', [[x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]]); await sleep(16); } await touch('touchEnd', []); await sleep(300); }
 const st = () => ev('atlasState()'), rect = (sel) => ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; })()`);
 await shot('1-default');
+// first paint: the poster, placed by CSS before any script, sat where the map drew its first frame
+{ const p = await ev('atlasPoster()'), near = (r) => r && p.want && Math.abs(r.left - p.want.left) < 1.5 && Math.abs(r.top - p.want.top) < 1.5 && Math.abs(r.width - p.want.width) < 1.5;
+  ok('first paint on a phone: the poster sat where the map drew its first frame, by CSS alone and after poster.js', near(p.css) && near(p.js), p); }
 // layout
 const L = await ev(`(() => { const de = document.documentElement, p = document.getElementById('panel').getBoundingClientRect(), g = document.getElementById('gl').getBoundingClientRect(), t = document.getElementById('time').getBoundingClientRect(), z = document.getElementById('zoomctl').getBoundingClientRect(), f = document.getElementById('fbar').getBoundingClientRect();
   return { sw: de.scrollWidth, sh: de.scrollHeight, iw: innerWidth, ih: innerHeight, panel: [p.left, p.top, p.right, p.bottom], gl: [g.left, g.top, g.right, g.bottom], time: [t.left, t.right, t.bottom], zoom: [z.left, z.right, z.bottom], fbar: [f.left, f.right], jig: getComputedStyle(document.getElementById('jig')).display, dpr: atlasState().dpr, cw: atlasState().cw }; })()`);
