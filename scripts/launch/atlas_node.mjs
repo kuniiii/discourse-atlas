@@ -51,7 +51,29 @@ export function loadSpace(D, corpus = path.join(ROOT, 'corpus')) {
     sim.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     return new Map(sim.map(([, v], k) => [v, k / works.length]));
   }
-  return { centre, dim: Dm, made: emb + ', centred by lens over the fit set, cosine to the set mean' };
+  // the K nearest works by text (cosine in the same space; a preprint is never a neighbour, as in fix_stranded.py)
+  const tw = new Uint8Array(N); for (const [t] of D.twins) tw[t] = 1;
+  const nnMemo = new Map();
+  function neighbours(v, K = 15) {
+    if (nnMemo.has(v)) return nnMemo.get(v);
+    const best = [];   // [sim, w], kept sorted, K long
+    const o = v * Dm;
+    for (let w = 0; w < N; w++) {
+      if (w === v || tw[w]) continue;
+      let s = 0; const q = w * Dm;
+      for (let d = 0; d < Dm; d++) s += S[o + d] * S[q + d];
+      if (best.length < K || s > best[best.length - 1][0]) {
+        let k = best.length < K ? best.length : K - 1;
+        if (best.length < K) best.push(null);
+        while (k > 0 && best[k - 1][0] < s) { best[k] = best[k - 1]; k--; }
+        best[k] = [s, w];
+      }
+    }
+    const out = best.map((b) => b[1]);
+    nnMemo.set(v, out);
+    return out;
+  }
+  return { centre, neighbours, dim: Dm, made: emb + ', centred by lens over the fit set; closeness: cosine to the set mean; neighbours: the 15 nearest by cosine' };
 }
 
 // the works of a place: a region (r:ID) or a cluster (c:ID), as item indices

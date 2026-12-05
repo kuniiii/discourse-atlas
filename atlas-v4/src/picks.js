@@ -1,15 +1,17 @@
 /* picks.js: a few works worth opening from a set of works (a place on the map, a spot, a box), each with its reason in
    plain words. Pure (no DOM): the page calls it live and scripts/launch/build_picks.mjs calls the same code in node.
-   Exports: PICKS (prepare, picksFor, centreFromArray, RULE, ...).
+   Exports: PICKS (prepare, picksFor, fromArrays, RULE, ...).
 
    The rule (PICKS.RULE says it in words for the Method page):
    1. On topic first. Only works at the core of the place count: the third of its works closest to its centre by text
-      (cosine to the mean of their text embeddings). The caller supplies that closeness, opts.centre(works) -> Map
-      work -> share of the set closer to the centre (0 the most central). build_picks.mjs computes it from the
-      embedding; the page, which has no embedding, uses each work's closeness within its own cluster, which
-      build_picks.mjs ships (centreFromArray).
+      (cosine to the mean of their text embeddings), with at least half of their nearest works by text in the place
+      (a short, generic text sits near any centre; its neighbours show where it belongs). The caller supplies both:
+      opts.centre(works) -> Map work -> share of the set closer to the centre (0 the most central), and
+      opts.near(v, inSet) -> share of v's nearest works by text in the set. build_picks.mjs computes them from the
+      embedding; the page, which has no embedding, uses each work's values within its own cluster, which
+      build_picks.mjs ships (fromArrays).
    2. Signal within its own group: views within a talk event, citations within a venue and year, points on Hacker News,
-      views within a podcast show. A work is signalled in the top half of its group with a count above zero.
+      views within a podcast show. A work with a count of zero is not signalled.
    3. Best of each source first, ordered by how high each sits in its own group; then the second best of each source,
       the side (research or builders) with fewer picks first.
       At most 2 per source. One per normalised title. A venue paper and its arXiv preprint are one work.
@@ -22,10 +24,10 @@ const PICKS = (() => {
   const SRC = ['talk', 'venue paper', 'arXiv preprint', 'Hacker News story', 'YC company', 'podcast episode'];
   const SHOWS = ['pod_lenny', 'pod_howi', 'pod_ls', 'pod_dive', 'pod_prag'];
   const EVENT_BY = [['aie', 'AI Engineer '], ['config', 'Figma '], ['hatch', '']];
-  const CENTRE = 1 / 3, TOP_HALF = 0.5, TOP_TENTH = 0.1, MIN = 3;
+  const CENTRE = 1 / 3, NEAR = 0.5, TOP_TENTH = 0.1, MIN = 3;
   const RULE = [
-    'Only works at the core of a place count (its core): the third of its works closest to its centre by text (cosine to the mean of their text embeddings).',
-    'Signal is ranked within the work’s own group: views within a talk event, citations within a venue and year, points on Hacker News, views within a podcast show. A work counts as signalled in the top half of its group, with a count above zero.',
+    'Only works at the core of a place count: the third of its works closest to its centre by text (cosine to the mean of their text embeddings), and of those only works with at least half of their 15 nearest works by text in the same place.',
+    'Signal is ranked within the work’s own group: views within a talk event, citations within a venue and year, points on Hacker News, views within a podcast show. A count of zero does not count.',
     'The best of each source comes first, then the second best, from the side (research or builders) with fewer picks first. At most 2 per source, one per title, a paper and its preprint once.',
     'Works with no count at all (YC companies, arXiv preprints) fill one slot, or more while a place has fewer than ' + MIN + ' picks: the most central one.',
     'Each reason gives the count and where the work stands among the central works of its group in this place. A share of the whole group is given only in its top tenth.'];
@@ -76,13 +78,13 @@ const PICKS = (() => {
 
   /* "Most upvoted Hacker News story at its core: 1,012 points, top 5% of all 4,696 stories" */
   const UNIT = ['talks', 'papers', '', 'stories', '', 'episodes'];
-  function reasonOf(M, P, v, k, core) {
+  function reasonOf(M, P, v, k, core, joint) {
     const s = P.SRCI[v], g = P.gNames[P.GRP[v]], x = M.SG[v];
     const count = s === 1 ? intS(x) + (x === 1 ? ' citation' : ' citations') : s === 3 ? intS(x) + ' points' : kS(x) + ' views';
     const what = s === 0 ? 'talk at ' + g : s === 1 ? g + ' paper' : s === 3 ? 'Hacker News story' : g + ' episode';
     const verb = s === 1 ? 'cited' : s === 3 ? 'upvoted' : 'viewed';
-    let r = ordinal(k) + ' ' + verb + ' ' + what + ' at ' + (core ? 'the core of ' + core : 'its core') + ': ' + count;
-    if (share(P, v) < TOP_TENTH) r += ', top ' + Math.max(1, Math.ceil(100 * P.RK[v] / P.RGN[v])) + '% of all ' + intS(P.RGN[v]) + ' ' + UNIT[s];
+    let r = (joint ? 'Joint ' + ordinal(k).toLowerCase() : ordinal(k)) + ' ' + verb + ' ' + what + ' at ' + (core ? 'the core of ' + core : 'its core') + ': ' + count;
+    if (P.RK[v] / P.RGN[v] <= TOP_TENTH) r += ', top ' + Math.max(1, Math.ceil(100 * P.RK[v] / P.RGN[v])) + '% of all ' + intS(P.RGN[v]) + ' ' + UNIT[s];
     return r;
   }
   function looseReason(P, v, k, core) {
@@ -105,15 +107,21 @@ const PICKS = (() => {
     const centreOf = (v) => (cmap.has(v) ? cmap.get(v) : 1);
     const coreOf = opts.coreOf || (() => null);
     const titleOf = (v) => M.D.items.t[v] || '';
+    // and at least half of its nearest works by text in the set: opts.near(v, inSet) -> share (no opts.near: not tested)
+    const inSet = new Uint8Array(M.N);
+    for (const v of works) inSet[v] = 1;
+    const nearMemo = new Map();
+    const nearOf = (v) => { if (!opts.near) return null; if (!nearMemo.has(v)) nearMemo.set(v, opts.near(v, inSet)); return nearMemo.get(v); };
+    const onTopic = (v) => { const x = nearOf(v); return x == null || x >= NEAR; };
     const central = works.filter((v) => centreOf(v) < CENTRE && normTitle(titleOf(v)));
     // the standing of a pick among the central works of its group in the same core
     const peers = new Map();
-    for (const v of central) if (P.GRP[v] >= 0) { const key = P.GRP[v] + '|' + coreOf(v); if (!peers.has(key)) peers.set(key, []); peers.get(key).push(M.SG[v]); }
-    const standing = (v) => 1 + peers.get(P.GRP[v] + '|' + coreOf(v)).filter((x) => x > M.SG[v]).length;
+    for (const v of central) if (P.GRP[v] >= 0) { const key = P.GRP[v] + '|' + coreOf(v); if (!peers.has(key)) peers.set(key, []); peers.get(key).push(v); }
+    const standing = (v) => 1 + peers.get(P.GRP[v] + '|' + coreOf(v)).filter((w) => M.SG[w] > M.SG[v] && onTopic(w)).length;
     // candidates: signalled ones by source, best in their group first; works with no count, most central first
     const bySrc = new Map(), loose = [];
     for (const v of central) {
-      if (P.RK[v] > 0 && M.SG[v] > 0 && share(P, v) < TOP_HALF) { const s = P.SRCI[v]; if (!bySrc.has(s)) bySrc.set(s, []); bySrc.get(s).push(v); }
+      if (P.RK[v] > 0 && M.SG[v] > 0) { const s = P.SRCI[v]; if (!bySrc.has(s)) bySrc.set(s, []); bySrc.get(s).push(v); }
       else if (M.SG[v] == null) loose.push(v);
     }
     const better = (a, b) => share(P, a) - share(P, b) || M.SG[b] - M.SG[a] || centreOf(a) - centreOf(b) || (M.ID[a] < M.ID[b] ? -1 : 1);
@@ -127,12 +135,12 @@ const PICKS = (() => {
       perSrc.set(s, (perSrc.get(s) || 0) + 1);
       out.push({ i: v, id: M.ID[v], source: SRC[s], side: sideOfSrc(s), signal: M.SG[v] ?? null, reason,
         rank: P.RK[v] || null, of: P.RGN[v] || null, group: P.GRP[v] >= 0 ? P.gNames[P.GRP[v]] : null,
-        centre: Math.round(centreOf(v) * 1000) / 1000, ...extra });
+        centre: Math.round(centreOf(v) * 1000) / 1000, near: nearOf(v) == null ? null : Math.round(nearOf(v) * 100) / 100, ...extra });
     };
     const cursor = new Map();
     const nextOf = (s) => {
       const list = bySrc.get(s);
-      for (let k = cursor.get(s) || 0; k < list.length; k++) if (!titles.has(normTitle(titleOf(list[k])))) { cursor.set(s, k + 1); return list[k]; }
+      for (let k = cursor.get(s) || 0; k < list.length; k++) if (!titles.has(normTitle(titleOf(list[k]))) && onTopic(list[k])) { cursor.set(s, k + 1); return list[k]; }
       cursor.set(s, list.length);
       return -1;
     };
@@ -140,7 +148,7 @@ const PICKS = (() => {
       const sides = new Set(out.map((p) => p.side));
       const prefer = (v) => { const s = P.SRCI[v]; return (perSrc.get(s) ? 4 : 0) + (sides.has(sideOfSrc(s)) ? 2 : 0) + (s === 4 ? 0 : 1); };
       let best = -1;
-      for (const v of loose) if (!titles.has(normTitle(titleOf(v))) && (perSrc.get(P.SRCI[v]) || 0) < 2 && (best < 0 || prefer(v) < prefer(best))) best = v;   // loose is most central first
+      for (const v of loose) if (!titles.has(normTitle(titleOf(v))) && (perSrc.get(P.SRCI[v]) || 0) < 2 && (best < 0 || prefer(v) < prefer(best)) && onTopic(v)) best = v;   // loose is most central first
       if (best < 0) return false;
       const key = P.SRCI[best] + '|' + coreOf(best), k = 1 + out.filter((p) => p.loose && P.SRCI[p.i] + '|' + coreOf(p.i) === key).length;
       take(best, looseReason(P, best, k, coreOf(best)), { loose: true });
@@ -153,15 +161,21 @@ const PICKS = (() => {
       const onSide = (v) => out.filter((p) => p.side === sideOfSrc(P.SRCI[v])).length;
       heads.sort(round === 0 ? better : (a, b) => onSide(a) - onSide(b) || better(a, b));   // round 2: the side with fewer picks first
       const room = round === 0 && loose.length ? n - 1 : n;
-      for (const v of heads) { if (out.length >= room) break; take(v, reasonOf(M, P, v, standing(v), coreOf(v))); }
+      for (const v of heads) {
+        if (out.length >= room) break;
+        const k = standing(v), key = P.GRP[v] + '|' + coreOf(v) + '|' + k, tie = out.find((p) => p.tieKey === key);
+        take(v, reasonOf(M, P, v, k, coreOf(v), !!tie), { tieKey: key });
+        if (tie && !tie.joint) { tie.reason = reasonOf(M, P, tie.i, k, coreOf(tie.i), true); tie.joint = true; }
+      }
       if (round === 0 && out.length < n) pickLoose();
     }
     while (out.length < Math.min(n, MIN) && pickLoose()) { /* fill to MIN with works with no count */ }
     return out;
   }
 
-  /* the page's closeness when it has a per-work value only: closeness within the work's own cluster, 0..255 */
-  const centreFromArray = (u8) => () => ({ has: () => true, get: (v) => u8[v] / 255 });
+  /* the page's opts when it has per-work values only (picks.v1.json): closeness to the centre of the work's own cluster
+     and the share of its text neighbours in that cluster, each a byte 0..255 */
+  const fromArrays = (centreU8, nearU8) => ({ centre: () => ({ has: () => true, get: (v) => centreU8[v] / 255 }), near: (v) => nearU8[v] / 255 });
 
-  return { prepare, picksFor, centreFromArray, normTitle, RULE, CENTRE, TOP_HALF, TOP_TENTH, MIN, SRC };
+  return { prepare, picksFor, fromArrays, normTitle, RULE, CENTRE, NEAR, TOP_TENTH, MIN, SRC };
 })();
