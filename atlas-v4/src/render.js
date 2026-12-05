@@ -1,6 +1,6 @@
 /* render.js: the map in one WebGL2 canvas (#gl), drawn only when something changed (redraw), and in this order:
-   1. the ground: paper, fog and lean tint baked into one texture, contours drawn in the shader from the density grid
-      (hairlines of constant width at any zoom)
+   1. the ground: paper, fog and lean tint composed in the shader from their grids (bicubic), contours from the density
+      grid (hairlines of constant width at any zoom)
    2. the dots that are not the focus's (one buffer; the window, lens and focus classes per dot are re-uploaded only when
       they change; the zoom only changes uniforms)
    3. words, region names and reading marks (sprites, labels.js)
@@ -15,17 +15,37 @@ const frames = [];   // [t0, ms, kind, k] per frame (checks/bench.mjs reads it)
 window.atlasFrames = frames;
 const DIM = 0.8, DIM_IN = 0.55;
 
+/* the ground at a point of the terrain square: paper, the fog (its alpha grid) and the lean tint (premultiplied), both
+   sampled bicubic (a B-spline, from 4 bilinear taps) so the 320 and 128 cell grids are smooth at any zoom */
+const GROUND_GLSL = `
+uniform sampler2D uFog, uLean; uniform vec3 uFogCol, uPaper; uniform float uFogOn, uLeanOn, uTG, uLG;
+vec4 cubicW(float v) { vec4 n = vec4(1., 2., 3., 4.) - v; vec4 s = n * n * n; float x = s.x, y = s.y - 4. * s.x, z = s.z - 4. * s.y + 6. * s.x; return vec4(x, y, z, 6. - x - y - z) / 6.; }
+vec4 bicubic(sampler2D t, vec2 uv, float n) {
+  uv = uv * n - 0.5; vec2 f = fract(uv); uv -= f;
+  vec4 xc = cubicW(f.x), yc = cubicW(f.y), c = uv.xxyy + vec2(-0.5, 1.5).xyxy, sm = vec4(xc.xz + xc.yw, yc.xz + yc.yw), off = (c + vec4(xc.yw, yc.yw) / sm) / n;
+  vec4 s0 = texture(t, off.xz), s1 = texture(t, off.yz), s2 = texture(t, off.xw), s3 = texture(t, off.yw);
+  float sx = sm.x / (sm.x + sm.y), sy = sm.z / (sm.z + sm.w);
+  return mix(mix(s3, s2, sx), mix(s1, s0, sx), sy);
+}
+vec3 groundAt(vec2 u) {
+  vec3 c = uPaper;
+  if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return c;
+  if (uFogOn > 0.5) c = mix(c, uFogCol, bicubic(uFog, u, uTG).r);
+  if (uLeanOn > 0.5) { vec4 l = bicubic(uLean, u, uLG); c = c * (1. - l.a) + l.rgb; }
+  return c;
+}`;
 const VS_FULL = `#version 300 es
 void main() { vec2 p = vec2[3](vec2(-1., -1.), vec2(3., -1.), vec2(-1., 3.))[gl_VertexID]; gl_Position = vec4(p, 0., 1.); }`;
 const SH = {
   ground: [VS_FULL, `#version 300 es
 precision highp float;
 uniform vec3 uView; uniform float uH, uTPAD, uTSPAN, uLW; uniform int uNLev; uniform float uLev[40];
-uniform vec3 uPaper, uCont; uniform sampler2D uGround, uDens;
+uniform vec3 uCont; uniform sampler2D uDens;
+${GROUND_GLSL}
 out vec4 o;
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uH - gl_FragCoord.y), w = (p - uView.xy) / uView.z, u = (w + uTPAD) / uTSPAN;
-  vec3 c = (u.x >= 0. && u.y >= 0. && u.x <= 1. && u.y <= 1.) ? texture(uGround, u).rgb : uPaper;
+  vec3 c = groundAt(u);
   if (uNLev > 0) { float d = texture(uDens, u).r, fw = fwidth(d);
     if (fw > 0.) for (int k = 0; k < 40; k++) { if (k >= uNLev) break; float dist = abs(d - uLev[k]) / fw; c = mix(c, uCont, 0.5 * clamp(uLW * 0.5 + 0.5 - dist, 0., 1.)); } }
   o = vec4(c, 1.);
@@ -117,13 +137,14 @@ void main() {
   gl_Position = vec4(p.x / uSize.x * 2. - 1., 1. - p.y / uSize.y * 2., 0., 1.);
 }`, `#version 300 es
 precision highp float;
-uniform sampler2D uTex, uGround; uniform vec3 uView, uPaper; uniform float uH, uTPAD, uTSPAN;
+uniform sampler2D uTex; uniform vec3 uView; uniform float uH, uTPAD, uTSPAN;
+${GROUND_GLSL}
 in vec2 vUV; in vec4 vCA; in float vMode; out vec4 o;
 void main() {
   vec4 t = texture(uTex, vUV);
   if (vMode < 0.5) { o = t * vCA.a; return; }
   vec2 p = vec2(gl_FragCoord.x, uH - gl_FragCoord.y), w = (p - uView.xy) / uView.z, u = (w + uTPAD) / uTSPAN;
-  vec3 g = (u.x >= 0. && u.y >= 0. && u.x <= 1. && u.y <= 1.) ? texture(uGround, u).rgb : uPaper;
+  vec3 g = groundAt(u);
   o = vec4(vCA.rgb * t.r + g * t.g + vec3(t.b), t.a) * vCA.a;
 }`],
 };
@@ -172,33 +193,44 @@ function initGL() {
   gl.bindVertexArray(null);
   // textures: the ground (baked) and the density (contours)
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-  G.groundTex = tex(); G.densTex = tex(); G.tex = tex;
-  for (const P of spritePages) { P.tex = null; P.dirty = [0, AW]; }
-  dirty.ground = dirty.dots = dirty.focus = true; G.densKey = '';
+  G.fogTex = tex(); G.leanTex = tex(); G.densTex = tex(); G.tex = tex;
+  resetSprites();
+  dirty.ground = dirty.dots = dirty.focus = true; G.densKey = G.fogKey = G.leanKey = '';
   glOK = true;
   return true;
 }
 function resizeGL() { /* the canvas size is set by sizeCanvas; viewports follow it each frame */ }
 glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glOK = false; showGLNote('The map lost its graphics context (the GPU was busy or reset). It comes back by itself; reload if it does not.'); });
 glc.addEventListener('webglcontextrestored', () => { try { initGL(); hideGLNote(); redraw(); } catch (err) { showGLNote('The map could not restore its graphics context: ' + (err && err.message || err) + '. Reload the page.'); } });
+/* leaving the page frees the GPU context at once (a software GPU otherwise holds the next page's context up); a page
+   brought back from the back-forward cache gets it again */
+let loseExt = null;
+window.addEventListener('pagehide', () => { try { loseExt = gl && gl.getExtension('WEBGL_lose_context'); if (loseExt) loseExt.loseContext(); } catch (e) { /* gone */ } });
+window.addEventListener('pageshow', (e) => { if (e.persisted && loseExt) { try { loseExt.restoreContext(); } catch (err) { /* reload */ } } });
 function showGLNote(text) { let n = $('glnote'); if (!n) { n = E('p', { class: 'nogl', id: 'glnote' }); mapEl.append(n); } n.textContent = text; n.hidden = false; }
 function hideGLNote() { const n = $('glnote'); if (n) n.hidden = true; }
 
-/* ---------- the ground, baked: paper, fog (bicubic once, 4 times its grid) and the lean tint, 2048 px ---------- */
-function bakeGround() {
-  const T = terrain(), lean = leanLayer(), GT = 2048, cv = document.createElement('canvas'); cv.width = cv.height = GT;
-  const x = cv.getContext('2d'); x.fillStyle = COL.mapbg; x.fillRect(0, 0, GT, GT); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-  if (J.fog) {
-    const fog = document.createElement('canvas'); fog.width = fog.height = TG; const fx = fog.getContext('2d'), img = fx.createImageData(TG, TG);
-    for (let i = 0; i < T.fogA.length; i++) { img.data[4 * i] = COL.fog[0]; img.data[4 * i + 1] = COL.fog[1]; img.data[4 * i + 2] = COL.fog[2]; img.data[4 * i + 3] = T.fogA[i]; }
-    fx.putImageData(img, 0, 0);
-    const up = document.createElement('canvas'); up.width = up.height = TG * 4; const ux = up.getContext('2d'); ux.imageSmoothingEnabled = true; ux.imageSmoothingQuality = 'high'; ux.drawImage(fog, 0, 0, TG * 4, TG * 4);
-    x.imageSmoothingQuality = 'low'; x.drawImage(up, 0, 0, GT, GT); x.imageSmoothingQuality = 'high';
+/* ---------- the ground's grids: the fog's alpha (320 x 320), the lean tint (128 x 128, premultiplied), the density
+   (half floats, the contours' input). A window change uploads the tint's 64 kB, nothing else ---------- */
+function uploadGround() {
+  const T = terrain(), lean = leanLayer();
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (G.fogKey !== T.key) { gl.bindTexture(gl.TEXTURE_2D, G.fogTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, TG, TG, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(T.fogA.buffer)); G.fogKey = T.key; }
+  if (G.densKey !== T.smooth) { gl.bindTexture(gl.TEXTURE_2D, G.densTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, TG, TG, 0, gl.RED, gl.FLOAT, T.grid); G.densKey = T.smooth; }
+  if (lean && G.leanKey !== lean.key) {
+    const pm = new Uint8Array(lean.data.length);
+    for (let i = 0; i < pm.length; i += 4) { const a = lean.data[i + 3] / 255; pm[i] = Math.round(lean.data[i] * a); pm[i + 1] = Math.round(lean.data[i + 1] * a); pm[i + 2] = Math.round(lean.data[i + 2] * a); pm[i + 3] = lean.data[i + 3]; }
+    gl.bindTexture(gl.TEXTURE_2D, G.leanTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, LG, LG, 0, gl.RGBA, gl.UNSIGNED_BYTE, pm); G.leanKey = lean.key;
   }
-  if (lean) { const lc = document.createElement('canvas'); lc.width = lc.height = LG; lc.getContext('2d').putImageData(new ImageData(lean.data, LG, LG), 0, 0); x.drawImage(lc, 0, 0, GT, GT); }
-  gl.bindTexture(gl.TEXTURE_2D, G.groundTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
-  if (G.densKey !== T.key.split('|')[0]) { gl.bindTexture(gl.TEXTURE_2D, G.densTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, TG, TG, 0, gl.RED, gl.FLOAT, T.grid); G.densKey = T.key.split('|')[0]; }
-  G.levels = T.levels;
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  G.levels = T.levels; G.leanOn = !!lean;
+}
+function groundUniforms(u) {   // the uniforms groundAt reads; the fog on texture unit 2, the tint on 3
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G.fogTex); gl.uniform1i(u.uFog, 2);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.leanTex); gl.uniform1i(u.uLean, 3);
+  gl.uniform3fv(u.uFogCol, COL.fog.map((x) => x / 255)); gl.uniform3fv(u.uPaper, hexf(COL.mapbg));
+  gl.uniform1f(u.uFogOn, J.fog ? 1 : 0); gl.uniform1f(u.uLeanOn, G.leanOn ? 1 : 0); gl.uniform1f(u.uTG, TG); gl.uniform1f(u.uLG, LG);
+  gl.activeTexture(gl.TEXTURE0);
 }
 /* ---------- the dots' classes: per work, its side, how the window or a lens or decay draws it, its focus class ---------- */
 function computeDots() {
@@ -228,17 +260,6 @@ function setSegStyle(hw, soft, col) {   // the outline's width and colour live i
   for (let k = 0; k < G.segN; k++) { const o = 10 * k; d[o + 4] = hw; d[o + 5] = soft; d[o + 6] = col[0]; d[o + 7] = col[1]; d[o + 8] = col[2]; d[o + 9] = col[3]; }
   gl.bindBuffer(gl.ARRAY_BUFFER, G.segBuf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
 }
-function uploadSprites() {
-  for (const P of spritePages) {
-    if (!P.tex) { P.tex = G.tex(); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, AW, AW); P.dirty = [0, Math.max(P.y + P.rowH + PADS, 1)]; }
-    if (!P.dirty) continue;
-    const y0 = Math.max(0, P.dirty[0]), y1 = Math.min(AW, P.dirty[1]);
-    gl.bindTexture(gl.TEXTURE_2D, P.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0);
-    if (y1 > y0) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, AW, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, P.cv);
-    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    P.dirty = null;
-  }
-}
 const hexf = (h) => hex3(h).map((x) => x / 255);
 /* ---------- batches ---------- */
 let sprData = new Float32Array(13 * 512), circData = new Float32Array(14 * 128), lineData = new Float32Array(10 * 128);
@@ -246,9 +267,7 @@ function drawSprites(list, U) {
   if (!list.length) return;
   const P = G.P.spr; gl.useProgram(P.p); gl.bindVertexArray(G.sprVao);
   gl.uniform2f(P.u.uSize, glc.width, glc.height); gl.uniform3fv(P.u.uView, U.view); gl.uniform1f(P.u.uH, glc.height);
-  gl.uniform1f(P.u.uTPAD, TPAD); gl.uniform1f(P.u.uTSPAN, TSPAN); gl.uniform3fv(P.u.uPaper, hexf(COL.mapbg));
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.groundTex); gl.uniform1i(P.u.uGround, 1);
-  gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P.u.uTex, 0);
+  gl.uniform1f(P.u.uTPAD, TPAD); gl.uniform1f(P.u.uTSPAN, TSPAN); groundUniforms(P.u); gl.uniform1i(P.u.uTex, 0);
   if (sprData.length < list.length * 13) sprData = new Float32Array(list.length * 26);
   for (const Pg of spritePages) {
     let n = 0;
@@ -332,21 +351,19 @@ function drawNow(budget) {
   const t0 = performance.now(), kinds = [];
   need.gl = false;
   const v = st.view, s = v.s0 * v.k, ox = v.ox - v.cx * s, oy = v.oy - v.cy * s, U = { view: [ox * dpr, oy * dpr, s * dpr], k: v.k, s, ox, oy };
-  if (dirty.ground) { bakeGround(); dirty.ground = false; kinds.push('ground'); }
+  if (dirty.ground) { uploadGround(); dirty.ground = false; kinds.push('ground'); }
   if (dirty.dots) { computeDots(); dirty.dots = false; kinds.push('dots'); }
   if (dirty.focus) { const Gm = focusGeomNow(); uploadFocusRings(Gm && Gm.stroke ? Gm.rings : null); dirty.focus = false; }
   Lnow = labelFrame(t0, budget == null ? 2.5 : budget);
   st.drawn = Lnow.drawn;
   const sc = buildScene(v, U, Lnow);   // the focus, its marks, titles, compass, tools: an op list (focus.js scene)
-  uploadSprites();
   // draw
   gl.viewport(0, 0, glc.width, glc.height); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
   { const P = G.P.ground, u = P.u; gl.useProgram(P.p); gl.bindVertexArray(G.empty);
     gl.uniform3fv(u.uView, U.view); gl.uniform1f(u.uH, glc.height); gl.uniform1f(u.uTPAD, TPAD); gl.uniform1f(u.uTSPAN, TSPAN); gl.uniform1f(u.uLW, 0.6 * dpr);
     const lev = J.lev >= 2 ? G.levels : []; gl.uniform1i(u.uNLev, lev.length); if (lev.length) gl.uniform1fv(u.uLev, lev);
-    gl.uniform3fv(u.uPaper, hexf(COL.mapbg)); gl.uniform3fv(u.uCont, hexf(COL.cont));
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.groundTex); gl.uniform1i(u.uGround, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.densTex); gl.uniform1i(u.uDens, 1);
+    gl.uniform3fv(u.uCont, hexf(COL.cont)); groundUniforms(u);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.densTex); gl.uniform1i(u.uDens, 1); gl.activeTexture(gl.TEXTURE0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   drawDots(U, 0, 0.001, 0.3); drawDots(U, 0, 0.3, 9);

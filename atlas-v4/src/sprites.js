@@ -4,44 +4,52 @@
      blue white. The shader colours the fill per word and paints the halo with the ground under each pixel (paper, fog,
      lean tint), so a halo never needs a new raster when the palette, the window or the tint changes.
    - plain sprites (the tag, the titles on their paper plates): premultiplied colour, drawn as they are.
-   A word is rastered at one of five size steps (TIERS) and drawn at its size now (termFS), never more than 1/0.9 off
+   Pages are GPU textures of at most 2048 x 2048. A word is rastered at one of five size steps (TIERS) and drawn at its size now (termFS), never more than 1/0.9 off
    its raster, so it stays sharp; the size follows the zoom smoothly, the step only picks the raster.
    Exports: sprites, spritePages, spriteGen, getSprite, resetSprites, TIERS, tierOf, rasterWord ... */
-const AW_MAX = 4096, PADS = 2, MAX_PAGES = 4;
+const AW_MAX = 2048, PADS = 2, MAX_PAGES = 6;
 const TIERS = [1, 1.1, 1.2, 1.3, 1.4];
 const tierOf = (f) => { for (const t of TIERS) if (t >= f - 1e-6) return t; return TIERS[TIERS.length - 1]; };
 const spritePages = [], sprites = new Map();
 let spriteGen = 0, spriteDpr = 0, AW = AW_MAX;
 const RED = 'rgb(255,0,0)', GREEN = 'rgb(0,255,0)', BLUE = 'rgb(0,0,255)';
+/* a page is a GPU texture only: each sprite is drawn on a small scratch canvas and copied into its page at once, so
+   the page never also lives in the CPU's memory */
+const scratch = document.createElement('canvas'), sctx = scratch.getContext('2d', { willReadFrequently: false });
 function resetSprites() {
-  for (const P of spritePages) P.gone = true;
+  for (const P of spritePages) if (P.tex && gl && !gl.isContextLost()) gl.deleteTexture(P.tex);
   spritePages.length = 0; sprites.clear(); spriteGen++; spriteDpr = dpr;
 }
 function newPage() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = AW;
-  const P = { cv, c: cv.getContext('2d', { willReadFrequently: false }), tex: null, x: PADS, y: PADS, rowH: 0, dirty: null, n: spritePages.length };
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, AW, AW);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const P = { tex, x: PADS, y: PADS, rowH: 0, n: spritePages.length };
   spritePages.push(P); return P;
 }
 function alloc(w, h) {
   let P = spritePages[spritePages.length - 1] || newPage();
   if (P.x + w + PADS > AW) { P.y += P.rowH + PADS; P.x = PADS; P.rowH = 0; }
   if (P.y + h + PADS > AW) {
-    if (spritePages.length >= MAX_PAGES) { resetSprites(); }   // full: start over (rare; the labels raster again as they show)
+    if (spritePages.length >= MAX_PAGES) resetSprites();   // full: start over (rare; the labels raster again as they show)
     P = newPage();
   }
   const r = { page: P, x: P.x, y: P.y, w, h };
   P.x += w + PADS; P.rowH = Math.max(P.rowH, h);
-  P.dirty = P.dirty ? [Math.min(P.dirty[0], r.y), Math.max(P.dirty[1], r.y + h)] : [r.y, r.y + h];
   return r;
 }
 /* a sprite of w x h css px, its anchor at (ax, ay) css px; draw(c) paints in css px around the anchor */
 function makeSprite(wc, hc, ax, ay, mode, draw) {
   if (spriteDpr !== dpr) resetSprites();
-  const w = Math.ceil(wc * dpr), h = Math.ceil(hc * dpr), r = alloc(w, h), c = r.page.c;
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(r.x, r.y, w, h); c.beginPath(); c.rect(r.x, r.y, w, h); c.clip();
-  c.setTransform(dpr, 0, 0, dpr, r.x + Math.round(ax * dpr), r.y + Math.round(ay * dpr));
+  const w = Math.min(AW - 2 * PADS, Math.ceil(wc * dpr)), h = Math.min(AW - 2 * PADS, Math.ceil(hc * dpr)), r = alloc(w, h);
+  if (scratch.width < w || scratch.height < h) { scratch.width = Math.max(scratch.width, w, 256); scratch.height = Math.max(scratch.height, h, 64); }
+  const c = sctx;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w + 2, h + 2); c.beginPath(); c.rect(0, 0, w, h); c.clip();
+  c.setTransform(dpr, 0, 0, dpr, Math.round(ax * dpr), Math.round(ay * dpr));
   c.textBaseline = 'middle'; c.lineJoin = 'round'; c.letterSpacing = '0px';
   try { draw(c); } finally { c.restore(); }
+  gl.bindTexture(gl.TEXTURE_2D, r.page.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, scratch);   // the scratch canvas's top-left w x h
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   return { ...r, ax: Math.round(ax * dpr), ay: Math.round(ay * dpr), mode, gen: spriteGen, wc, hc };
 }
 function getSprite(key, make) { let s = sprites.get(key); if (!s) { s = make(); sprites.set(key, s); spriteStats.made++; } return s; }
