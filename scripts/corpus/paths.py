@@ -5,7 +5,9 @@ answers). Its name comes from --area NAME (or --area=NAME) on the command line, 
 variable, then the default, ai-discourse. The --area argument is taken out of sys.argv, so a stage's own argument
 parsing never sees it. area.local.yaml next to area.yaml (gitignored) is merged over it, key by key.
 
-Outputs still go to corpus/ and atlas-v3/ (one area at a time); build/<area>/ is the planned next step.
+Outputs: every stage writes under out(), the area's output folder: DAP_OUT, else `outputs:` in area.yaml (a path from the
+repository root), else runs/<name>/. The AI discourse area sets `outputs: corpus` (its committed files); any other area
+writes under runs/ (gitignored) and never touches corpus/.
 """
 import functools, os, sys
 
@@ -62,3 +64,20 @@ def user_agent(tool):
         sys.exit(f"fetch.user_agent is not set for the area '{NAME}': put an honest name with a way to reach you in "
                  f"{rel(LOCAL)} (fetch: {{user_agent: \"my-atlas/0.1 (+https://example.org/contact)\"}}) or DAP_USER_AGENT")
     return f"{ua} ({tool})"
+
+
+@functools.cache
+def out_dir():
+    """The area's output folder (absolute): DAP_OUT, else area.yaml `outputs:`, else runs/<name>."""
+    o = os.environ.get("DAP_OUT") or config().get("outputs") or os.path.join("runs", NAME)
+    return o if os.path.isabs(o) else os.path.join(ROOT, o)
+
+
+def out(*parts):
+    """A path under the area's output folder."""
+    return os.path.join(out_dir(), *parts)
+
+
+def out_rel(*parts):
+    """The same, relative to the repository root (for preflight.need and messages)."""
+    return rel(out(*parts))

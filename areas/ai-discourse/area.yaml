@@ -3,6 +3,7 @@
 # A private file next to it, area.local.yaml (gitignored), is merged over this one (for example fetch.user_agent).
 area: ai-discourse
 title: AI Discourse Atlas
+outputs: corpus                # every stage writes here (other areas: runs/<area>/, gitignored)
 
 window:                       # the corpus window (fetchers, the corpus build, the page's months and quarters)
   start: 2025-01-01
@@ -99,6 +100,7 @@ currents:
   runs: 30              # consensus runs, each with its own draw of the drawn stream
   consensus: 0.6        # pairs together in this share of runs stay together
   min_phrases: 5        # smaller communities are dropped
+  old_overlay: data/currents.json   # round 1's model currents, when on disk (not public): kept as an overlay
   voters:               # who votes: everyone except these lenses and sources; twins (preprints of venue papers) never
     exclude_lenses: [podcasts]
     exclude_sources: [hn]          # titles only: one phrase each, median
