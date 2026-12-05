@@ -61,7 +61,10 @@ function srcFromAddr(src, sd) {
     else if (M.gBit.has(t)) want.push(...CA.unitsOfGroup(M, t));
   }
   let idx = normUnits(want);
-  if (sd === 'r' || sd === 'b') { const side = SRC_PRESETS.find((p) => p.key === (sd === 'r' ? 'research' : 'builders')).units; idx = idx.length ? idx.filter((k) => side.includes(k)) : side.slice(); if (!idx.length) idx = side.slice(); }
+  if (sd === 'r' || sd === 'b') {
+    const p = SRC_PRESETS.find((q) => q.key === (sd === 'r' ? 'research' : 'builders'));   // not there when the data has no source of that group: then sd narrows nothing
+    if (p) { const side = p.units; idx = idx.length ? idx.filter((k) => side.includes(k)) : side.slice(); if (!idx.length) idx = side.slice(); }
+  }
   return normUnits(idx);
 }
 /* ---------- counts in the window (decay: weighted), per source and per group of sources ---------- */

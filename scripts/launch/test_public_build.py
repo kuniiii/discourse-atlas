@@ -351,7 +351,8 @@ class TestScan(unittest.TestCase):
     def test_each_rule_fires(self):
         cases = {
             "old-name": "the " + OLD_NAME + " page", "dotclaude": "~/dotclaude/skills", "jev-key-path": "~/.config/jev/env",
-            "local-path": "/home/pk/Development", "key": "const k = 'sk-ant-abcdefghijklmnopqrstuvwxyz'",
+            # the made-up key is written in two pieces so release_scan.py, which reads this file, finds no key in it
+            "local-path": "/home/pk/Development", "key": "const k = 'sk-" + "ant-abcdefghijklmnopqrstuvwxyz'",
             "bluesky": "my bsky.app post", "google-fonts": "fonts.gstatic.com",
         }
         for rule, text in cases.items():
