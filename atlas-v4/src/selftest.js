@@ -102,7 +102,7 @@ window.atlasStory = async function () {
   activate({ kind: 'r', id: STORY.region }); await frame2(); put('02 click the region');
   const i = rowOf('p:' + T); choose(i); findEl.blur(); await frame2(); put('03 find “designers”');
   if (st.ask) { $('fx-ask-replace').click(); await frame2(); put('03b answer: whole map'); }
-  if (st.offer) { $('fx-onlyin').click(); await frame2(); put('03c Only in the region'); }
+  if (st.offer && $('fx-onlyin')) { $('fx-onlyin').click(); await frame2(); put('03c Only in the region'); }
   setBox(STORY.box, 'drawn'); await frame2(); put('04 the box');
   steps[steps.length - 1].boxAlone = fCount({ where: st.focus.where, what: null }).n;
   goHist(-1); await histWait(); put('05 Back');
@@ -120,7 +120,7 @@ const ID_OF_VOICE = () => CL.findIndex((c) => c.name === 'Voice agents, speech a
 const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
 /* what a visitor reads: the visible text of the bar, the panel, the cards, the legend and the intro, without the
    works' own titles (a title may say anything) */
-const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/]);
+const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/, /\bAI Discourse Atlas\b/]);
 function visibleWords() {
   const parts = [];
   for (const el of [document.querySelector('.topbar'), $('scroll'), $('card'), tip.el(), $('legend'), $('intro'), $('crumb'), optsEl]) {
@@ -179,7 +179,7 @@ window.atlasSelfTest = async function () {
   // visitor mode (board 43), before the test opens the jig: closed and debug off unless the address asks; the bar
   const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
-  ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about button').length === 1 && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
+  ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about a').length === 1 && $('method-link').tagName === 'A' && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
   ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
   // the maker line on the first screen, before the test touches the layout (the jig closed, the panel open on the start)
   { const a0 = attribLook(), wide = innerWidth >= 1280 && !st.jig && st.panel;
@@ -200,11 +200,14 @@ window.atlasSelfTest = async function () {
       const sane = rows.every((li, k) => { const p = ECHOES[k], a = li.querySelectorAll('a.item-title'); return a.length === 2 && a[0].href === p.now.url && a[1].href === p.then.url && /^https?:/.test(a[0].href) && /^https?:/.test(a[1].href)
         && M.MP[p.i] >= NM - F.rule.RECENT && M.MP[p.i] - M.MP[p.j] === p.gap && p.gap >= F.rule.GAP && (sideOf(p.i) === 0) !== (sideOf(p.j) === 0) && li.textContent.includes(p.gap + ' months earlier'); });
       ok('the start: the echoes, ' + F.rule.SHOW + ' pairs on screen and the rest behind one button; each a recent work and the older work on the other side, both links, the gap in months as the data has it', st.entry === 'e' && shown.length === Math.min(F.rule.SHOW, ECHOES.length) && rows.length === ECHOES.length && sane, [shown.length, rows.length]);
-      const more = document.querySelector('#entry .echo-more'); if (more) more.click();
-      ok('“N more” shows every pair', [...document.querySelectorAll('#entry .echo')].every((li) => !li.hidden) && !document.querySelector('#entry .echo-more'));
+      const ledeT = (document.querySelector('#entry .entry-lede') || {}).textContent || '';
+      ok('the start says what an echo is in plain words: Research or Builders, never “side”, and near in text is not called a cause', /Research or Builders/.test(ledeT) && !/\bsides?\b/i.test(ledeT) && /does not mean/.test(ledeT), ledeT);
+      const more = document.querySelector('#entry .echo-more'), moreT = more ? more.textContent : ''; if (more) more.click();
+      ok('“Show N more” shows every pair', [...document.querySelectorAll('#entry .echo')].every((li) => !li.hidden) && !document.querySelector('#entry .echo-more') && (!more || /^Show \d+ more$/.test(moreT)), moreT);
       document.querySelector('#entry .echo-map').click(); await frame2();
       const p0 = ECHOES[0], f0 = st.focus.where, mk = whereMask(f0);
       ok('a pair’s pin frames both works on the map (a box around the two)', f0 && f0.k === 'b' && mk[p0.i] && mk[p0.j], f0 && f0.B);
+      { const cw = calloutWorks(st.focus); ok('a pair’s box names its two works first on the map, ahead of the box’s picks', cw[0] === CA.workOf(M, p0.i) && cw[1] === CA.workOf(M, p0.j), cw.slice(0, 3)); }
       window.atlasDo.back(); await frame2(); }
     st.entry = 'a'; commit({ where: null, what: null }, {}); await frame2();
     const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
@@ -227,7 +230,7 @@ window.atlasSelfTest = async function () {
     commit({ where: null, what: null }, { fromHist: true });
   }
   ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About (Sources only on a phone)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
-  // the compass switch (INTENT-AND-PLAN 3.13): off, nothing of it loads; on, nothing loads before the find field is used
+  // the compass switch: off, nothing of it loads; on, nothing loads before the find field is used
   { const fetched = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /compass/.test(u));
     if (!COMPASS) { let rejected = false; try { await compassCore(); } catch (e) { rejected = true; } ok('the compass is off in this build: no tab, nothing fetched, it never loads', rejected && !corePromise && !core && !fetched.length && !document.querySelector('.tab[data-tab="compass"]'), fetched); }
     else ok('the compass is on: nothing of it fetched before the find field is used', !corePromise && !core && !fetched.length, fetched); }
@@ -246,12 +249,24 @@ window.atlasSelfTest = async function () {
   stopInertia(); await frame2();
   const dcx = (v0.cx - st.view.cx) * v0.s0 * v0.k;
   ok('drag pans the map', Math.abs(dcx - 120) < 2 && !st.drag, dcx);
+  // 2a. a drag whose pointerup never reaches the map (a menu took it) ends on the next move with no button down
+  { const va = st.view; pointerOn(glc, 'pointerdown', x0, y0); pointerOn(glc, 'pointermove', x0 + 40, y0 + 20); const dragging = !!st.drag;
+    pointerOn(glc, 'pointermove', x0 + 90, y0 + 20, { buttons: 0 }); const ended = !st.drag, vb = st.view; pointerOn(glc, 'pointermove', x0 + 140, y0 + 20, { buttons: 0 });
+    const still = st.view.cx === vb.cx; pointerOn(glc, 'pointerdown', x0, y0, { ctrlKey: true }); const noCtrl = !st.drag; pointerOn(glc, 'pointerup', x0, y0);
+    stopInertia(); dropHover('self test'); st.view = va; draw(); await frame2();
+    ok('a drag ends on a move with no button down, and Ctrl and click starts none', dragging && ended && still && noCtrl, [dragging, ended, still, noCtrl]); }
   // 3. the wheel zooms around the pointer
   st.view = homeView(st.view.W, st.view.H); draw();
   const px = st.view.ox + 80, py = st.view.oy - 50, wx0 = WX(st.view, px), wy0 = WY(st.view, py), k0 = st.view.k;
   glc.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -240, clientX: cr.left + px, clientY: cr.top + py }));
   await frame2();
   ok('wheel zooms toward the cursor', st.view.k > k0 * 1.3 && Math.abs(WX(st.view, px) - wx0) < 1e-9 && Math.abs(WY(st.view, py) - wy0) < 1e-9, [st.view.k, WX(st.view, px) - wx0]);
+  // 3a. Safari's trackpad pinch comes as gesture events: the map zooms around the pointer and the page itself does not zoom
+  { const vw = st.view; st.view = homeView(st.view.W, st.view.H); draw();
+    const gev = (type, scale) => { const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, clientX: cr.left + px, clientY: cr.top + py }); glc.dispatchEvent(e); return e.defaultPrevented; };
+    const stopped = gev('gesturestart', 1) && gev('gesturechange', 2), gz = st.view; gev('gestureend', 2);
+    ok('a pinch in Safari (gesture events) zooms toward the pointer and keeps the page from zooming', stopped && Math.abs(gz.k - k0 * 2) < 1e-6 && Math.abs(WX(gz, px) - wx0) < 1e-9 && Math.abs(WY(gz, py) - wy0) < 1e-9, [gz.k / k0, stopped]);
+    st.view = vw; draw(); await frame2(); }
   // 3b. label size B: a word grows as k^0.162 (1.4 times from zoom 1 to 8, then no more), the same during and after a gesture
   { const j0 = st.view; st.view = homeView(j0.W, j0.H); draw(); const wj = st.drawn.filter((q) => q.kind === 't').sort((p, q) => q.box.w - p.box.w)[0].id;
     const size = (k) => { st.view = clampV({ ...homeView(j0.W, j0.H), k, cx: TERMS[wj][1], cy: TERMS[wj][2] }); draw(); const L = st.drawn.find((q) => q.kind === 't' && q.id === wj); return L ? L.box.w - 4 : 0; };
@@ -304,11 +319,11 @@ window.atlasSelfTest = async function () {
   { const key = (k, o) => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...(o || {}) }));
     const none = () => !st.hover && !tip.shown() && hoverRing.hidden;
     const dd = dotOnScreen(), hov = (q) => { window.atlasDo.hoverAt(q[1] + 1, q[2] + 1); return !!st.hover && tip.shown(); };
-    mapEl.focus();
+    glc.focus();
     const h1 = hov(dd); key('l'); const lensUp = LP.on, noL = none(); key('l'); const lensDown = !LP.on;
     ok('hover a dot, then L: the lens opens and no hover card or ring stays', h1 && lensUp && noL && lensDown, { hovered: h1, lensUp, noCard: noL, lensDown });
     const h2 = hov(dd); key('k', { metaKey: true }); const noK = none(), findUp = document.activeElement === findEl;
-    closeList(); findEl.blur(); mapEl.focus(); await frame2();
+    closeList(); findEl.blur(); glc.focus(); await frame2();
     ok('hover a dot, then Cmd+K: find opens and no hover card or ring stays', h2 && noK && findUp, { hovered: h2, noCard: noK, findUp });
     pick(dd[0]); await frame2();
     const v = st.view, i0 = v.ins; let other = null;
@@ -434,7 +449,7 @@ window.atlasSelfTest = async function () {
     setSources(SRC.dishes.find((d) => d.key === 'aie').units); writeHash(); const haie = location.hash; setSources([]); applyHash(haie); const aieBack = srcIdx().length;
     applyHash('#in=0&sd=r'); const old = srcWords(); applyHash('#in=0&src=podcasts'); const podA = srcWords();
     setSources([]); commit({ where: null, what: null }, {}); setJigOpen(keep.jig); setPanelOpen(keep.panel); st.view = keep.view; draw();
-    ok('sources: the address round trip (#src=chi,uist), a group key for all of a group (#src=aie), an older side (#sd=r)', /[#&]src=chi,uist(&|$)/.test(hs) && back === two.join(',') && /[#&]src=aie(&|$)/.test(haie) && aieBack === SRC.dishes.find((d) => d.key === 'aie').units.length && old === 'research' && podA === 'podcasts',
+    ok('sources: the address round trip (#src=chi,uist), a group key for all of a group (#src=aie), an older side (#sd=r)', /[#&]src=chi,uist(&|$)/.test(hs) && back === two.join(',') && /[#&]src=aie(&|$)/.test(haie) && aieBack === SRC.dishes.find((d) => d.key === 'aie').units.length && old === 'Research' && podA === 'podcasts',
       [hs, back, haie, aieBack, old, podA]); }
   // 11. Back and Forward
   commit({ where: null, what: null }, {}); activate({ kind: 'r', id: 3 }); setWhat({ k: 'p', t: T, how: 'find' }); await frame2();
@@ -482,7 +497,7 @@ window.atlasSelfTest = async function () {
     const on = st.focus.where && st.focus.where.k === 's' && st.focus.where.j === tj.id && !st.focus.what && fStats().nAll === spotWhere(tj.id).ids.length && $('f-chips').children.length === 1;
     activate({ kind: 't', id: tj.id }); stopFly();
     ok('wc=spot (default): a word opens its spot (a chip in the bar); a second click closes it', on && isEmpty(st.focus), [termText(tj.id), spotWhere(tj.id).ids.length]);
-  }
+  } else ok('wc=place and wc=spot: a click on a word', false, 'skipped: no word is drawn');
   let spotOff = 0; for (let j = 0; j < TN; j++) if (spotWhere(j).ids.length !== TERMS[j][3]) spotOff++;
   ok('a spot holds the works the tooltip counts (all ' + int(TN) + ' words, 1% may differ by rounding)', spotOff <= TN * 0.01, spotOff + ' differ');
   const jCT = TERMS.findIndex((q) => VOC[q[0]][0] === 'chain of thought'), c12b = codeToId.get('12b');
@@ -490,18 +505,18 @@ window.atlasSelfTest = async function () {
   setF('wc', 'spot'); commit({ where: { k: 'c', id: c12b, how: 'map' }, what: null }, {});
   activate({ kind: 't', id: jCT }); stopFly(); draw(); await frame2();
   const ctW = spotWhere(jCT).ids, ctT = $('fx-title') ? $('fx-title').textContent : '';
-  ok('wc=spot: “chain of thought” with 12b open opens the works under the word, named PHRASE near PLACE', st.focus.where.k === 's' && !st.focus.what && fStats().nAll === ctW.length && ctW.length === TERMS[jCT][3] && ctT === phDisp(TERMS[jCT][0]) + ' near ' + spotPlace(jCT) + ': ' + fmtW(fStats().n) + (fStats().n === 1 ? ' work' : ' works'), [ctT]);
+  okFx('wc=spot: “chain of thought” with 12b open opens the works under the word, named PHRASE near PLACE', st.focus.where.k === 's' && !st.focus.what && fStats().nAll === ctW.length && ctW.length === TERMS[jCT][3] && ctT === phDisp(TERMS[jCT][0]) + ' near ' + spotPlace(jCT) + ': ' + fmtW(fStats().n) + (fStats().n === 1 ? ' work' : ' works'), [ctT]);
   goHist(-1); await histWait();
-  ok('wc=spot: Back returns to 12b', focusKey(st.focus) === 'c' + c12b + '|', focusKey(st.focus));
+  okFx('wc=spot: Back returns to 12b', focusKey(st.focus) === 'c' + c12b + '|', focusKey(st.focus));
   setF('wc', 'place'); commit({ where: { k: 'c', id: c12b, how: 'map' }, what: null }, {});
   activate({ kind: 't', id: jCT }); stopFly();
   const ctC = wordCluster(jCT).c;
-  ok('wc=place: “chain of thought” with 12b open opens the cluster under the word, no phrase', st.focus.where.k === 'c' && st.focus.where.id === ctC && ctC !== c12b && !st.focus.what, clusterName(ctC, 40));
+  okFx('wc=place: “chain of thought” with 12b open opens the cluster under the word, no phrase', st.focus.where.k === 'c' && st.focus.where.id === ctC && ctC !== c12b && !st.focus.what, clusterName(ctC, 40));
   const jTR = TERMS.findIndex((q, j) => VOC[q[0]][0] === 'transparency' && CL[spotCluster(j)].code === '11c');
   setF('wc', 'spot'); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H);
   activate({ kind: 't', id: jTR }); stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
   const trO = otherSpots(st.focus.where), trChips = document.querySelectorAll('#fx-spots .chip').length;
-  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('also crowds in ' + trO.length + ' other place').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
+  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('also printed at ' + trO.length + ' other point').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
   const trTitles = st.titles.filter((t) => t.grp === 'focus').length, trN = Math.min(TITLE_N, calloutWorks(st.focus).length);
   activate({ kind: 'sp', id: trO[0] }); stopFly();
   ok('a dashed ring hops to that spot (it replaces the focus)', st.focus.where.k === 's' && st.focus.where.j === trO[0] && !st.focus.what, focusKey(st.focus));
@@ -641,7 +656,7 @@ window.atlasSelfTest = async function () {
   writeHash(); const h = location.hash, kH = focusKey(st.focus);
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); commit({ where: null, what: null }, { fromHist: true }); setJigOpen(true);
   applyHash(h); await frame2();
-  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
+  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'Builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
   ok('no page scroll with the jig closed', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight);
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); setJigOpen(true); commit({ where: null, what: null }, {});
   st.view = homeView(st.view.W, st.view.H); draw(); writeHash();
@@ -672,6 +687,7 @@ window.atlasSelfTest = async function () {
   // the GPU context: lost and restored, the map comes back
   commit({ where: null, what: null }, {}); draw(); const g0 = pixSig();
   if (window.atlasDo.loseContext()) { await wait(150); const lost = !glOK; await wait(500); await frame2(); draw(); await frame2(); ok('a lost GPU context is restored and the map draws the same again', lost && glOK && pixSig() === g0, [lost, glOK]); }
+  else ok('a lost GPU context is restored and the map draws the same again', false, 'skipped: this browser cannot drop the context on request');
   // a double click on a word: one spot, one history step, then the zoom (its second click opens nothing)
   { stopFly(); commit({ where: null, what: null }, {}); setF('wc', 'spot'); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
     const L = st.drawn.find((q) => q.kind === 't'), r = glc.getBoundingClientRect(), h0 = hist.at, k0 = st.view.k;
@@ -685,7 +701,7 @@ window.atlasSelfTest = async function () {
   // Esc from a link in the pinned card closes the card
   { const i = dotOnScreen(); pick(i ? i[0] : ORDER[0]); await frame2(); const a = document.querySelector('#card a');
     if (a) { a.focus(); a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2(); }
-    ok('Esc with the focus on a link in the pinned card closes the card', !!a && st.picked === -1, [!!a, st.picked]); pick(-1); mapEl.focus(); }
+    ok('Esc with the focus on a link in the pinned card closes the card', !!a && st.picked === -1, [!!a, st.picked]); pick(-1); glc.focus(); }
   // values from the address are made safe: the jig's ranges, a palette that exists, a box inside the map; spot links
   { applyJ({ lev: 1e9, pal: 'constructor', r: -5, smooth: 'constructor', ld: 'x' });
     const jOk = J.lev === 40 && J.pal === JDEF.pal && J.r === 0.5 && J.smooth === JDEF.smooth && J.ld === JDEF.ld && terrain().levels.length <= 40;
@@ -718,13 +734,27 @@ window.atlasSelfTest = async function () {
     let wu = '', back = false;
     try { wu = await workUrl(i); applyHash(wu.slice(wu.indexOf('#'))); for (let k = 0; k < 40 && st.picked !== i; k++) await wait(50); back = st.picked === i; } catch (e) { wu = String(e); }
     pick(-1); stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); draw();
-    ok('share: a place copies its page (/p/voice-agents-speech-and-audio/), a work its key (#it=hn:46886735), and that link opens the work with its card', btn && cardBtn && /\/p\/voice-agents-speech-and-audio\/$/.test(u) && /#it=hn%3A46886735$/.test(wu) && back, [u, wu, back]); }
+    okFx('share: a place copies its page (/p/voice-agents-speech-and-audio/), a work its key (#it=hn:46886735), and that link opens the work with its card', btn && cardBtn && /\/p\/voice-agents-speech-and-audio\/$/.test(u) && /#it=hn:46886735$/.test(wu) && back, [u, wu, back]); }
   // find yourself: a title's first words put the work first; a venue and year lists 8 of its works, then a row for more
   { const i = ID_INDEX.get('H11011'), q = titleOf(i).split(/\s+/).slice(0, 3).join(' ');
     findEl.value = q; openList(); const first = shownRows[0];
     findEl.value = 'CHI 2026'; openList(); const w8 = shownRows.filter((e) => e.work != null).length, more = shownRows.findIndex((e) => e.more);
     choose(more); const w16 = shownRows.filter((e) => e.work != null).length; closeList(); findEl.value = '';
     ok('find: the first words of a title put the work first; “CHI 2026” lists 8 papers, then 8 more on request', first && first.work === i && w8 === 8 && more >= 0 && w16 === 16, [q, first && first.kind, w8, w16]); }
+  // find counts works as the panel does (a paper and its preprint once): a row's number is the count its focus opens with
+  { findEl.value = 'agent'; openList();
+    const rows = shownRows.filter((e) => e.lit && /^[pc]:/.test(e.lit)).slice(0, 12);
+    const off = rows.filter((e) => { const v = +e.lit.slice(2), f = e.lit[0] === 'c' ? { where: { k: 'c', id: v, how: 'find' }, what: null } : { where: null, what: { k: 'p', t: v, how: 'find' } }; return filteredN(e) !== fCount(f).nAll; });
+    closeList(); findEl.value = '';
+    ok('find: a phrase’s and a place’s number in the list is the works the panel counts for it', rows.length >= 2 && !off.length, [rows.length, off.slice(0, 3).map((e) => e.lit)]); }
+  // Esc in the find field steps back as on the map: the list, then what was typed, then the latest card, and the field lets go
+  { const i = ORDER.find((v) => !M.TW[v]), esc = () => findEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    pick(i); findEl.focus(); findEl.value = 'agent'; openList();
+    esc(); const shut = optsEl.hidden && findEl.value === 'agent' && st.picked === i;
+    esc(); const cleared = findEl.value === '' && st.picked === i;
+    esc(); await frame2();
+    ok('find: Esc closes the list, then clears the field, then closes the pinned card', shut && cleared && st.picked < 0 && document.activeElement !== findEl, [shut, cleared, st.picked]);
+    if (st.picked >= 0) pick(-1); findEl.blur(); closeList(); }
   // titles when zoomed in (the jig's ti): on by default, off hides them, clear of each other and of every label, in
   // priority order, stable under a pan, fading in, a title is its dot to the pointer, and the address keeps the switch
   { const keepV = st.view, keepW = st.win.slice(), zts = () => st.drawn.filter((L) => L.kind === 'zt');
@@ -781,7 +811,9 @@ window.atlasSelfTest = async function () {
     // a title that joins fades in (zoom in by one step at rest), never pops
     st.noFade = false; st.view = clampV({ ...st.view, k: kT * 1.6, cx: spot[0], cy: spot[1] }); draw(); await wait(LFADE + 80); draw();
     st.view = clampV({ ...st.view, k: kT * 1.6 * ZT.F * 1.02 }); draw();
-    const freshT = zts().filter((L) => L.a < 1).length; await wait(LFADE + 150); draw(); const afterT = zts().filter((L) => L.a < 1).length;
+    const freshT = zts().filter((L) => L.a < 1).length;
+    { let n = 0; while (n++ < 6 && zts().some((L) => L.a < 1)) { await wait(LFADE / 2 + 10); draw(); } }   // frames counted, not milliseconds: each pass adds at least half the fade however busy the machine is
+    const afterT = zts().filter((L) => L.a < 1).length;
     ok('titles when zoomed in: titles that join at a step fade in, never pop', freshT > 0 && afterT === 0, [freshT, afterT]);
     st.noFade = true; draw();
     // the pointer: a title hovers and pins as its dot
@@ -842,7 +874,13 @@ window.atlasSelfTest = async function () {
     commit({ where: null, what: { k: 'k', id: 0, how: 'find' } }, {}); look('theme');
     commit({ where: { k: 'c', id: 3, how: 'map' }, what: { k: 'p', t: TERMS[0][0], how: 'find' } }, {}); look('place and phrase');
     setTM('tm', 'decay'); look('newer weighs more'); setTM('tm', 'win'); setWindow([0, LASTM]);
-    setTab('about', true); renderPanel(); look('about'); setTab('focus', true);
+    setTab('about', true); renderPanel(); look('about');
+    { const q = (s) => document.querySelector('#scroll ' + s), mk = q('#about-maker a'), cd = q('#about-code a'), ln = q('#about-lens a'), lic = (q('#about-lic') || {}).textContent || '', all = $('scroll').textContent;
+      ok('About: what the map is, the maker’s name linked to his site, the code, the two licences and the Lens credit; no dated build log',
+        /^Discourse Atlas is a map/.test((q('#onmap-h + p') || {}).textContent || '') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
+        && cd && /^https:\/\/github\.com\//.test(cd.getAttribute('href')) && /Apache 2\.0/.test(lic) && /CC BY-NC 4\.0/.test(lic) && ln && /cond\.org\/guess/.test(ln.getAttribute('href')) && ln.textContent === 'Eytan Adar'
+        && !/\b\d{1,2} (?:Nov|Dec) 20\d\d\b/.test(all) && !/\bsides?\b/i.test(all), [lic, mk && mk.href]); }
+    setTab('focus', true);
     findEl.value = 'agent'; openList(); look('find list'); closeList(); findEl.value = '';
     commit({ where: null, what: null }, {}); renderPanel();
     ok('visitor mode: no internal ids, rank lines, WEIGHTED, file names or private hosts in ' + seen.length + ' views', !bad.length, bad.slice(0, 6)); }

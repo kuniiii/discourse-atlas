@@ -3,6 +3,7 @@
    ahead of the first ⌘K when the page is idle; a change of screen resolution; window.atlasApi for other tools.
    Exports: atlasApi (window). */
 if (!initGL()) {
+  $('loading').hidden = true;   // nothing is loading any more: the note below says why
   showGLNote('This map needs WebGL2, which this browser or device does not offer (or it is switched off). Try a current Chrome, Edge, Firefox or Safari.');
   throw new Error('no WebGL2');
 }
@@ -11,10 +12,11 @@ st.jig = false; st.intro = !phone(); st.sheetMin = phone();   // the jig is the 
 document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); document.body.classList.toggle('sheet-min', st.sheetMin);
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();
-$('lede').textContent = int(MT.works) + ' papers, talks, Hacker News stories, YC companies and podcasts about AI from ' + monthName(0) + ' to ' + monthName(LASTM) + ', placed by what they say. Near means similar text. The words are phrases found by code where their works crowd.';
-$('how-to').textContent = 'Drag, scroll, hover a dot. Shift-drag: a box. L: the lens.';
-mapEl.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. Drag to pan, scroll to zoom, Shift and drag to draw a box.');
-mapEl.setAttribute('aria-describedby', 'keys');
+/* the lede is build.py's, already in the page: one place holds that sentence */
+$('how-to').textContent = 'Drag, scroll, click a phrase. Shift-drag: a box. L: the lens.';
+if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('find-kbd').textContent = 'Ctrl+K';
+if (BUILD.public) $('jig-link').hidden = true;   // a public build reads no jig settings from an address, so it offers no link that carries them
+glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. Drag to pan, scroll to zoom, Shift and drag to draw a box.');
 sizeCanvas();
 if (location.hash && location.hash.length > 2) applyHash(location.hash);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;

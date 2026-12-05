@@ -1,4 +1,4 @@
-// The J1 test (advisor/INTENT-AND-PLAN.md 1.3): "to get to a link that feels curated", in a real Chrome at 1280 x 800.
+// The J1 test: "to get to a link that feels curated", in a real Chrome at 1280 x 800.
 //   node atlas-v4/checks/j1.mjs [--url BASE] [--entry e|a|b|c] [--all]   ->  checks/j1.json, exit 1 on a failed check
 // BASE: the atlas-v4 folder over http (ATLAS_URL; default http://localhost:8000/); it opens index.test.html (the page
 // plus its test hands; atlasDo clicks with real pointer events). --all runs the entries a, b and c one after another.
@@ -49,7 +49,7 @@ ab('set', 'viewport', '1280', '800');
       panelWords: wordsIn(panel).length, entryWords: entry ? wordsIn(entry).length : null, bar: wordsIn(document.querySelector('.topbar')).length + (document.getElementById('find').placeholder.split(/\\s+/).length) }); })()`);
   ok('cold open: 3 or more outbound links to works on screen within 2 s of the map being ready, no click', c.ready && c.links >= 3 && c.ms <= 2000, c);
   ok('the panel’s first screen holds at most 155 words', c.panelWords <= 155, c.panelWords);
-  // Echoes shows whole titles that wrap (Peter, 5 Dec 2026: "the ellipsis cuts useful stuff very early"), so its cap is 130
+  // Echoes shows whole titles that wrap (an early ellipsis cut the useful part), so its cap is 130
   const cap = entry === 'e' ? 130 : 100;
   if (entry === 'e' || entry === 'a') ok('the start (entry ' + entry + ') holds 60 to ' + cap + ' words', c.entryWords >= 60 && c.entryWords <= cap, c.entryWords);
   ok('the bar holds at most 16 words', c.bar <= 16, c.bar);
@@ -63,14 +63,21 @@ ab('set', 'viewport', '1280', '800');
   ok('a click on a place on the map (' + (p.place || '?') + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', !p.error && p.visible >= 3 && p.visible <= 5 && p.ms <= 1000 && (p.sources >= 2 || p.has < 2), p);
   ok('… and the panel’s first screen holds at most 155 words', p.panelWords <= 155, p.panelWords);
   ok('each pick’s reason is one line of plain words', (p.why || []).every((t) => t.length > 10 && t.length <= 140 && !/#\d/.test(t)), p.why);
-  // 2b. a click on a place link of the start (entries a and c), or the find bar (b has no place links)
+  // 2b. a click on a place link of the start (entries a and c); a start with no place links (b, and Echoes) opens the
+  // place through the API instead, and the step's name says so
   const q = js(`(async () => { ${HELPERS} atlasApi.setFocus('|'); await new Promise((res) => setTimeout(res, 150));
     const b = document.querySelector('#entry .placelink'); const t0 = performance.now(); let name;
-    if (b) { name = b.textContent; b.click(); } else { const c = atlasApi.data.clusters.find((x) => x.name === 'Voice agents, speech and audio'); name = c.name + ' (find)'; atlasApi.openPlace('c', c.id); }
+    if (b) { name = b.textContent; b.click(); } else { const c = atlasApi.data.clusters.find((x) => x.name === 'Voice agents, speech and audio'); name = c.name + ', opened by the API: this start has no place links'; atlasApi.openPlace('c', c.id); }
     const w = await waitFor(() => pickState().visible >= 3, 1000); const f = atlasApi.focus().key, m = /^([rc])(\\d+)\\|/.exec(f);
-    return JSON.stringify({ place: name, focus: f, ms: Math.round(performance.now() - t0), ...pickState(), has: m ? placeSources(m[1], +m[2]) : 0, panelWords: wordsIn(document.getElementById('scroll')).length }); })()`);
-  ok('a click on a place link of the start (' + q.place + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', q.visible >= 3 && q.visible <= 5 && q.ms <= 1000 && (q.sources >= 2 || q.has < 2), q);
+    return JSON.stringify({ place: name, link: !!b, focus: f, ms: Math.round(performance.now() - t0), ...pickState(), has: m ? placeSources(m[1], +m[2]) : 0, panelWords: wordsIn(document.getElementById('scroll')).length }); })()`);
+  ok((q.link ? 'a click on a place link of the start (' : 'a place (') + q.place + '): within 1 s, 3 to 5 picks with reasons above the fold, from 2 or more sources', q.visible >= 3 && q.visible <= 5 && q.ms <= 1000 && (q.sources >= 2 || q.has < 2), q);
   ok('… and the panel’s first screen holds at most 155 words', q.panelWords <= 155, q.panelWords);
+  // 2c. the Echoes start: a click on the first pair's "Show the two on the map" opens a box around the two works
+  const em = js(`(async () => { atlasApi.setFocus('|'); await new Promise((res) => setTimeout(res, 150));
+    const a = document.querySelector('#entry .echo-map'); if (!a) return JSON.stringify({ none: true });
+    a.click(); await new Promise((res) => setTimeout(res, 500)); const f = atlasApi.focus();
+    return JSON.stringify({ focus: f.key, n: f.n }); })()`);
+  if (entry === 'e' || !em.none) ok('a click on the first echo’s “Show the two on the map” opens a box that holds both works', !em.none && /^b/.test(em.focus) && em.n >= 2, em);
   // 3. a dot: hover shows the work, a click pins its card with its link
   const d = js(`(async () => { atlasApi.setFocus('|'); atlasViewAt(4, 0.5, 0.5); await new Promise((res) => setTimeout(res, 150));
     const o = atlasDot(1)[0]; if (!o) return JSON.stringify({ error: 'no dot' }); const { i, x, y } = o;

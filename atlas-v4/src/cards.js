@@ -6,6 +6,8 @@ const UNIT = { 0: 'views', 1: 'citations', 3: 'points', 5: 'views' };
    group, or in its top tenth ("Top 4% of 880 CHI 2026 papers by citations"). No rank lines for the rest. */
 const RANK_WHAT = { 0: (s) => 'talks at ' + s.name, 1: (s) => s.name + ' papers', 3: () => 'Hacker News stories', 5: (s) => 'episodes in ' + s.name.replace(/^Podcasts /, '') };
 const RANK_VERB = { 0: 'viewed', 1: 'cited', 3: 'upvoted', 5: 'viewed' };
+/* the hover cards of a word, a spot and a region count every source and every month: with a filter on they say so */
+const allNote = () => { const a = [lensOn() ? 'all sources' : '', timeOn() ? 'all months' : ''].filter(Boolean).join(' and '); return a ? ' Counted over ' + a + '.' : ''; };
 const rankText = (i) => {
   if (!M.RK[i]) return null;
   const s = SER[M.SE[i]], what = RANK_WHAT[s.stream], n = M.RGN[i];
@@ -47,14 +49,14 @@ function tipTerm(j) {
   const q = TERMS[j];
   return [E('div', { style: { fontWeight: 600 }, text: phDisp(q[0]) }),
     E('div', { class: 'tip-sub', text: int(q[3]) + ' of its ' + int(q[5]) + ' works sit here (within ' + fmt.one(100 * termR(j)) + '% of the map’s width), ' + q[4].toFixed(1) + ' times its share of the whole map.' }),
-    E('div', { class: 'tip-sub', text: 'A phrase found by code; its size is the works here.' }),
+    E('div', { class: 'tip-sub', text: 'A phrase found by code; its size is the works here.' + allNote() }),
     E('div', { class: 'tip-pin', text: FJ.wc === 'spot' ? 'Click to open the ' + int(spotWhere(j).ids.length) + ' works here' : 'Click to open the place: ' + clusterName(wordCluster(j).c, 40) })];
 }
 function tipSpot(j) {
   const g = CL[spotCluster(j)];
   return [E('div', { style: { fontWeight: 600 }, text: phDisp(TERMS[j][0]) + ' near ' + spotPlace(j) }),
-    E('div', { class: 'tip-sub', text: int(spotWhere(j).ids.length) + ' works under the word here, within ' + fmt.one(100 * termR(j)) + '% of the map’s width' + (g ? ', most in ' + g.name : '') + '.' }),
-    E('div', { class: 'tip-pin', text: 'Click to open the works under this word' })];
+    E('div', { class: 'tip-sub', text: int(spotWhere(j).ids.length) + ' works around the phrase here, within ' + fmt.one(100 * termR(j)) + '% of the map’s width' + (g ? ', most in ' + g.name : '') + '.' + allNote() }),
+    E('div', { class: 'tip-pin', text: 'Click to open the works around this phrase' })];
 }
 function regionHits() {
   const wt = st.focus.what; if (!wt) return null;
@@ -63,7 +65,7 @@ function regionHits() {
 function tipRegion(id) {
   const r = REG[id], hits = regionHits();
   return [E('div', { style: { fontWeight: 600 }, text: r.name }), E('div', { text: (hits ? int(hits[id]) + ' of ' : '') + int(r.works) + ' works' + (hits ? ' say “' + whatName(st.focus.what, 30) + '”' : '') }),
-    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' research papers, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from builders (a paper and its preprint once).' }),
+    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' from Research, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from Builders (a paper and its preprint count once).' + allNote() }),
     E('div', { class: 'tip-sub', text: 'Named by a model. ' + CL.filter((c) => c.region === r.id).length + ' places.' }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
@@ -91,7 +93,7 @@ function tipOffTag(cx, cy) {
 /* the hover ring on a dot: an SVG circle over the map (DOM, so a hover never draws the map). Its centre is the dot's
    drawn centre: the dot shader puts a dot at VX * dpr canvas pixels, and the canvas shows its round(W * dpr) pixels
    in W css px, so the ring sits at VX * dpr * W / canvas width, unrounded (an SVG circle is drawn at its exact
-   centre; a bordered div snaps to the pixel grid). Peter, 5 Dec 2026: the ring sat up and left of its dot */
+   centre; a bordered div snaps to the pixel grid, which put the ring up and left of its dot) */
 const hoverRing = $('hoverring');
 const hoverCircle = (() => { const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), c = document.createElementNS(ns, 'circle'); svg.setAttribute('aria-hidden', 'true'); svg.append(c); hoverRing.append(svg); return c; })();
 function placeHoverRing() {
@@ -107,7 +109,7 @@ function hoverDotCentre(i) { const v = st.view; return [VX(v, M.X[i]) * dpr * v.
 let pinEl = null, pinFor = -1;
 function renderPin(force) {
   const i = st.picked;
-  if (i < 0 || i >= N) { if (pinEl) { pinEl.remove(); pinEl = null; } pinFor = -1; return; }
+  if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
   if (pinEl && pinFor === i && !force) return;
   if (pinEl) pinEl.remove();
   const g = CL[M.C[i]];
@@ -121,6 +123,16 @@ function renderPin(force) {
   document.body.append(pinEl); pinFor = i;
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();
+}
+/* the keyboard follows a work pinned from find to its card: the card is the last element of the page, far behind Tab.
+   The card is hidden while its dot is out of view (the frames of the flight there), so this waits for it, about a
+   second at most, and gives up when the keyboard has moved on */
+function focusPin(n, from) {
+  const a = pinEl && pinEl.querySelector('a.item-title');
+  n = n || 0; from = from || document.activeElement;
+  if (!a || (n && document.activeElement !== from)) return;
+  if (!pinEl.hidden) { a.focus({ preventScroll: true }); return; }
+  if (n < 60) requestAnimationFrame(() => focusPin(n + 1, from));
 }
 function placePin() {
   if (!pinEl || st.picked < 0 || !st.view) return;
@@ -137,10 +149,10 @@ function placePin() {
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */
 function paintLegend() {
   const key = $('legend'), sw = (col, text, n) => E('span', { class: 'sw' }, E('span', { text }), n != null ? E('span', { class: 'num', text: int(n) }) : null, E('span', { class: 'dt', style: { background: col } }));
-  const parts = [E('div', { class: 'lg' }, E('span', { class: 'lg-h', text: 'ONE DOT PER WORK' }), sw(COL.side[0], SIDE_NAME[0], SIDE_WORKS[0]), sw(COL.side[1], SIDE_NAME[1], SIDE_WORKS[1])),
+  const parts = [E('div', { class: 'lg' }, E('span', { class: 'lg-h', text: 'ONE DOT PER WORK' }), sw(COL.side[0], 'HCI research', SIDE_WORKS[0]), sw(COL.side[1], SIDE_NAME[1], SIDE_WORKS[1])),
     E('div', { class: 'lg' }, E('span', { class: 'sw lg-note', text: 'Region and place names: written by a model' }))];
   const extra = [];
-  if (J.lean) extra.push('Tint: a place where one side is 2 times or more as common as the other, each against its own total');
+  if (J.lean) extra.push('Tint: a place where Research or Builders is 2 times or more as common as the other, each against its own total');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
   else if (st.win[0] > 0 || st.win[1] < LASTM) extra.push('Faded: outside ' + winText(st.win));
   if (lensOn()) extra.push('Faded: all but ' + srcWords() + ' (sources)');
@@ -167,7 +179,7 @@ function paintCrumb() {
   const kids = [];
   if (o >= 0) {
     const g = CL[o];
-    kids.push(E('button', { type: 'button', title: 'Make the region the where: ' + REG[g.region].name, text: CA.clip(REG[g.region].name, 26), onclick: () => openPlace('r', g.region, 'wayfinding') }), E('span', { 'aria-hidden': 'true', text: '›' }),
+    kids.push(E('button', { type: 'button', title: 'Open the region: ' + REG[g.region].name, text: CA.clip(REG[g.region].name, 26), onclick: () => openPlace('r', g.region, 'wayfinding') }), E('span', { 'aria-hidden': 'true', text: '›' }),
       E('button', { type: 'button', title: 'Open the place: ' + g.name, text: CA.clip(g.name, 36), onclick: () => openPlace('c', o, 'wayfinding') }));
   } else kids.push(E('span', { text: 'Open sea' }));
   kids.push(E('span', { class: 'mono', text: int(n) + ' works in view' }));

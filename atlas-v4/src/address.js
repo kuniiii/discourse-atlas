@@ -89,8 +89,10 @@ function xHash() {
   if (FJ.wc !== FDEF.wc) x.wc = FJ.wc;
   if (FJ.phr !== FDEF.phr) x.fp = FJ.phr; if (FJ.work !== FDEF.work) x.fw = FJ.work; if (FJ.draw !== FDEF.draw) x.fd = FJ.draw;
   if (st.picked >= 0) x.it = KEYS ? KEYS[st.picked] : M.ID[st.picked];   // the stable key once keys.v1.json is in (share.js)
-  const jd = jDiff(); if (Object.keys(jd).length) x.j = JSON.stringify(jd);
-  if (st.jig) x.jig = '1';
+  if (!BUILD.public) {   // a public build ignores both when it reads an address, so it never writes them
+    const jd = jDiff(); if (Object.keys(jd).length) x.j = JSON.stringify(jd);
+    if (st.jig) x.jig = '1';
+  }
   if (!st.panel) x.pn = '0';
   if (!st.intro) x.in = '0';
   if (st.entry !== ENTRY_DEF) x.entry = st.entry;
@@ -125,7 +127,7 @@ function applyHash(h) {
     st.focus = { where, what }; st.ask = null; st.offer = null;
     if (!st.intro) st.gestured = true;
     st.picked = x.it && ID_INDEX.has(x.it) ? ID_INDEX.get(x.it) : -1;
-    if (x.it && st.picked < 0 && x.it.includes(':')) openWorkKey(x.it);   // a shared work: its stable key (share.js)
+    if (x.it && st.picked < 0 && x.it.includes(':')) openWorkKey(x.it, !!o.z);   // a shared work: its stable key (share.js)
     setTab(o.t, true);
   } finally { applying = false; }
   dirty.dots = dirty.focus = dirty.ground = true;

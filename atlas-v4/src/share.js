@@ -1,4 +1,4 @@
-/* share.js: links to share (INTENT-AND-PLAN 3.5). A place's link is its own page, /p/<slug>/ (slug.js; the page carries
+/* share.js: links to share. A place's link is its own page, /p/<slug>/ (slug.js; the page carries
    the place's title, description and card image for X, LinkedIn and Hacker News, then opens the map there). A work's
    link is #it=<key>, the stable corpus key (keys.v1.json, fetched the first time a work's link is made or opened), so
    it survives a rebuild that renumbers the ids. "Copy link" sits in the place's head and on the pinned card.
@@ -17,26 +17,40 @@ function keysReady() {
   });
   return keysP;
 }
-const workUrl = async (i) => { await keysReady(); return appBase() + '#it=' + encodeURIComponent(KEYS[i]); };
+const workUrl = async (i) => { await keysReady(); return appBase() + '#it=' + encodeURIComponent(KEYS[i]).replace(/%3A/g, ':'); };   // the colon is fine in a fragment and reads better
 /* a button that copies a link (the address is made when it is pressed) and says so for a moment */
 function copyButton(id, label, make) {
   const b = E('button', { type: 'button', class: 'copylink', id, title: 'Copy a link to this', text: label });
   b.addEventListener('click', async () => {
     let url = '';
-    try { url = await make(); await navigator.clipboard.writeText(url); b.textContent = 'Copied'; }
-    catch (e) { b.textContent = url ? 'Copy failed' : 'No link'; }
+    /* Safari lets a page write the clipboard only inside the click itself: hand it a promise of the text, so a link
+       that needs a fetch first (a work's key) still copies */
+    const made = Promise.resolve().then(make).then((u) => { url = u; return u; }), blob = made.then((u) => new Blob([u], { type: 'text/plain' }));
+    blob.catch(() => {});
+    try {
+      if (navigator.clipboard.write && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+      else await navigator.clipboard.writeText(await made);
+      b.textContent = 'Copied';
+    } catch (e) {
+      /* a browser that has ClipboardItem but will not take a promise in it: one more try with the plain text */
+      let done = false;
+      try { const u = await made; if (u) { await navigator.clipboard.writeText(u); done = true; } } catch (e2) { /* no clipboard here */ }
+      b.textContent = done ? 'Copied' : url ? 'Copy failed' : 'No link';
+    }
     b.dataset.done = '1'; b.dataset.url = url;
     trace('input', 'copy link ' + url, 'a share button');
     setTimeout(() => { b.textContent = label; b.dataset.done = '0'; }, 1600);
   });
   return b;
 }
-/* #it=<key> from a shared link: the work flies into view with its card pinned */
-async function openWorkKey(key) {
+/* #it=<key> from a shared link: the work flies into view with its card pinned. keepView: the link carries its own
+   view (a reload, or an address copied from the bar), which stays as it is */
+async function openWorkKey(key, keepView) {
   try { await keysReady(); } catch (e) { return false; }
   const i = KEY_INDEX.get(key);
   if (i == null) return false;
   const v = CA.workOf(M, i);
-  stopFly(); flyTo(clampV({ ...st.view, k: Math.max(st.view.k, 4), cx: M.X[v], cy: M.Y[v] }), 320); pick(v);
+  if (!keepView) { stopFly(); flyTo(clampV({ ...st.view, k: Math.max(st.view.k, 4), cx: M.X[v], cy: M.Y[v] }), 320); }
+  pick(v);
   return true;
 }

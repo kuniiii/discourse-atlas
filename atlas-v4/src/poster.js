@@ -1,5 +1,5 @@
-/* poster.js: the first paint (INTENT-AND-PLAN 3.8). Before the data is in, the shell already shows the title, the
-   lede, the start's three findings with their links (build.py writes them as plain HTML into the panel) and a poster
+/* poster.js: the first paint. Before the data is in, the shell already shows the title, the
+   lede, the start's echoes with their links (build.py writes them as plain HTML into the panel) and a poster
    of the whole map (poster.webp, scripts/launch/poster.mjs: the map's own first frame read from its canvas). This
    module runs before the data is fetched: it puts the poster over the square the map will draw at home, by the same
    rule as view.js's homeView and insets (repeated here because those need the state that comes after the data), and

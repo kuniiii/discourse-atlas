@@ -47,16 +47,19 @@ const STEPS = [
   { label: '17-switch-replace', open: '#in=0&fp=replace&pl=r1', do: `await atlasDo.find('designers', 'p:designer')` },
   { label: '19-region-alone-r12', open: '#in=0&pl=r12' },
   { label: '20-cluster-small', open: '#in=0&pl=c9c' },
-  // board 44's word clicks (5 Dec 2026): the states live in cases.json ("verify")
+  // board 44's word clicks (5 Dec 2026): the states live in cases.json ("verify"). That file sits in atlas-v3 because
+  // the pure check (pure.mjs) reads the same cases there: one list for both versions
   ...JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'atlas-v3', 'checks', 'cases.json'), 'utf8')).verify || [],
   // titles when zoomed in (5 Dec 2026): deep views with no focus, a cluster open, a spot open, and the lens over titles
   { label: '32-zoom-titles', open: '#in=0&z=16.000,0.6200,0.4500' },
   { label: '33-zoom-titles-cluster', open: '#in=0&pl=c9c&z=18.084,0.8921,0.2659' },
-  { label: '34-zoom-titles-spot', open: '#in=0&z=14.000,0.3000,0.5500', do: `const b = atlasDo.boxes().find((q) => q.kind === 't'); if (b) atlasDo.clickAt(b.x - document.getElementById('gl').getBoundingClientRect().left, b.y - document.getElementById('gl').getBoundingClientRect().top)` },
+  { label: '34-zoom-titles-spot', open: '#in=0&z=14.000,0.3000,0.5500', do: `const b = atlasDo.boxes().find((q) => q.kind === 't'); if (!b) window.verifyMissed = 'no word is drawn to click, so no spot is open in this state'; else atlasDo.clickAt(b.x - document.getElementById('gl').getBoundingClientRect().left, b.y - document.getElementById('gl').getBoundingClientRect().top)` },
 ].filter((s) => !ONLY || ONLY.split(',').some((o) => s.label.startsWith(o)));
 
 const COLLECT = `
   const inv = await atlasDo.settle();
+  /* a step whose own click found nothing to click warns, so its picture is not read as the state it names */
+  if (window.verifyMissed) { inv.push({ rule: 'the step did what its name says', pass: false, detail: window.verifyMissed }); window.verifyMissed = ''; }
   const why = atlasWhy(), state = atlasState(), trace = atlasTrace.entries(120), cost = atlasTrace.cost(), invs = atlasTrace.inv();
   const jpg = atlasDo.jpg(); atlasDo.debug(true); const jpgDebug = atlasDo.jpg(); const log = (document.getElementById('dbg-log') || {}).textContent || ''; atlasDo.debug(false);
   const tip = document.querySelector('.atlas-tip');

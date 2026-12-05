@@ -43,7 +43,7 @@ function queueHover(px, py, cx0, cy0) {
   if (!hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const q = hoverQ; if (q && !st.drag && !outside && !(LP.on && !LP.held)) setHover(hitAt(q[0], q[1]), q[2], q[3]); });   // a free lens has no map hover
 }
 /* hide the hover card and ring now, and drop a hover still queued for the next frame (a pinned card is not a hover
-   card: it stays). Peter, 5 Dec 2026: hover cards stuck on while a new tool came up */
+   card: it stays). Without it a hover card stayed on while a new tool came up */
 function dropHover(why) {
   cancelAnimationFrame(hoverRaf); hoverRaf = 0; hoverQ = null;
   const had = !!st.hover || tip.shown();
@@ -63,7 +63,7 @@ function activate(h, px, py) {
 /* the intro folds away by itself on the first pan or zoom */
 function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); } }
 glc.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  if ((e.button !== 0 || e.ctrlKey) && e.pointerType === 'mouse') return;   // Ctrl and click is the Mac's right click: its menu takes the pointerup, so no drag starts
   lastPointerType = e.pointerType || 'mouse'; outside = false;
   const prevFly = fly;
   stopFly(); stopInertia();
@@ -97,6 +97,7 @@ glc.addEventListener('pointermove', (e) => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [px, py]);
   if (!d && LP.on && e.pointerType === 'mouse') { if (loupeMove(px, py, e.clientX, e.clientY)) queueHover(px, py, e.clientX, e.clientY); return; }
   if (!d) { if (e.pointerType === 'mouse') queueHover(px, py, e.clientX, e.clientY); return; }
+  if (e.pointerType === 'mouse' && e.buttons === 0 && d.kind !== 'pinch') { endDrag(e, true); return; }   // the button came up where no pointerup reached the map (a menu, another window): the drag ends here
   if (d.kind === 'pinch') {
     if (pointers.size < 2) return;
     const [a, b] = [...pointers.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -177,6 +178,12 @@ glc.addEventListener('wheel', (e) => {
   clearTimeout(wheelT); wheelT = setTimeout(() => { trace('input', 'wheel end', 'zoom ' + st.view.k.toFixed(2)); scheduleHash(); if (!outside) queueHover(px, py, e.clientX, e.clientY); }, 140);
   if (st.hover) setHover(null);
 }, { passive: false });
+/* Safari sends a trackpad pinch as gesture events, not as a wheel with Ctrl: zoom around the pointer, and keep the
+   page itself from zooming. Two fingers on a touch screen fire them too; the pointers above handle those. */
+let pinch0 = null;
+glc.addEventListener('gesturestart', (e) => { e.preventDefault(); if (pointers.size) return; stopFly(); stopInertia(); firstGesture(); pinch0 = st.view; if (st.hover) setHover(null); });
+glc.addEventListener('gesturechange', (e) => { e.preventDefault(); if (!pinch0 || !(e.scale > 0)) return; const [px, py] = local(e); st.view = zoomAround(pinch0, e.scale, px, py); redraw(); });
+glc.addEventListener('gestureend', (e) => { e.preventDefault(); if (!pinch0) return; pinch0 = null; trace('input', 'pinch end', 'zoom ' + st.view.k.toFixed(2)); scheduleHash(); });
 function zoomBy(f, px, py, smooth) {
   const v = st.view, to = zoomAround(v, f, px == null ? v.ox : px, py == null ? v.oy : py);
   setHover(null);
@@ -204,7 +211,7 @@ function mapKey(e) {
   else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); setTool(st.tool === 'lens' ? 'pan' : 'lens'); }
   else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); const r = visRect(v), dx = (r[2] - r[0]) / 4, dy = (r[3] - r[1]) / 4; setBox([r[0] + dx, r[1] + dy, r[2] - dx, r[3] - dy], 'key'); }
-  else if (e.key === 'Enter' && e.target === mapEl) { e.preventDefault(); const it = nearestItem(v.cx, v.cy, 30 / (v.s0 * v.k)); if (it >= 0) clickWork(it); }
+  else if (e.key === 'Enter' && (e.target === glc || e.target === mapEl)) { e.preventDefault(); const it = nearestItem(v.cx, v.cy, 30 / (v.s0 * v.k)); if (it >= 0) clickWork(it); }
   else if (e.key === '[') { e.preventDefault(); goHist(-1); }
   else if (e.key === ']') { e.preventDefault(); goHist(1); }
 }
@@ -214,7 +221,7 @@ document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = (t && t.tagName) || '';
   if (/INPUT|SELECT|TEXTAREA/.test(tag) && !(e.key === 'Escape' && t.type === 'checkbox')) return;   // Esc on the sources list's boxes closes it
-  if (e.key === 'Escape') { trace('input', 'key Escape', tag === 'MAIN' ? 'on the map' : 'on ' + tag.toLowerCase()); escape(); tip.hide(); return; }
+  if (e.key === 'Escape') { trace('input', 'key Escape', tag === 'MAIN' || tag === 'CANVAS' ? 'on the map' : 'on ' + tag.toLowerCase()); escape(); tip.hide(); return; }
   if (tag === 'A' && (e.key === '[' || e.key === ']')) { e.preventDefault(); goHist(e.key === ']' ? 1 : -1); return; }
   if (tag === 'BUTTON' && t !== mapEl) return;
   if (t !== mapEl && t !== document.body && !(t && t.closest && t.closest('#map'))) return;
@@ -226,9 +233,9 @@ $('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').
 const METHOD_PAGE = '';
 /* the maker line's Licences link: the Method page's licences and credits, in a build that has that page */
 if (METHOD_PAGE) { $('attrib-lic').href = METHOD_PAGE + '#rights'; $('attrib-more').hidden = false; }
-for (const b of document.querySelectorAll('.topbar nav.about button[data-about]')) b.addEventListener('click', () => {
-  if (METHOD_PAGE) { location.href = METHOD_PAGE; return; }
-  setPanelOpen(true); setTab('about');
+for (const b of document.querySelectorAll('.topbar nav.about a[data-about]')) if (METHOD_PAGE) b.href = METHOD_PAGE;   // a plain link: a new tab and Copy link work on it
+else b.addEventListener('click', (e) => {
+  e.preventDefault(); setPanelOpen(true); setTab('about');
   const t = $(b.dataset.about); if (t) scrollEl.scrollTop = t.closest('.sec').offsetTop;
 });
 /* a synthetic pointer event at a point of the map (the self test's and the verify loop's hands) */

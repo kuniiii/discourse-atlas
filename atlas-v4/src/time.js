@@ -1,6 +1,6 @@
-/* time.js: the time strip at the bottom of the open map: a window of months (drag across the months, presets, play),
-   recency decay (every month, weighted, half-life 3, 6 or 12 months) or quarters. A lens: it fades the dots outside
-   and every count follows; the focus never changes. Bars per month: research and industry stacked in the side colours,
+/* time.js: the time strip at the bottom of the open map: a range of months (drag across the months, presets, play),
+   recency decay (every month, weighted, half-life 3, 6 or 12 months) or quarters. A filter: it fades the dots outside
+   and every count follows; the focus never changes. Bars per month: Research and Builders stacked in their colours,
    the focus's works as dark bars.
    Exports: setWindow, shiftWindow, setTimeMode, setTM, togglePlay, stopPlay, renderTimeline, paintWindow. */
 const tlEl = $('tl'), qsEl = $('qs'), preSeg = $('presets');
@@ -19,7 +19,7 @@ function setWindow(w, quiet) {
   if (quiet) return;
   paintWindow(); paintLegend(); paintTabs(); countsChanged(); scheduleHash();
   schedulePanel();
-  $('live').textContent = 'Window ' + winText(st.win) + '.';
+  $('live').textContent = 'Time range ' + winText(st.win) + '.';
 }
 /* the panel follows the window one frame after the map and the strip have painted */
 let lateRaf = 0, lateT = 0;
@@ -76,8 +76,8 @@ function renderQuarters() {
 }
 function paintWindow() {
   const mode = TM.tm, q = Math.floor(st.win[0] / 3);
-  $('win-lab').firstChild.textContent = mode === 'decay' ? 'Recency ' : mode === 'q' ? 'Quarter ' : 'Window ';
-  $('win-text').textContent = mode === 'decay' ? 'every month, weighted, half-life ' + TM.hl + ' months' : mode === 'q' ? qName(q) + ' (' + winText(st.win) + (qShort && q === QLAST ? ', the corpus ends in ' + monthName(LASTM) : '') + ')' : winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
+  $('win-lab').firstChild.textContent = mode === 'decay' ? 'Recency ' : mode === 'q' ? 'Quarter ' : 'Time range ';
+  $('win-text').textContent = mode === 'decay' ? 'every month, weighted, half-life ' + TM.hl + ' months' : mode === 'q' ? qName(q) + ' (' + winText(st.win) + (qShort && q === QLAST ? ', the data ends in ' + monthName(LASTM) : '') + ')' : winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
   for (const b of preSeg.children) b.setAttribute('aria-pressed', String(b.dataset.w === st.win.join('.')));
   for (const b of qsEl.children) b.setAttribute('aria-pressed', String(+b.dataset.q === q && mode === 'q'));
   paintLenses();
@@ -92,7 +92,7 @@ function paintWindow() {
     const lr = g.querySelector('.lit'), hh = lm ? ph * litM[m] / mx : 0;
     lr.setAttribute('y', TL.top + ph - hh); lr.setAttribute('height', hh);
   }
-  $('time-sub').textContent = mode === 'win' ? 'Works per month, a paper and its preprint once' + (lm ? '; dark bars: the works in the focus' : '') + '. Drag across the months to set the window.' : mode === 'decay' ? 'The line is the weight each month’s works carry: 2^(−age / ' + TM.hl + ').' : 'Click a quarter.';
+  $('time-sub').textContent = mode === 'win' ? 'Works per month; a paper and its preprint count once' + (lm ? '. Dark bars: the works in the focus' : '') + '. Drag across the months to set the time range.' : mode === 'decay' ? 'The line is the weight each month’s works carry: 2^(−age / ' + TM.hl + ').' : 'Click a quarter.';
 }
 const tlMonth = (e) => { const r = tlEl.getBoundingClientRect(), W = r.width || (tlGeom ? tlGeom.W : 800); return Math.max(0, Math.min(LASTM, Math.floor((e.clientX - r.left) / W * NM))); };
 let brush = null;
@@ -102,9 +102,9 @@ tlEl.addEventListener('pointermove', (e) => {
   if (brush) { if (st.win[0] !== Math.min(brush.m0, m) || st.win[1] !== Math.max(brush.m0, m)) setWindow([brush.m0, m]); return; }
   if (e.pointerType !== 'mouse') return;
   const parts = [0, 1, 2, 3, 4].map((l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);
-  tip.show([E('div', { text: monthName(m) + ': ' + int(MONTH_TOT.reduce((s, a) => s + a[m], 0)) + ' items' }), E('div', { class: 'tip-sub', text: parts.join(', ') }),
+  tip.show([E('div', { text: monthName(m) + ': ' + int(MONTH_TOT.reduce((s, a) => s + a[m], 0)) + ' works' }), E('div', { class: 'tip-sub', text: parts.join(', ') }),
     !isEmpty(st.focus) ? E('div', { class: 'tip-sub', text: int(fStats().months[m]) + ' of them in the focus' }) : null,
-    E('div', { class: 'tip-sub', text: 'A paper with an arXiv preprint counts once, in the month it first appeared. Drag across months to set the window.' })], e.clientX, e.clientY);
+    E('div', { class: 'tip-sub', text: 'A paper and its preprint count once, in the month the first of the two appeared. Drag across months to set the time range.' })], e.clientX, e.clientY);
 });
 const endBrush = () => { brush = null; };
 tlEl.addEventListener('pointerup', endBrush); tlEl.addEventListener('pointercancel', endBrush);
