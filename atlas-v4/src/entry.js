@@ -29,7 +29,6 @@ function picksOf(f) {
 }
 /* the works the map labels for a focus (scene.js's callouts): its picks that the lens and the window keep, so the map
    and the panel name the same works and never label a faded dot; with none left, the panel's first works */
-const filtered = () => !!lensMask() || (!weighted() && (st.win[0] !== 0 || st.win[1] !== LASTM));
 const calloutWorks = (f) => {
   const lm = lensMask(), P = picksOf(f).filter((p) => (!lm || lm[p.i]) && (weighted() || CA.dotInW(M, p.i, st.win)));
   return P.length ? P.map((p) => p.i) : panelWorks(f).slice(0, TITLE_N);
