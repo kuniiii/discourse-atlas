@@ -953,8 +953,8 @@ def assemble():
     print(f"atlas-v3: index.html written")
 
 def leak_check():
-    """No private host or home folder in what the page ships (scripts/corpus/leak_guard.py); unfinished text
-    (PLACEHOLDER) is a warning here and fails with RELEASE=1 and in the export."""
+    """No private host or home folder in what the page ships (scripts/corpus/leak_guard.py); unfinished text (the
+    placeholder marker) is a warning here and fails with RELEASE=1 and in the export."""
     import leak_guard
     leak_guard.check([str(HERE / f) for f in ("index.html", "data.json", "compass.js", "compass.json")],
                      release=os.environ.get("RELEASE") == "1")

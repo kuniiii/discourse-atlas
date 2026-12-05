@@ -57,6 +57,7 @@ make test        # the unit tests: offline, under 10 seconds, and they never imp
 make check       # the page build, an independent recompute of every number it shows, the label hashes and guards
 make parity      # make check, then data.json against the maintainer's golden copy
 make browser-check   # the browser checks (Node 22)
+make export DEST=../atlas-public   # the public repository: the allowlist, a fresh history, the leak guard
 ```
 
 `make build` ends with `make check`, which anyone's rebuild can pass; `make parity` is the maintainer's regression
@@ -97,6 +98,25 @@ says so; `make corpus NO_SPOKEN_TEXT=1` builds anyway, with the AI Engineer talk
 talks, and podcasts from their feed notes, and `corpus/counts.json` (`spoken_text`) shows how many items lost their text.
 The clean route is the YouTube Data API (`playlistItems` and `videos`, with a key of your own); it is planned as an
 adapter (pipeline/DESIGN.md, section 2) and not written yet.
+
+## Another area
+
+The atlas is one area, `areas/ai-discourse/`. What defines it is data, not code:
+
+- `area.yaml`: the window, the lenses and the sides, the topic question and its classifier, the sources (which items
+  each covers, its topic filter, caps, points bar, arXiv category), the venues, the spoken sources, the currents and
+  map parameters, the names guard and the dedup rules.
+- `lexicon/topic-words.yaml` (the word rule for "on topic"), `lexicon/phrase-fixes.yaml` (plural repairs, synonyms,
+  acronyms, words with two meanings), `lexicon/tracks.yaml` (venue tracks).
+- `labels/` (the model's phrase review and names, committed with their hashes).
+
+Today, a new area means: copy `areas/ai-discourse/` to `areas/<name>/`, edit those files, and run with
+`make ... AREA=<name>` (or `DAP_AREA`, or `--area <name>` on a script). Be honest with yourself about what is still
+fixed in code: the fetchers know their own sources (arXiv, Crossref venues, Hacker News, YC, podcasts), the corpus step
+still builds the AI Engineer seed, UIST and YC records by name, the page build (`atlas-v3/build.py`) has the page's
+source picker and its checks written for these five lenses, and every area writes into the same `corpus/` and
+`atlas-v3/` folders. Making those generic is planned (pipeline/DESIGN.md sections 1 to 3 and step 7: source adapters,
+outputs under `build/<area>/`, a page packer that reads the config), with a tiny example area as the proof.
 
 ## Data: what is here and what is not
 

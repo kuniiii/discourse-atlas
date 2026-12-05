@@ -22,7 +22,7 @@ def _take_area_arg(argv):
     return None
 
 
-NAME = _take_area_arg(sys.argv) or os.environ.get("DAP_AREA") or DEFAULT
+NAME = (_take_area_arg(sys.argv) or os.environ.get("DAP_AREA") or DEFAULT).strip()
 AREA = os.path.join(ROOT, "areas", NAME)
 LABELS = os.path.join(AREA, "labels")
 LEXICON = os.path.join(AREA, "lexicon")
