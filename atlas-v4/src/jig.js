@@ -30,11 +30,22 @@ function jigChanged(k) {
   paintLegend(); paintJig(); redraw();
   clearTimeout(jT); jT = setTimeout(scheduleHash, 200);
 }
-function setJ(k, v) { if (!(k in JDEF)) return; J[k] = typeof JDEF[k] === 'number' ? +v : typeof JDEF[k] === 'boolean' ? !!v : String(v); jigChanged(k); }
+/* a value from a control or from the address, made safe: numbers within their control's range, a palette or a
+   smoothing that exists (own keys only), anything else back to its default */
+const JRANGE = Object.fromEntries(JSPEC.flatMap(([, ctls]) => ctls.filter((c) => c[1] === 'range').map((c) => [c[0], [c[3], c[4]]])));
+const SMOOTHS = { none: 1, soft: 1, strong: 1 };
+function jValue(k, v) {
+  const d = JDEF[k];
+  if (typeof d === 'number') { const x = +v, R = JRANGE[k]; return !Number.isFinite(x) ? d : R ? Math.min(R[1], Math.max(R[0], x)) : x; }
+  if (typeof d === 'boolean') return !!v;
+  const s = String(v);
+  if (k === 'pal') return Object.hasOwn(PALETTES, s) ? s : d;
+  if (k === 'smooth') return Object.hasOwn(SMOOTHS, s) ? s : d;
+  return s;
+}
+function setJ(k, v) { if (!Object.hasOwn(JDEF, k)) return; J[k] = jValue(k, v); jigChanged(k); }
 function applyJ(o) {
-  for (const k of Object.keys(JDEF)) J[k] = o && k in o ? (typeof JDEF[k] === 'number' ? +o[k] : typeof JDEF[k] === 'boolean' ? !!o[k] : String(o[k])) : JDEF[k];
-  if (!PALETTES[J.pal]) J.pal = JDEF.pal;
-  if (!(J.smooth in { none: 1, soft: 1, strong: 1 })) J.smooth = JDEF.smooth;
+  for (const k of Object.keys(JDEF)) J[k] = o && Object.hasOwn(o, k) ? jValue(k, o[k]) : JDEF[k];
   readColours(); dirty.ground = dirty.place = true;
   paintJig(); paintLegend(); renderTimeline(); redraw();
 }
@@ -122,7 +133,6 @@ $('jig-close').addEventListener('click', () => setJigOpen(false));
 $('jig-reset').addEventListener('click', () => { applyJ(JDEF); applyF(FDEF); renderPanel(true); redraw(); scheduleHash(); });
 $('jig-copy').addEventListener('click', () => {
   const text = JSON.stringify({ jig: { ...J }, focus: { ...FJ }, time: { ...TM } }, null, 1), b = $('jig-copy');
-  st.lastCopied = text;
   const done = () => { b.textContent = 'copied'; setTimeout(() => { b.textContent = 'copy'; }, 1200); };
   try { navigator.clipboard.writeText(text).then(done, done); } catch (e) { done(); }
 });

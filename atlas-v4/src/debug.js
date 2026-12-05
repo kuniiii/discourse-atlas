@@ -1,4 +1,4 @@
-/* debug.js: the page says why everything is drawn (agent H, 4 Dec 2026).
+/* debug.js: the page says why everything is drawn.
    atlasTrace: a ring buffer of the last 500 entries { t, kind, what, why, data }: input, state, draw (a frame whose
    scene differs from the last), panel, warn (an invariant that failed). atlasWhy(): the scene now, every layer with
    its count and rule. atlasInv(): the invariants now. The overlay: ?debug=1 or Cmd/Ctrl+Shift+D (on #ov, the 2D layer).
@@ -38,7 +38,8 @@ function sceneEnd(v, Lf, sc0) {
   if (band !== st.lastBand) { if (st.lastBand != null) trace('state', 'zoom band ' + st.lastBand + ' to ' + band, 'zoom ' + v.k.toFixed(2) + ' passed ' + BANDS[band]); st.lastBand = band; }
   const sig = band + '|' + sc.fog + sc.lean + sc.contours + '|' + sc.placed + '|' + nr + '|' + nm + '|' + ncp + '|' + (fs ? fs.key + '|' + fs.mode + '|' + fs.shape + '|' + fs.tag.name + fs.tag.sub : '-') + '|' + hv + '|' + st.picked;
   if (sig !== st.sceneSig) { st.sceneSig = sig; trace('draw', sceneLine(sc), 'the scene changed', { band, terms: nt, regions: nr, focus: fs ? fs.key : '', tag: fs ? fs.tag.name + ' ' + fs.tag.sub : '', hover: hv }); }
-  if (st.invDue) { st.invDue = false; clearTimeout(invT); invT = setTimeout(checkInvariants, 60); }
+  // the invariants run by themselves only on the test page or with the debug overlay (atlasInv() runs them any time)
+  if (st.invDue) { st.invDue = false; if (BUILD.test || st.debug) { clearTimeout(invT); invT = setTimeout(checkInvariants, 60); } }
   const dt = performance.now() - t0;
   traceCost.frames++; traceCost.ms += dt; if (dt > traceCost.max) traceCost.max = dt;
 }

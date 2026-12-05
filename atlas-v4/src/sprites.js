@@ -1,24 +1,32 @@
-/* sprites.js: every text on the map is rastered once into a sprite atlas (pages of at most 4096 x 4096 device pixels)
+/* sprites.js: every text on the map is rastered once into a sprite atlas (GPU pages of at most 2048 x 2048 device pixels)
    and drawn by the GPU as a quad on whole device pixels. Two kinds:
    - channel sprites (words, region names, reading marks, spot names, compass names): red is the fill, green the halo,
      blue white. The shader colours the fill per word and paints the halo with the ground under each pixel (paper, fog,
      lean tint), so a halo never needs a new raster when the palette, the window or the tint changes.
    - plain sprites (the tag, the titles on their paper plates): premultiplied colour, drawn as they are.
-   Pages are GPU textures of at most 2048 x 2048. A word is rastered at one of five size steps (TIERS) and drawn at its size now (termFS), never more than 1/0.9 off
+   Up to 6 pages (3 on a phone). When they are full the atlas starts over, never inside a frame: the next frame resets
+   it before it places the labels and rasters what it shows without a time budget, so no label blinks out. A tag whose
+   count changes (a box being drawn, a play) is rastered again in one fixed slot, not cached once per count.
+   A word is rastered at one of five size steps (TIERS) and drawn at its size now (termFS), never more than 1/0.9 off
    its raster, so it stays sharp; the size follows the zoom smoothly, the step only picks the raster.
-   Exports: sprites, spritePages, spriteGen, getSprite, resetSprites, TIERS, tierOf, rasterWord ... */
-const AW_MAX = 2048, PADS = 2, MAX_PAGES = 6;
+   Exports: sprites, spritePages, spriteGen, getSprite, resetSprites, spritesDue, TIERS, tierOf, rasterWord, tagSprite ... */
+const AW_MAX = 2048, PADS = 2, maxPages = () => (phone() ? 3 : 6);
 const TIERS = [1, 1.1, 1.2, 1.3, 1.4];
 const tierOf = (f) => { for (const t of TIERS) if (t >= f - 1e-6) return t; return TIERS[TIERS.length - 1]; };
 const spritePages = [], sprites = new Map();
-let spriteGen = 0, spriteDpr = 0, AW = AW_MAX;
+let spriteGen = 0, spriteDpr = 0, AW = AW_MAX, spritesFull = false;
 const RED = 'rgb(255,0,0)', GREEN = 'rgb(0,255,0)', BLUE = 'rgb(0,0,255)';
 /* a page is a GPU texture only: each sprite is drawn on a small scratch canvas and copied into its page at once, so
    the page never also lives in the CPU's memory */
 const scratch = document.createElement('canvas'), sctx = scratch.getContext('2d', { willReadFrequently: false });
 function resetSprites() {
   for (const P of spritePages) if (P.tex && gl && !gl.isContextLost()) gl.deleteTexture(P.tex);
-  spritePages.length = 0; sprites.clear(); spriteGen++; spriteDpr = dpr;
+  spritePages.length = 0; sprites.clear(); tagSlots.clear(); spriteGen++; spriteDpr = dpr; spritesFull = false;
+}
+/* at the start of a frame: does the atlas start over now (full, nearly full, or rastered for another pixel ratio)? */
+function spritesDue() {
+  const P = spritePages[spritePages.length - 1];
+  return spriteDpr !== dpr || spritesFull || (spritePages.length >= maxPages() && !!P && P.y > AW * 0.85);
 }
 function newPage() {
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, AW, AW);
@@ -30,7 +38,7 @@ function alloc(w, h) {
   let P = spritePages[spritePages.length - 1] || newPage();
   if (P.x + w + PADS > AW) { P.y += P.rowH + PADS; P.x = PADS; P.rowH = 0; }
   if (P.y + h + PADS > AW) {
-    if (spritePages.length >= MAX_PAGES) resetSprites();   // full: start over (rare; the labels raster again as they show)
+    if (spritePages.length >= maxPages()) spritesFull = true;   // one page over the cap until the next frame starts over
     P = newPage();
   }
   const r = { page: P, x: P.x, y: P.y, w, h };
@@ -38,9 +46,9 @@ function alloc(w, h) {
   return r;
 }
 /* a sprite of w x h css px, its anchor at (ax, ay) css px; draw(c) paints in css px around the anchor */
-function makeSprite(wc, hc, ax, ay, mode, draw) {
-  if (spriteDpr !== dpr) resetSprites();
-  const w = Math.min(AW - 2 * PADS, Math.ceil(wc * dpr)), h = Math.min(AW - 2 * PADS, Math.ceil(hc * dpr)), r = alloc(w, h);
+function makeSprite(wc, hc, ax, ay, mode, draw, into) {
+  if (spriteDpr !== dpr && !into) resetSprites();   // outside a frame only: drawNow resets first (spritesDue)
+  const w = Math.min(AW - 2 * PADS, Math.ceil(wc * dpr)), h = Math.min(AW - 2 * PADS, Math.ceil(hc * dpr)), r = into || alloc(w, h);
   if (scratch.width < w || scratch.height < h) { scratch.width = Math.max(scratch.width, w, 256); scratch.height = Math.max(scratch.height, h, 64); }
   const c = sctx;
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w + 2, h + 2); c.beginPath(); c.rect(0, 0, w, h); c.clip();
@@ -48,9 +56,12 @@ function makeSprite(wc, hc, ax, ay, mode, draw) {
   c.textBaseline = 'middle'; c.lineJoin = 'round'; c.letterSpacing = '0px';
   try { draw(c); } finally { c.restore(); }
   gl.bindTexture(gl.TEXTURE_2D, r.page.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, scratch);   // the scratch canvas's top-left w x h
+  if (into) { const uw = into.w, uh = into.h;   // the scratch canvas is at least this big (tagSprite grew it)
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(w, 0, uw - w + 2, uh + 2); c.clearRect(0, h, uw + 2, uh - h + 2); c.restore();
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, uw, uh, gl.RGBA, gl.UNSIGNED_BYTE, scratch);   // the whole slot: the old text goes
+  } else gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, scratch);   // the scratch canvas's top-left w x h
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  return { ...r, ax: Math.round(ax * dpr), ay: Math.round(ay * dpr), mode, gen: spriteGen, wc, hc };
+  return { ...r, w, h, ax: Math.round(ax * dpr), ay: Math.round(ay * dpr), mode, gen: spriteGen, wc, hc };
 }
 function getSprite(key, make) { let s = sprites.get(key); if (!s) { s = make(); sprites.set(key, s); spriteStats.made++; } return s; }
 const spriteStats = { made: 0 };
@@ -119,8 +130,27 @@ function rasterCompassName(label, ring) {
   });
   s.tw = tw; return s;
 }
+/* a tag in a fixed slot (one per place that draws a tag): rastered again in place when its text changes */
+const tagSlots = new Map();
+function tagSprite(slot, name, sub) {
+  const key = name + '|' + sub, T = tagSlots.get(slot);
+  if (T && T.key === key && T.S.gen === spriteGen) return T.S;
+  let into = null;
+  if (T && T.S.gen === spriteGen) {
+    mctx.letterSpacing = '0px'; mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + 8 : 0;
+    if (Math.ceil((nw + sw + 20) * dpr) <= T.r.w) into = T.r;
+  }
+  if (!into) {   // a new slot, wide enough for most names and counts: later texts are rastered into it
+    const r = alloc(Math.min(AW - 2 * PADS, Math.ceil(Math.max(420, measure(name, '600 12.5px ' + SANS) + 140) * dpr)), Math.ceil(26 * dpr));
+    if (scratch.width < r.w || scratch.height < r.h) { scratch.width = Math.max(scratch.width, r.w, 256); scratch.height = Math.max(scratch.height, r.h, 64); }
+    into = r;
+  }
+  const S = rasterTag(name, sub, into);
+  tagSlots.set(slot, { key, S, r: into });
+  return S;
+}
 /* the tag: a white label with an ink rule, the name and the count in mono */
-function rasterTag(name, sub) {
+function rasterTag(name, sub, into) {
   mctx.letterSpacing = '0px';
   mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + 8 : 0;
   const w = nw + sw + 18, h = 24;
@@ -129,7 +159,7 @@ function rasterTag(name, sub) {
     c.lineWidth = 1.5; c.strokeStyle = COL.ink; c.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
     c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = '600 12.5px ' + SANS; c.fillText(name, 9, h / 2 + 0.5);
     if (sub) { c.font = '400 11px ' + MONO; c.fillStyle = COL.ink2; c.fillText(sub, 9 + nw + 8, h / 2 + 0.5); }
-  });
+  }, into);
   s.tw = w; s.th = h; return s;
 }
 /* a title in place: the source in bold and the title, on a paper plate (boxOf in titles.js: w + 8 by 18) */

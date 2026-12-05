@@ -1,12 +1,12 @@
 // The side-by-side pictures, v3 against v4, on Peter's Mac (laptop-browser, real screenshots with the DOM):
-//   node atlas-v4/checks/shots.mjs --cdp PORT [--only whole,peter] [--targets v3,v4]
+//   node atlas-v4/checks/shots.mjs --cdp PORT [--url BASE] [--v3-url URL] [--only whole,peter] [--targets v3,v4]
 // States: the whole map; Peter's region state; a spot with its titles; the lens held with a hover card; a pinned card;
 // the phone (390 x 844, touch). Writes checks/shots/<target>-<state>.png; checks/sheet.py makes the contact sheet.
 import fs from 'node:fs';
 import path from 'node:path';
 import { connect, openTab, sleep } from './cdp.mjs';
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-const SHELF = 'https://private-shelf.invalid/pages/', BUST = '?s=' + Date.now();
+const V4 = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html', V3 = arg('--v3-url', process.env.ATLAS_V3_URL || ''), BUST = '?s=' + Date.now();
 const here = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(here, 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 const W = 1440, H = 900;
@@ -21,12 +21,12 @@ const STATES = {
   // the text at 1:1 device pixels (1800 x 1038, dpr 2), the spike's sharpness check: zoom 1, 3 and 8 round one place
   z1: { hash: '#in=0&z=1.000,0.5000,0.5000', big: true }, z3: { hash: '#in=0&z=3.000,0.5600,0.5200', big: true }, z8: { hash: '#in=0&z=8.000,0.5600,0.5200', big: true },
 };
-const ONLY = arg('--only', 'whole,peter,spot,lens,pinned,phone').split(','), TARGETS = arg('--targets', 'v3,v4').split(',');
+const ONLY = arg('--only', 'whole,peter,spot,lens,pinned,phone').split(','), TARGETS = arg('--targets', V3 ? 'v3,v4' : 'v4').split(',');
 const B = await connect(arg('--cdp', '9343'));
 const errs = [];
 for (const name of ONLY) for (const t of TARGETS) {
   const s = STATES[name], ph = !!s.phone;
-  const url = SHELF + (t === 'v3' ? 'canon-atlas-v3/' : 'canon-atlas-v4/') + BUST + s.hash;
+  const url = (t === 'v3' ? V3 : V4) + BUST + s.hash;
   const P = await openTab(B, 'about:blank', { W: ph ? 390 : s.big ? 1800 : W, H: ph ? 844 : s.big ? 1038 : H, DPR: ph ? 3 : 2, errors: errs });
   if (ph) { await P.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true }); await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
   await P.send('Page.navigate', { url });

@@ -4,7 +4,7 @@
    the focus's works as dark bars.
    Exports: setWindow, shiftWindow, setTimeMode, setTM, togglePlay, stopPlay, renderTimeline, paintWindow. */
 const tlEl = $('tl'), qsEl = $('qs'), preSeg = $('presets');
-const TL = { h: 40, top: 2, bot: 11 };
+const TL = { h: 40, top: 2, bot: 11 };   // h: the strip's height off a phone (30 on one, tlGeom.H)
 let tlGeom = null;
 const MONTH_TOT = CA.monthWorks(M);
 const qWin = (q) => [3 * q, Math.min(LASTM, 3 * q + 2)];
@@ -85,7 +85,7 @@ function paintWindow() {
   const { cw } = tlGeom, band = tlEl.querySelector('.band');
   if (band) { band.setAttribute('x', st.win[0] * cw); band.setAttribute('width', (st.win[1] - st.win[0] + 1) * cw); }
   const lm = !isEmpty(st.focus), litM = lm ? fStats().months : null, mw = MW();
-  const tot = MONTH_TOT[0].map((_, m) => MONTH_TOT.reduce((s, a) => s + a[m], 0)), mx = Math.max(...tot), ph = TL.h - TL.top - TL.bot;
+  const tot = MONTH_TOT[0].map((_, m) => MONTH_TOT.reduce((s, a) => s + a[m], 0)), mx = Math.max(...tot), ph = (tlGeom.H || TL.h) - TL.top - TL.bot;
   for (const g of tlEl.querySelectorAll('g[data-m]')) {
     const m = +g.dataset.m;
     g.setAttribute('opacity', mw ? String(0.15 + 0.85 * mw[m]) : CA.inW(m, st.win) ? '1' : '0.28');
@@ -117,7 +117,7 @@ function renderTimeline() {
   tlEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   const sideM = [MONTH_TOT[1], MONTH_TOT[0].map((_, m) => MONTH_TOT[0][m] + MONTH_TOT[2][m] + MONTH_TOT[3][m] + MONTH_TOT[4][m])];
   const tot = sideM[0].map((v, m) => v + sideM[1][m]), mx = Math.max(...tot), cw = W / NM, ph = H - TL.top - TL.bot, y = (v) => TL.top + ph - ph * v / mx;
-  TL.h = H; tlGeom = { W, cw };
+  tlGeom = { W, cw, H };
   const kids = [S('rect', { class: 'band', x: 0, y: 0, width: 0, height: H - TL.bot + 1, fill: mode === 'win' ? COL.band : 'transparent' })], mw = MW();
   for (let m = 0; m < NM; m++) {
     const g = S('g', { dataset: { m } });

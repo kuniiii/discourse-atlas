@@ -33,6 +33,20 @@ const fmt = {
   pc: (x) => Math.round(100 * x) + '%',
   day: (s) => { if (!s) return ''; const [y, m, d] = s.split('-'); const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m - 1]; return d ? `${+d} ${M} ${y}` : `${M} ${y}`; },
 };
+/* an error after the map is up: one fixed note with Reload and Copy details (the error and the last trace lines);
+   later errors do not stack. Nothing is sent anywhere. */
+let errShown = false, errArmed = false;
+function showErrorNote(err) {
+  if (errShown || !errArmed) return;
+  errShown = true;
+  const detail = () => String(err && (err.stack || err.message) || err) + '\n\n' + (window.atlasTrace ? window.atlasTrace.text(40) : '');
+  const copy = E('button', { class: 'btn', type: 'button', text: 'Copy details' });
+  copy.addEventListener('click', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(detail()).then(done, done); } catch (e) { done(); } });
+  document.body.append(E('div', { class: 'errnote', role: 'alert' }, E('span', { text: 'The map hit an error. Reload the page.' }),
+    E('button', { class: 'btn', type: 'button', text: 'Reload', onclick: () => location.reload() }), copy));
+}
+window.addEventListener('error', (e) => { if (e.error) showErrorNote(e.error); });   // a cross-origin "Script error." has no error object
+window.addEventListener('unhandledrejection', (e) => showErrorNote(e.reason));
 const tip = (() => {
   let node = null;
   return {

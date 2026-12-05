@@ -1,13 +1,31 @@
 /* jev.js: the Jev compass (jev-compass/compass.js and compass.json, next to index.html), unchanged. It loads the
    first time the find field is used. A precompute term is a phrase what (its rings show in the panel and on the map);
    a live reading (a sentence asked on Enter, read by a Cloudflare Worker with a daily cap) or a term narrowed by fixed
-   chips (a source, venue, show or year named in the words) is a set of works. A 429 or an unreachable Worker falls
-   back to the nearest phrase and says so.
+   chips (a source, venue, show or year named in the words) is a set of works. The Worker's URL comes from the build
+   (BUILD.worker; '' in a public build: no live readings, nothing leaves the page). Once the compass loads, the Worker's
+   /status says whether it answers this page and has budget left today; if not, or if a live call fails, a sentence
+   gets the nearest phrase with one calm line, never the raw error.
    Exports: cx, compassCore, askCompass, hopTo, backTo, closeCompass, closeCompassQuiet, compassPause, compassOps,
    tipCompass, renderCompass, ringsSection, compassStatus, openCompassOn, cxCache, jevCompassHook, CMP_EX, tOfK, kOfT. */
 const cx = { on: false, status: 'idle', q: '', res: null, t: -1, k: -1, pin: null, label: '', chips: [], hint: '', showAll: false, showHidden: false, hoverK: -1, error: '', lastRes: null };
-const JEV_WORKER = 'https://canon-jev.example.workers.dev';
+const JEV_WORKER = BUILD.worker || '';
+let liveOff = !JEV_WORKER;
+const liveOn = () => !liveOff;
+const LIVE_PAUSED = 'Live readings are paused here; this is the nearest phrase to your words.';
+const liveLine = () => (liveOn() ? 'A sentence goes to Jev live when you press Enter.' : 'Live readings of whole sentences are off here; a sentence gets its nearest phrase.');
+/* does the Worker answer this page, with budget left today? (GET /status; a refused origin fails the fetch) */
+async function checkLive() {
+  if (!JEV_WORKER) return;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000);
+  try {
+    const r = await fetch(JEV_WORKER + '/status', { signal: ac.signal });
+    const j = r.ok ? await r.json() : null;
+    if (!j || (j.cap_usd != null && j.spent_usd >= j.cap_usd)) liveOff = true;
+  } catch (e) { liveOff = true; } finally { clearTimeout(t); }
+  if (liveOff) { trace('panel', 'live readings off', 'the Worker refused this page or its budget is spent'); if (st.tab === 'compass' || isEmpty(st.focus)) renderPanel(true); }
+}
 const CMP_CAP = [12, 20];
+// 'agent memroy' is misspelt on purpose: it shows that the compass reads past typos
 const CMP_EX = ['multiplayer agents', 'interfaces for agentic development environments', 'agent memroy', 'what hacker news thinks of vibe coding', 'CHI 2026 trust in AI'];
 let corePromise = null, core = null, KOF = null, askSeq = 0, pauseT = 0;
 function compassCore() {
@@ -20,9 +38,10 @@ function compassCore() {
       core = c;
       if (cx.status === 'loading') cx.status = 'idle';
       if (st.tab === 'compass') renderPanel(true);
+      if (!st.selfTesting) checkLive();
       return c;
     });
-    corePromise.catch((e) => { corePromise = null; cx.status = 'error'; cx.error = 'The compass could not load (' + (e && e.message || e) + ').'; if (st.tab === 'compass') renderPanel(true); });
+    corePromise.catch((e) => { corePromise = null; cx.status = 'error'; cx.error = 'The compass could not load. Check the connection and try again.'; trace('panel', 'compass load failed', String(e && e.message || e)); if (st.tab === 'compass') renderPanel(true); });
   }
   return corePromise;
 }
@@ -96,11 +115,15 @@ async function askCompass(text, opt) {
   let c;
   try { c = core || await compassCore(); } catch (e) { cx.on = true; cx.status = 'error'; cx.error = 'The compass could not load.'; setTab('focus'); return; }
   if (seq !== askSeq) return;
-  const res = c.resolve(q), live = !res.confident && !opt.offline && !st.selfTesting;
+  const res = c.resolve(q), live = !res.confident && !opt.offline && !st.selfTesting && liveOn(), paused = !res.confident && !opt.offline && !live && !st.selfTesting;
   if (live) { cx.on = true; cx.res = null; cx.pin = null; cx.status = 'asking'; cx.chips = res.chips; if (!st.panel) setPanelOpen(true); setTab('focus'); redraw(); }
   let r;
-  try { r = await c.ask(q, { offline: !live }); } catch (e) { r = { from: 'none', query: q, chips: res.chips, note: 'The compass failed (' + (e && e.message || e) + ').' }; }
+  try { r = await c.ask(q, { offline: !live }); } catch (e) { trace('panel', 'compass ask failed', String(e && e.message || e)); r = { from: 'none', query: q, chips: res.chips, note: 'The compass could not read these words. Try again.' }; }
   if (seq !== askSeq) return;
+  if (live && r.from !== 'live') {   // the live call failed: one calm line, and no more live calls this visit
+    trace('panel', 'live reading failed', String(r.note || '')); liveOff = true;
+    r = { ...r, note: r.inner ? LIVE_PAUSED : 'Live readings are paused here, and no phrase in the atlas matches these words.' };
+  } else if (paused && r.inner) r = { ...r, note: JEV_WORKER ? LIVE_PAUSED : 'Live readings are off here; this is the nearest phrase to your words.' };
   if (!r.inner) { cx.on = true; cx.res = null; cx.pin = null; cx.status = 'none'; cx.error = r.note || 'Nothing in the atlas matches these words.'; cx.chips = r.chips || []; if (!st.panel) setPanelOpen(true); setTab('focus'); redraw(); return; }
   showCompass(r, { fly: opt.fly, hint: opt.hint, pause: opt.pause, how: opt.pause ? 'typing' : 'find' });
 }
@@ -115,7 +138,7 @@ function compassPause() {
   const res = core.resolve(q);
   if (!res.best || res.best.qcov < 0.5) return;
   const sentence = !res.confident && res.words.length >= 2;
-  askCompass(q, { offline: true, fly: false, pause: true, hint: res.confident ? '' : sentence ? 'The nearest phrase to your words. Press Enter to ask Jev about the whole sentence.' : 'The nearest phrase to your words.' });
+  askCompass(q, { offline: true, fly: false, pause: true, hint: res.confident ? '' : sentence && liveOn() ? 'The nearest phrase to your words. Press Enter to ask Jev about the whole sentence.' : 'The nearest phrase to your words.' });
 }
 /* the rings on the map: a dot where each phrase sits, its name where there is room; the pin on the term */
 function compassOps(v, ops, drawn) {
@@ -158,7 +181,7 @@ function renderCompass() {
   const kids = [], r = cx.res, loading = cx.status === 'loading' || (!core && corePromise);
   if (!cx.on) {
     kids.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'JEV COMPASS' }), E('h2', { class: 'ph-big', text: 'Find a topic' }),
-      E('p', { class: 'small', text: 'Type in the find field above (⌘K). Rows appear as you type. Pause, and the compass pins the best phrase on the map and shows the phrases around it, as a model (Jev) reads them. Click one to hop. A sentence goes to Jev live when you press Enter.' }),
+      E('p', { class: 'small', text: 'Type in the find field above (⌘K). Rows appear as you type. Pause, and the compass pins the best phrase on the map and shows the phrases around it, as a model (Jev) reads them. Click one to hop. ' + liveLine() }),
       E('p', { class: 'small', text: 'A source, venue, show or year named in your words becomes a fixed filter. Code reads it, and it wins over the model.' }),
       cx.error ? E('p', { class: 'cmp-note', text: cx.error }) : null, loading ? E('p', { class: 'cmp-asking', text: 'Loading the compass' }) : null,
       E('div', { class: 'cmp-ex' }, E('span', { class: 'eyebrow', text: 'TRY' }), CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => { findEl.value = q; askCompass(q); } })))));

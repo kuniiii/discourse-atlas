@@ -1,9 +1,9 @@
 /* view.js: the view (Google Maps style), the canvas size, flights and the glide after a flick.
    A view: W x H the stage under the bar; ins the insets of the open area (jig, panel, strip); (ox, oy) the open area's
    centre and (cx, cy) the map point drawn there; s0 pixels per map unit at zoom 1; k the zoom.
-   Exports: VX, VY, WX, WY, K_MIN, K_MAX, DEEP_K, phone, insets, homeView, clampV, zoomAround, panPx, visRect, fitTo,
+   Exports: VX, VY, WX, WY, K_MIN, K_MAX, phone, insets, homeView, clampV, zoomAround, panPx, visRect, fitTo,
    flyTo, stopFly, fly, glide, stopInertia, sizeCanvas, layoutOverlays, dpr, zoomT, dotRad, dotAlpha, dotFade. */
-const K_MIN = 1, K_MAX = 40, DEEP_K = 14, MARGIN = 0.2, PIXEL_BUDGET = 8.3e6;
+const K_MIN = 1, K_MAX = 40, MARGIN = 0.2, PIXEL_BUDGET = 8.3e6;
 let dpr = 1;
 const VX = (v, x) => v.ox + (x - v.cx) * v.s0 * v.k;
 const VY = (v, y) => v.oy + (y - v.cy) * v.s0 * v.k;
@@ -37,9 +37,10 @@ function fitTo(B, frac) {
   const k = Math.min(f * aw / Math.max(1e-6, (B[2] - B[0]) * v.s0), f * ah / Math.max(1e-6, (B[3] - B[1]) * v.s0));
   return clampV({ ...v, k, cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2 });
 }
-/* a short eased flight (log zoom, so it feels even); any gesture cancels it */
+/* a short eased flight (log zoom, so it feels even); any gesture cancels it, and it cancels a glide */
 let fly = null;
 function flyTo(to, ms) {
+  stopInertia();
   const from = st.view, t0 = performance.now(), dur = ms == null ? 260 : ms;
   if (!dur) { st.view = to; redraw(); scheduleHash(); return; }
   fly = { to };
@@ -79,7 +80,7 @@ function sizeCanvas() {
   const home = homeView(W, H);
   if (!st.view) st.view = home;
   else { const scale = st.view.s0 * st.view.k; st.view = clampV({ ...home, k: scale / home.s0, cx: st.view.cx, cy: st.view.cy }); }
-  dirty.place = true; resizeGL();
+  dirty.place = true;
 }
 /* the overlays sit in the open area: the intro top left, the legend top right, zoom bottom right, time bottom centre */
 function layoutOverlays(W) {

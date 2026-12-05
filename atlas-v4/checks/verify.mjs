@@ -1,6 +1,6 @@
-// The frontend's verification loop (agent H, 4 Dec 2026).
-// atlas-v4: v3's verify loop, unchanged but for the page it opens; its states come from atlas-v3/checks/cases.json (read only).
+// The frontend's verification loop, as atlas-v3's; its states come from atlas-v3/checks/cases.json (read only).
 //   node atlas-v4/checks/verify.mjs [--run NAME] [--only LABEL,LABEL] [--url BASE]
+// BASE: the atlas-v4 folder over http (or ATLAS_URL; default http://localhost:8000/); it opens index.test.html.
 // Walks a list of states in a real Chrome at 1280 x 800 (agent-browser, its own session), each through the page's own
 // handlers (window.atlasDo: real pointer events for clicks and hovers, the find field for phrases), and saves into
 // checks/runs/<run>/<label>/: trace.json (window.atlasTrace), why.txt (window.atlasWhy()), inv.json (the invariants),
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const RUN = arg('--run', 'latest'), ONLY = arg('--only', ''), BASE = arg('--url', 'https://private-shelf.invalid/pages/canon-atlas-v4/');
+const RUN = arg('--run', 'latest'), ONLY = arg('--only', ''), BASE = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html';
 const SESSION = 'v4-verify';
 const OUT = path.join(here, 'runs', RUN);
 const ab = (...a) => execFileSync('agent-browser', ['--session', SESSION, ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120000 });

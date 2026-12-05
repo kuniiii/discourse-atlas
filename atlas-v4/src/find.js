@@ -152,6 +152,8 @@ findEl.addEventListener('input', openList);
 findEl.addEventListener('input', () => { clearTimeout(pauseT); pauseT = setTimeout(compassPause, 420); });
 findEl.addEventListener('focus', () => { compassCore().then(() => { if (!optsEl.hidden && document.activeElement === findEl) openList(); }).catch(() => {}); });
 findEl.addEventListener('focus', openList);
+/* the first sign of intent on the bar starts the compass download (on a phone or a slow link nothing loads it before) */
+for (const ev of ['pointerenter', 'touchstart']) $('fbar').addEventListener(ev, () => { if (!corePromise) compassCore().catch(() => {}); }, { passive: true, once: true });
 findEl.addEventListener('blur', () => setTimeout(closeList, 120));
 $('combo').addEventListener('focusout', (e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) closeList(); });
 findEl.addEventListener('keydown', (e) => {

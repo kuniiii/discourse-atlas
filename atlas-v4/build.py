@@ -1,24 +1,56 @@
 #!/usr/bin/env python3
-"""Atlas v4 (atlas-v4, 5 Dec 2026): the rebuild of "Atlas, open map" (atlas-v3) on the spike's layered renderer.
+"""Atlas v4: bundle the map page from src/ into one HTML file. No npm, no bundler.
 
-  python3 atlas-v4/build.py           bundle src/ into index.html (reads atlas.v1.json, writes nothing else but compass files)
-  python3 atlas-v4/build.py --data    first make atlas.v1.json from corpus/ with atlas-v3/build.py's own data code (read only)
+  python3 atlas-v4/build.py              write index.html (the page), index.test.html (the page plus the self test),
+                                         _headers (CSP and security headers for a static host), and copy the compass
+  python3 atlas-v4/build.py --public     the same, with live Jev readings off (no request leaves the page's own host)
+  python3 atlas-v4/build.py --data       first make atlas.v1.json from corpus/, then bundle
+  python3 atlas-v4/build.py --data-only  only make atlas.v1.json
 
-The page: src/page.html (markup and CSS) and the modules in src/ (MODULES, in order) concatenated into one script inside
-one closure, so every module sees the names the ones before it declare. No npm, no bundler. The data is a separate
-file, atlas.v1.json ({"version": "atlas.v1", ...}): the contract the new data pipeline will later write.
+How the bundle works: src/page.html holds the markup and CSS. The modules in src/ (MODULES, in this order) are joined
+into one script inside one async closure, so each module sees every top-level name the modules before it declare.
+There are no imports between modules; the README lists which module declares what. A BUILD constant comes first:
+{worker, test, data} (the Jev Worker URL or '', whether this is the test page, a hash of atlas.v1.json).
+
+The data is a separate file, atlas.v1.json ({"version": "atlas.v1", ...}), fetched by the page.
+
+--data couples this folder to atlas-v3: it imports atlas-v3/build.py (never edits it), points its output at a scratch
+file and switches its page steps off, so the data code lives in one place until the new pipeline writes atlas.v1.json.
+The compass files are copied from jev-compass/ (compass.js, compass.json), which owns them.
 """
-import json, pathlib, re, subprocess, sys, importlib.util
+import base64, gzip, hashlib, importlib.util, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
 MODULES = ["model", "ui", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
-           "jev", "find", "time", "jig", "lens", "input", "debug", "address", "selftest", "main"]
-FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
-         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900'
-         '&family=Spline+Sans+Mono:wght@400;500;600&display=swap">')
+           "jev", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
+TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
+JEV_WORKER = "https://canon-jev.example.workers.dev"
+FIXTURE = HERE / "checks" / "story.fixture.json"
+PRIVATE = re.compile(r"\.ts\.net\b|\btail[0-9a-f]{6}\b|optiplex|googleapis|gstatic")   # private hosts, third-party fonts
+
+# the two families, self-hosted (fonts/, OFL 1.1, from fontsource 5.2.8): latin first, latin-ext on demand.
+# FONTS is the block that goes in <head>; scripts/launch/build_site.py finds it by this name.
+_RANGES = {
+    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,"
+             "U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    "latin-ext": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,"
+                 "U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+}
+_FACES = [  # family, style, weights, file stem, range
+    ("Schibsted Grotesk", "normal", "400 900", "schibsted-grotesk-latin-wght-normal", "latin"),
+    ("Schibsted Grotesk", "normal", "400 900", "schibsted-grotesk-latin-ext-wght-normal", "latin-ext"),
+    ("Schibsted Grotesk", "italic", "400 900", "schibsted-grotesk-latin-wght-italic", "latin"),
+    ("Schibsted Grotesk", "italic", "400 900", "schibsted-grotesk-latin-ext-wght-italic", "latin-ext"),
+    ("Spline Sans Mono", "normal", "300 700", "spline-sans-mono-latin-wght-normal", "latin"),
+    ("Spline Sans Mono", "normal", "300 700", "spline-sans-mono-latin-ext-wght-normal", "latin-ext"),
+]
+FONTS = ("".join(f'<link rel="preload" href="fonts/{stem}.woff2" as="font" type="font/woff2" crossorigin>'
+                 for fam, sty, w, stem, rng in _FACES if sty == "normal" and rng == "latin")
+         + "<style>" + "".join(f'@font-face{{font-family:"{fam}";font-style:{sty};font-weight:{w};font-display:swap;'
+                               f'src:url(fonts/{stem}.woff2) format("woff2");unicode-range:{_RANGES[rng]}}}'
+                               for fam, sty, w, stem, rng in _FACES) + "</style>")
 
 
 def make_data():
@@ -45,14 +77,17 @@ def make_data():
     print(f"atlas.v1.json {len(s.encode()) / 1e6:.2f} MB")
 
 
-def bundle():
-    d = json.loads(DATA.read_text())
-    assert d.get("version") == "atlas.v1", "atlas.v1.json has no version atlas.v1"
+def data_hash(b):
+    return hashlib.sha256(b).hexdigest()[:12]
+
+
+def script(modules, build):
     parts = []
-    for name in MODULES:
+    for name in modules:
         src = (HERE / "src" / (name + ".js")).read_text()
         parts.append(f"/* ======== src/{name}.js ======== */\n" + src.rstrip() + "\n")
-    js = "(async function () {\n'use strict';\n" + "\n".join(parts) + "})();\n"
+    head = "const BUILD = " + json.dumps(build, separators=(",", ":")) + ";\n"
+    js = "(async function () {\n'use strict';\n" + head + "\n".join(parts) + "})();\n"
     # no top-level name declared twice across modules
     decl = re.findall(r"^(?:const|let|function|class) ([A-Za-z_$][\w$]*)", js, re.M)
     dup = sorted({n for n in decl if decl.count(n) > 1})
@@ -62,19 +97,70 @@ def bundle():
     r = subprocess.run(["node", "--check", str(tmp)], capture_output=True, text=True)
     tmp.unlink()
     assert r.returncode == 0, r.stderr[:3000]
-    page = (HERE / "src" / "page.html").read_text()
-    page = page.replace("{{FONTS}}", FONTS).replace("/*{{JS}}*/", js.replace("</script", "<\\/script"))
-    assert "{{" not in page.replace("{{FONTS}}", ""), "a placeholder is left"
-    assert not re.search(r"['\"]Inter( Tight)?['\"]|family=Inter", page), "Inter named in the page"
-    (HERE / "index.html").write_text(page)
+    return js
+
+
+def month_name(s):
+    return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(s[5:]) - 1] + " " + s[:4]
+
+
+def page(js, d, raw):
+    meta = d["meta"]
+    p = (HERE / "src" / "page.html").read_text()
+    fills = {
+        "{{FONTS}}": FONTS,
+        "{{WORKS}}": f"{meta['works']:,}",
+        "{{MB}}": f"{len(gzip.compress(raw, 6)) / 1e6:.1f}",
+        "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcasts from "
+                     f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Near means "
+                     "similar text. The words are phrases found by code where their works crowd."),
+    }
+    for k, v in fills.items():
+        p = p.replace(k, v)
+    assert "{{" not in p.replace("/*{{JS}}*/", ""), "a placeholder is left"
+    p = p.replace("/*{{JS}}*/", js.replace("</script", "<\\/script"))
+    assert not re.search(r"['\"]Inter( Tight)?['\"]|family=Inter", p), "Inter named in the page"
+    m = PRIVATE.search(p)
+    assert not m, f"the page names {m.group(0)!r}: private hosts and third-party fonts stay out"
+    return p
+
+
+def csp(html, worker):
+    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+    assert len(scripts) == 1, "one inline script expected"
+    h = "'sha256-" + base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode() + "'"
+    connect = "'self'" + (" " + re.match(r"https://[^/]+", worker).group(0) if worker else "")
+    return ("default-src 'self'; script-src 'self' " + h + "; style-src 'self' 'unsafe-inline'; font-src 'self'; "
+            "img-src 'self' data:; connect-src " + connect + "; object-src 'none'; base-uri 'none'; form-action 'none'; "
+            "frame-ancestors 'none'")
+
+
+def bundle(public):
+    raw = DATA.read_bytes()
+    d = json.loads(raw)
+    assert d.get("version") == "atlas.v1", "atlas.v1.json has no version atlas.v1"
+    worker = "" if public else JEV_WORKER
+    dh = data_hash(raw)
+    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh}), d, raw)
+    (HERE / "index.html").write_text(html)
+    fixture = json.loads(FIXTURE.read_text()) if FIXTURE.exists() else {}
+    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture})
+    (HERE / "index.test.html").write_text(page(test_js, d, raw))
+    (HERE / "_headers").write_text("# written by build.py: the inline script's hash changes with every build\n/*\n"
+                                   f"  Content-Security-Policy: {csp(html, worker)}\n"
+                                   "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")
     for name in ("compass.js", "compass.json"):
         b = (ROOT / "jev-compass" / name).read_bytes()
         if not (HERE / name).exists() or (HERE / name).read_bytes() != b:
             (HERE / name).write_bytes(b)
-    print(f"atlas-v4/index.html {len(page) / 1e3:.0f} kB, {len(MODULES)} modules, {js.count(chr(10))} lines of script; atlas.v1.json {DATA.stat().st_size / 1e6:.2f} MB")
+    stale = fixture and fixture.get("data") != dh
+    print(f"atlas-v4/index.html {len(html) / 1e3:.0f} kB, {len(MODULES)} modules; index.test.html with the self test; "
+          f"atlas.v1.json {len(raw) / 1e6:.2f} MB (data {dh}){'; live Jev off' if public else ''}"
+          + ("; checks/story.fixture.json is for other data: the self test will say the fixture is out of date" if stale else ""))
 
 
 if __name__ == "__main__":
-    if "--data" in sys.argv:
+    if "--data" in sys.argv or "--data-only" in sys.argv:
         make_data()
-    bundle() if "--data-only" not in sys.argv else None
+    if "--data-only" not in sys.argv:
+        bundle(public="--public" in sys.argv)

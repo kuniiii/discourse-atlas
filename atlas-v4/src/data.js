@@ -1,14 +1,32 @@
 /* data.js: atlas.v1.json, the model and what is derived from them once: names, the words (terms) and their sizes,
    the terrain grid, the cluster owner grid, a hover grid, the dot order, text measures.
    Exports: D, MT, M, N, NM, LASTM, IT, CL, REG, CUR, GR, VOC, TERMS, TN, ... (see below). */
+/* the data, under the browser's normal cache rules (a changed file is fetched again, an unchanged one answers 304).
+   One retry after 2 s on a network or server error; a stalled download gives up after 40 s. */
+async function fetchData() {
+  const once = async () => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 40000);
+    try {
+      const r = await fetch('atlas.v1.json', { signal: ac.signal });
+      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.retry = r.status >= 500; throw e; }
+      return await r.json();
+    } catch (e) {
+      if (e && e.name === 'AbortError') { const a = new Error('the download took too long'); a.retry = false; throw a; }
+      if (e && e.retry == null) e.retry = e instanceof TypeError;   // a network error
+      throw e;
+    } finally { clearTimeout(t); }
+  };
+  try { return await once(); } catch (e) { if (!e.retry) throw e; await new Promise((res) => setTimeout(res, 2000)); return once(); }
+}
 const D = await (async () => {
   try {
-    const r = await fetch('atlas.v1.json', { cache: 'force-cache' });
-    const d = await r.json();
+    const d = await fetchData();
     if (d.version !== 'atlas.v1') throw new Error('atlas.v1.json has version ' + d.version);
     return d;
   } catch (e) {
-    document.getElementById('map').append(E('p', { class: 'nogl', text: 'The map’s data did not load (' + (e && e.message || e) + '). Reload the page.' }));
+    const ld = document.getElementById('loading'); if (ld) ld.remove();
+    document.getElementById('map').append(E('p', { class: 'nogl', text: 'The map’s data did not load (' + (e && e.message || e) + '). ' },
+      E('button', { class: 'btn', type: 'button', text: 'Reload', onclick: () => location.reload() })));
     throw e;
   }
 })();

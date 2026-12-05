@@ -1,6 +1,7 @@
 /* main.js: start. WebGL2 or a clear message; the layout (on a phone the jig closed and the panel a folded sheet);
    the address; the first frame; fonts (the sprites are rastered again once the web fonts are in); the compass ahead
-   of the first ⌘K when the page is idle; window.atlasApi for other tools.
+   of the first ⌘K when the page is idle (on a desktop; a phone or a slow link loads it on first use); a change of
+   screen resolution; window.atlasApi for other tools.
    Exports: atlasApi (window). */
 if (!initGL()) {
   showGLNote('This map needs WebGL2, which this browser or device does not offer (or it is switched off). Try a current Chrome, Edge, Firefox or Safari.');
@@ -19,23 +20,27 @@ sizeCanvas();
 if (location.hash && location.hash.length > 2) applyHash(location.hash);
 st.loadKey = focusKey(st.focus);
 paintBar(); paintLegend(); renderTimeline(); setTab(st.tab, true); renderPanel(); renderPin();
-hist.list[0] = { fk: focusKey(st.focus), f: { ...st.focus } };
+/* a reload keeps the browser's history entry: the trail resumes at its step, so Back here and the browser's Back agree */
+if (history.state && history.state.atlas && history.state.n > 0) { hist.at = hist.top = history.state.n; }
+hist.list[hist.at] = { fk: focusKey(st.focus), f: { ...st.focus } };
 try { history.replaceState(histState(), '', location.hash || stateHash()); } catch (e) { hist.native = false; }
 paintNav(); mountCompass();
 drawNow(1e9);
-st.firstRender = performance.now();
+document.body.classList.remove('loading'); errArmed = true;
 const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
 fontsReady.then(() => {
   mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;
   drawNow(1e9); booted = true; window.atlasReady = true;
-  requestAnimationFrame(() => { window.spikeReady = true; });
 });
-/* the find bar's slow first use made ahead: after 3 s without input, when the page is idle */
+/* the find bar's slow first use made ahead: after 3 s without input, when the page is idle. Not on a phone, with
+   Save-Data or on a 2G or 3G link: there the compass (about 2.5 MB) loads on first use (find.js: focus, pointer or touch on the bar). */
+const slowLink = () => { const c = navigator.connection; return !!(c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))); };
 {
   let lastInput = performance.now();
   for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true, capture: true });
   const ahead = () => {
     if (corePromise && TLOW) return;
+    if (phone() || slowLink()) return;
     if (performance.now() - lastInput < 3000) { setTimeout(ahead, 1000); return; }
     const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1000 }) : setTimeout(f, 0));
     idle(() => { if (!TLOW) { TLOW = new Map(); for (const i of ORDER) TLOW.set(i, titleOf(i).toLowerCase()); } });
@@ -45,6 +50,9 @@ fontsReady.then(() => {
 }
 let rt = 0;
 new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { sizeCanvas(); renderTimeline(); paintBar(); redraw(); }, 100); }).observe(mapEl);
+/* the window moved to a screen of another pixel ratio: the size is the same, so only this tells */
+const watchDpr = () => { try { matchMedia('(resolution: ' + devicePixelRatio + 'dppx)').addEventListener('change', () => { sizeCanvas(); renderTimeline(); redraw(); watchDpr(); }, { once: true }); } catch (e) { /* old engines */ } };
+watchDpr();
 window.atlasApi = {
   version: 'atlas-v4', data: D, model: M,
   indexOf: (id) => toIndex(id), idOf: (i) => M.ID[i], titleOf: (i) => titleOf(toIndex(i)), urlOf: (i) => urlOf(toIndex(i)),

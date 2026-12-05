@@ -1,7 +1,9 @@
 // The phone check on Peter's Mac (laptop-browser): v4 at 390 x 844, dpr 3, touch, with real touch input through
 // Chrome's pipeline (CDP Input.dispatchTouchEvent). Layout, a one-finger pan, a pinch, a tap that pins a dot's card,
 // the lens from its button (a tap moves it, a tap on a title pins), the panel's sheet (fold and open), a long press.
-//   node atlas-v4/checks/phone.mjs --cdp PORT     ->  checks/phone.json, checks/shots/phone-*.png
+//   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE]   ->  checks/phone.json, checks/shots/phone-*.png
+// PORT: a Chrome started with --remote-debugging-port. BASE: the atlas-v4 folder over http (ATLAS_URL; default
+// http://localhost:8000/); it opens index.test.html.
 import fs from 'node:fs';
 import path from 'node:path';
 import { connect, openTab, sleep } from './cdp.mjs';
@@ -12,7 +14,7 @@ const B = await connect(arg('--cdp', '9343')), errs = [];
 const P = await openTab(B, 'about:blank', { W: 390, H: 844, DPR: 3, errors: errs });
 await P.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
 await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-await P.send('Page.navigate', { url: 'https://private-shelf.invalid/pages/canon-atlas-v4/?p=' + Date.now() + '#in=0' });
+await P.send('Page.navigate', { url: arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html?p=' + Date.now() + '#in=0' });
 for (let k = 0; k < 150; k++) { await sleep(200); try { if (await P.ev('!!window.atlasReady')) break; } catch (e) { /* loading */ } }
 await sleep(1500);
 const ev = P.ev, out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); console.log((pass ? 'pass ' : 'FAIL ') + name + ' ' + String(JSON.stringify(detail) || '').slice(0, 200)); };
