@@ -34,7 +34,7 @@ const r = js(`(async () => { for (let k = 0; k < 400 && !window.atlasReady; k++)
   // Enter on a work: it flies there and pins it; the address holds it
   const t = D.items.t[A.indexOf('H11011')]; const f = document.getElementById('find'); f.value = t; f.dispatchEvent(new Event('input')); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await new Promise((res) => setTimeout(res, 700));
-  const enter = { picked: atlasState().picked === A.indexOf('H11011'), card: !!document.querySelector('#card a.item-title'), hash: /it=H11011/.test(location.hash) };
+  const enter = { picked: atlasState().picked === A.indexOf('H11011'), card: !!document.querySelector('#card a.item-title'), hash: /it=(H11011|hn(:|%3A)46886735)(&|$)/.test(location.hash) };
   return JSON.stringify({ per, misses, venue: { ok: vOk, rows: venue.slice(0, 10).map((x) => x.kind + ': ' + String(x.label).slice(0, 50)) }, enter }); })()`);
 try { ab('close'); } catch (e) { /* gone */ }
 const tot = Object.values(r.per).reduce((a, [h, n]) => [a[0] + h, a[1] + n], [0, 0]), share = tot[0] / tot[1];

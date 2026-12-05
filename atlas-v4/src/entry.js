@@ -24,9 +24,13 @@ function picksOf(f) {
     return PICKS.picksFor(M, ids, 5, PICK_OPTS);
   });
 }
-/* the works the map labels for a focus (scene.js's callouts): its picks, so the map and the panel name the same works;
-   with no picks, the panel's first works */
-const calloutWorks = (f) => { const P = picksOf(f); return P.length ? P.map((p) => p.i) : panelWorks(f).slice(0, TITLE_N); };
+/* the works the map labels for a focus (scene.js's callouts): its picks that the lens and the window keep, so the map
+   and the panel name the same works and never label a faded dot; with none left, the panel's first works */
+const filtered = () => !!lensMask() || (!weighted() && (st.win[0] !== 0 || st.win[1] !== LASTM));
+const calloutWorks = (f) => {
+  const lm = lensMask(), P = picksOf(f).filter((p) => (!lm || lm[p.i]) && (weighted() || CA.dotInW(M, p.i, st.win)));
+  return P.length ? P.map((p) => p.i) : panelWorks(f).slice(0, TITLE_N);
+};
 /* the sources a place's picks can come from: its works at the core by the picks rule (central third of their cluster,
    half of their text neighbours there), as a check reads them */
 function coreSources(kind, id) {
@@ -56,7 +60,7 @@ function pickRow(p) {
 function picksSection(f) {
   if (!PK) return null;
   const P = picksOf(f);
-  return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', { text: 'Picks here' }),
+  return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, 'Picks here', filtered() ? E('span', { class: 'mono sub', text: ' over all months and sources' }) : null),
     P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : E('p', { class: 'empty', text: 'No work here has a count to rank by, and none sits at its core.' }));
 }
 /* the three findings (picks.v1.json, by the share of research among a place's works), without "Mixed:" places; each
