@@ -90,13 +90,17 @@ ab('set', 'viewport', '1280', '800');
     const all = js(`(() => { const D = atlasApi.data, out = [], bad = []; let pass = 0;
       for (const kind of ['r', 'c']) for (const g of kind === 'r' ? D.regions : D.clusters) {
         atlasApi.openPlace(kind, g.id); const P = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => atlasApi.model.L[atlasApi.indexOf(li.dataset.id)]);
-        const has = atlasApi.coreSources(kind, g.id);   // the sources at its core, where the picks rule may take from
-        const good = P.length >= Math.min(3, has.works, 2 * has.sources) && P.length <= 5 && (new Set(P).size >= 2 || has.sources < 2);
-        if (good) pass++; else bad.push({ place: kind + ':' + g.id, name: g.name, picks: P.length, sources: new Set(P).size, core: has, mixed: /^Mixed/.test(g.name) });
+        const has = atlasApi.coreSources(kind, g.id);   // the works that pass the on-topic test, the only ones the picks rule may take
+        // the smaller group's share of the place: the rule gives it a pick of its own from a fifth up, so below that one group alone is right
+        const M = atlasApi.model; let nAll = 0, nRes = 0;
+        for (let v = 0; v < M.N; v++) if (!M.TW[v] && (kind === 'c' ? M.C[v] : M.REGOF[M.C[v]]) === g.id) { nAll++; if (M.L[v] === 1) nRes++; }
+        const small = nAll ? Math.min(nRes, nAll - nRes) / nAll : 0;
+        const good = P.length >= Math.min(3, has.works) && P.length <= 5 && (new Set(P).size >= 2 || small < 0.2);
+        if (good) pass++; else bad.push({ place: kind + ':' + g.id, name: g.name, picks: P.length, groups: new Set(P).size, small: +small.toFixed(3), passing: has, mixed: /^Mixed/.test(g.name) });
       }
       atlasApi.setFocus('|'); return JSON.stringify({ pass, of: D.regions.length + D.clusters.length, bad }); })()`);
     const real = all.bad.filter((x) => !x.mixed);   // a "Mixed:" place is no door, and its picks may be thin
-    ok('every place but the “Mixed:” ones: 3 to 5 picks from 2 or more sources where it has them (' + all.pass + ' of ' + all.of + ')', !real.length, all);
+    ok('every place but the “Mixed:” ones: 3 to 5 picks, from Research and Builders where the smaller group holds a fifth of the place or more (' + all.pass + ' of ' + all.of + ')', !real.length, all);
     // no "Mixed:" place is a door from the start
     const mx = js(`JSON.stringify([...document.querySelectorAll('#entry .placelink')].map((b) => b.textContent).filter((t) => /^Mixed/.test(t)))`);
     ok('no “Mixed:” place is a door from the start', mx.length === 0, mx);

@@ -16,9 +16,8 @@ const mixedPlace = (k) => /^Mixed\b/i.test((PK && PK.places[k] && PK.places[k].n
 const PLACE_PICKS = new Map();
 if (PK) for (const [k, p] of Object.entries(PK.places)) PLACE_PICKS.set(k, p.picks.map((q) => ({ ...q, i: ID_INDEX.has(q.id) ? ID_INDEX.get(q.id) : -1 })).filter((q) => q.i >= 0));
 /* the picks of a focus: a region or a cluster as built; any other set live, by the same rule. Under a sources filter
-   every focus (the whole map too) picks live from its works in the filter, by the same rule; the cap per source rises
-   when the filter keeps one or two kinds of source (HN only: up to 5 stories, not 2) */
-const pickCap = () => { const s = new Set(srcIdx().map((k) => SRC_STREAM[k])); return s.size >= 3 ? PICKS.PER_SOURCE : Math.ceil(5 / s.size); };
+   every focus (the whole map too) picks live from its works in the filter, by the same rule: one pick per job, so a
+   filter that keeps one kind of source gets its most counted work, a new one and, in a place, the closest ones */
 function picksOf(f) {
   if (!PK || (isEmpty(f) && !lensOn())) return [];
   return remember('picks|' + focusKey(f) + '|' + lensKey(), () => {
@@ -26,10 +25,14 @@ function picksOf(f) {
     if (!lm && wh && !f.what && (wh.k === 'r' || wh.k === 'c')) return PLACE_PICKS.get(wh.k + ':' + wh.id) || [];
     const fm = fMask(f), ids = [];
     for (let i = 0; i < N; i++) if ((!fm || fm[i]) && (!lm || lm[i])) ids.push(i);
-    /* a set that is not one place says so in its reasons ("most cited ... in this box"), never "in this place"; a
-       phrase, a theme or an asked set cuts any place, box or the map down to the works that carry it */
-    const here = f.what ? 'among these works' : !wh ? 'on the map' : wh.k === 'b' ? 'in this box' : wh.k === 'r' ? 'in this region' : wh.k === 'c' ? '' : 'among these works';
-    return PICKS.picksFor(M, ids, 5, { ...PICK_OPTS, here, ...(lm ? { perSource: pickCap() } : null) });
+    /* a set that is not one whole place says so in its reasons ("most cited ... in this box"), never "in this place":
+       a phrase, a theme or an asked set cuts any place, box or the map down to the works that carry it, and a sources
+       filter can keep part of a kind (CHI and UIST of the venue papers), so its lines count "among these works".
+       The page's closeness, neighbours and phrases are those of each work's own place: inside one place its lines
+       speak of that place's middle and phrases (and the closest job runs), across places of "its own place". */
+    const one = !!wh && wh.k === 'c';
+    const here = f.what || lm || !wh ? 'among these works' : wh.k === 'b' ? 'in this box' : 'among these works';
+    return PICKS.picksFor(M, ids, PICKS.MAX, { ...PICK_OPTS, here, own: !one, ...(one ? { phrases: CL[wh.id].phrases } : null) });
   });
 }
 /* the works the map labels for a focus (scene.js's callouts): its picks that the sources filter and the time range
@@ -43,20 +46,22 @@ const calloutWorks = (f) => {
   if (e) { const two = [CA.workOf(M, e.i), CA.workOf(M, e.j)].filter(keeps); if (two.length) return [...two, ...P.filter((i) => !two.includes(i))]; }
   return P.length ? P : panelWorks(f).slice(0, TITLE_N);
 };
-/* the sources a place's picks can come from: its works near the middle by the pick rules (central third of their cluster,
-   half of their text neighbours there), as a check reads them */
+/* the sources a place's picks can come from: its works that pass the on-topic test of the pick rule (not in the
+   farthest fifth of their cluster by text, and a top phrase of it or most of their text neighbours there), as a check
+   reads them */
 function coreSources(kind, id) {
   const fm = whereMask({ k: kind, id }), s = new Set();
   if (!PICK_OPTS) return { sources: 0, works: 0 };
   const C = PICK_OPTS.centre();
   let n = 0;
-  for (let v = 0; v < N; v++) if (fm[v] && !M.TW[v] && C.get(v) < PICKS.CENTRE && PICK_OPTS.near(v) >= PICKS.NEAR && (PICK_OPTS.topic(v, M) > 0 || PICK_OPTS.near(v) >= PICKS.NEAR_STRONG) && PICKS.normTitle(IT.t[v])) { s.add(M.L[v]); n++; }
+  for (let v = 0; v < N; v++) if (fm[v] && !M.TW[v] && C.get(v) < 1 - PICKS.MIN_FIT && (PICK_OPTS.topic(v, M) > 0 || PICK_OPTS.near(v) >= PICKS.NEAR_WIDE - 1e-9) && PICKS.normTitle(IT.t[v])) { s.add(M.L[v]); n++; }
   return { sources: s.size, works: n };
 }
-/* a pick's reason in a few words, for the entry: "1,012 points on Hacker News", "14 citations, PACM HCI 2025" */
+/* a pick's reason in a few words, for the entry: "1,012 points on Hacker News", "14 citations, PACM HCI 2025"; a
+   work with no count is named by its kind, no more (the full reason is on hover and in the place) */
 function shortWhy(i) {
   const P = PICKS.prepare(M), s = P.SRCI[i], g = P.GRP[i] >= 0 ? P.gNames[P.GRP[i]] : '', x = M.SG[i];
-  if (x == null || !(x > 0)) return s === 4 ? 'a YC company near the middle of its place' : s === 2 ? 'an arXiv preprint near the middle of its place' : 'near the middle of its place';
+  if (x == null || !(x > 0)) return (s === 2 ? 'an ' : 'a ') + PICKS.SRC[s];
   if (s === 3) return int(x) + ' points on Hacker News';
   if (s === 1) return int(x) + (x === 1 ? ' citation, ' : ' citations, ') + g;
   return fmt.k(x) + ' views, ' + g;
@@ -76,10 +81,10 @@ function picksSection(f) {
   let few = null;
   if (lw && P.length < PICKS.MIN) {
     let n = 0; const fm = fMask(f), lm = lensMask(); for (let v = 0; v < N; v++) if ((!fm || fm[v]) && lm[v]) n++;
-    few = E('p', { class: 'small', id: 'fx-picks-few', text: !n ? 'No works here from ' + lw + '.' : (P.length ? 'Only ' + P.length + (P.length === 1 ? ' pick' : ' picks') : 'No picks') + ' here from ' + lw + '. A pick has to sit near the middle of its place, and of the ' + int(n) + (n === 1 ? ' work' : ' works') + ' here ' + (P.length ? 'no more do.' : n === 1 ? 'it does not.' : 'none does.') });
+    few = E('p', { class: 'small', id: 'fx-picks-few', text: !n ? 'No works here from ' + lw + '.' : (P.length ? 'Only ' + P.length + (P.length === 1 ? ' pick' : ' picks') : 'No picks') + ' here from ' + lw + '. A pick fills one job and passes the on-topic test, and of the ' + int(n) + (n === 1 ? ' work' : ' works') + ' here ' + (P.length ? 'no more do.' : n === 1 ? 'it does not.' : 'none does.') });
   }
   return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, isEmpty(f) ? 'Picks' : 'Picks here', lw || allM ? E('span', { class: 'mono sub', text: (lw ? ' from ' + lw : '') + (allM ? ' over all months' : '') }) : null),
-    few, P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : few ? null : E('p', { class: 'empty', text: 'No work here has a count to rank by, and none sits near the middle of its place.' }));
+    few, P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : few ? null : E('p', { class: 'empty', text: 'No work here fills a pick’s job and passes the on-topic test.' }));
 }
 /* the three findings (picks.v1.json, by the share of research among a place's works), without "Mixed:" places; each
    with the top pick of its first place, the one that fits the finding best (the best-standing top pick of the three

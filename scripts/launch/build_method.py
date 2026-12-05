@@ -354,16 +354,26 @@ def facts(work, raw):
     put("news_n", n(tot["news"]), i_json)
     picks_js = os.path.join(ROOT, "atlas-v4", "src", "picks.js")
     F["_picks_built"] = os.path.exists(picks_js)
-    # the rule's one constant: read from picks.js when it exists (a const named PER_SOURCE), else the planned value
-    per = re.search(r"PER_SOURCE\s*=\s*(\d+)", open(picks_js).read()) if F["_picks_built"] else None
-    put("picks_per_source", per.group(1) if per else "2",
-        "atlas-v4/src/picks.js PER_SOURCE" if per else "the planned value (picks.js not built yet)")
-    # the on-topic and one-story constants, read from picks.js the same way
+    # the rule's constants, read from picks.js by name: a number (SAME = 0.75) or a fraction (NEAR_WIDE = 10 / 15)
     pj = open(picks_js).read() if F["_picks_built"] else ""
-    for key, const, fmt in (("picks_topic", "TOPIC", lambda x: x), ("picks_near_strong", "NEAR_STRONG", lambda x: str(round(float(x) * 100))),
-                            ("picks_same", "SAME", lambda x: x)):
-        m = re.search(const + r"\s*=\s*([\d.]+)", pj)
-        put(key, fmt(m.group(1)) if m else "?", "atlas-v4/src/picks.js " + const)
+
+    def const(name):
+        m = re.search(r"(?<![A-Z_])" + name + r"\s*=\s*([\d.]+)(?:\s*/\s*([\d.]+))?", pj)
+        return None if not m else float(m.group(1)) / float(m.group(2)) if m.group(2) else float(m.group(1))
+
+    def whole(x):                     # 14 -> "14", 0.75 -> "0.75"
+        return "?" if x is None else f"{x:g}"
+
+    def part(x):                      # a share in words, as picks.js says it in its rule: 0.2 -> "fifth"
+        return "?" if x is None else {2: "half", 3: "third", 4: "quarter", 5: "fifth"}.get(round(1 / x), f"{round(100 * x)}%")
+
+    for key, name, fmt in (("picks_min", "MIN", whole), ("picks_max", "MAX", whole), ("picks_topic", "TOPIC", whole), ("picks_nn", "NN", whole),
+                           ("picks_same", "SAME", whole), ("picks_third_kind", "THIRD_KIND", whole), ("picks_top_n", "TOP_N", whole),
+                           ("picks_two_min", "TWO_MIN", whole), ("picks_recent", "RECENT", whole), ("picks_far", "MIN_FIT", part),
+                           ("picks_small", "SMALL_SHARE", part), ("picks_middle", "MIDDLE", part), ("picks_strong", "STRONG", part)):
+        put(key, fmt(const(name)), "atlas-v4/src/picks.js " + name)
+    nw, nn = const("NEAR_WIDE"), const("NN")
+    put("picks_near", whole(None if nw is None or nn is None else round(nw * nn)), "atlas-v4/src/picks.js NEAR_WIDE times NN")
 
     # 7. limits: phrases per work by stream, from what the map ships (atlas.v1.json ph.off)
     off = np.frombuffer(base64.b64decode(A["ph"]["off"]), dtype=np.uint32)
