@@ -49,6 +49,10 @@ const STEPS = [
   { label: '20-cluster-small', open: '#in=0&pl=c9c' },
   // board 44's word clicks (5 Dec 2026): the states live in cases.json ("verify")
   ...JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'atlas-v3', 'checks', 'cases.json'), 'utf8')).verify || [],
+  // titles when zoomed in (5 Dec 2026): deep views with no focus, a cluster open, a spot open, and the lens over titles
+  { label: '32-zoom-titles', open: '#in=0&z=16.000,0.6200,0.4500' },
+  { label: '33-zoom-titles-cluster', open: '#in=0&pl=c9c&z=18.084,0.8921,0.2659' },
+  { label: '34-zoom-titles-spot', open: '#in=0&z=14.000,0.3000,0.5500', do: `const b = atlasDo.boxes().find((q) => q.kind === 't'); if (b) atlasDo.clickAt(b.x - document.getElementById('gl').getBoundingClientRect().left, b.y - document.getElementById('gl').getBoundingClientRect().top)` },
 ].filter((s) => !ONLY || ONLY.split(',').some((o) => s.label.startsWith(o)));
 
 const COLLECT = `

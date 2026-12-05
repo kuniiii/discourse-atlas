@@ -773,4 +773,14 @@ window.atlasZT = {
     return { k: +st.view.k.toFixed(2), step: n, placed: P ? P.at.size : 0, shown: ztstats.shown, hidden: ztstats.hidden, drawn: st.drawn.filter((L) => L.kind === 'zt').length, buildMs: +(ztstats.buildMs - b0).toFixed(1), firstMs: +ms.toFixed(1), frameMs: +st.lastDrawMs.toFixed(1), titleMs: +ztstats.frameMs.toFixed(2) };
   },
   stats() { return { ...ztstats, sprites: sprites.size, pages: spritePages.length, steps: zt.steps.map((P) => P && P.at.size) }; },
+  /* the frame's JS ms through a pan and a zoom at a deep view (real frames, drawNow(2.5)), titles on or off */
+  async bench(on, k) {
+    setJ('ti', !!on); stopFly(); st.view = clampV({ ...st.view, k: k || 18, cx: 0.62, cy: 0.45 }); drawNow(1e9); await wait(600);
+    const rf = () => new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 20); }), pan = [], zoom = [];
+    for (let n = 0; n < 90; n++) { await rf(); st.view = panPx(st.view, n % 30 < 15 ? 9 : -9, 3); drawNow(2.5); pan.push(st.lastDrawMs); }
+    for (let n = 0; n < 60; n++) { await rf(); st.view = zoomAround(st.view, n < 30 ? 1.025 : 1 / 1.025, st.view.ox, st.view.oy); drawNow(2.5); zoom.push(st.lastDrawMs); }
+    const q = (a, p) => { const x = [...a].sort((u, w) => u - w); return +x[Math.floor(p * (x.length - 1))].toFixed(2); };
+    setJ('ti', true);
+    return { on: !!on, pan: { med: q(pan, 0.5), p90: q(pan, 0.9), max: q(pan, 1) }, zoom: { med: q(zoom, 0.5), p90: q(zoom, 0.9), max: q(zoom, 1) } };
+  },
 };
