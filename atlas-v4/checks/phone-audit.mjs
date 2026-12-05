@@ -24,15 +24,27 @@ const AUDIT = `(() => { const MIN = 44, bad = [], inputs = [], cover = [];
 const SIZES = [[390, 844], [360, 640], [430, 932], [844, 390]];
 const STATES = [['fresh', ''], ['place', '#pl=c3a']];
 let fails = 0;
+// every step has its own time limit and a name: a step that never answers ends the state with that name, the tab is closed and the state runs once more
+const step = (what, p, ms = 15000) => Promise.race([p, sleep(ms).then(() => { throw new Error('no answer in ' + ms / 1000 + ' s: ' + what); })]);
+async function state(W, H, name, hash) {
+  const P = await step('open a tab', openTab(B, 'about:blank', { W, H, DPR: 3 }));
+  try {
+    await step('phone size', P.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 3, mobile: true }));
+    await step('touch', P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }));
+    await step('navigate', P.send('Page.navigate', { url: url + '?a=' + W + name + hash }));
+    let ready = false;
+    for (let k = 0; k < 100 && !ready; k++) { await sleep(200); try { ready = await step('ready?', P.ev('!!window.atlasReady'), 5000); } catch (e) { if (/no answer/.test(e.message)) throw e; } }
+    if (!ready) throw new Error('the page never got ready');
+    await sleep(1500);
+    return await step('the audit itself', P.ev(AUDIT));
+  } finally { await Promise.race([P.close().catch(() => {}), sleep(2000)]); }
+}
 for (const [W, H] of SIZES) for (const [name, hash] of STATES) {
-  const P = await openTab(B, 'about:blank', { W, H, DPR: 3 });
-  await P.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 3, mobile: true });
-  await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await P.send('Page.navigate', { url: url + '?a=' + W + name + hash });
-  for (let k = 0; k < 100; k++) { await sleep(200); try { if (await P.ev('!!window.atlasReady')) break; } catch (e) {} } await sleep(1500);
-  const r = await P.ev(AUDIT); const ok = !r.sideways && !r.small.length && !r.inputs.length && !r.cover.length; if (!ok) fails++;
+  let r = null;
+  for (let go = 0; go < 2 && !r; go++) { try { r = await state(W, H, name, hash); } catch (e) { console.log('stall ' + W + 'x' + H + ' ' + name + ' (try ' + (go + 1) + '): ' + e.message); } }
+  if (!r) { fails++; continue; }
+  const ok = !r.sideways && !r.small.length && !r.inputs.length && !r.cover.length; if (!ok) fails++;
   console.log((ok ? 'pass ' : 'FAIL ') + W + 'x' + H + ' ' + name + ': controls ' + r.controls + ', under 44 px: ' + r.small.length + ', inputs under 16 px: ' + r.inputs.length + ', covered: ' + r.cover.length + ', sideways ' + r.sideways + (r.smallInText ? ', links in text ' + r.smallInText : ''));
   if (mode === '-v') { for (const b of r.small) console.log('    ' + b.el.padEnd(35) + ' hit ' + b.hit.join('x').padEnd(6) + ' box ' + b.box.join('x').padEnd(8) + ' ' + b.text); for (const c of r.cover) console.log('    covered: ' + c); for (const c of r.inputs) console.log('    input: ' + c); }
-  await P.send('Page.close').catch(() => {});
 }
 console.log(fails ? 'audit: ' + fails + ' states fail' : 'audit: all pass'); process.exit(fails ? 1 : 0);
