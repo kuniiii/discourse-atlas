@@ -174,21 +174,24 @@ def sch_tree():
 
 
 def sch_core():
-    """A place, its core, and a work that sits central but whose neighbours live elsewhere."""
+    """A place, the rim that gives no picks (the fifth of its works farthest from the middle by text: a fifth of the
+    disc's area, so the line sits at the square root of four fifths of its radius), and a work inside the line that
+    carries no top phrase and whose neighbours live elsewhere."""
     rng = random.Random(9)
     W, H = 640, 262
     cx, cy = 150, 130
     out = [text(20, 16, "Who can be a pick", "cap")]
     out.append(f'<circle cx="{cx}" cy="{cy}" r="100" class="place"/>')
-    out.append(f'<circle cx="{cx}" cy="{cy}" r="52" class="core"/>')
+    rim = 100 * math.sqrt(0.8)
+    out.append(f'<circle cx="{cx}" cy="{cy}" r="{rim:.1f}" class="core"/>')
     pts = []
     for _ in range(46):
         r = 98 * math.sqrt(rng.random())
         t = rng.random() * 2 * math.pi
         pts.append((cx + r * math.cos(t), cy + r * math.sin(t), r))
     for x, y, r in pts:
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" class="{"d-in" if r < 52 else "d-out"}"/>')
-    # the loner: central, but its neighbours elsewhere
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" class="{"d-in" if r < rim else "d-out"}"/>')
+    # the loner: inside the line, but no top phrase and its neighbours elsewhere
     lx, ly = cx + 18, cy - 14
     out.append(f'<circle cx="{lx}" cy="{ly}" r="5" class="d-x"/>')
     for k in range(3):
@@ -197,16 +200,17 @@ def sch_core():
     out.append(text(lx + 226, ly - 52, "its nearest works by text", "lab mute"))
     out.append(text(lx + 226, ly - 38, "are in another place", "lab mute"))
     out.append(text(cx, cy + 118, "the place", "lab mute", "middle"))
-    out.append(f'<path d="M{cx + 40} {cy + 52} L{cx + 140} {cy + 92}" class="lead"/>')
-    out.append(text(cx + 146, cy + 88, "the core: the third of its works", "lab"))
-    out.append(text(cx + 146, cy + 102, "closest to its middle by text", "lab"))
+    out.append(f'<path d="M{cx + 67} {cy + 67} L{cx + 140} {cy + 92}" class="lead"/>')
+    out.append(text(cx + 146, cy + 88, "the rim: the fifth of its works farthest", "lab"))
+    out.append(text(cx + 146, cy + 102, "from its middle by text gives no picks", "lab"))
     out.append(f'<path d="M{lx + 6} {ly + 4} L{cx + 140} {cy + 30}" class="lead"/>')
-    out.append(text(cx + 146, cy + 28, "central, yet not a pick: most of its", "lab"))
-    out.append(text(cx + 146, cy + 42, "neighbours by text live elsewhere", "lab"))
+    out.append(text(cx + 146, cy + 28, "inside, yet not a pick: no top phrase,", "lab"))
+    out.append(text(cx + 146, cy + 42, "and its neighbours by text live elsewhere", "lab"))
     return svg(W, H, "".join(out), "core",
-               ("Schematic: the core of a place",
-                "A place drawn as a disc. Its core is the inner third of its works by closeness to the middle. A work can sit in "
-                "the core and still be passed over, when most of its nearest works by text belong to another place."))
+               ("Schematic: the on-topic test",
+                "A place drawn as a disc. A dashed line sets off the fifth of its works farthest from the middle by text: none "
+                "of them can be a pick. A work inside the line can still be passed over, when it carries none of the place's top "
+                "phrases and too few of its nearest works by text are in the place."))
 
 
 # ---------- figures: data ----------

@@ -98,9 +98,9 @@ ${tags({ title, desc, url, image, alt: 'A map of ' + D.meta.works.toLocaleString
 <p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% research papers</p>
 ${g.line ? `<p class="line">${esc(g.line)} <span class="sub">Summarised by a model.</span></p>` : ''}
 <h2>Picks here</h2>
-${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No work here has a count to rank by, and none sits near its middle.</p>'}
+${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No work here fills a pick’s job and passes the on-topic test.</p>'}
 <p class="open"><a id="open" href="${esc(open)}">Open ${esc(g.name)} on the map</a></p>
-<p class="sub">Picks by code: the highest count among works of its own kind (views at a talk event, citations in a venue and year, points on Hacker News), among the works near the middle of this place. <a href="../../method/">How the map is made</a>.</p>
+<p class="sub">Picks by code. Each pick has one job that its line names: the most viewed, cited or upvoted work of its kind here, the closest to what this ${kind === 'r' ? 'region' : 'place'} is about, or a new one. Each passes an on-topic test. <a href="../../method/">How the map is made</a>.</p>
 ${foot('../../', true)}
 </main>
 </body>

@@ -6,19 +6,37 @@
 // corpus/work is not in git, so in a fresh worktree pass --corpus DIR, a corpus folder that has it). Writes
 // atlas-v4/picks.v1.json:
 //   places   "c:ID" (64 clusters) and "r:ID" (14 regions): name, works, research share, picks (id, title, url, source,
-//            side, date, signal, reason, centre, near, loose)
+//            side, date, signal, job, reason, rank, of, centre, near, topic)
 //   findings three, three places each, by the share of research among a place's works (as the page counts it)
 //   home     base64 of a little-endian uint16 per item: its closeness to its own cluster's centre by text (share of
 //            the cluster closer to the centre, times 65535); homeNear: a byte per item, the share of its 15 nearest
-//            works by text in its own cluster (times 255; 0 outside the cluster's central third). With them the page
-//            runs picksFor live on any set (PICKS.fromArrays), and gets the same picks for a cluster as this build.
+//            works by text in its own cluster (times 255; 0 for the fifth of the cluster farthest from its centre,
+//            which the on-topic test drops anyway). With them the page runs picksFor live on any set
+//            (PICKS.fromArrays), and gets the same picks for a cluster as this build.
 //   same     base64 of little-endian uint32 pairs (a, b): two works of one cluster whose texts are PICKS.SAME or closer
 //            (cosine), so the page passes over the second as the build does (one story once)
 //   rule     PICKS.RULE, the words for the Method page
 // Run it inside the memory cap: the embedding is 52 MB and is held as float32.
 //
-// Why "at the core of a place" by text, and not another on-topic test (5 Dec 2026, place "Voice agents, speech and
-// audio" and "EEG, brain-computer interfaces and emotion"; see the commit that added this file):
+// One pick per job (5 Dec 2026, the rule now; atlas-v4/src/picks.js says it in full). Ten test readers went through
+// the page under the rule described further down. They found the picks weaker than the list under them: a pick read
+// "most cited ..." while the list of the same place held a work of the same kind with more, because the rule looked
+// only at the third of the place nearest its middle and the line did not say so. A blind comparison of seven rules
+// followed: 14 packets (a place, its works, the picks of two rules side by side, unnamed), two judges. The rule here
+// scored 3.54 of 5 against 2.54 for the rule before it and was the better one in 12 of the 14 packets. What changed:
+//   - the gate is wider: a pick must be out of the fifth of the place farthest from its middle by text (before: inside
+//     the third nearest it) and carry a top phrase or have 10 of its 15 text neighbours in the place. So "most cited"
+//     can be the place's most cited work, and when it is not, the line gives the rank and counts the works above it.
+//   - each pick has one job (most counted per group, closest to what the place is about, new and strong), so five picks
+//     are not five works that are alike.
+//   - every reason line is made of counts over the works of the place, so a reader can check it against the list.
+//   The variant kept is the one where every pick, also the new one, passes the on-topic test. The four works that the
+//   tests below were written for still come out as they should (scripts/launch/picks.test.mjs holds them): the Kagi
+//   Translate story is no pick in Voice, the two off-topic stories are no picks in EEG, the Whisper story is a pick.
+//   Not measured: the judges did not read this last variant, only the one before the on-topic test covered every pick.
+//
+// The history of the on-topic test. First, "at the core of a place" by text and not another test (5 Dec 2026, place
+// "Voice agents, speech and audio" and "EEG, brain-computer interfaces and emotion"; see the commit that added this file):
 //   - no test: the highest-signal story in Voice was "Kagi Translate now supports LinkedIn Speak"; in EEG, "Neural
 //     networks are clean" and "OpenAI GPT-6 Astra breaks Enigma message".
 //   - map neighbours (half of a work's 12 nearest dots in the place): those EEG stories sit among EEG dots and passed.
@@ -28,7 +46,7 @@
 //   - closeness to the place's centre by text, the central third: rejects all four, keeps Whisper, Voxtral, Kitten TTS.
 //     But in the reader test (scripts/launch/reader_sample.mjs, seed 20261205) 3 of 10 places still had an off-topic
 //     pick: short, generic texts (YC one-liners, a podcast with no description) sit near any place's centre.
-//   - both, the central third AND half of the 15 text neighbours in the place (the rule now): 9 of 10 clean on that
+//   - both, the central third AND half of the 15 text neighbours in the place (the rule until the change above): 9 of 10 clean on that
 //     sample, 9 of 10 on a held-out one (seed 20261206). A region uses each work's closeness to its own cluster's
 //     centre (so picks span the region's clusters), and only inside the half of the region closest to its centre
 //     (without that, "AI-native insurance" brokers and offshore wind datacenters led Health and Design).
@@ -40,13 +58,14 @@
 //     11 and 49. Nearest other cluster centre: 1 of 27. The text space agrees with the cluster about these picks.
 //   - short or title-only texts (2 phrases or fewer): 10 of 27 and 68 of 317.
 //   - none of the place's 14 top phrases (the phrases its name was written from): 14 of 27 and 72 of 317.
-//   - none of the top phrases AND under 80% of the 15 neighbours in the place (the rule now): 7 of 27, 20 of 317,
+//   - none of the top phrases AND under 80% of the 15 neighbours in the place (the rule until the change above): 7 of 27, 20 of 317,
 //     about four times as likely to drop a flagged pick as a good one, the best ratio of those tried.
 //   - one story once, cosine 0.75 or more to a pick already taken: 2 of the 4 repeats and 2 of 317 (0.8: 1 and 0).
 //   Rebuilt with both: 7 of 27 off-topic and 3 of 4 repeats drop, 23 of 317 unflagged picks change. What is left is
 //   mostly a name that covers part of its place (c:28 "Supply chains" holds GPU compute markets; c:45 "GPUs" holds
 //   Gemini and Gemma releases, both among its top phrases): a naming fix, not a picks rule.
-// Takes about 2 minutes: the text neighbours are found by brute force for the works the rule looks at.
+// Takes some minutes: the text neighbours are found by brute force for every work the on-topic test can pass (four
+// fifths of each cluster). The log line says how long that step took.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -54,7 +73,7 @@ import { ROOT, loadAtlas, loadSpace, placeItems } from './atlas_node.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const corpus = opt('--corpus', path.join(ROOT, 'corpus'));
-const N_PICKS = 5, REGION_HALF = 0.5;
+const N_PICKS = 5;
 
 export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const NM = M.NM, all = [0, NM - 1];
@@ -65,12 +84,13 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const home = new Uint16Array(M.N).fill(65535), H = 65535;
   const worksOfCluster = D.clusters.map((c) => CA.worksOf(M, placeItems(M, 'c', c.id)).filter((v) => !M.TW[v]));
   for (const ws of worksOfCluster) for (const [v, s] of space.centre(ws)) home[v] = Math.floor(s * H);   // floor keeps "< 1/3" exact
-  // the share of a work's text neighbours in its own cluster, for the works in their cluster's central third (else 0)
-  const homeNear = new Uint8Array(M.N);
+  // the share of a work's text neighbours in its own cluster, for every work the on-topic test can pass (else 0)
+  const homeNear = new Uint8Array(M.N), tNear = Date.now();
   for (const ws of worksOfCluster) {
     const inC = new Uint8Array(M.N); for (const v of ws) inC[v] = 1;
-    for (const v of ws) if (home[v] / H < PICKS.CENTRE) homeNear[v] = Math.round(255 * near(v, inC));
+    for (const v of ws) if (home[v] / H < 1 - PICKS.MIN_FIT) homeNear[v] = Math.round(255 * near(v, inC));
   }
+  const nearSeconds = (Date.now() - tNear) / 1000;
   for (const [t, v] of D.twins) { home[t] = home[v]; homeNear[t] = homeNear[v]; }
   // one story once: two works whose texts are PICKS.SAME or closer (cosine); the page gets the pairs inside each cluster
   const Dm = space.dim, cos = (a, b) => { const x = space.vec(a), y = space.vec(b); let s = 0; for (let d = 0; d < Dm; d++) s += x[d] * y[d]; return s; };
@@ -79,10 +99,8 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const pairs = [];
   for (const ws of worksOfCluster) for (let x = 0; x < ws.length; x++) for (let y = x + 1; y < ws.length; y++) if (same(ws[x], ws[y])) pairs.push(Math.min(ws[x], ws[y]), Math.max(ws[x], ws[y]));
   const sameU32 = new Uint32Array(pairs);
-  // a region: central in its own cluster, and in the half of the region closest to the region's centre (else 1, out)
-  const regionCentre = (works) => { const rc = space.centre(works); return new Map(works.map((v) => [v, rc.get(v) < REGION_HALF ? home[v] / H : 1])); };
   const pick = (p) => ({ id: p.id, title: D.items.t[p.i], url: urlOf(p.i), source: p.source, side: p.side, date: D.items.d[p.i],
-    signal: p.signal, reason: p.reason, centre: p.centre, near: p.near, ...(p.loose ? { loose: true } : {}), ...(p.wide ? { wide: true } : {}) });
+    signal: p.signal, job: p.job, reason: p.reason, rank: p.rank, of: p.of, centre: p.centre, near: p.near, topic: p.topic });
   const places = {};
   const shareOf = (kind, id) => {
     const fm = new Uint8Array(M.N);
@@ -91,12 +109,13 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     return { works: S.n, research: S.r, share: S.share };
   };
   for (const c of D.clusters) {
-    const p = PICKS.picksFor(M, placeItems(M, 'c', c.id), N_PICKS, { centre: space.centre, near, same, topic: (v) => PICKS.topicCount(M, c.phrases, v) });
+    const p = PICKS.picksFor(M, placeItems(M, 'c', c.id), N_PICKS, { centre: space.centre, near, same, phrases: c.phrases });
     places['c:' + c.id] = { kind: 'cluster', id: c.id, code: c.code, name: c.name, region: c.region, ...shareOf('c', c.id), picks: p.map(pick) };
   }
   for (const r of D.regions) {
-    // no coreOf (launch review F2): a region's reasons speak of its own core, never one of its clusters'
-    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: regionCentre, near, same, noun: 'region', topic: (v) => PICKS.topicCount(M, r.phrases, v) });
+    // a region's lines speak of the region's middle, phrases and works. One more test: a pick is also out of the
+    // farthest fifth of its own cluster, so a work at the rim of a small cluster does not stand for a whole region
+    const p = PICKS.picksFor(M, placeItems(M, 'r', r.id), N_PICKS, { centre: space.centre, near, same, noun: 'region', phrases: r.phrases, alsoOut: (v) => home[v] / H >= 1 - PICKS.MIN_FIT });
     places['r:' + r.id] = { kind: 'region', id: r.id, code: r.code, name: r.name, ...shareOf('r', r.id), picks: p.map(pick) };
   }
   // three findings by the research share of each cluster with at least meta.few works (the page's "few" line)
@@ -115,7 +134,7 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
     allR80: D.clusters.filter((c) => places['c:' + c.id].share >= 0.8).length, allB80: D.clusters.filter((c) => places['c:' + c.id].share <= 0.2).length,
     signalled: { talks: 0, research: 0, yc: 0, news: 0, podcasts: 0 } };
   for (let v = 0; v < M.N; v++) { if (M.TW[v]) continue; const k = ['talks', 'research', 'news', 'yc', 'podcasts'][M.L[v]]; if (M.SG[v] != null) counts.signalled[k]++; }
-  return { places, findings, home, homeNear, sameU32, counts, P };
+  return { places, findings, home, homeNear, sameU32, counts, P, nearSeconds };
 }
 
 /* ---------- the start: echoes, recent works and their nearest older work from the other group (5 Dec 2026) ----------
@@ -221,7 +240,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const A = loadAtlas();
   const space = loadSpace(A.D, corpus);
   const t0 = Date.now();
-  const { places, findings, home, homeNear, sameU32, counts } = buildPicks(A, space);
+  const { places, findings, home, homeNear, sameU32, counts, nearSeconds } = buildPicks(A, space);
   const fresh = buildFresh(A, space, loadTitleSpace(A.D, corpus));
   const atlasFile = path.join(ROOT, 'atlas-v4', 'atlas.v1.json');
   const out = {
@@ -234,6 +253,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   fs.writeFileSync(file, JSON.stringify(out));
   const np = Object.values(places).map((p) => p.picks.length);
   console.log(`${file} ${(fs.statSync(file).size / 1e3).toFixed(0)} kB in ${Date.now() - t0} ms: ${np.length} places, picks per place ${Math.min(...np)} to ${Math.max(...np)}, ${np.filter((x) => x < 3).length} under 3`);
+  console.log(`text neighbours for homeNear: ${nearSeconds.toFixed(1)} s; peak memory ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB`);
   for (const f of findings) console.log(`${f.title}: ${f.places.map((p) => p.name + ' ' + Math.round(100 * p.share) + '%').join('; ')}`);
   console.log('counts', JSON.stringify(counts));
   console.log(`echoes ${fresh.from} to ${fresh.to}: ${fresh.candidates} candidate pairs, ${fresh.pairs.length} kept`);
