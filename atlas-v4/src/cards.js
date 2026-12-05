@@ -88,15 +88,21 @@ function tipOffTag(cx, cy) {
     return;
   }
 }
-/* the hover ring on a dot: a DOM ring, so a hover never draws the map */
+/* the hover ring on a dot: an SVG circle over the map (DOM, so a hover never draws the map). Its centre is the dot's
+   drawn centre: the dot shader puts a dot at VX * dpr canvas pixels, and the canvas shows its round(W * dpr) pixels
+   in W css px, so the ring sits at VX * dpr * W / canvas width, unrounded (an SVG circle is drawn at its exact
+   centre; a bordered div snaps to the pixel grid). Peter, 5 Dec 2026: the ring sat up and left of its dot */
 const hoverRing = $('hoverring');
+const hoverCircle = (() => { const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), c = document.createElementNS(ns, 'circle'); svg.setAttribute('aria-hidden', 'true'); svg.append(c); hoverRing.append(svg); return c; })();
 function placeHoverRing() {
   const h = st.hover, v = st.view;
   if (!h || h.kind !== 'i' || h.id === st.picked || st.drag) { hoverRing.hidden = true; return; }
-  const fm = focusMask(), r = (fm && fm[h.id] ? Math.max(2.2, dotRad(v.k) + 0.9) : dotRad(v.k)) + 3, x = VX(v, M.X[h.id]), y = VY(v, M.Y[h.id]);
-  hoverRing.hidden = false; hoverRing.style.width = hoverRing.style.height = (2 * r) + 'px';
-  hoverRing.style.transform = 'translate(' + (x - r - 0.75).toFixed(1) + 'px,' + (y - r - 0.75).toFixed(1) + 'px)';
+  const fm = focusMask(), r = (fm && fm[h.id] ? Math.max(2.2, dotRad(v.k) + 0.9) : dotRad(v.k)) + 3, c = hoverDotCentre(h.id);
+  hoverRing.hidden = false;
+  hoverCircle.setAttribute('cx', c[0].toFixed(3)); hoverCircle.setAttribute('cy', c[1].toFixed(3)); hoverCircle.setAttribute('r', (r - 0.75).toFixed(3));   // the stroke's middle: the old ring's 1.5 px border inside 2r
 }
+/* a dot's drawn centre in css px of the map: the shader's VX * dpr, scaled back by the canvas's real css/pixel ratio */
+function hoverDotCentre(i) { const v = st.view; return [VX(v, M.X[i]) * dpr * v.W / (glc.width || 1), VY(v, M.Y[i]) * dpr * v.H / (glc.height || 1)]; }
 /* the pinned card: the work's link, its cluster and a close, beside its dot; it follows the dot and hides out of view */
 let pinEl = null, pinFor = -1;
 function renderPin(force) {

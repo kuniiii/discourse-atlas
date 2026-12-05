@@ -173,9 +173,12 @@ function prefetchLabels() {
    Placement is in map units, per zoom step (the pixel scale times ZT.F from that threshold): greedy, in priority order
    (the focus's works; then works in the window and the sources kept; then rank within their own group, an unranked
    work counted as the middle of its group; then how central the work sits in its cluster), each title trying the
-   right of its dot, then the left, above, below; never over another title, a titled dot or a word of the step. A step
-   keeps every title of the step before on the same side (the map grows, titles do not) and adds what now fits, so a
-   pan never moves a title and a zoom in only adds. Steps are built in slices: a frame's budget, then idle time.
+   right of its dot, then the left, above, below and the four diagonals (a title left of its dot is set flush right,
+   toward it); never over another title, a word of the step or any dot (an occupancy grid of every drawn dot's disc,
+   its radius at the step plus 2 px, in map units): a title that fits nowhere is dropped, never drawn over a dot
+   (Peter, 5 Dec 2026: "needs some prevent overlap algo"). A step keeps every title of the step before on the same
+   side (the map grows, titles do not) unless a dot now sits under it, and adds what now fits, so a pan never moves
+   a title and a zoom in only adds. Steps are built in slices: a frame's budget, then idle time.
    Each frame a title fades out (LFADE) when it would cover a word, a region name, a callout, the tag or the lens, or
    leave the open area. Works outside the window or the sources kept come last and draw faded, like their dots.
    Exports: ZT, ZT_FONT, titleFrame, ztScale0, ztStepOf, ztPlaced, prefetchTitles, ztstats. */
@@ -225,17 +228,28 @@ function ztLines(i) {
   return T;
 }
 const ztW = (i) => ztLines(i).w;
-const ztSpriteKey = (i, sd) => 'zt|' + (sd === 1 ? 'r|' : 'l|') + ztLines(i).key;
-/* a title's box around its dot, in px: right, left (its lines set flush right, toward the dot), above, below */
-const ZT_SIDES = [0, 1, 2, 3];
+const ztSpriteKey = (i, sd) => 'zt|' + (ztFlushR(sd) ? 'r|' : 'l|') + ztLines(i).key;
+/* a title's box around its dot, in px: 0 right, 1 left, 2 above, 3 below, 4 up right, 5 up left, 6 down right,
+   7 down left. A box left of the dot (1, 5, 7) has its lines set flush right, toward the dot */
+const ZT_SIDES = [0, 1, 2, 3, 4, 5, 6, 7], ZT_DIAG = 4;
+const ztFlushR = (sd) => sd === 1 || sd === 5 || sd === 7;
 function ztBoxPx(i, sd) {
-  const T = ztLines(i), w = T.w, h = T.h, g = ZT.GAP;
-  return sd === 0 ? [g, -h / 2, g + w, h / 2] : sd === 1 ? [-g - w, -h / 2, -g, h / 2] : sd === 2 ? [-3, -h - 3, w - 3, -3] : [-3, 3, w - 3, h + 3];
+  const T = ztLines(i), w = T.w, h = T.h, g = ZT.GAP, c = ZT_DIAG;
+  switch (sd) {
+    case 0: return [g, -h / 2, g + w, h / 2];
+    case 1: return [-g - w, -h / 2, -g, h / 2];
+    case 2: return [-3, -h - 3, w - 3, -3];
+    case 3: return [-3, 3, w - 3, h + 3];
+    case 4: return [c, -h - c, c + w, -c];
+    case 5: return [-c - w, -h - c, -c, -c];
+    case 6: return [c, c, c + w, c + h];
+    default: return [-c - w, c, -c, c + h];
+  }
 }
 /* is a work in range: in the window (any month under recency decay) and in the sources kept */
 const ztInRange = (i, lm, mw) => (!lm || !!lm[i]) && (mw ? true : CA.dotInW(M, i, st.win));
 const zt = { key: '', steps: [], prev: [], job: null, cand: null };
-const ztKey = () => [phone() ? 1 : 0, st.view.s0.toFixed(1), focusKey(st.focus), wkey(), lensKey(), J.ld].join('|');
+const ztKey = () => [phone() ? 1 : 0, st.view.s0.toFixed(1), focusKey(st.focus), wkey(), lensKey(), J.ld, J.r, J.emph].join('|');
 function ztSync() { const key = ztKey(); if (key !== zt.key) { if (zt.steps.length) zt.prev = zt.steps; zt.key = key; zt.steps = []; zt.job = null; zt.cand = null; } }
 function ztCands() {
   if (zt.cand) return zt.cand;
@@ -254,12 +268,12 @@ function ztStep(m, lim) {
   let Jb = zt.job;
   if (!Jb || Jb.m !== m) {
     const s = ztS(m), v = st.view, k = s / v.s0, prev = m ? zt.steps[m - 1] : null, CELL = 128 / s, hash = new Map();
-    Jb = zt.job = { m, s, pos: 0, hash, CELL, at: new Map(), cand: ztCands() };
+    Jb = zt.job = { m, s, pos: 0, hash, CELL, at: new Map(), cand: ztCands(), dots: ztDotGrid(s, k) };
     if (k >= 1) for (const j of placement(bandOf(Math.min(k, K_MAX))).terms) {   // the step's words, at their size there
       const fs = termFS(j, k), w = (termW10(j) * fs / 10 + 3) / s, h = (fs * 0.95) / s;
       ztAdd(Jb, [TERMS[j][1] - w / 2, TERMS[j][2] - h / 2, TERMS[j][1] + w / 2, TERMS[j][2] + h / 2]);
     }
-    if (prev) for (const [i, sd] of prev.at) { ztAdd(Jb, ztBoxW(i, sd, s)); ztAdd(Jb, ztDotW(i, s)); Jb.at.set(i, sd); }
+    if (prev) for (const [i, sd] of prev.at) { const B = ztBoxW(i, sd, s); if (!ztDotsClear(Jb.dots, B, i)) continue; ztAdd(Jb, B); ztAdd(Jb, ztDotW(i, s)); Jb.at.set(i, sd); }   // a dot that came under it (rare: two dots almost on one spot) drops it
   }
   const C = Jb.cand, s = Jb.s;
   let c = 0;
@@ -267,7 +281,7 @@ function ztStep(m, lim) {
     const i = C[Jb.pos++];
     if (Jb.at.has(i)) continue;
     const D = ztDotW(i, s);
-    if (ztFits(Jb, D)) for (const sd of ZT_SIDES) { const B = ztBoxW(i, sd, s); if (ztFits(Jb, B)) { ztAdd(Jb, B); ztAdd(Jb, D); Jb.at.set(i, sd); break; } }
+    if (ztFits(Jb, D)) for (const sd of ZT_SIDES) { const B = ztBoxW(i, sd, s); if (ztFits(Jb, B) && ztDotsClear(Jb.dots, B, i)) { ztAdd(Jb, B); ztAdd(Jb, D); Jb.at.set(i, sd); break; } }
     if ((++c & 127) === 0 && !lim()) { ztstats.buildMs += performance.now() - t0; return false; }
   }
   zt.steps[m] = { m, s, at: Jb.at }; zt.job = null; ztstats.built++; ztstats.buildMs += performance.now() - t0;
@@ -275,6 +289,38 @@ function ztStep(m, lim) {
 }
 const ztPadW = () => (phone() ? 4 : 2);
 function ztBoxW(i, sd, s) { const b = ztBoxPx(i, sd), p = ztPadW(), x = M.X[i], y = M.Y[i]; return [x + (b[0] - p) / s, y + (b[1] - p / 2) / s, x + (b[2] + p) / s, y + (b[3] + p / 2) / s]; }
+/* the occupancy grid of the dots at a step: every drawn dot (ORDER) by its cell (cells of 16 px at the step, fewer
+   when that would pass 4M cells), its disc's radius in map units (the dot's radius at the step's zoom, a focus
+   work's the larger one, plus 2 px). Typed arrays: a cell's dots are it[st[c] .. st[c + 1]) */
+let ztExt = null;
+function ztDotGrid(s, k) {
+  if (!ztExt) { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const i of ORDER) { a = Math.min(a, M.X[i]); b = Math.min(b, M.Y[i]); c = Math.max(c, M.X[i]); d = Math.max(d, M.Y[i]); } ztExt = [a, b, c, d]; }
+  const [x0, y0, x1, y1] = ztExt, fm = isEmpty(st.focus) ? null : fMask(st.focus), r0 = dotRad(k), r1 = Math.max(2.2, r0 + 0.9);
+  const C = Math.max(16 / s, Math.sqrt((x1 - x0) * (y1 - y0) / 4e6)), nx = Math.floor((x1 - x0) / C) + 1, ny = Math.floor((y1 - y0) / C) + 1;
+  const cell = new Int32Array(ORDER.length), start = new Int32Array(nx * ny + 1), it = new Int32Array(ORDER.length), R = new Float32Array(N);
+  let rmax = 0;
+  ORDER.forEach((i, n) => {
+    const r = ((fm && fm[i] ? r1 : r0) + 2) / s; R[i] = r; if (r > rmax) rmax = r;
+    const c = Math.floor((M.Y[i] - y0) / C) * nx + Math.floor((M.X[i] - x0) / C); cell[n] = c; start[c + 1]++;
+  });
+  for (let c = 0; c < nx * ny; c++) start[c + 1] += start[c];
+  const fill = start.slice(0, nx * ny);
+  ORDER.forEach((i, n) => { it[fill[cell[n]]++] = i; });
+  return { C, x0, y0, nx, ny, start, it, R, rmax };
+}
+/* does box B (map units) keep clear of every dot's disc but its own dot's (i)? */
+function ztDotsClear(Dg, B, i) {
+  const { C, x0, y0, nx, ny, start, it, R } = Dg, m = Dg.rmax, X = M.X, Y = M.Y;
+  const a0 = Math.max(0, Math.floor((B[0] - m - x0) / C)), a1 = Math.min(nx - 1, Math.floor((B[2] + m - x0) / C));
+  const b0 = Math.max(0, Math.floor((B[1] - m - y0) / C)), b1 = Math.min(ny - 1, Math.floor((B[3] + m - y0) / C));
+  for (let b = b0; b <= b1; b++) for (let c = b * nx + a0, ce = b * nx + a1; c <= ce; c++) for (let q = start[c], qe = start[c + 1]; q < qe; q++) {
+    const j = it[q];
+    if (j === i) continue;
+    const x = X[j], y = Y[j], dx = x < B[0] ? B[0] - x : x > B[2] ? x - B[2] : 0, dy = y < B[1] ? B[1] - y : y > B[3] ? y - B[3] : 0, r = R[j];
+    if (dx * dx + dy * dy < r * r) return false;
+  }
+  return true;
+}
 function ztDotW(i, s) { const x = M.X[i], y = M.Y[i], r = 4 / s; return [x - r, y - r, x + r, y + r]; }
 function ztFits(Jb, B) {
   const C = Jb.CELL;
@@ -333,7 +379,7 @@ function titleFrame(now, full) {
       if (X < wx0 || X > wx1 || Y < wy0 || Y > wy1) continue;
       const x = VX(v, X), y = VY(v, Y), b = ztBoxPx(i, sd), B = [x + b[0], y + b[1], x + b[2], y + b[3]];
       if (B[0] < open[0] || B[2] > open[2] || B[1] < open[1] || B[3] > open[3] || callout.has(i) || hit(B)) { if (B[2] > open[0] && B[0] < open[2] && B[3] > open[1] && B[1] < open[3]) hidden++; continue; }
-      const key = i * 4 + sd;
+      const key = i * 8 + sd;
       let e = ztl.get(key);
       if (!e) { e = { a: st.noFade ? 1 : 0, want: 1, S: null, i, sd }; ztl.set(key, e); }
       e.want = 1; e.x = x; e.y = y; e.B = B; e.foc = !!(fm && fm[i]); e.inR = ztInRange(i, lm, mw);
@@ -346,7 +392,7 @@ function titleFrame(now, full) {
     if (!e.want || e.S) continue;
     const k = ztSpriteKey(e.i, e.sd);
     let S = sprites.get(k);
-    if (!S && (full || performance.now() - t1 < 2)) { S = getSprite(k, () => rasterZTitle(ztLines(e.i), e.sd === 1)); out.rast++; }
+    if (!S && (full || performance.now() - t1 < 2)) { S = getSprite(k, () => rasterZTitle(ztLines(e.i), ztFlushR(e.sd))); out.rast++; }
     if (S) e.S = S; else out.busy = true;
   }
   if (out.rast) { ztstats.raster += out.rast; ztstats.rasterMs += performance.now() - t1; }
@@ -379,7 +425,7 @@ function prefetchTitles(lim) {
       const sd = P.at.get(i), k = ztSpriteKey(i, sd);
       if (sprites.has(k)) continue;
       if (!lim()) return false;
-      getSprite(k, () => rasterZTitle(ztLines(i), sd === 1));
+      getSprite(k, () => rasterZTitle(ztLines(i), ztFlushR(sd)));
     }
   }
   return true;
