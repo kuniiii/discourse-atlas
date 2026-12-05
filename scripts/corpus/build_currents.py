@@ -18,6 +18,14 @@ Each of the 30 consensus runs draws its own quarter-balanced sample of CAP arXiv
 graph and runs Louvain once, so the currents do not hang on one draw (a first build with one fixed sample moved more
 between draws, ARI 0.55, than between 90% resamples, 0.68; sources-history.md). The described graph (edges, core
 phrases) averages the 30 graphs.
+
+Frozen communities (area.yaml currents.frozen, since 5 Dec 2026): Louvain's result depends on the order the phrases
+enter the graph, and that order (phrases.json, by document frequency) moves when a non-voting source such as a podcast
+show is added, though the graph itself does not change. With currents.frozen naming a file, the communities, their
+order and stability are taken from it, after a check that the averaged graph is the one they were found on (the same
+phrases, edges and weights to 9 decimals: graph_fingerprint); membership, counts, shares, core phrases and edges are
+recomputed from today's items. A changed graph stops the build: remove currents.frozen to find the communities again.
+  .venv/bin/python -I scripts/corpus/build_currents.py --freeze   write the frozen file from this build's currents.json
 """
 import json, os, math, collections, itertools, sys
 import networkx as nx
@@ -168,11 +176,36 @@ def consensus(G, res):
     return comms, stab, round(sum(aris) / len(aris), 3)
 
 
-def describe(comms, stab, G, items, P, denom, old_items):
+def averaged_graph(items, P, keys, seeds, base=None, fractional=True):
+    """The averaged graph of the consensus runs (as consensus_draws builds it), without running Louvain."""
+    base = base_voters(items) if base is None else base
+    graphs = [build_graph(P, keys, base | set(capped_draw(items, sd)), fractional) for sd in seeds]
+    U = nx.Graph()
+    U.add_nodes_from(keys)
+    acc = collections.defaultdict(list)
+    for G in graphs:
+        for a, b, d in G.edges(data=True):
+            acc[tuple(sorted((a, b)))].append(d)
+    for (a, b), ds in acc.items():
+        U.add_edge(a, b, weight=sum(d["weight"] for d in ds) / len(graphs), npmi=round(sum(d["npmi"] for d in ds) / len(ds), 3),
+                   n=round(sum(d["n"] for d in ds) / len(ds)), in_runs=len(ds))
+    return U
+
+
+def graph_fingerprint(U):
+    """sha256 of the averaged graph: its phrases, and its edges with weights to 9 decimals, in key order (the float
+    sums move in the last bits with the order items are read in, so exact weights would not compare)."""
+    import hashlib
+    rows = sorted(U.nodes()) + sorted(f"{min(a, b)}|{max(a, b)}|{d['weight']:.9f}|{d['in_runs']}" for a, b, d in U.edges(data=True))
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()
+
+
+def describe(comms, stab, G, items, P, denom, old_items, order=None):
     """One row per community, in a fixed order whatever the hash seed: communities by summed df (ties by their first
-    phrase), phrases by df (ties by key), core phrases by strength (ties by key), edges by weight (ties by a, b)."""
+    phrase), or in `order` (frozen communities); phrases by df (ties by key), core phrases by strength (ties by key),
+    edges by weight (ties by a, b)."""
     out = []
-    for c in sorted(comms, key=lambda c: (-sum(P[k]["df"] for k in c), min(c))):
+    for c in (order or sorted(comms, key=lambda c: (-sum(P[k]["df"] for k in c), min(c)))):
         ph = sorted(c, key=lambda k: (-P[k]["df"], k))
         # membership: an item belongs if it carries two of the community's phrases, or one multi-word phrase;
         # a single one-word phrase ("law", "flash") is too ambiguous to pull an item in on its own
@@ -207,7 +240,32 @@ def main():
     P = {p["key"]: p for p in PJ["phrases"]}
     keys = graph_keys(items, P)
     res = float(os.environ.get("RES", CFG.get("resolution", 3.0)))
-    comms, stab, run_agree, G = consensus_draws(items, P, keys, res, [f"run{n}" for n in range(RUNS)])
+    frozen_rel = CFG.get("frozen")
+    if "--freeze" in sys.argv:   # write the frozen file from the currents.json on disk and the graph of these inputs
+        cur = json.load(open(paths.out("currents.json")))
+        U = averaged_graph(items, P, keys, [f"run{n}" for n in range(RUNS)])
+        assert {k for c in cur["communities"] for k in c["phrases"]} <= set(U.nodes()), "currents.json is not from this graph"
+        json.dump({"made": "scripts/corpus/build_currents.py --freeze: the communities of corpus/currents.json, in order, "
+                           "with the fingerprint of the graph they were found on (build_currents.py docstring)",
+                   "fingerprint": graph_fingerprint(U), "graph": cur["graph"], "consensus": cur["consensus"],
+                   "communities": [{"id": c["id"], "phrases": sorted(c["phrases"]), "stability": c["stability"]} for c in cur["communities"]]},
+                  open(os.path.join(ROOT, frozen_rel or "corpus/currents-frozen.json"), "w"), ensure_ascii=False, indent=0)
+        print("froze", len(cur["communities"]), "communities into", frozen_rel or "corpus/currents-frozen.json")
+        return
+    order = None
+    if frozen_rel:
+        F = json.load(open(os.path.join(ROOT, frozen_rel)))
+        G = averaged_graph(items, P, keys, [f"run{n}" for n in range(RUNS)])
+        fp = graph_fingerprint(G)
+        if fp != F["fingerprint"]:
+            sys.exit(f"build_currents: the graph differs from the one the frozen communities ({frozen_rel}) were found on "
+                     f"(fingerprint {fp[:12]} against {F['fingerprint'][:12]}): the voters or their phrases changed. Remove "
+                     "currents.frozen from area.yaml to find the communities again (their names then need a new naming step).")
+        order = [frozenset(c["phrases"]) for c in F["communities"]]
+        comms, stab, run_agree = order, {c: f["stability"] for c, f in zip(order, F["communities"])}, F["consensus"]["single_run_agreement_ari"]
+        print("frozen communities:", len(order), "from", frozen_rel, "(graph fingerprint matches)")
+    else:
+        comms, stab, run_agree, G = consensus_draws(items, P, keys, res, [f"run{n}" for n in range(RUNS)])
     N = len(base_voters(items)) + CAP
     comms = [c for c in comms if len(c) >= MIN_PHRASES]
     denom = collections.Counter((it["lens"], it["period"]) for it in items.values())
@@ -219,12 +277,13 @@ def main():
     old_items = {}
     for ci, c in enumerate((old["currents"] if isinstance(old, dict) else old) or []):
         old_items[ci] = {"name": c["name"], "ids": {i for i in items if ci in (items[i].get("currents_old") or [])}}
-    out = describe(comms, stab, G, items, P, denom, old_items)
+    out = describe(comms, stab, G, items, P, denom, old_items, order)
     json.dump({"made_by": "code: phrase co-occurrence graph, Louvain communities; names later by a model",
                "denominators": {f"{a}|{b}": n for (a, b), n in denom.items()},
                "graph": {"phrases": G.number_of_nodes(), "edges": G.number_of_edges(), "voters_per_run": N,
                          "counting": "fractional: each pair within an item counts 1/(k-1); floor and NPMI on whole counts"},
-               "consensus": {"runs": RUNS, "arxiv_draw_per_run": CAP, "keep_pair_if_together": KEEP_TOGETHER, "single_run_agreement_ari": run_agree},
+               "consensus": {"runs": RUNS, "arxiv_draw_per_run": CAP, "keep_pair_if_together": KEEP_TOGETHER, "single_run_agreement_ari": run_agree,
+                             **({"frozen": frozen_rel} if order else {})},
                **({} if old is not None else {"old_overlay": f"skipped: {old_rel} missing" if old_rel else "skipped: none named in area.yaml"}),
                "communities": out},
               open(paths.out("currents.json"), "w"), ensure_ascii=False)
