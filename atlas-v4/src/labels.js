@@ -179,7 +179,7 @@ function prefetchLabels() {
    Each frame a title fades out (LFADE) when it would cover a word, a region name, a callout, the tag or the lens, or
    leave the open area. Works outside the window or the sources kept come last and draw faded, like their dots.
    Exports: ZT, ZT_FONT, titleFrame, ztScale0, ztStepOf, ztPlaced, prefetchTitles, ztstats. */
-const ZT = { F: 1.25, LINE: 14, GAP: 5, CLIP: 46, CLIP_PHONE: 28, OUT_A: 0.38 };
+const ZT = { F: 1.25, LINE: 14, LH: 13, GAP: 5, MAXW: 172, MAXW_PHONE: 150, LINES: 3, OUT_A: 0.38 };   // about 30 characters a line
 const ZT_FONT = '400 11px ' + SANS;
 const ztstats = { built: 0, buildMs: 0, raster: 0, rasterMs: 0, shown: 0, hidden: 0, frameMs: 0 };
 let ztBase = 0;
@@ -212,17 +212,24 @@ function ztOrder() {
   ztStatic = { order: ORDER.slice().sort((a, b) => rk(a) - rk(b) || cen[a] - cen[b] || a - b), cen, rk };
   return ztStatic;
 }
-const ztTC = [[], []], ztWC = [null, null];   // per item, desktop and phone: the clipped title and its width
-const ztText = (i) => { const p = phone() ? 1 : 0; let t = ztTC[p][i]; if (t == null) t = ztTC[p][i] = CA.clip(titleOf(i), p ? ZT.CLIP_PHONE : ZT.CLIP); return t; };
-function ztW(i) {
-  const p = phone() ? 1 : 0, W = ztWC[p] || (ztWC[p] = new Float32Array(N));
-  if (!W[i]) { mctx.font = ZT_FONT; mctx.letterSpacing = '0px'; W[i] = Math.ceil(mctx.measureText(ztText(i)).width) + 1; }
-  return W[i];
+/* a title in lines: at most ZT.LINES (2 on a phone) of at most ZT.MAXW px; only a longer title ends in an ellipsis */
+const ztTC = [[], []];
+function ztLines(i) {
+  const p = phone() ? 1 : 0;
+  let T = ztTC[p][i];
+  if (!T) {
+    mctx.font = ZT_FONT; mctx.letterSpacing = '0px';
+    const mw = (t) => mctx.measureText(t).width, r = wrapLines(titleOf(i), p ? ZT.MAXW_PHONE : ZT.MAXW, p ? 2 : ZT.LINES, mw);
+    T = ztTC[p][i] = { lines: r.lines, clipped: r.clipped, w: Math.ceil(Math.max(...r.lines.map(mw))) + 1, h: r.lines.length * ZT.LH + 2, key: r.lines.join('\n') };
+  }
+  return T;
 }
-/* a title's box around its dot, in px: right, left, above, below */
+const ztW = (i) => ztLines(i).w;
+const ztSpriteKey = (i, sd) => 'zt|' + (sd === 1 ? 'r|' : 'l|') + ztLines(i).key;
+/* a title's box around its dot, in px: right, left (its lines set flush right, toward the dot), above, below */
 const ZT_SIDES = [0, 1, 2, 3];
 function ztBoxPx(i, sd) {
-  const w = ztW(i), h = ZT.LINE, g = ZT.GAP;
+  const T = ztLines(i), w = T.w, h = T.h, g = ZT.GAP;
   return sd === 0 ? [g, -h / 2, g + w, h / 2] : sd === 1 ? [-g - w, -h / 2, -g, h / 2] : sd === 2 ? [-3, -h - 3, w - 3, -3] : [-3, 3, w - 3, h + 3];
 }
 /* is a work in range: in the window (any month under recency decay) and in the sources kept */
@@ -337,9 +344,9 @@ function titleFrame(now, full) {
   const t1 = performance.now();
   for (const e of ztl.values()) {
     if (!e.want || e.S) continue;
-    const k = 'zt|' + ztText(e.i);
+    const k = ztSpriteKey(e.i, e.sd);
     let S = sprites.get(k);
-    if (!S && (full || performance.now() - t1 < 2)) { S = getSprite(k, () => rasterZTitle(ztText(e.i))); out.rast++; }
+    if (!S && (full || performance.now() - t1 < 2)) { S = getSprite(k, () => rasterZTitle(ztLines(e.i), e.sd === 1)); out.rast++; }
     if (S) e.S = S; else out.busy = true;
   }
   if (out.rast) { ztstats.raster += out.rast; ztstats.rasterMs += performance.now() - t1; }
@@ -369,10 +376,10 @@ function prefetchTitles(lim) {
     for (const [i] of P.at) {
       const x = VX(v, M.X[i]), y = VY(v, M.Y[i]);
       if (x < i0.l - 100 || x > v.W - i0.r + 100 || y < i0.t - 40 || y > v.H - i0.b + 40) continue;
-      const k = 'zt|' + ztText(i);
+      const sd = P.at.get(i), k = ztSpriteKey(i, sd);
       if (sprites.has(k)) continue;
       if (!lim()) return false;
-      getSprite(k, () => rasterZTitle(ztText(i)));
+      getSprite(k, () => rasterZTitle(ztLines(i), sd === 1));
     }
   }
   return true;

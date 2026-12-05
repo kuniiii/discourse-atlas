@@ -146,6 +146,12 @@ function checkInvariants(again) {
     if (st.tab !== 'focus' || pn == null) ok('panel = tag = bar', chips === want, 'panel not on the Focus tab; chips ' + chips + ' of ' + want);
     else ok('panel = tag = bar', pn === tn && tn === sn && chips === want, 'panel ' + pn + ', tag ' + tn + ', count ' + sn + ', chips ' + chips + ' of ' + want);
   }
+  { // titles when zoomed in: never over each other, a word, a region name, a mark, a callout, a spot name or the tag
+    const T = st.drawn.filter((L) => L.kind === 'zt'), O = st.drawn.filter((L) => L.kind !== 'zt' && (L.kind !== 't' || L.a == null || L.a > 0.05)).map((L) => L.box).concat(st.tagRect ? [st.tagRect] : []);
+    const hit = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+    let bad = 0; T.forEach((A, n) => { if (T.some((B, m) => m > n && hit(A.box, B.box)) || O.some((B) => hit(A.box, B))) bad++; });
+    ok('zoom titles clear', T.length ? !bad : null, T.length ? T.length + ' titles, ' + bad + ' over another label or the tag' : 'no titles at this zoom' + (J.ti ? '' : ' (switched off)'));
+  }
   if (!again && res.some((r) => r.pass === false)) { clearTimeout(invT); invT = setTimeout(() => checkInvariants(true), 300); return st.inv; }
   st.inv = res;
   const fk = focusKey(f);

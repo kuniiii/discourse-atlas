@@ -691,6 +691,35 @@ window.atlasSelfTest = async function () {
       off === 0 && back > 0 && offAgain && onAgain > 0 && /%22ti%22%3Afalse|"ti":false/.test(hOff) && !/ti/.test(decodeURIComponent((hOn.match(/[#&]j=([^&]*)/) || ['', ''])[1])) && !!jig && jig.type === 'checkbox' && jig.checked,
       { off, back, offAgain, onAgain, hOff: hOff.slice(0, 120) });
     st.view = keepV; setWindow(keepW); st.noFade = true; draw(); }
+  // long titles wrap (Peter, 5 Dec 2026: "the ellipsis cuts useful stuff very early"): titles when zoomed in, the lens's
+  // rim labels and the titles in place run to 2 lines (3 for a title when zoomed in) before any ellipsis; no line is wider than its max
+  { const fitsIn = (t, W, L, mw, ind) => { const w = String(t).split(/\s+/).filter(Boolean); let n = 0, k = 0; while (k < w.length) { let line = w[k++]; if (mw(line) > W - (n ? 0 : ind || 0)) return false; while (k < w.length && mw(line + ' ' + w[k]) <= W - (n ? 0 : ind || 0)) line += ' ' + w[k++]; n++; } return n <= L; };
+    const norm = (t) => String(t).split(/\s+/).filter(Boolean).join(' ');
+    mctx.font = ZT_FONT; mctx.letterSpacing = '0px'; const mz = (t) => mctx.measureText(t).width;
+    let wide = 0, earlyCut = 0, cut = 0, two = 0, n = 0;
+    for (const i of ORDER.slice(0, 4000)) {
+      const T = ztLines(i), full = titleOf(i); n++; mctx.font = ZT_FONT;
+      if (T.lines.length > ZT.LINES || T.lines.some((l) => mz(l) > ZT.MAXW + 0.5)) wide++;
+      if (T.lines.length >= 2) two++;
+      if (T.clipped) cut++;
+      if (fitsIn(full, ZT.MAXW, ZT.LINES, mz) && (T.clipped || /…$/.test(T.lines[T.lines.length - 1]) && !/…$/.test(full) || T.lines.join(' ') !== norm(full))) earlyCut++;
+    }
+    ok('titles when zoomed in wrap: at most ' + ZT.LINES + ' lines of ' + ZT.MAXW + ' px, and no ellipsis on a title that fits in them', n > 1000 && !wide && !earlyCut && two > 0, { n, wide, earlyCut, twoOrMore: two, clipped: cut });
+    // the lens at a deep zoom: its rim labels in up to 2 lines, none wider than its column, no ellipsis on one that fits, the columns apart
+    commit({ where: null, what: null }, {}); pick(-1); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 6, cx: TERMS[0][1], cy: TERMS[0][2] }); draw();
+    setTool('lens', [st.view.ox, st.view.oy]); LP.R = 110; draw(); drawOverlay(st.view);
+    const mm = (t) => measure(t, 'mark'), H = LP.hits, ovl = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    let lw = 0, lcut = 0, lov = 0, l2 = 0;
+    H.forEach((h, k) => { const hw = measure(h.head + ' ', 'markB'); if (h.lines.length > 2 || hw + mm(h.lines[0]) > h.maxW + 1 || h.lines.slice(1).some((l) => mm(l) > h.maxW + 1)) lw++; if (h.lines.length === 2) l2++;
+      if (fitsIn(titleOf(h.i), h.maxW, 2, mm, hw) && h.lines.join(' ') !== norm(titleOf(h.i))) lcut++; for (const g of H.slice(k + 1)) if (ovl(h.box, g.box)) lov++; });
+    const zClear = st.drawn.filter((L) => L.kind === 'zt').every((L) => !H.some((h) => ovl(L.box, h.box)));
+    setTool('pan'); draw();
+    ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
+    // titles in place: a place's picks beside their dots in up to 2 lines
+    commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); st.view = fitTo(whereFrame(st.focus.where)); draw(); draw();
+    const tl = st.titles.filter((t) => t.grp === 'focus'), tcut = tl.filter((t) => fitsIn(titleOf(t.i), TITLE_W, 2, mm, measure(t.head + ' ', 'markB')) && /…/.test(t.text) && !/…/.test(titleOf(t.i))).length;
+    ok('titles in place wrap to 2 lines before an ellipsis', tl.length >= 1 && !tcut, { titles: tl.length, earlyCut: tcut, texts: tl.map((t) => t.text.slice(0, 50)) });
+    commit({ where: null, what: null }, {}); draw(); }
   // visitor mode: no internal word in what a visitor reads, over every kind of focus, the About tab, a card and a hover card
   { const seen = [], bad = [];
     const look = (label) => { const t = visibleWords(); seen.push(label); for (const re of VISITOR_BAD) { const m = t.match(re); if (m) bad.push(label + ': …' + t.slice(Math.max(0, m.index - 40), m.index + 20).replace(/\s+/g, ' ') + '…'); } };

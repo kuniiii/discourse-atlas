@@ -97,9 +97,9 @@ for (const s of STEPS) {
     cell('tag on the main piece, in view', (d) => (d.match(/piece (\d+|0) of (\d+)/) || ['', ''])[0].replace('piece ', 'p').replace(' of ', '/')),
     cell('80% inside the outline', (d) => (d.match(/\((\d+)%\)/) || ['', ''])[1] ? d.match(/\((\d+)%\)/)[1] + '%' : ''),
     cell('drawn = counted (in view)'), cell('what word among its works'), cell('no layer from an earlier focus'), cell('hover card clear of the tag'), cell('panel = tag = bar'),
-    cell('word click opened its own', (d) => (d.match(/^“[^”]+” (spot|place)/) || ['', ''])[1]), cell('titles in place', (d) => (d.match(/^(\d+) of (\d+)/) || [''])[0].replace(' of ', '/')), String(w)]);
+    cell('word click opened its own', (d) => (d.match(/^“[^”]+” (spot|place)/) || ['', ''])[1]), cell('titles in place', (d) => (d.match(/^(\d+) of (\d+)/) || [''])[0].replace(' of ', '/')), cell('zoom titles clear', (d) => (d.match(/^(\d+) titles/) || ['', ''])[1]), String(w)]);
 }
-const head = ['step', 'focus n', 'tag', 'inside', 'drawn=cnt', 'word', 'stale', 'hover', 'panel=tag', 'click', 'titles', 'warns'];
+const head = ['step', 'focus n', 'tag', 'inside', 'drawn=cnt', 'word', 'stale', 'hover', 'panel=tag', 'click', 'titles', 'zoom titles', 'warns'];
 const width = head.map((h, k) => Math.max(h.length, ...rows.map((r) => String(r[k]).length)));
 const line = (r) => r.map((c, k) => String(c).padEnd(width[k])).join('  ');
 const table = [line(head), line(width.map((n) => '-'.repeat(n))), ...rows.map(line)].join('\n');

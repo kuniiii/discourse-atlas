@@ -111,13 +111,18 @@ function rasterMark(j) {
     c.fillStyle = RED; c.font = FONTS.markB; c.fillText(head, 11, 0); c.font = FONTS.mark; c.fillText(t, 11 + hw, 0);
   });
 }
-/* a name with a count beside it (another spot of the word), on a halo */
+/* a name with a count beside it (another spot of the word), on a halo; the name in one or more lines (centred), the
+   count after the last */
 function rasterNameCount(word, n) {
-  const ww = measure(word, 'markB'), nw = measure(n, 'markN'), w = ww + 5 + nw, wc = w + HALO + 4, hc = 22;
+  const lines = Array.isArray(word) ? word : [word], L = lines.length, nw = measure(n, 'markN');
+  const lw = lines.map((t, k) => measure(t, 'markB') + (k === L - 1 ? 5 + nw : 0)), w = Math.max(...lw), wc = w + HALO + 4, hc = 22 + (L - 1) * 15;
   const s = makeSprite(wc, hc, wc / 2, hc / 2, 1, (c) => {
-    c.textAlign = 'left'; c.lineWidth = HALO; c.strokeStyle = GREEN;
-    c.font = FONTS.markB; c.strokeText(word, -w / 2, 0); c.font = FONTS.markN; c.strokeText(n, -w / 2 + ww + 5, 0);
-    c.fillStyle = RED; c.font = FONTS.markB; c.fillText(word, -w / 2, 0); c.font = FONTS.markN; c.fillText(n, -w / 2 + ww + 5, 0);
+    c.textAlign = 'left'; c.lineWidth = HALO;
+    for (const pass of [0, 1]) lines.forEach((t, k) => {
+      const y = (k - (L - 1) / 2) * 15, x0 = -lw[k] / 2;
+      if (pass === 0) { c.strokeStyle = GREEN; c.font = FONTS.markB; c.strokeText(t, x0, y); if (k === L - 1) { c.font = FONTS.markN; c.strokeText(n, x0 + lw[k] - nw, y); } }
+      else { c.fillStyle = RED; c.font = FONTS.markB; c.fillText(t, x0, y); if (k === L - 1) { c.font = FONTS.markN; c.fillText(n, x0 + lw[k] - nw, y); } }
+    });
   });
   s.tw = w; return s;
 }
@@ -162,20 +167,51 @@ function rasterTag(name, sub, into) {
   }, into);
   s.tw = w; s.th = h; return s;
 }
-/* a title in place: the source in bold and the title, on a paper plate (boxOf in titles.js: w + 8 by 18) */
-function rasterTitle(head, text) {
-  const hw = measure(head + ' ', 'markB'), w = hw + measure(text, 'mark') + 2, pw = w + 8, ph = 18;
+/* a title in place: the source in bold and the title in up to two lines, on a paper plate (scene.js boxOf: w + 8 by
+   18, plus TITLE_LH a line more); anchored at the middle of its left edge */
+function rasterTitle(head, lines) {
+  if (!Array.isArray(lines)) lines = [lines];
+  const hw = measure(head + ' ', 'markB'), w = Math.max(hw + measure(lines[0], 'mark'), ...lines.slice(1).map((t) => measure(t, 'mark'))) + 2, pw = w + 8, ph = TITLE_H + (lines.length - 1) * TITLE_LH;
   const s = makeSprite(pw, ph, 4, ph / 2, 0, (c) => {
     c.globalAlpha = 0.92; c.fillStyle = COL.mapbg; c.fillRect(-4, -ph / 2, pw, ph); c.globalAlpha = 1;
-    c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(head + ' ', 0, 0); c.font = FONTS.mark; c.fillText(text, hw, 0);
+    const y0 = -(lines.length - 1) * TITLE_LH / 2;
+    c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(head + ' ', 0, y0); c.font = FONTS.mark;
+    lines.forEach((t, n) => c.fillText(t, n ? 0 : hw, y0 + n * TITLE_LH));
   });
   s.tw = w; return s;
 }
-/* a work's title when zoomed in (labels.js: titles): fill and a thin halo, like a word, anchored at its left middle */
-function rasterZTitle(text) {
-  mctx.font = ZT_FONT; mctx.letterSpacing = '0px'; const w = Math.ceil(mctx.measureText(text).width) + 1, wc = w + 6, hc = 16;
+/* a work's title when zoomed in (labels.js: titles), in its lines: fill and a thin halo, like a word, anchored at its
+   left middle; flush right when it sits left of its dot */
+function rasterZTitle(T, right) {
+  const wc = T.w + 6, hc = T.h + 4, n = T.lines.length;
   const s = makeSprite(wc, hc, 3, hc / 2, 1, (c) => {
-    c.font = ZT_FONT; c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = GREEN; c.strokeText(text, 0, 0); c.fillStyle = RED; c.fillText(text, 0, 0);
+    c.font = ZT_FONT; c.textAlign = right ? 'right' : 'left'; c.lineWidth = 3;
+    const x = right ? T.w - 1 : 0;
+    T.lines.forEach((t, k) => { const y = (k - (n - 1) / 2) * ZT.LH; c.strokeStyle = GREEN; c.strokeText(t, x, y); });
+    T.lines.forEach((t, k) => { const y = (k - (n - 1) / 2) * ZT.LH; c.fillStyle = RED; c.fillText(t, x, y); });
   });
-  s.tw = w; return s;
+  s.tw = T.w; return s;
+}
+/* a text in at most maxL lines of at most maxW px (the first line maxW - indent: a bold head before it); only a text
+   longer than that ends in an ellipsis, at the end of its last line. mw(t) measures in the text's font.
+   Returns { lines, clipped } */
+function wrapLines(text, maxW, maxL, mw, indent) {
+  const words = String(text || '').split(/\s+/).filter(Boolean), lines = [], room = (n) => maxW - (n ? 0 : indent || 0);
+  let k = 0;
+  while (k < words.length && lines.length < maxL) {
+    let line = words[k++];
+    while (k < words.length && mw(line + ' ' + words[k]) <= room(lines.length)) line += ' ' + words[k++];
+    lines.push(line);
+  }
+  let clipped = k < words.length;
+  for (let n = 0; n < lines.length; n++) {   // a word wider than its line, or the last line of a text that goes on
+    const last = n === lines.length - 1 && clipped;
+    if (!last && mw(lines[n]) <= room(n)) continue;
+    let t = lines[n];
+    if (last || mw(t) > room(n)) {
+      while (t.length > 1 && mw(t + '…') > room(n)) { const sp = t.lastIndexOf(' '); t = sp > t.length * 0.5 ? t.slice(0, sp) : t.slice(0, -1); }
+      lines[n] = t.replace(/[\s,.:;!?-]+$/, '') + '…'; if (!last) { lines.length = n + 1; clipped = true; }
+    }
+  }
+  return { lines, clipped };
 }
