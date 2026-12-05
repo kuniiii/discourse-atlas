@@ -13,8 +13,14 @@ Fails (exit 1) when:
   6. a script the rerun steps name does not exist, or the map's data ships a text field beyond titles;
   7. with --public: a choice only Peter makes is still open (in facts.json, a class="todo" span or "Peter decides" on the page).
      Without --public the placeholders are listed, and build_site.py --launch fails on them too.
+  8. the block "Another method." (a separate study, method/data/codebook-study.json) does not hold: a cb_* fact differs
+     from a recount of the study's table by other code, a sentence or a mark of the block shows another number than the
+     recount, the summary file disagrees with the study's own data where that data is at hand, the summary carries
+     more than counts and names, the study's regions are no longer the map's, or the block says more than the study
+     can carry (study_checks below lists the wording rules).
 """
-import base64, collections, glob, html, json, os, re, sys
+import base64, collections, glob, hashlib, html, json, os, re, sys
+from datetime import date, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -307,6 +313,232 @@ def recompute(work, raw):
     return R, A
 
 
+# ---------- the block "Another method.": a separate study of written regions ----------
+
+STUDY = os.path.join("method", "data", "codebook-study.json")
+STUDY_SRC = os.path.join("research", "map-stability", "codebook")   # the study's own data, not in every checkout
+STUDY_KEYS = {"what", "made_by", "source", "source_sha256", "dated", "works", "model", "cost_usd", "written_regions",
+              "written", "written_by", "first_draft_from", "map_regions", "cross", "cross_first_draft", "columns_kept", "derived"}
+# words the block must not use: they would claim a check by people, or name the study's inner versions
+STUDY_BANNED = ("cluster", "codebook map", "edition", "band", "v1", "v2", "kappa", "calibrat", "validated", "confirmed",
+                "verified", "by hand", "accuracy", "ground truth", "human", "side study", "industry")
+
+
+def table_ari(table):
+    """adjusted Rand index of a table of counts, by giving every work its two labels again and asking scikit-learn"""
+    import numpy as np
+    from sklearn.metrics import adjusted_rand_score
+    t = np.array(table)
+    i, j = np.indices(t.shape)
+    return float(adjusted_rand_score(np.repeat(i.ravel(), t.ravel()), np.repeat(j.ravel(), t.ravel())))
+
+
+def table_matched(table):
+    """the most works in a matching group when rows and columns pair one to one: every way of pairing, column by
+    column, keeping for each set of rows already paired the best count so far"""
+    best = {0: 0}
+    rows = range(len(table))
+    for c in range(len(table[0])):
+        nxt = dict(best)
+        for used, got in best.items():
+            for r in rows:
+                if not used >> r & 1:
+                    k = used | 1 << r
+                    if nxt.get(k, -1) < got + table[r][c]:
+                        nxt[k] = got + table[r][c]
+        best = nxt
+    return best[(1 << len(table)) - 1]
+
+
+def study_checks(page, tpl, F, A, R):
+    """Recount the study's numbers into R and read the block against them. Fails through fail()."""
+    path = os.path.join(ROOT, STUDY)
+    if not os.path.exists(path):
+        return fail(f"{STUDY} is missing: the block \"Another method.\" has no data")
+    raw = open(path, "rb").read()
+    S = json.loads(raw)
+    cross, first, works = S["cross"], S["cross_first_draft"], S["works"]
+    written, regs = S["written"], S["map_regions"]
+
+    # the summary: counts and names only, and a table that counts every work once
+    if set(S) != STUDY_KEYS:
+        fail(f"{STUDY} has other keys than the counts and names it may carry: {sorted(set(S) ^ STUDY_KEYS)}")
+    if len(raw) >= 20000:
+        fail(f"{STUDY} is {len(raw)} bytes: more than a table of counts")
+
+    def walk(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                yield from walk(v)
+        elif isinstance(x, list):
+            yield x
+            for v in x:
+                yield from walk(v)
+        elif isinstance(x, str):
+            yield x
+    for x in walk(S):
+        if isinstance(x, list) and len(x) > max(len(written), len(regs)):
+            fail(f"{STUDY} holds a list of {len(x)}: longer than the table's sides, so not a count per region")
+        if isinstance(x, str) and (len(x) > 300 or re.search(r"https?://|www\.", x)):
+            fail(f"{STUDY} holds a link or a long text")
+    if sum(map(sum, cross)) != works or sum(map(sum, first)) != works:
+        fail(f"{STUDY}: a table does not count each of the {works} works once")
+    if [sum(r) for r in cross] != [g["works_then"] for g in regs]:
+        fail(f"{STUDY}: the rows of the table are not the regions' works")
+    if written[-1] != "None of these" or len(written) != S["written_regions"] + 1 or any(len(r) != len(written) for r in cross):
+        fail(f"{STUDY}: the columns are not the written regions and 'None of these'")
+    if len(first) != len(regs) or len(first[0]) != len(regs) + 1:
+        fail(f"{STUDY}: the first draft does not have as many written regions as the map has regions, as the caveat says")
+
+    # the study's own data, where it is at hand: the summary must be that data, and the table the per-work answers
+    src = next((d for d in dict.fromkeys(os.path.join(b, STUDY_SRC) for b in (ROOT, B.main_checkout()))
+                if os.path.isfile(os.path.join(d, "data.json"))), None)
+    if src is None:
+        notes.append(f"the study's data ({STUDY_SRC}/data.json) is not here: {STUDY} was recounted from its own table only")
+    else:
+        blob = open(os.path.join(src, "data.json"), "rb").read()
+        if hashlib.sha256(blob).hexdigest() != S["source_sha256"]:
+            fail(f"{STUDY} was written from another version of the study's data: rerun scripts/launch/codebook_study.py")
+        D = json.loads(blob)
+        v2 = D["ed"]["v2"]
+        import numpy as np
+        prob = np.frombuffer(base64.b64decode(v2["dots"]["p"]), dtype=np.uint8).reshape(len(D["dots"]["or"]), len(v2["options"]))
+        got = prob.argmax(axis=1)   # the option with the most weight; the first of equals
+        rebuilt = np.zeros((len(D["old"]), len(v2["options"])), dtype=int)
+        np.add.at(rebuilt, (np.array(D["dots"]["or"]), got), 1)
+        if rebuilt.tolist() != cross or v2["cross"] != cross or D["ed"]["v1"]["cross"] != first:
+            fail(f"{STUDY}: the table is not the study's per-work answers counted again")
+        if v2["options"] != written or [(o["code"], o["name"], o["n"]) for o in D["old"]] != [(g["code"], g["name_then"], g["works_then"]) for g in regs]:
+            fail(f"{STUDY}: the names are not the study's")
+        if D["meta"]["dots"] != works or list(v2["meta"]["model"]) != [S["model"]] or D["meta"]["cost_total"] != S["cost_usd"]:
+            fail(f"{STUDY}: works, model or cost are not the study's")
+        notes_md = os.path.join(src, "v2", "notes.md")
+        m1 = re.search(r"^Built on the night of (\d+ \w{3} \d{4})", open(notes_md).read(), re.M) if os.path.exists(notes_md) else None
+        m2 = re.search(r", (\d+ \w{3} \d{4}),", D["meta"]["names_by"])
+        days = [datetime.strptime(m.group(1), "%d %b %Y").date().isoformat() if m else None for m in (m1, m2)]
+        if days != [S["dated"]["asked"], S["dated"]["map_named"]]:
+            fail(f"{STUDY}: the dates {S['dated']['asked']} and {S['dated']['map_named']} are not the study's ({days})")
+        notes.append(f"{STUDY} is the study's data: same file hash, and the table rebuilt from {len(got):,} per-work answers")
+
+    # the study's regions must still be the map's, by code; a few may have been renamed
+    today = {r["code"]: r["name"] for r in A["regions"]}
+    renamed = [g["code"] for g in regs if g["code"] in today and today[g["code"]] != g["name_then"]]
+    if any(g["code"] not in today for g in regs) or len(regs) != len(today) or len(renamed) > 2:
+        return fail(f"{STUDY}: its {len(regs)} regions are no longer the map's {len(today)} ({len(renamed)} renamed): the block is about another map")
+
+    # 8a. the facts again, from the table, by other code than codebook_study.py and build_method.py
+    ari, ari_first, matched = table_ari(cross), table_ari(first), table_matched(cross)
+    d = S["derived"]
+    if abs(d["ari"] - ari) > 2e-6 or abs(d["ari_first_draft"] - ari_first) > 2e-6 or d["matched"] != matched:
+        fail(f"{STUDY} derived: {d['ari']}, {d['ari_first_draft']}, {d['matched']}; recounted {ari:.6f}, {ari_first:.6f}, {matched}")
+    a, b = (date.fromisoformat(S["dated"][k]) for k in ("asked", "map_named"))
+    R["cb_dates"] = (f"{a.day} to {b.day} {b:%B %Y}" if (a.year, a.month) == (b.year, b.month) and a != b else
+                     " to ".join(dict.fromkeys(f"{x.day} {x:%B %Y}" for x in (a, b))))
+    R["cb_k"] = B.n(sum(1 for w in written if w != "None of these"))
+    R["cb_model"] = S["model"]
+    R["cb_works"] = B.n(sum(map(sum, cross)))
+    R["cb_ari"], R["cb_ari_first"] = f"{ari:.2f}", f"{ari_first:.2f}"
+    R["cb_match"] = B.pc(matched / sum(map(sum, cross)))
+    R["cb_cost"] = f"{S['cost_usd']:.2f}"
+    R["cb_renamed"] = B.n(len(renamed))
+    col = [sum(c) for c in zip(*cross)]
+    rows = []
+    for g, row in zip(regs, cross):
+        j = row.index(max(row))
+        rows.append((g["code"], today[g["code"]], written[j], row[j] / sum(row), row[j] / col[j]))
+        R[f"cb_row_{g['code']}_a"], R[f"cb_row_{g['code']}_b"] = B.pc(rows[-1][3]), B.pc(rows[-1][4])
+        if written[j] == "None of these":
+            fail(f"{STUDY}: most works of region {g['code']} got 'None of these', which the figure cannot show as a written region")
+        if [x for x in d["rows"] if x["code"] == g["code"]] != [{"code": g["code"], "written": written[j], "cell": row[j], "of_region": sum(row), "of_written": col[j]}]:
+            fail(f"{STUDY} derived.rows: region {g['code']} is not the table's row")
+    rows.sort(key=lambda r: (-r[3], int(r[0])))
+    R["cb_best_pct"], R["cb_best_name"] = B.pc(rows[0][3]), rows[0][1]
+    R["cb_worst_pct"], R["cb_worst_name"] = B.pc(rows[-1][3]), rows[-1][1]
+    if len({r[2] for r in rows}) != len(rows):
+        notes.append("two regions of the map share a written region in the figure of the two cuts")
+
+    # 8b. the page against the recount, not against the facts file: every sentence of the template that names a
+    # cb_ fact, filled with the recounted values, must stand on the page as written
+    text = visible(page)
+    val = lambda k: html.escape(str(R[k] if k in R else F.get(k, "{{%s}}" % k)))
+    for tag, body in re.findall(r"<(p|aside|figcaption|li)\b[^>]*>(.*?)</\1>", tpl, re.S):
+        if "{{cb_" not in body:
+            continue
+        for part in re.split(r"\{\{[A-Z_]+\}\}", body):
+            want = visible(re.sub(r"\{\{([a-z0-9_]+)\}\}", lambda m: val(m.group(1)), part)).strip()
+            if want and want not in text:
+                fail(f"the page does not say, with the recounted numbers: {want[:110]}")
+    seed = F.get("reg_ari") and f"Another seed, on today's map, gives {R.get('reg_ari', F.get('reg_ari'))} and {R.get('reg_same', F.get('reg_same'))}%."
+    block = page[page.find("<p><b>Another method.</b>"):page.find("<p><b>Dots outside their outline.</b>")]
+    if not block:
+        return fail('the page has no block "Another method." before "Dots outside their outline."')
+    if ("Another seed" in visible(block)) != bool(seed) or (seed and seed not in visible(block)):
+        fail("the sentence on another seed in the block \"Another method.\" does not match the seed run")
+    names_note = f"The names are today's; {R['cb_renamed']} of the {B.n(len(today))} had another name then."
+    if ("The names are today's" in visible(block)) != bool(renamed) or (renamed and names_note not in visible(block)):
+        fail("the figure's sentence on renamed regions does not match the names")
+
+    # the figure: its rows, in order, say and draw the recounted shares
+    fig = re.search(r'<svg[^>]*aria-labelledby="t-twocuts d-twocuts">.*?</svg>', page, re.S)
+    sch = re.search(r'<svg[^>]*aria-labelledby="t-twoways d-twoways">.*?</svg>', page, re.S)
+    if not fig or not sch:
+        return fail("the block \"Another method.\" lacks its schematic or its figure")
+    fig, sch = fig.group(0), sch.group(0)
+    if re.search(r"\d", visible(sch)):
+        fail("the schematic of the two ways holds a digit: a schematic carries no number")
+    grid = sorted(float(x) for x in re.findall(r'<line x1="([\d.]+)"[^>]*class="grid"', fig))
+    at = lambda share: f"{grid[0] + share * (grid[-1] - grid[0]):.1f}"   # where a share sits between the first and the last grid line
+    groups = re.findall(r"<g><title>(.*?)</title>(.*?)</g>", fig, re.S)
+    if len(groups) != len(rows):
+        fail(f"the figure of the two cuts has {len(groups)} rows for {len(rows)} regions")
+    for (code, name, wname, sa, sb), (title, body) in zip(rows, groups):
+        pa, pb = B.pc(sa), B.pc(sb)
+        marks = re.findall(r'<circle cx="([\d.]+)"[^>]*class="([\w-]+)"', body)
+        said = [html.unescape(x) for x in re.findall(r"<text[^>]*>(.*?)</text>", body)]
+        if html.unescape(title) != f"{name}: {pa}% of its works got the written region {wname}. {pb}% of that written region's works sit in it." \
+                or said != [name, "written: " + wname, f"{pa} / {pb}"] or marks != [(at(sa), "d-b"), (at(sb), "ring")]:
+            fail(f"the figure of the two cuts: the row of region {code} does not show {name}, {wname}, {pa} / {pb}")
+    if f">all works {R['cb_match']}%<" not in fig or f'<line x1="{at(matched / works)}"' not in fig:
+        fail(f"the figure of the two cuts does not mark all works at {R['cb_match']}%")
+
+    # 8c. what the block may say
+    outside = page.replace(fig, " ")
+    for nm in sorted(today.values()) + [c["name"] for c in A["clusters"]]:   # names of the map are not written regions
+        outside = outside.replace(html.escape(nm), " ").replace(nm, " ")
+    outside = visible(outside)
+    for w in written:
+        if re.search(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", outside):
+            fail(f"a written region's name stands outside the figure: {w}")
+    whole = lambda x: len(re.findall(r"(?<![\d.,])" + re.escape(x) + r"(?![\d,]|\.\d)", text))   # times a number stands on the page
+    para = re.search(r"<p><b>Another method\.</b>.*?</p>", page, re.S)
+    capt = re.search(r"</svg><figcaption>(Which regions both methods find\..*?)</figcaption>", page, re.S)
+    if not para or not capt or whole(R["cb_works"]) != 2 or any(R["cb_works"] not in visible(x.group(0)) or R["cb_dates"] not in visible(x.group(0)) for x in (para, capt) if x):
+        fail(f"the study's count of works ({R['cb_works']}) must stand twice on the page, each time next to the study's dates")
+    spoken = block + "".join(re.findall(r"<li><b>That these are the right regions\.</b>.*?</li>|<li>Models: .*?</li>|The separate study of written regions.*?</p>", page, re.S))
+    spoken = re.sub(r"<code>.*?</code>", " ", spoken)
+    for nm in sorted(set(today.values()) | set(written), key=len, reverse=True):
+        spoken = spoken.replace(html.escape(nm), " ").replace(nm, " ")
+    spoken = visible(spoken).lower().replace("sort interviews by hand", " ")
+    for bad in STUDY_BANNED:
+        if bad in spoken:
+            fail(f'the block "Another method." or one of its bullets says "{bad}"')
+    plain = visible(re.sub(r"<code>.*?</code>", " ", page))
+    definition = re.search(r'<aside class="mn"><span class="k">Definition</span><b>Written regions</b>.*?</aside>', page, re.S)
+    if plain.lower().count("codebook") != 1 or not definition or "codebook" not in definition.group(0):
+        fail('"codebook" must stand once on the page, in the definition of written regions')
+    for must in ("No person has hand-checked a sample of placements.", "No person checked either cut.", "So a region's edge is not a finding.",
+                 "These written regions are not on the map and never were.", "the map's regions as they stood then",
+                 "The study has not been run on today's map"):
+        if must not in text:
+            fail(f"the page no longer says: {must}")
+    # no sentence may let a person have checked, read or sorted the works: no one did
+    for sid in ("stable", "limits"):
+        sec = re.search(r'<section id="%s">.*?</section>' % sid, page, re.S)
+        for sent in re.split(r"(?<=[.?!])\s+", visible(re.sub(r"<svg.*?</svg>", " ", sec.group(0), flags=re.S)) if sec else ""):
+            if re.search(r"\b(?:persons?|people|readers?)\b(?:\s+\w+){0,3}?\s+(?:hand-)?(?:checked|read|sorted|agreed)\b", sent, re.I) and not sent.startswith("No person"):
+                fail(f"section {sid} lets a person check or read the works: {sent[:90]}")
+
+
 def main():
     work, raw = B.data_dir("--work", "work"), B.data_dir("--raw", "raw")
     tpl = open(os.path.join(ROOT, "method", "template.html")).read()
@@ -331,6 +563,7 @@ def main():
         fail(f"the page shows {d}, which no fact gives")
     # 3. facts against the recomputed values
     R, A = recompute(work, raw)
+    study_checks(page, tpl, F, A, R)   # 8. the block "Another method."
     for k, v in R.items():
         if k not in F:
             fail(f"recomputed {k} but the build gives no such fact")
