@@ -12,6 +12,7 @@ function paintBar() {
   if (f.what) kids.push(fchip(f.what.k === 'x' ? (f.what.cmp ? 'ASKED' : 'SET') : 'SAYS', whatName(f.what), () => setWhat(null), 'what'));
   $('f-chips').replaceChildren(...kids);
   findEl.placeholder = isEmpty(f) ? 'Find a place, phrase or work' : 'Find';
+  document.body.classList.toggle('has-focus', !isEmpty(f));   // a phone's bar drops the name while a chip shows
   $('find-tag').hidden = true;   // board 43: the model tag moves to the panel and the legend
   paintNav();
 }

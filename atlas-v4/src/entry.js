@@ -132,7 +132,7 @@ function echoParts(head) {
   const list = E('ol', { class: 'entry-echoes' }, ECHOES.map(echoRow)), more = ECHOES.length - ECHO_SHOW;
   /* the pairs do not follow a time range (each spans months by design): with one set, one line says so */
   const out = !weighted() && timeOn() ? E('p', { class: 'small', id: 'entry-time', text: 'The time range is ' + timeLabel() + '. An echo pairs a recent work with an older one, so one of the two can lie outside it.' }) : null;
-  head.append(...[E('p', { class: 'eyebrow', text: ECHO_HEAD.kick }), E('p', { class: 'small entry-lede', text: ECHO_HEAD.lede }), out, list,
+  head.append(...[E('p', { class: 'entry-line', text: int(MT.works) + ' works from HCI research and AI builders, on one map.' }), E('p', { class: 'eyebrow', text: ECHO_HEAD.kick }), E('p', { class: 'small entry-lede', text: ECHO_HEAD.lede }), out, list,
     E('p', { class: 'sub entry-foot' }, more > 0 ? E('button', { class: 'echo-more', type: 'button', text: 'Show ' + more + ' more', onclick: (e) => { for (const li of list.children) li.hidden = false; e.currentTarget.remove(); } }) : null, ECHO_HEAD.foot)].filter(Boolean));
 }
 function entryParts() {

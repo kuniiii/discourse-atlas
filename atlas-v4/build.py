@@ -184,7 +184,8 @@ def static_entry(d, pk):
         pin = ('<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/>'
                '<path d="M6 0v2.4M6 9.6V12M0 6h2.4M9.6 6H12" stroke="currentColor" stroke-width="1.4"/></svg>')
         kick = "ECHOES, " + month_name(fresh["from"])[:3].upper() + " TO " + month_name(fresh["to"]).upper()
-        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="eyebrow">{kick}</p>',
+        # a phone's first line (hidden on a laptop): the count is the data's, as entry.js writes it
+        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="entry-line">{d["meta"]["works"]:,} works from HCI research and AI builders, on one map.</p><p class="eyebrow">{kick}</p>',
                '<p class="small entry-lede">An echo pairs a recent work with the older work nearest to it in text from the other group, Research or Builders. Near in text does not mean one led to the other.</p><ol class="entry-echoes">']
         for k, q in enumerate(pairs):
             n, t = q["now"], q["then"]

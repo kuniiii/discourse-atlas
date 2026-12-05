@@ -903,7 +903,7 @@ window.atlasSelfTest = async function () {
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };
 window.atlasState = () => ({ view: { ...st.view, ins: undefined }, focus: focusKey(st.focus), title: focusTitle(st.focus), n: fStats().n, F: { ...FJ }, src: st.lens.src.slice(), ask: !!st.ask, offer: !!st.offer,
-  treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheetMin: st.sheetMin,
+  treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheet: st.sheet, sheetMin: st.sheetMin,
   drawn: st.drawn.length, drawnKinds: [...new Set(st.drawn.map((L) => L.kind))], lastDrawMs: st.lastDrawMs, J: { ...J }, dpr, cw: glc.width, ch: glc.height,
   sprites: sprites.size, pages: spritePages.length, lstats: { ...lstats }, titles: st.titles.length, tool: st.tool, lens: { on: LP.on, held: LP.held, stats: LP.stats },
   compass: { on: cx.on, status: cx.status, label: cx.label, from: cx.res && cx.res.from, marked: st.drawn.filter((L) => L.kind === 'cp').length } });

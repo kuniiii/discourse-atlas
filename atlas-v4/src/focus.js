@@ -186,6 +186,9 @@ function focusChanged(o) {
   paintBar(); paintWindow(); paintLegend();
   if (o.tab !== false) setTab(o.tab || 'focus', true);
   if (!st.panel && o.open !== false && !phone()) setPanelOpen(true);
+  /* a phone: a new focus brings the sheet up from its peek, so the picks show without a second tap (and the flight
+     that follows uses the open area above the half stop) */
+  if (phone() && st.sheet === 0 && o.open !== false && !isEmpty(st.focus)) setSheet(1);
   renderPanel(); const p = $('scroll'); if (p && !o.keepScroll) p.scrollTop = 0;
   redraw(); scheduleHash();
   $('live').textContent = 'Focus: ' + focusTitle(st.focus) + ', ' + fmtW(fStats().n) + ' works.';

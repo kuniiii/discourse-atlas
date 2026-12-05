@@ -1,4 +1,4 @@
-/* main.js: start. WebGL2 or a clear message; the layout (on a phone the jig closed and the panel a folded sheet);
+/* main.js: start. WebGL2 or a clear message; the layout (on a phone the jig closed and the panel a sheet at its half stop);
    the address; the first frame; fonts (the sprites are rastered again once the web fonts are in); the find index
    ahead of the first ⌘K when the page is idle; a change of screen resolution; window.atlasApi for other tools.
    Exports: atlasApi (window). */
@@ -8,12 +8,12 @@ if (!initGL()) {
   throw new Error('no WebGL2');
 }
 readColours();
-st.jig = false; st.intro = !phone(); st.sheetMin = phone();   // the jig is the designer's tool: closed unless the address asks (#jig=1)
-document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); document.body.classList.toggle('sheet-min', st.sheetMin);
+st.jig = false; st.intro = !phone(); st.sheet = 1;   // the jig is the designer's tool: closed unless the address asks (#jig=1)
+document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); sheetMark();
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();
 /* the lede is build.py's, already in the page: one place holds that sentence */
-$('how-to').textContent = 'Drag, scroll, click a phrase. Shift-drag: a box. L: the lens.';
+$('how-to').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag, pinch, tap a phrase. Press and hold: the lens.' : 'Drag, scroll, click a phrase. Shift-drag: a box. L: the lens.';
 if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('find-kbd').textContent = 'Ctrl+K';
 if (BUILD.public) $('jig-link').hidden = true;   // a public build reads no jig settings from an address, so it offers no link that carries them
 glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. Drag to pan, scroll to zoom, Shift and drag to draw a box.');

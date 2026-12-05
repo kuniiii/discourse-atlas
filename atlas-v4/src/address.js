@@ -119,6 +119,9 @@ function applyHash(h) {
     document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);
     $('jig-open').setAttribute('aria-pressed', String(st.jig));
     $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show';
+    /* a phone's sheet is never closed: an address with the panel closed opens at the peek, and any address with a
+       focus at half or higher, so a shared place lands with its picks on screen */
+    if (phone()) { st.sheet = x.pl || x.nb || o.b || o.l ? Math.max(1, st.sheet) : x.pn === '0' ? 0 : st.sheet; sheetMark(); $('panel').style.height = ''; }
     sizeCanvas();
     st.view = o.z ? clampV({ ...st.view, k: o.z.k, cx: o.z.cx, cy: o.z.cy }) : homeView(st.view.W, st.view.H);
     const where = whereFromUrl(x.pl, 'address') || (o.b && o.b.length === 4 && o.b.every(Number.isFinite) ? { k: 'b', B: CA.normBox([clamp01(o.b[0]), clamp01(o.b[1])], [clamp01(o.b[2]), clamp01(o.b[3])]), how: 'address' } : null) || whereFromUrl(x.nb ? 'n' + x.nb : '', 'address');

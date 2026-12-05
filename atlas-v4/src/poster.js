@@ -14,7 +14,9 @@ function placePoster() {
   const W = map.clientWidth, H = map.clientHeight, P = innerWidth <= 700, panelOn = !has('pn', '0');
   const l = !P && has('jig', '1') ? Math.min(W * 0.4, document.getElementById('jig').offsetWidth || 256) : 0;
   const r = P ? 0 : panelOn ? Math.min(W * 0.5, (document.getElementById('panel').offsetWidth || 372) + 12) : 0;
-  const t = P ? 10 : 44, b = (document.getElementById('time').offsetHeight || 64) + 22 + (P && panelOn ? 44 : 0);
+  /* a phone: the sheet is up at half from the first paint, or at its peek when the address closes the panel and names no focus */
+  if (P && !panelOn && !/(^|[#&])(pl|nb|b|l)=/.test(h)) document.body.classList.add('sheet-min');
+  const t = P ? 10 : 44, b = (document.getElementById('time').offsetHeight || 64) + 22 + (P ? document.getElementById('panel').offsetHeight : 0);
   const aw = Math.max(200, W - l - r), ah = Math.max(120, H - t - b), s0 = Math.min(aw - (P ? 16 : 110), ah - 16);
   const x = l + aw / 2 - s0 / 2, y = t + ah / 2 - s0 / 2, a = POSTER.at;
   if (!placePoster.css) { const q = img.getBoundingClientRect(); placePoster.css = { left: q.left, top: q.top, width: q.width, height: q.height }; }   // where the CSS alone put it (the self test compares)

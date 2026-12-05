@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Discourse Atlas</title>
 <meta name="description" content="{{DESC}}">
 <link rel="preload" href="poster.webp" as="image" fetchpriority="high">
@@ -24,7 +24,7 @@
   --bar: 48px; --jig-w: 256px; --panel-w: 372px;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; overflow: hidden; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { margin: 0; background: var(--mapbg); color: var(--ink); font-family: var(--font-body); -webkit-text-size-adjust: 100%; }
 a { color: var(--ink); text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent); }
 h1, h2, h3 { margin: 0; }
@@ -282,6 +282,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .entry-top .item-title { font-size: 12.5px; }
 .entry-why { color: var(--muted-2); }
 .entry-lede { margin: 0; }
+.entry-line { display: none; }   /* a phone's first line (the phone block below shows it) */
 .entry-echoes { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 11px; }
 .entry-echoes .echo { display: grid; gap: 3px; font-size: 12.5px; line-height: 1.4; }
 .echo-now .item-title { font-size: 13.5px; font-weight: 500; }
@@ -346,26 +347,42 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .cmp-link { font: inherit; font-size: 12.5px; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; text-align: left; }
 .cmp-ex { display: grid; gap: 4px; justify-items: start; }
 
-/* ---------- a phone (ruling, 5 Dec 2026): the jig closed, the panel a bottom sheet with a handle, the strip compact ---------- */
+/* ---------- a phone (5 Dec 2026): the name and the find field in the bar, the panel a bottom sheet with three stops
+   (peek, half, full) that opens at half with the start's links in it, the strip compact, the jig closed ---------- */
 @media (max-width: 700px) {
-  :root { --bar: 52px; }
-  .topbar { gap: 8px; padding: 0 8px; }
-  .topbar .name, .topbar nav.about, .fbar .kbd, .frule, .lchips, .jigbtn { display: none; }
-  .fnav button { width: 30px; height: 30px; }
-  .fbar { height: 38px; }
+  /* the sheet's heights, as view.js's sheetStops has them: the peek is the handle row (20), the tab row (44) and two
+     1.5 px rules; vh first for engines without dvh (the bar of a phone browser comes and goes) */
+  :root { --bar: calc(52px + env(safe-area-inset-top, 0px)); --peek: calc(67px + env(safe-area-inset-bottom, 0px));
+    --full: calc(100vh - var(--bar) - 8px); --half: min(clamp(300px, 47vh, 440px), var(--full)); }
+  @supports (height: 1dvh) { :root { --full: calc(100dvh - var(--bar) - 8px); --half: min(clamp(300px, 47dvh, 440px), var(--full)); } }
+  body { --sheet: var(--half); }
+  body.sheet-min { --sheet: var(--peek); }
+  .topbar { gap: 8px; padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); }
+  .topbar nav.about, .fnav, .fbar .kbd, .frule, .lchips, .jigbtn { display: none; }   /* the browser's own Back does what the two arrows do */
+  .topbar .name { flex: none; display: flex; align-items: center; height: 44px; font-size: 15px; }
+  body.has-focus .topbar .name { display: none; }   /* a focus chip needs the room */
+  .fbar { height: 44px; border-radius: 22px; }
+  .fbar input { height: 40px; font-size: 16px; text-overflow: ellipsis; }   /* under 16 px Safari zooms the page when the field takes focus */
   .fchip { max-width: 150px; }
   .jig { width: min(86vw, 300px); box-shadow: 4px 0 0 var(--ink); }
-  .dock-tab.left { display: none; }
-  .side { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: none; height: var(--sheet-h, 46vh); border-width: 1.5px 0 0; box-shadow: 0 -3px 0 var(--ink); }
-  body.sheet-min .side { height: 44px; overflow: hidden; }
-  .grab { display: block; flex: none; width: 44px; border: 0; border-right: 1.5px solid var(--ink); background: var(--surface-2); cursor: pointer; font-size: 15px; }
-  .dock-tab.right { top: auto; bottom: 120px; }
+  .dock-tab, .side-x { display: none; }   /* the sheet can be lowered, never lost: no close and no tab to bring it back */
+  .side { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: none; height: var(--sheet); border-width: 1.5px 0 0; box-shadow: 0 -3px 0 var(--ink); }
+  body:not(.panel-on) .side { display: flex; }   /* also while the data loads: the start's links are plain HTML */
+  body.sheet-min .side { overflow: hidden; }
+  body.sheet-full .side { height: var(--full); }
+  .side.snap { transition: height .2s ease-out; }
+  .side-head { flex-wrap: wrap; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .grab { display: block; flex: 0 0 100%; height: 20px; padding: 0; border: 0; background: none; cursor: grab; position: relative; }
+  .grab::before { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); }
+  .tabs { height: 44px; touch-action: none; }   /* a scroll area of its own: without this the browser takes a drag that starts on a tab */
+  .tab { padding: 0 10px; align-items: center; font-size: 14px; }
+  .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
   .intro, .legend, .where { display: none; }
   .attrib .at-pre, .attrib .at-more { display: none; }
   .tstrip { padding: 4px 8px 3px; }
   .tstrip #presets { display: none; }
   .tl { height: 30px; }
-  .opts { position: fixed; left: 8px; right: 8px; top: calc(var(--bar) + 4px); width: auto; }
+  .opts { position: fixed; left: 8px; right: 8px; top: calc(var(--bar) + 4px); width: auto; max-height: 60dvh; touch-action: pan-y; overscroll-behavior: contain; }
   .tab[data-tab="sources"] { display: inline-flex; }
   .srcl-cols { grid-template-columns: minmax(0, 1fr); }
   .srcl-row { min-height: 34px; font-size: 14.5px; grid-template-columns: 18px minmax(0, 1fr) auto; }
@@ -374,9 +391,27 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .opt { grid-template-columns: 4rem minmax(0, 1fr) auto; font-size: 15px; padding: 9px 12px; }
   .pin-card { width: calc(100vw - 24px); }
   .sq { width: 40px; height: 40px; }
+  .zoomctl [data-z="in"], .zoomctl [data-z="out"] { display: none; }   /* a pinch and a double tap zoom */
   .dbg-log { left: 8px; width: calc(100vw - 16px); }
+  /* the start on a phone: one line on what this is, then the recent works; what an echo is comes after the list */
+  .entry-line { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--ink); }
+  .entry .entry-lede { order: 2; }
+  .entry .entry-foot { order: 3; }
+  .entry-echoes { gap: 14px; }
+  .entry-echoes .echo { font-size: 13px; }
+  .echo-now .item-title { display: block; font-size: 15.5px; }   /* the whole title box takes the tap; what it is goes on the line under it */
+  .echo-then .item-title { font-size: 14px; }
+  .loading-note { left: 12px; right: 12px; top: auto; bottom: calc(var(--sheet) + 12px); transform: none; text-align: center; }
 }
-/* while the data loads: the intro and a loading line; no controls that cannot work yet */
+/* a finger, on a phone and on any touch screen that gets the laptop layout: the find field at 16 px (Safari zooms the
+   page under that), and no pinch or double tap that zooms the page itself (the map has its own; the lists still pan) */
+@media (pointer: coarse) { .fbar input { font-size: 16px; } }
+@media (max-width: 700px), (pointer: coarse) {
+  html { touch-action: pan-x pan-y; }
+  .topbar { touch-action: none; }
+}
+/* while the data loads: the intro and a loading line; no controls that cannot work yet (on a phone the sheet is up
+   with the start in it, its handle and tabs come with the script) */
 body.loading .combo, body.loading .fnav, body.loading #jig-open, body.loading #legend, body.loading #zoomctl, body.loading #attrib, body.loading #time,
 body.loading #jig, body.loading .side-head, body.loading .dock-tab, body.loading #how-to, body.loading #intro-x { visibility: hidden; }
 /* the start list is plain HTML in the page: on a laptop it shows while the data loads, and stays when the script or WebGL2 is missing */
@@ -388,14 +423,14 @@ noscript:has(.nogl) + .loading-note { display: none; }
 /* the first paint: the poster sits where the map will draw, under the canvas, and fades once the map is up */
 .poster { position: absolute; z-index: 0; pointer-events: none; user-select: none; transition: opacity .35s ease-out; }
 /* placed by CSS alone before any script, by view.js's homeView with the jig closed and the panel open (insets: right
-   384, top 44, bottom 100 on a laptop; top 10, bottom 131 on a phone); poster.js then sets the same numbers exactly */
+   384, top 44, bottom 100 on a laptop; top 10, bottom 87 plus the sheet on a phone); poster.js then sets the same numbers exactly */
 .stage { container-type: size; }
 {{POSTER_CSS}}
 .poster { --s0: min(100cqw - 494px, 100cqh - 160px);
   left: calc((100cqw - 384px) / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(44px + (100cqh - 144px) / 2 - var(--s0) / 2 + var(--py) * var(--s0));
   width: calc(var(--pw) * var(--s0)); height: calc(var(--ph) * var(--s0)); }
-@media (max-width: 700px) { .poster { --s0: min(100cqw - 16px, 100cqh - 157px);
-  left: calc(100cqw / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(10px + (100cqh - 141px) / 2 - var(--s0) / 2 + var(--py) * var(--s0)); } }
+@media (max-width: 700px) { .poster { --s0: min(100cqw - 16px, 100cqh - 113px - var(--sheet));
+  left: calc(100cqw / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(10px + (100cqh - 97px - var(--sheet)) / 2 - var(--s0) / 2 + var(--py) * var(--s0)); } }
 .poster[data-off] { opacity: 0; }
 body.loading #gl { opacity: 0; }
 #gl { transition: opacity .35s ease-out; }
@@ -473,7 +508,7 @@ body:not(.loading) .loading-note { display: none; }
 <button class="dock-tab left" type="button" id="jig-tab" aria-label="Open the jig">JIG</button>
 <aside class="side" id="panel" aria-label="The focus, the compass and about the map">
   <div class="side-head">
-    <button class="grab" type="button" id="grab" aria-label="Open or fold the panel">▴</button>
+    <button class="grab" type="button" id="grab" aria-label="Raise or lower the panel" aria-expanded="true"></button>
     <div class="tabs" role="tablist" aria-label="Panel">
       <button class="tab" type="button" role="tab" id="tab-focus" aria-controls="scroll" data-tab="focus" aria-selected="true">Focus <span class="num" id="tab-focus-n"></span></button>
       <button class="tab" type="button" role="tab" id="tab-compass" aria-controls="scroll" data-tab="compass" aria-selected="false">Compass</button>

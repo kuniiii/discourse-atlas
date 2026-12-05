@@ -11,11 +11,19 @@ const WX = (v, px) => v.cx + (px - v.ox) / (v.s0 * v.k);
 const WY = (v, py) => v.cy + (py - v.oy) / (v.s0 * v.k);
 const phone = () => innerWidth <= 700;
 const mapEl = $('map');
+/* a phone's sheet has three stops (st.sheet: 0 peek, 1 half, 2 full); their heights, as page.html's --peek, --half and
+   --full have them. The map and the overlays are laid out for the peek or the half stop: at full the sheet covers them. */
+let safeB = 0;   // the bottom safe area, read from the sheet's scroll area at each layout
+function sheetStops() {
+  const H = innerHeight, full = Math.max(120, H - mapEl.offsetTop - 8);
+  return [Math.min(67 + safeB, full), Math.min(Math.max(300, Math.min(0.47 * H, 440)), full), full];
+}
+const sheetH = () => phone() ? sheetStops()[Math.min(st.sheet, 1)] : 0;
 function insets() {
   const W = mapEl.clientWidth || 1280, P = phone();
   const l = P ? 0 : st.jig ? Math.min(W * 0.4, $('jig').offsetWidth || 256) : 0;
   const r = P ? 0 : st.panel ? Math.min(W * 0.5, ($('panel').offsetWidth || 372) + 12) : 0;
-  const sheet = P && st.panel ? ($('panel').offsetHeight || 44) : 0;
+  const sheet = sheetH();
   return { l, r, t: P ? 10 : 44, b: ($('time').offsetHeight || 64) + 22 + sheet };
 }
 function homeView(W, H) {
@@ -76,6 +84,7 @@ function glide(vx, vy) {
 function sizeCanvas() {
   const W = Math.max(280, Math.floor(mapEl.clientWidth || 1280)), H = Math.max(240, Math.floor(mapEl.clientHeight || 760));
   dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (phone()) safeB = parseFloat(getComputedStyle($('scroll')).paddingBottom) || 0;
   if (W * H * dpr * dpr > PIXEL_BUDGET) dpr = Math.sqrt(PIXEL_BUDGET / (W * H));
   for (const id of ['gl', 'ov']) { const c = $(id); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; }
   layoutOverlays(W);
@@ -88,7 +97,7 @@ function sizeCanvas() {
    and the maker line in the bottom right corner, under the zoom buttons (which stand ATTRIB_BAND higher for it) */
 const ATTRIB_BAND = 18;
 function layoutOverlays(W) {
-  const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = P && st.panel ? ($('panel').offsetHeight || 44) : 0;
+  const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = sheetH();
   $('intro').style.left = (i.l + 18) + 'px';
   $('legend').style.right = (i.r + 18) + 'px';
   const ts = $('time'), z = $('zoomctl'), at = $('attrib');

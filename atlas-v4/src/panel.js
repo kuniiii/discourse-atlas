@@ -2,13 +2,13 @@
    for any focus: the trail with Back and Forward, how it was made, the sentence, the count, Research and Builders with a
    mark for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
-   Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheetMin, relayout, timeOn, timeLabel, lensWords. */
+   Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, lensWords. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
   t = ['focus', 'about'].concat(COMPASS ? ['compass'] : [], phone() ? ['sources'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
-  if (!quiet) { if (!st.panel) setPanelOpen(true); if (st.sheetMin) setSheetMin(false); renderPanel(); scheduleHash(); }
+  if (!quiet) { if (!st.panel) setPanelOpen(true); if (st.sheetMin) setSheet(1); renderPanel(); scheduleHash(); }
 }
 for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => { setTab(b.dataset.tab); scrollEl.scrollTop = 0; });
 function paintTabs() { $('tab-focus-n').textContent = isEmpty(st.focus) ? '' : fmtW(fStats().n); }
@@ -27,11 +27,67 @@ function renderPanel(keepScroll) {
 /* the panel and the jig open and close; the map keeps its scale and the point in the middle */
 function relayout() { sizeCanvas(); renderTimeline(); redraw(); scheduleHash(); }
 function setPanelOpen(on) { if (st.panel === !!on) return; st.panel = !!on; document.body.classList.toggle('panel-on', st.panel); relayout(); }
-/* on a phone the panel is a bottom sheet: folded it is a 44 px handle with the tabs; open it takes 46% of the height */
-function setSheetMin(on) { st.sheetMin = !!on; document.body.classList.toggle('sheet-min', st.sheetMin); $('grab').textContent = st.sheetMin ? '▴' : '▾'; relayout(); }
+/* on a phone the panel is a bottom sheet with three stops (st.sheet: 0 peek, the handle and the tabs; 1 half; 2 full).
+   The map and the overlays are laid out once, at once, for the stop it goes to, so a flight that follows uses the new
+   open area; then only the height moves (200 ms, or at once with reduced motion). A map nobody moved is fitted again
+   above the sheet; a moved one keeps its scale and the point in its middle (sizeCanvas). */
+function sheetMark() {
+  st.sheetMin = st.sheet === 0;
+  document.body.classList.toggle('sheet-min', st.sheet === 0); document.body.classList.toggle('sheet-full', st.sheet === 2);
+  $('grab').setAttribute('aria-expanded', String(st.sheet > 0));
+}
+function setSheet(n, fromPx) {
+  n = Math.max(0, Math.min(2, n | 0));
+  const el = $('panel'), from = fromPx != null ? fromPx : el.offsetHeight, was = st.sheet, v = st.view;
+  const home = v && Math.abs(v.k - 1) < 1e-3 && Math.abs(v.cx - 0.5) < 1e-3 && Math.abs(v.cy - 0.5) < 1e-3;
+  st.sheet = n; sheetMark();
+  clearTimeout(setSheet.t); el.classList.remove('snap'); el.style.height = '';
+  if (Math.min(was, 1) !== Math.min(n, 1)) { relayout(); if (home) { st.view = homeView(st.view.W, st.view.H); redraw(); } }
+  const to = el.offsetHeight;
+  if (!phone() || REDUCED.matches || Math.abs(to - from) < 1) return;
+  el.style.height = from + 'px'; void el.offsetHeight; el.classList.add('snap'); el.style.height = to + 'px';
+  setSheet.t = setTimeout(() => { el.classList.remove('snap'); el.style.height = ''; }, 260);
+}
 $('panel-close').addEventListener('click', () => setPanelOpen(false));
 $('panel-tab').addEventListener('click', () => setPanelOpen(true));
-$('grab').addEventListener('click', () => setSheetMin(!st.sheetMin));
+$('grab').addEventListener('click', () => setSheet(st.sheet === 1 ? 0 : 1));   // peek to half, half to peek, full to half
+/* the whole head (the handle and the tab row) drags the sheet. Under 8 px of travel it stays a tap: a tab, or the
+   handle's toggle. Past it only the height follows the finger (no map work), and the release snaps: a flick (over
+   0.5 px a ms) goes to the next stop that way, else the nearest stop. */
+{
+  const head = document.querySelector('.side-head'), el = $('panel');
+  let d = null, dragAt = -1e9;
+  head.addEventListener('pointerdown', (e) => { if (phone() && !e.button) d = { id: e.pointerId, y: e.clientY, h: el.offsetHeight, on: false, s: [[e.timeStamp, e.clientY]] }; });
+  head.addEventListener('pointermove', (e) => {
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.on) {
+      if (Math.abs(e.clientY - d.y) < 8) return;
+      d.on = true; d.h = el.offsetHeight; d.y = e.clientY;
+      clearTimeout(setSheet.t); el.classList.remove('snap');
+      try { head.setPointerCapture(d.id); } catch (er) { /* the pointer is gone: the release below still ends it */ }
+    }
+    const S = sheetStops();
+    el.style.height = Math.max(S[0], Math.min(S[2], d.h + d.y - e.clientY)) + 'px';
+    d.s.push([e.timeStamp, e.clientY]); if (d.s.length > 5) d.s.shift();
+  });
+  const end = (e) => {
+    if (!d || e.pointerId !== d.id) return;
+    const q = d; d = null;
+    if (!q.on) return;
+    dragAt = e.timeStamp;
+    const S = sheetStops(), h = el.offsetHeight, a = q.s[0], b = q.s[q.s.length - 1];
+    /* the speed over the last few moves, up is positive; a finger that rested before it lifted has none */
+    const vel = e.type === 'pointercancel' || b[0] <= a[0] || e.timeStamp - b[0] > 80 ? 0 : (a[1] - b[1]) / (b[0] - a[0]);
+    let n = 0;
+    for (let i = 1; i < 3; i++) if (Math.abs(S[i] - h) < Math.abs(S[n] - h)) n = i;
+    if (vel > 0.5) { n = 2; for (let i = 2; i >= 0; i--) if (S[i] > h + 1) n = i; }
+    else if (vel < -0.5) { n = 0; for (let i = 0; i < 3; i++) if (S[i] < h - 1) n = i; }
+    setSheet(n, h);
+  };
+  head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+  /* the click a browser sends after a drag must not switch a tab or toggle the sheet */
+  head.addEventListener('click', (e) => { if (e.timeStamp - dragAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
 
 const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
 const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return w[0] === w[1] ? a : a.slice(-4) === b.slice(-4) ? a.slice(0, 3) + ' to ' + b : a + ' to ' + b; };
