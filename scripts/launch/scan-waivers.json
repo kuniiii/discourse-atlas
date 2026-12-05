@@ -9,12 +9,14 @@
     "rule": "long-text",
     "file": "assets/atlas\\.v1\\.[0-9a-f]{10}\\.json",
     "context": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set",
-    "why": "meta.names_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)"
+    "why": "meta.names_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)",
+    "note": "This waiver can go once the About changelog text is cut from the app and atlas.v1.json no longer carries meta.names_by as long text: delete it then, and the scan must still pass."
   },
   {
     "rule": "long-text",
     "file": "assets/atlas\\.v1\\.[0-9a-f]{10}\\.json",
     "context": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set",
-    "why": "meta.cnames_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)"
+    "why": "meta.cnames_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)",
+    "note": "This waiver can go once the About changelog text is cut from the app and atlas.v1.json no longer carries meta.cnames_by as long text: delete it then, and the scan must still pass."
   }
 ]

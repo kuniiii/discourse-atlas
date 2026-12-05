@@ -15,7 +15,9 @@ polite treats 401 as a block of the whole host.
 A result is kept per URL in launch-checks/data-embarrassments/links.json, and a URL already there is never fetched
 again, so a run can stop and resume.
 
-Run: .venv/bin/python scripts/launch/check_links.py --root /home/pk/Development/ai-canon-atlas [--budget 195]
+Run: .venv/bin/python scripts/launch/check_links.py [--root DIR] [--budget 195]
+--root is the checkout whose data is read (default: this one). The untracked corpus files are not in git: from a
+fresh worktree, pass the checkout that has them.
 """
 import argparse
 import json
@@ -26,9 +28,14 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "net"))  # scripts/net/polite.py
 from common import OUT, link, load_atlas, title  # noqa: E402
-import polite  # noqa: E402
+try:
+    import polite  # noqa: E402  every outside request goes through the shared limiter (scripts/net/polite.py)
+except ImportError:
+    sys.exit("check_links.py: scripts/net/polite.py is missing. It is the rate limiter every outside request goes "
+             "through, and it ships with this repo: restore it (git checkout scripts/net/polite.py). "
+             "This script does not fetch without it.")
 
 AGENT = "canon-atlas/0.5 (launch link check)"
 SPLIT = {"hn_picks": 60, "hn_november": 40, "doi": 35, "arxiv": 25, "yc": 20, "other": 15}

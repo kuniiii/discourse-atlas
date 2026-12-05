@@ -1,11 +1,15 @@
-// A contact sheet of 12 share images beside the live map on the same place (INTENT-AND-PLAN 3.5's check): the live
-// view is read from the map's own canvas (atlasDo.jpg, the self test's GPU read), never a screenshot.
+// A contact sheet of 12 share images beside the live map on the same place, to see that a card shows what the page
+// shows: the live view is read from the map's own canvas (atlasDo.jpg, the self test's GPU read), never a screenshot.
 //   node scripts/launch/og_sheet.mjs --url BASE --og public-pages/og --out FILE.png [--places home,c:11,...]
-// BASE serves atlas-v4/ (index.test.html). Composes the sheet with .venv's Pillow (scripts/launch/og_sheet.py).
+// BASE serves atlas-v4/ (index.test.html). Needs the agent-browser CLI on the PATH. Composes the sheet with Pillow
+// (scripts/launch/og_sheet.py), run by $PYTHON, else this repo's .venv/bin/python, else python3.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), VENV = path.join(HERE, '..', '..', '.venv', 'bin', 'python');
+const PYTHON = process.env.PYTHON || (fs.existsSync(VENV) ? VENV : 'python3');
 const args = process.argv.slice(2), opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const BASE = opt('--url', 'http://localhost:8000/'), OG = path.resolve(opt('--og', 'public-pages/og')), OUT = path.resolve(opt('--out', 'og-sheet.png'));
 const PLACES = opt('--places', 'home,c:11,r:0,c:2,c:15,c:61,c:45,c:43,c:22,c:47,c:54,r:5').split(',');
@@ -31,4 +35,4 @@ for (const key of PLACES) {
 }
 try { ab('close'); } catch (e) { /* gone */ }
 fs.writeFileSync(path.join(tmp, 'rows.json'), JSON.stringify(rows));
-execFileSync('/home/pk/Development/ai-canon-atlas/.venv/bin/python', [path.join(path.dirname(new URL(import.meta.url).pathname), 'og_sheet.py'), path.join(tmp, 'rows.json'), OUT], { stdio: 'inherit' });
+execFileSync(PYTHON, [path.join(HERE, 'og_sheet.py'), path.join(tmp, 'rows.json'), OUT], { stdio: 'inherit' });

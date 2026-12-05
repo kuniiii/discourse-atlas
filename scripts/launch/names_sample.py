@@ -1,12 +1,14 @@
 """The names checker's input (data-embarrassments, 5 Dec 2026). Read only.
 
-meta.names_by says how the model-made names of the regions and clusters were checked; the brief asks for one more
-checker pass. This draws, for each of the 14 regions and 64 clusters, 16 works at random (fixed seed, works only: a
-preprint on its paper is skipped) and the place's likely picks (the brief's pick rule in short: best signal rank
+meta.names_by says how the model-made names of the regions and clusters were checked; this is the input for one more
+checker pass. It draws, for each of the 14 regions and 64 clusters, 16 works at random (fixed seed, works only: a
+preprint on its paper is skipped) and the place's likely picks (the pick rule in short: best signal rank
 inside its own series, best of each lens first, at most 2 per lens, 5 in all), next to the model-made name and
 line, for a reader to judge. The judgments live in launch-checks/data-embarrassments/names-verdicts.json.
 
-Run: .venv/bin/python scripts/launch/names_sample.py --root /home/pk/Development/ai-canon-atlas [--print]
+Run: .venv/bin/python scripts/launch/names_sample.py [--root DIR] [--print]
+--root is the checkout whose data is read (default: this one). The untracked corpus files are not in git: from a
+fresh worktree, pass the checkout that has them.
 Writes launch-checks/data-embarrassments/names-sample.json.
 """
 import argparse

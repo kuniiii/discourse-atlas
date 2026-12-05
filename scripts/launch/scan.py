@@ -1,24 +1,35 @@
 #!/usr/bin/env python3
-"""The public-site scan (advisor brief `public-build`, 5 Dec 2026): what must never ship in the public build.
+"""The public-site scan: what must never ship in the public build.
 
   python3 scripts/launch/scan.py DIR [--json]      scan a built folder, print every hit, exit 1 when one is not waived
 
 It reads every text file in the folder (binary fonts and images are skipped by extension) and reports each match with
 its file, line, the text around it and, inside the bundled app script, the src/ module and line it came from.
 Nothing is ever hidden: a waiver (scan-waivers.json, next to this file) only marks a hit as reviewed, with the reason;
-the hit is still listed. The rules come from pipeline/PUBLISHING.md and the brief; each says what it guards against.
+the hit is still listed. The rules follow pipeline/PUBLISHED.md; each says what it guards against.
+
+One rule is not written here: the organisations the maintainer keeps out of the data. Their patterns live in the git
+ignored areas/*/exclude_orgs.local.txt, the list scripts/corpus/build_corpus.py reads (one Python regex per line; blank
+and # lines are skipped). With the file, every line is a pattern of the rule "local-exclude" (letter case ignored), and
+a hit shows where it is but never the text it matched. Without it (a fresh clone) the scan says so in one line and
+runs its other rules.
 """
 import json, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 WAIVERS = HERE / "scan-waivers.json"
+LOCAL_LIST = "exclude_orgs.local.txt"   # under areas/<area>/, git ignored
+LOCAL_RULE, LOCAL_MASK = "local-exclude", "[on the local exclude list]"
 TEXT = {".html", ".js", ".mjs", ".css", ".json", ".txt", ".svg", ".xml", ".md", ".webmanifest", ""}
 
 # name, pattern, flags, what it guards against
 RULES = [
     ("tailnet", r"[\w-]+(?:\.[\w-]+)*\.ts\.net|the-box[\w-]*|tailnet", re.I, "Peter's private tailnet: dead for a visitor, and it names his machines"),
     ("workers.dev", r"workers\.dev", re.I, "the Jev Worker: a paid key behind it, off at launch"),
-    ("employer", r"EMPLOYER_REDACTED|EMPLOYER_REDACTED", re.I, "Peter's employer: off limits"),
+    ("old-name", r"AI[\s_-]+Discourse[\s_-]+Atlas", re.I, "the old name: the product is \"Discourse Atlas\" (only text is read: the PNG "
+                 "cards in og/ are images, scripts/launch/og.py draws their words)"),
+    ("working-title", r"\bAtlas v4\b", 0, "the app's working title from before the launch: the product is \"Discourse Atlas\""),
     ("dotclaude", r"dotclaude", re.I, "Peter's private agent setup"),
     ("jev-key-path", r"\.config/jev", re.I, "where the Jev key lives"),
     ("local-path", r"/home/pk\b|/Users/peterkun", 0, "a path on Peter's machines"),
@@ -36,15 +47,41 @@ LONG = 300
 B64 = re.compile(r"^[A-Za-z0-9+/_-]+={0,2}$")   # base64 or base64url: packed numbers, not text
 
 # the published files: anything else in the folder is a hit
-ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"robots\.txt", r"_headers",
+ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"favicon\.ico", r"apple-touch-icon\.png", r"robots\.txt", r"_headers",
          r"assets/app\.[0-9a-f]{10}\.(?:js|css)", r"assets/atlas\.v1\.[0-9a-f]{10}\.json", r"assets/picks\.v1\.[0-9a-f]{10}\.json",
          r"assets/fonts/[a-z0-9-]+\.[0-9a-f]{10}\.woff2", r"licences/[a-z0-9-]+-OFL\.txt",
          r"p/[a-z0-9-]+(?:/index)?\.html", r"method/index\.html", r"method/[a-z0-9-]+\.(?:svg|png|webp)",
          r"og/[a-z0-9-]+\.(?:png|jpg)", r"data/[a-z0-9.-]+\.(?:json|csv|txt)",
          # share-links-og: the works' keys, the place pages and their card images, the place codes' redirects
          r"assets/keys\.v1\.[0-9a-f]{10}\.json", r"assets/poster\.[0-9a-f]{10}\.webp", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
-         r"p/(?:p\.css|go\.js|index\.json)", r"og/(?:home|[rc]\d+)\.[0-9a-f]{10}\.png", r"og/index\.json"]
+         r"p/(?:p\.css|go\.js|index\.json)", r"og/(?:home|[rc]\d+)\.[0-9a-f]{10}\.png"]
 ALLOW_RE = re.compile("^(?:" + "|".join(ALLOW) + ")$")
+
+
+def local_rules(repo=REPO):
+    """The rule made from the local exclude list, and a sentence to print when there is no list: ([rule], None) or
+    ([], sentence). A git worktree has no ignored files of its own, so the main checkout's list counts too."""
+    roots = [pathlib.Path(repo)]
+    dotgit = roots[0] / ".git"
+    if dotgit.is_file():   # a worktree: .git is a file that names <main checkout>/.git/worktrees/<name>
+        m = re.match(r"gitdir: (.+)/\.git/worktrees/", dotgit.read_text())
+        if m:
+            roots.append(pathlib.Path(m.group(1)))
+    files = next((fs for fs in (sorted(r.glob("areas/*/" + LOCAL_LIST)) for r in roots) if fs), [])
+    if not files:
+        return [], (f"scan: no areas/*/{LOCAL_LIST} here, so the rule \"{LOCAL_RULE}\" is off and the other rules run "
+                    "(areas/ai-discourse/exclude_orgs.example.txt says how to make the list)")
+    pats = []
+    for f in files:
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            if line.strip() and not line.lstrip().startswith("#"):
+                try:
+                    re.compile(line.strip())
+                except re.error as e:   # name the line, not its text
+                    sys.exit(f"scan: line {n} of {f} is not a Python regex ({e.msg})")
+                pats.append(line.strip())
+    why = "an organisation on the maintainer's local exclude list: off limits"
+    return [(LOCAL_RULE, pat, re.I, why) for pat in pats], None
 
 
 def _module_of(text, pos):
@@ -94,10 +131,12 @@ def _waiver_for(hit, waivers, text=None, start=None):
     return None
 
 
-def scan(root, waivers=None):
-    """Every hit in the folder: a list of dicts {rule, why, file, line, where, match, context, waived}."""
+def scan(root, waivers=None, local=None):
+    """Every hit in the folder: a list of dicts {rule, why, file, line, where, match, context, waived}.
+    local: the rules of the local exclude list (default: read it; pass [] to scan without it)."""
     root = pathlib.Path(root)
     waivers = load_waivers() if waivers is None else waivers
+    local = local_rules()[0] if local is None else local
     hits = []
     for f in sorted(p for p in root.rglob("*") if p.is_file()):
         rel = f.relative_to(root).as_posix()
@@ -108,19 +147,22 @@ def scan(root, waivers=None):
             continue
         text = f.read_text(errors="replace")
         is_app = rel.startswith("assets/app.") and rel.endswith(".js")
-        for name, pat, flags, why in RULES:
+        for name, pat, flags, why in RULES + list(local):
             for m in re.finditer(pat, text, flags):
                 h = {"rule": name, "why": why, "file": rel, "line": text.count("\n", 0, m.start()) + 1,
                      "where": _module_of(text, m.start()) if is_app else None,
                      "match": m.group(0), "context": _context(text, m.start(), m.end())}
-                h["waived"] = _waiver_for(h, waivers, text, m.start())
+                if name == LOCAL_RULE:   # the report says where, never what: the names stay in the local file
+                    h["match"], h["context"], h["waived"] = LOCAL_MASK, LOCAL_MASK, None
+                else:
+                    h["waived"] = _waiver_for(h, waivers, text, m.start())
                 hits.append(h)
         if f.suffix.lower() == ".json":
             found = []
             _long_strings(json.loads(text), "$", found)
             for path, s in found:
                 hits.append({"rule": "long-text", "why": f"a string over {LONG} characters that is not packed numbers: fetched or "
-                             "written text does not ship (PUBLISHING.md)", "file": rel, "line": 0, "where": path,
+                             "written text does not ship (pipeline/PUBLISHED.md)", "file": rel, "line": 0, "where": path,
                              "match": f"{len(s)} characters", "context": re.sub(r"\s+", " ", s[:160]) + "..."})
     for h in hits:
         if "waived" not in h:
@@ -139,7 +181,10 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    hits = scan(argv[0])
+    local, note = local_rules()
+    if note:
+        print(note, file=sys.stderr)   # beside the report, so --json stays one JSON document
+    hits = scan(argv[0], local=local)
     if "--json" in argv:
         print(json.dumps({"summary": summary(hits), "hits": hits}, indent=1, ensure_ascii=False))
     else:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The public build of the Discourse Atlas (advisor brief `public-build`, 5 Dec 2026). Nothing here deploys.
+"""The public build of the Discourse Atlas. Nothing here deploys.
 
   python3 scripts/launch/build_site.py [--v4 DIR] [--out DIR] [--review DIR] [--plugins DIR] [--launch [--keep-noindex]]
 
@@ -11,10 +11,16 @@ and writes a static folder from an allowlist:
   assets/app.<hash>.css      the page's CSS, with @font-face for the local fonts first
   assets/atlas.v1.<hash>.json
   assets/fonts/*.<hash>.woff2, licences/*-OFL.txt     Schibsted Grotesk and Spline Sans Mono (OFL 1.1), from fontsource 5.2.8
-  favicon.svg, 404.html, robots.txt (Disallow all until Peter's go), _headers (long cache on assets/, CSP, noindex)
-  picks.v1.json, p/, method/, og/, data/   plugged in from --plugins when their briefs have built them
+  favicon.svg, favicon.ico, apple-touch-icon.png (static/make_icons.py draws the last two from the first)
+  404.html, robots.txt (Disallow all in a draft), _headers (long cache on assets/ and og/, CSP, HSTS, noindex)
+  picks.v1.json, p/, method/, og/, data/   plugged in from --plugins when they have been built
 
-Then it runs scan.py on the result. Clean: the folder lands at --out (default public-site/). Any hit not waived: the
+Before it copies anything it checks that the parts belong together (stale_parts): the page, the picks, the keys, the
+share cards, the place pages and the Method page must all be made from this atlas.v1.json. A part made from other data
+stops the build with one sentence that names it and the command that makes it again.
+
+Then it runs scan.py on the result. One of its rules is the old name (today's name with "AI" in front): in any letter
+case, in any text file, it fails the build (the PNG cards are images and cannot be read this way). Clean: the folder lands at --out (default public-site/). Any hit not waived: the
 build fails (exit 1), --out is cleared, and the folder lands at <out>.rejected/ for review. --review DIR (default
 public-review/) gets a copy of the folder at DIR/site/ and a report page at DIR/index.html: every hit, the weight of a
 first visit, the file list. Hashes are sha256 of the content, 10 hex digits.
@@ -58,7 +64,12 @@ METHOD_REWRITE = ("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/';")  
 PAGES_REWRITE = ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;")   # no p/: a place's Copy link is its map address
 PUBLIC_REWRITE = ("const BUILD = {", 'const BUILD = {"public":true,')   # --launch: the address cannot open internal tools
 LAUNCH_NEEDS = ("p", "og", "method", "_redirects")
-ROBOTS_DRAFT = "# noindex until Peter's go (advisor brief public-build)\nUser-agent: *\nDisallow: /\n"
+ROBOTS_DRAFT = "# a draft build: closed to every crawler\nUser-agent: *\nDisallow: /\n"
+MAKER = 'href="https://peterkun.com"'   # the maker line's link: the map and the Method page must both carry it
+ICONS = ("favicon.svg", "favicon.ico", "apple-touch-icon.png")
+REBUILD = {"page": "python3 atlas-v4/build.py", "picks": "node scripts/launch/build_picks.mjs",
+           "keys": ".venv/bin/python scripts/launch/build_keys.py", "og": ".venv/bin/python scripts/launch/og.py",
+           "p": "node scripts/launch/build_pages.mjs --site https://ADDRESS", "method": ".venv/bin/python -I scripts/launch/build_method.py"}
 ROBOTS_LAUNCH = ("# the share cards: X, LinkedIn, Facebook, Slack and Discord fetch a page's tags only when robots.txt allows it\n"
                  "User-agent: Twitterbot\nAllow: /\n\nUser-agent: LinkedInBot\nAllow: /\n\nUser-agent: facebookexternalhit\nAllow: /\n\n"
                  "User-agent: Slackbot\nAllow: /\n\nUser-agent: Discordbot\nAllow: /\n\nUser-agent: *\nAllow: /\n")
@@ -118,6 +129,58 @@ def site_of(plugins):
     return json.loads(f.read_text()).get("site") if f and f.exists() else None
 
 
+def stale_parts(v4, plugins=None):
+    """The parts that were not made from this atlas.v1.json (an empty list when all belong together). Each part records
+    the sha256 of the data it was made from; shipped side by side from different data they would show counts, picks and
+    cards that disagree with the map. Every sentence names the stale part and the command that makes it again."""
+    out = []
+    data = (v4 / "atlas.v1.json").read_bytes()
+    full = hashlib.sha256(data).hexdigest()
+    same = lambda has: isinstance(has, str) and len(has) >= 8 and full.startswith(has)
+    say = lambda part, has, cmd: out.append(f"{part} was made from data {has or 'it does not name'}, atlas.v1.json is {full[:16]}: run {cmd}")
+    page = (v4 / "index.html").read_text()
+    m = re.search(r'const BUILD = \{[^\n]*?"data":"([0-9a-f]+)"', page)
+    if not same(m and m.group(1)):
+        say("index.html (the page)", m and m.group(1), REBUILD["page"])
+    side = {}
+    for key, fname in (("picks", "picks.v1.json"), ("keys", "keys.v1.json")):
+        side[key] = json.loads((v4 / fname).read_text())
+        has = (side[key].get("atlas") or {}).get("sha256")
+        if not same(has):
+            say(fname, has, REBUILD[key])
+    # the page prints the first Echoes pairs into its start, but records no hash of the picks: compare the pairs' order
+    shown = re.findall(r'<li class="echo"[^>]*\bdata-now="([^"]+)"', page)
+    pairs = [q["now"]["id"] for q in (side["picks"].get("fresh") or {}).get("pairs", [])]
+    if shown and not out and shown != pairs[:len(shown)]:
+        out.append("index.html (the page) was built before picks.v1.json changed (its start lists other Echoes pairs): run " + REBUILD["page"])
+    if plugins and (plugins / "og").exists():
+        f = plugins / "og" / "index.json"
+        has = json.loads(f.read_text()).get("data") if f.exists() else None
+        if not same(has):
+            say("og/ (the share cards)", has, REBUILD["og"])
+    if plugins and (plugins / "p" / "index.json").exists():
+        man = json.loads((plugins / "p" / "index.json").read_text())
+        head = (plugins / "home-head.html").read_text() if (plugins / "home-head.html").exists() else ""
+        cards = [x.get("image") for x in man.get("places", [])] + re.findall(r'og:image" content="[^"]*/og/([^"/]+)"', head)
+        gone = [c for c in cards if c and not (plugins / "og" / c).exists()]
+        if not same(man.get("data")):
+            say("p/ (the place pages)", man.get("data"), REBUILD["p"])
+        elif man.get("picks") != hashlib.sha256((v4 / "picks.v1.json").read_bytes()).hexdigest()[:16]:
+            out.append("p/ (the place pages) was made from other picks than this picks.v1.json: run " + REBUILD["p"])
+        elif gone:   # a card's name is the hash of its image, so pages made before the cards were drawn again point at nothing
+            out.append(f"p/ (the place pages) names {len(gone)} share cards that are not in og/ (the first: {gone[0]}): run " + REBUILD["p"])
+    method = (plugins / "method") if plugins and (plugins / "method").exists() else ROOT / "method"
+    if (method / "index.html").exists() and (method / "facts.json").exists():
+        facts = json.loads((method / "facts.json").read_text())
+        works, said = (json.loads(data).get("meta") or {}).get("works"), (facts.get("facts") or {}).get("works")
+        if "data" in facts:
+            if not same(facts["data"]):
+                say("method/ (the Method page)", facts["data"], REBUILD["method"])
+        elif works is not None and said is not None and said != f"{works:,}":   # no hash recorded: the count of works stands in
+            out.append(f"method/ (the Method page) counts {said} works, atlas.v1.json has {works:,}: run " + REBUILD["method"])
+    return out
+
+
 def launch_problems(plugins):
     """Why a launch build cannot start (an empty list when it can)."""
     if not plugins:
@@ -142,6 +205,9 @@ def launch_gate(root):
                 out.append(f"{f.relative_to(root)} points at a .invalid address")
             if f.suffix == ".html" and 'class="todo"' in t:
                 out.append(f"{f.relative_to(root)} still holds a placeholder (class=\"todo\")")
+    for name in ("index.html", "method/index.html"):
+        if (root / name).exists() and MAKER not in (root / name).read_text(errors="replace"):
+            out.append(f"{name} has no link to https://peterkun.com (the maker line: Made by Peter Kun and his agent buddies)")
     return out
 
 
@@ -236,12 +302,14 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
     shell_head = ('<meta name="robots" content="noindex, nofollow">\n'
                   f'<meta http-equiv="Content-Security-Policy" content="{csp(style_hashes, False)}">\n'
                   + ('' if 'rel="icon"' in head else '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n')
+                  + ('' if 'rel="apple-touch-icon"' in head else '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n')
                   + home_tags + f'{preload}\n<link rel="stylesheet" href="assets/{css_name}">\n')
     assert before.lstrip().startswith("</head>"), "the page's <style> is not the last thing in <head>"
     shell = head.rstrip() + "\n" + shell_head + before.lstrip() + f'<script src="assets/{js_name}" defer></script>' + after
     (stage / "index.html").write_text(shell)
     (stage / "404.html").write_text(not_found)
-    shutil.copy(HERE / "static" / "favicon.svg", stage / "favicon.svg")
+    for name in ICONS:   # the .ico and the touch icon are asked for by name at the root (old Safari, iOS, link previews)
+        shutil.copy(HERE / "static" / name, stage / name)
     (stage / "robots.txt").write_text(ROBOTS_LAUNCH if launch else ROBOTS_DRAFT)
     (stage / "_headers").write_text(
         "/*\n"
@@ -251,7 +319,10 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
         "  Referrer-Policy: strict-origin-when-cross-origin\n"
         "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
         "  Cross-Origin-Opener-Policy: same-origin\n"
+        "  Strict-Transport-Security: max-age=31536000\n"   # this host only: no includeSubDomains
         "/assets/*\n"
+        "  Cache-Control: public, max-age=31536000, immutable\n"
+        "/og/*\n"   # the cards: named by the hash of the image, like assets/
         "  Cache-Control: public, max-age=31536000, immutable\n")
 
     plugged, missing = ["picks.v1.json", "keys.v1.json"], []
@@ -260,7 +331,8 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
         if name == "method" and not (src and src.exists()) and (ROOT / "method" / "index.html").exists():
             src = ROOT / "method"   # the Method page as method-page built it
         if src and src.exists():
-            shutil.copytree(src, stage / name, ignore=shutil.ignore_patterns("template.html", "facts.json", "objections.json", "data") if name == "method" else None)
+            skip = {"method": ("template.html", "facts.json", "objections.json", "data"), "og": ("index.json",)}.get(name, ())   # build inputs, read by nothing on the site
+            shutil.copytree(src, stage / name, ignore=shutil.ignore_patterns(*skip) if skip else None)
             plugged.append(name)
         else:
             missing.append(name)
@@ -268,9 +340,11 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
         if site_of(plugins):
             method_html = method_og(method_html, site_of(plugins), plugins)
         (stage / "method" / "index.html").write_text(method_html)
-    if (stage / "p" / "p.css").exists():   # the place pages' font, by its hashed name
-        sch = names["schibsted-grotesk-latin-wght-normal"]
-        (stage / "p" / "p.css").write_text((stage / "p" / "p.css").read_text().replace("../assets/fonts/schibsted.woff2", "../assets/fonts/" + sch))
+    if (stage / "p" / "p.css").exists():   # the place pages' fonts, by their hashed names
+        pcss = (stage / "p" / "p.css").read_text()
+        for short, stem in (("schibsted.woff2", "schibsted-grotesk-latin-wght-normal"), ("spline-mono.woff2", "spline-sans-mono-latin-wght-normal")):
+            pcss = pcss.replace("../assets/fonts/" + short, "../assets/fonts/" + names[stem])
+        (stage / "p" / "p.css").write_text(pcss)
     if plugins and (plugins / "_redirects").exists():
         shutil.copy(plugins / "_redirects", stage / "_redirects")
         plugged.append("_redirects")
@@ -309,13 +383,28 @@ def main(argv=None):
         for x in launch_problems(a.plugins):
             print("LAUNCH: " + x)
         return 1
+    stale = stale_parts(a.v4.resolve(), a.plugins)
+    if stale:   # nothing is copied: a site of parts from different data would contradict itself
+        for x in stale:
+            print("STALE: " + x)
+        return 1
     out, rejected = a.out.resolve(), a.out.resolve().with_name(a.out.name + ".rejected")
     stage = out.with_name(out.name + ".staging")
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     facts = build(a.v4.resolve(), stage, a.plugins, a.launch, a.keep_noindex)
-    hits = scanner.scan(stage)
+    local, note = scanner.local_rules()
+    if note:
+        print(("LAUNCH: " if a.launch else "") + note)
+        if a.launch:   # a launch build never runs with the local exclude rule off: an empty list file is enough to say "none"
+            shutil.rmtree(stage, ignore_errors=True)
+            return 1
+    hits = scanner.scan(stage, local=local)
     summ = scanner.summary(hits)
+    if summ["by_rule"].get("old-name"):
+        print(f'OLD NAME: {summ["by_rule"]["old-name"]} places in the shipped text still put "AI" in front of "Discourse Atlas" (the '
+              'product is "Discourse Atlas"; the review report lists each). Only text is read: the PNG cards in og/ are images, so '
+              "look at one after scripts/launch/og.py has drawn them.")
     gate = launch_gate(stage) if a.launch else []
     for x in gate:
         print("LAUNCH: " + x)
