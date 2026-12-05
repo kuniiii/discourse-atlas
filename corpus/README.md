@@ -8,8 +8,10 @@ named where it appears.
 
 ## What is in it
 
-16,967 items in five lenses: 1,539 talks, 9,226 research papers (2,867 venue papers and 6,359 arXiv preprints),
-4,696 Hacker News stories, 1,322 YC companies and 184 podcast episodes, 1 Jan 2025 to 30 Nov 2026. The spoken sources
+17,248 items in five lenses: 1,539 talks, 9,226 research papers (2,867 venue papers and 6,359 arXiv preprints),
+4,696 Hacker News stories, 1,322 YC companies and 465 podcast episodes, 1 Jan 2025 to 30 Nov 2026 (5 Dec 2026, branch
+data/podcasts: How I AI out; Latent Space whole; No Priors, The a16z Show, Syntax and Design Better in; placed on the
+3 Dec map without a refit; `research/podcasts-2026-12-05.md`). The spoken sources
 (talk descriptions, design conferences, podcasts) were added on 1 Dec 2026 (`research/spoken.md`). That evening the
 "about AI" flag became the word rule or Jev, and Bluesky posts and non-AI items left (`research/ai-flag.md`). That
 night Hacker News and arXiv were taken whole for the whole window by one rule each, newsletters left, the pooled
@@ -34,7 +36,7 @@ corpus is rebuilt; the `key` does not. `build_corpus.py` fails if a key is missi
 | research | arXiv cs.HC (filed under cs.HC first, whole) | preprint | 6,359 | 2,922 | 3,437 | 6,359 |
 | news | Hacker News, stories with 150+ points (whole) | | 4,696 | 1,945 | 2,751 | 4,696 |
 | yc | Y Combinator AI companies, Winter 2025 to Fall 2026 batches | | 1,322 | 560 | 762 | 1,322 |
-| podcasts | Lenny's Podcast, How I AI, Dive Club, Latent Space, The Pragmatic Engineer (AI episodes, capped) | | 184 | 90 | 94 | 184 |
+| podcasts | Latent Space (whole); Lenny's Podcast, Dive Club, The Pragmatic Engineer, No Priors, The a16z Show, Syntax, Design Better (AI episodes, capped) | | 465 | 218 | 247 | 418 |
 
 What changed against `data/`:
 
@@ -109,14 +111,17 @@ What changed against `data/`:
   Figma's main Config 2025 playlist and carry that label and date; the raw list keeps both editions.
 - **Podcasts, a fifth lens.** One episode is one item. Its text is the show's own: title, cleaned notes, its key
   point list and its chapter titles. No transcripts (their links are kept in `transcript_url`) and nothing written
-  by a model. 675 episodes since 2025 in the five feeds; 446 count as AI (title flagged by the word list or naming
-  a builder tool or agents, or two of its core points flagged); at most 6 per show per quarter, except that Lenny's
-  Podcast and How I AI share one family cap of 8 per quarter (so How I AI alone can have 7), drawn with a fixed
-  seed: 184 kept. Each has up to 5 `core_points` picked by code: the show's own list where it has one (56), else its
-  longest chapters after dropping intro, sponsor, lightning-round, outro and biography chapters (98); 30 have
-  neither. All 768 points appear verbatim in the source (checked by code on 2 Dec 2026; an independent agent checked
-  the 818 points of 1 Dec). Dive Club and Latent
-  Space text comes from YouTube where an upload matches the feed episode (74 episodes).
+  by a model. Since 5 Dec 2026 (`research/podcasts-2026-12-05.md`): 1,371 episodes in the window in the eight feeds;
+  703 count as AI (title flagged by the word list or naming a builder tool or agents, or two of its core points
+  flagged); Latent Space is taken whole (all 197; Peter's call), every other show keeps at most 6 AI episodes per
+  quarter (area.yaml `cap`), drawn with a fixed seed: 465 kept. Each show is its own source group. A kept episode
+  keeps its id; new ones are numbered from P185. Each has up to 5 `core_points` picked by code: the show's own list
+  where it has one (79), else its longest chapters after dropping intro, sponsor, lightning-round, outro and biography
+  chapters (220); 166 have neither. (On 2 Dec, all 768 points of the 184 episodes then were checked verbatim in the
+  source by code; an independent agent checked the 818 points of 1 Dec.) Dive Club and Latent Space text comes from
+  YouTube where an upload matches the feed episode (172 episodes); the other shows' text is their feed notes, and
+  they have no public per-episode count (views come only from that YouTube match). No Priors and Design Better give
+  no episode link in their feeds: the link is the episode's Apple Podcasts page (fetch_podcasts.py).
 - **Guards.** A phrase found only in podcasts needs two shows (3 single-show phrases dropped); a phrase that names
   its own show, conference or sponsor is not kept (19, such as "AI Engineer Europe" or "Latent Space"); podcasts do
   not shape the currents in this round: they neither count toward a phrase's item floor nor vote in the graph, and
@@ -188,6 +193,14 @@ Since 3 Dec 2026 every item is placed by its full text, not its one line (the ma
   see what the story's linked page and comments add. Against the codebook's regions (an independent reading by Jev),
   the full-text map puts more of an item's 15 nearest dots in its own region, 45% against 37%
   (`research/rich-space/map/compare.txt`).
+- **Items added after the fit (5 Dec 2026).** The map is frozen on the keys of its 3 Dec fit (area.yaml
+  `map.fit_keys`, `corpus/fit-keys.json`; 8,864 of those 8,912 are still in the corpus). The podcast episodes added on
+  5 Dec (329) are embedded alone, put in the map's space by the saved lens centre and CORAL map, and placed by
+  `place_new.py`: the cluster most of their 15 nearest fitted items are in, at the median spot of those in it (the
+  UMAP models were not stored, so no UMAP transform; on items whose place the map knows, this rule agrees on the
+  cluster for 81% to 86% and on the region for 88% to 92%). The stranded check then runs as for any map. The
+  currents keep the 49 communities of 3 Dec (area.yaml `currents.frozen`): the graph is unchanged, but Louvain's
+  result moves with the order of phrases, which moves with podcast counts.
 - **Fit and placement.** The lens centres, the CORAL maps, the layout and the groups are fitted on the 8,912 items in
   the capped set (every source, with 1,500 arXiv papers and 1,500 Hacker News stories); the other 8,055 are placed on
   that map (UMAP transform; their group is the majority of their 10 nearest fitted items). A preprint of a venue paper
