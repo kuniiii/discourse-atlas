@@ -206,33 +206,26 @@ const noFiles = (s) => String(s || '').replace(/\s*\((?:[^()]*?[\w-]+\/[\w./-]*\
   .replace(/[^.]*\b[\w-]+\/[\w./-]*\.(?:json|py|npy|jsonl)\b[^.]*\.\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 /* the About tab: what is on the map, how it is made, what it cannot show, method and data, keys */
 function aboutParts() {
-  const P = (...k) => E('p', null, ...k), code = (t) => E('code', { text: t });
-  const Wt = MT.weights, sec = (id, h, ...kids) => E('section', { class: 'sec about' }, E('h3', { id, text: h }), ...kids);
+  const P = (...k) => E('p', null, ...k);
+  const sec = (id, h, ...kids) => E('section', { class: 'sec about' }, E('h3', { id, text: h }), ...kids);
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
   return [
     sec('onmap-h', 'What is on the map',
       P('Each dot is one work, placed by its full text; near means similar text. ', int(SIDE_WORKS[0]), ' research works (venue papers and arXiv preprints; a venue paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' from industry and builders (talks, Hacker News stories, YC companies, podcast episodes).'),
-      P('The words at the whole map come from ', int(TN0), ' phrases found by code, each placed where its works crowd. A phrase carried by ', int(MT.term_min), ' or more works goes to the densest spot of its works; it is kept when ', int(MT.term_local), ' or more of them sit within ', fmt.one(100 * D.term_r), '% of the map’s width of that spot and its share of the works there is ', fmt.one(MT.term_lift), ' or more times its share of the whole map. Its size is its works there (', int(TLO), ' to ', int(THI), '). A phrase whose words are all in a bigger one nearby is left out.'),
-      P('As you zoom in, more words come up: ', D.term_levels.slice(1).map((L, l) => int(L[2]) + ' places at ' + fmt.one(100 * L[0]) + '% (from zoom ' + BANDS[LV_BAND[l + 1]] + ', ' + int(L[1]) + ' works there or more)').join(', '), ', found by the same rule at a smaller radius. Each fades in as it joins. A word grows a little as you zoom (1.4 times from zoom 1 to zoom 8) and keeps its size after.'),
-      P('The grey fog is the works’ density; the hairlines are its contours. Region names (uppercase) and their summaries are a model’s grouping; every count is computed by code.')),
+      P('The words on the map are phrases found by code, each placed where its works crowd; more come up as you zoom in. The grey fog is where works are dense. Region and place names (uppercase) and their summaries are written by a model; every count is computed by code.')),
     J.marks ? sec('guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, E('span', { text: '◆' }), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + m.text() }))))) : null,
     sec('how-h', 'How this map is made',
-      P('Each item is placed by its full text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Embeddings: ', MT.model || MT.space, '. Layout: ', MT.layout, '.'),
-      MT.stranded ? P('The layout now and then strands a work far from its nearest works by text (Nvidia buying Hugging Face sat among EEG papers). A check finds them: a work more than ' + Math.round(100 * 0.15) + '% of the map’s width from the middle of its 15 nearest works by text (centred by source), with fewer than 20% of those in its region. ' + int(MT.stranded.moved) + ' of ' + int(MT.stranded.of) + ' works (' + fmt.one(100 * MT.stranded.moved / MT.stranded.of) + '%) were moved to their neighbours and took their cluster.') : null,
-      P('Clusters by code: ', MT.clusters, '. The layout and the clusters were fitted on ', int(MT.fit_n), ' items (arXiv and Hacker News at ', int(MT.cap), ' each); the other ', int(MT.total - MT.fit_n), ' were placed on that map.'),
-      P('Pooled sides count arXiv and Hacker News as ', int(MT.cap), ' items each (', Wt[2].toFixed(2), ' and ', Wt[3].toFixed(2), ' per item) and a preprint of a venue paper once, as its paper. The lean tint and the box finding use this rule.'),
-      P('Time: each item sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. A paper and its preprint count once, at the first of the two dates.'),
-      P('The about-AI flag finds about ', Math.round(100 * MT.hn_recall), '% of the Hacker News AI stories by title, so some are missing from the industry side.'),
-      P('Data: titles, links, dates and places of ', int(MT.works), ' works; every number on the page is computed from it by the page’s code.')),
+      P('Each work is placed by its full text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Near on the map means similar text. Clusters and regions are found by code on that layout.'),
+      P('Time: each work sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. A paper and its preprint count once, at the first of the two dates.')),
     sec('about-h', 'What it cannot show',
       P('Exact borders. Clusters come from a 10-dimensional layout and this map is a 2D one, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own cluster’s outline.'),
       P('Levels across sources. A venue paper carries ', fmt.one(phAvg(1)), ' kept phrases on average, an arXiv preprint ', fmt.one(phAvg(2)), ', a Hacker News title ', fmt.one(phAvg(3)), ', so the words lean toward what papers spell out.'),
       P('What a talk said. A talk is its title, the conference’s abstract where one was found, and the channel’s own description.'),
       P('Time in the words. The words are placed on all months; the window and decay change the dots, the tint and the counts, not the words.')),
     sec('method-h', 'Method and data',
-      P('The method notes and the full corpus table are not public yet.'),
+      METHOD_PAGE ? P('Every step, the numbers behind it, what the map cannot show and how to rerun it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null,
       P('Phrases: ', noFiles(MT.phrases_by), '. Themes: ', noFiles(MT.currents_by), '. Names of regions and places: ', noFiles(MT.names_by))),
     sec('keys-h', 'Keys and gestures',
-      P('Drag pans; the wheel or a pinch zooms around the pointer; a double click zooms in (Shift: out). Shift and drag draws a box. Hover a dot to see the work; click (or tap) to pin it. L or the Lens button: a lens that lists the works under it (a long press on a phone). Arrows pan, + and − zoom, 0 fits, B puts a box in the middle, , and . step the window, P plays, Esc closes the latest card or lens, ` opens the jig, ⌘K finds.')),
+      P('Drag pans; the wheel or a pinch zooms around the pointer; a double click zooms in (Shift: out). Shift and drag draws a box. Hover a dot to see the work; click (or tap) to pin it. L or the Lens button: a lens that lists the works under it (a long press on a phone). Arrows pan, + and − zoom, 0 fits, B puts a box in the middle, , and . step the window, P plays, Esc closes the latest card or lens, ⌘K finds.')),
   ].filter(Boolean);
 }

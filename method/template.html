@@ -155,7 +155,8 @@ footer { margin-top: 40px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <section id="picks">
 <h2><span class="no">06</span>How picks are chosen</h2>
 {{PICKS_NOTE}}
-<p>A pick is a work worth opening in a place. Works are ranked by signal within their own group: views within a talk's event, citations within a venue and year, points among Hacker News stories. The best of each source comes first, at most {{picks_per_source}} from one source, one per title, a paper and its preprint once. Each pick gives its reason in words, such as "most viewed talk at this event in this place".</p>
+<p>A pick is a work worth opening in a place. Picks come only from the place's <b>core</b>: the third of its works whose text sits closest to the place's centre, and of those only works with at least half of their nearest works by text in the same place. A short, generic text can sit near any centre; its neighbours show where it belongs. A region's core is each of its places' own core, inside the half of the region closest to its centre.</p>
+<p>Within the core, works are ranked by signal within their own group: views within a talk's event, citations within a venue and year, points among Hacker News stories. The best of each source comes first, at most {{picks_per_source}} from one source, one per title, a paper and its preprint once. Each pick gives its reason in words, such as "most viewed talk at this event in this place". A count too small to rank on, such as a paper with one citation, is stated without "most".</p>
 <p>Signal is attention, not quality. It exists for {{sig_talks}} of {{talks}} talks (views), {{sig_research}} of {{research_works}} research works (citations above zero, from Semantic Scholar), {{sig_news}} of {{news_n}} Hacker News stories (points) and {{sig_pods}} of {{podcasts}} podcast episodes (views, where on YouTube). YC companies have none. A source with no signal may fill one slot with the work nearest the middle of the place.</p>
 </section>
 
@@ -188,7 +189,7 @@ footer { margin-top: 40px; padding-top: 12px; border-top: 1.5px solid var(--edge
 
 <section id="visitors">
 <h2><span class="no">09</span>What is counted about visitors</h2>
-<p>Nothing. The map and this page set no cookies and run no analytics or tracking script. The map remembers which designer panels you folded in your own browser; that never leaves it. The fonts load from Google Fonts, so Google sees a request from your browser.</p>
+<p>Nothing. The map and this page set no cookies and run no analytics or tracking script. The map remembers which designer panels you folded in your own browser; that never leaves it. The fonts are served from this site. Until you click a link to a source, your browser asks no other site for anything.</p>
 </section>
 
 <section id="rerun">
