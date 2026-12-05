@@ -1,0 +1,229 @@
+{
+ "what": "counts from a separate study of 2 to 3 Dec 2026: the map's regions of 3 Dec against written regions (rows: the map's regions, columns: the written regions and 'None of these')",
+ "made_by": "scripts/launch/codebook_study.py",
+ "source": "research/map-stability/codebook/data.json",
+ "source_sha256": "6f425156efe3cc732cf3be472da5681ef22704f3eaf9d23cc9d7c67806f89c6f",
+ "dated": {
+  "asked": "2026-12-02",
+  "asked_from": "v2/notes.md line 3",
+  "map_named": "2026-12-03",
+  "map_from": "data.json meta.names_by"
+ },
+ "works": 16057,
+ "model": "jev-1.14.0",
+ "cost_usd": 2.6628,
+ "written_regions": 18,
+ "written": ["AI models and compute", "AI coding", "Building AI agents", "AI business and jobs", "Security and privacy", "Society and policy", "Trust and reliance", "Model behaviour and evals", "Chatbots and companions", "Research and writing tools", "UI and product design", "Data visualization", "Creative AI and games", "Voice and speech", "VR, wearables and sensing", "Robots and self-driving", "Health and accessibility", "AI in education", "None of these"],
+ "written_by": "Claude rewrote the v1 codebook after seven adversarial reader personas critiqued it, then tested the changes on a pilot sample before asking about every item.",
+ "first_draft_from": "Claude wrote them in the map stability study (alternative A, wording \"main\"), starting from the old regions' names and top phrases.",
+ "map_regions": [
+  {
+   "code": "1",
+   "name_then": "Design, creativity and generative images",
+   "works_then": 1350
+  },
+  {
+   "code": "2",
+   "name_then": "Robots, vehicles and fabrication",
+   "works_then": 827
+  },
+  {
+   "code": "3",
+   "name_then": "Voice and speech",
+   "works_then": 452
+  },
+  {
+   "code": "4",
+   "name_then": "XR, sensing, accessibility, music and video",
+   "works_then": 1991
+  },
+  {
+   "code": "5",
+   "name_then": "Learning, teaching and children",
+   "works_then": 954
+  },
+  {
+   "code": "6",
+   "name_then": "Health, care and AI companions",
+   "works_then": 1284
+  },
+  {
+   "code": "7",
+   "name_then": "AI at work, money and business",
+   "works_then": 1312
+  },
+  {
+   "code": "8",
+   "name_then": "Security, privacy and agent permissions",
+   "works_then": 644
+  },
+  {
+   "code": "9",
+   "name_then": "Society, social media, law and governance",
+   "works_then": 1432
+  },
+  {
+   "code": "10",
+   "name_then": "Inference, open models, search and data",
+   "works_then": 1328
+  },
+  {
+   "code": "11",
+   "name_then": "Writing, games and research work",
+   "works_then": 567
+  },
+  {
+   "code": "12",
+   "name_then": "Model training, evals, reasoning and trust",
+   "works_then": 1820
+  },
+  {
+   "code": "13",
+   "name_then": "AI coding and software engineering",
+   "works_then": 999
+  },
+  {
+   "code": "14",
+   "name_then": "Agent products, browsers and sandboxes",
+   "works_then": 1097
+  }
+ ],
+ "cross": [
+  [64, 25, 49, 66, 6, 70, 43, 41, 20, 42, 474, 54, 278, 1, 37, 9, 12, 19, 40],
+  [36, 14, 20, 71, 6, 8, 51, 2, 0, 4, 47, 3, 18, 3, 92, 421, 11, 15, 5],
+  [36, 3, 12, 16, 9, 8, 8, 10, 14, 3, 21, 2, 5, 204, 25, 6, 20, 46, 4],
+  [145, 13, 35, 41, 47, 26, 26, 42, 11, 15, 71, 28, 223, 8, 828, 13, 370, 39, 10],
+  [11, 15, 4, 12, 0, 36, 35, 12, 21, 43, 6, 1, 7, 1, 1, 1, 16, 728, 4],
+  [17, 4, 22, 92, 12, 23, 82, 36, 142, 25, 18, 11, 4, 7, 11, 6, 747, 20, 5],
+  [34, 44, 86, 794, 11, 56, 134, 17, 13, 9, 63, 3, 5, 5, 1, 5, 5, 11, 16],
+  [23, 18, 40, 26, 425, 33, 24, 16, 16, 0, 8, 1, 1, 0, 1, 0, 4, 2, 6],
+  [45, 6, 42, 151, 57, 608, 154, 71, 75, 45, 73, 16, 18, 3, 9, 5, 15, 13, 26],
+  [639, 39, 204, 60, 6, 9, 35, 47, 20, 34, 25, 185, 2, 0, 2, 0, 3, 7, 11],
+  [23, 13, 25, 14, 2, 31, 26, 25, 3, 204, 18, 11, 129, 3, 6, 0, 8, 14, 12],
+  [291, 19, 285, 63, 14, 88, 400, 327, 85, 63, 84, 7, 18, 4, 6, 27, 6, 12, 21],
+  [29, 658, 85, 67, 10, 48, 28, 8, 2, 21, 10, 6, 2, 2, 1, 1, 5, 5, 11],
+  [149, 226, 448, 61, 47, 11, 20, 38, 15, 6, 55, 6, 4, 0, 1, 0, 7, 0, 3]
+ ],
+ "cross_first_draft": [
+  [67, 35, 60, 68, 74, 55, 53, 510, 285, 3, 50, 12, 17, 23, 38],
+  [27, 12, 21, 76, 13, 42, 2, 45, 11, 4, 98, 448, 10, 14, 4],
+  [30, 3, 18, 12, 14, 11, 9, 11, 4, 236, 36, 5, 19, 40, 4],
+  [127, 11, 34, 32, 44, 26, 23, 82, 225, 58, 922, 22, 329, 38, 18],
+  [18, 15, 8, 6, 58, 29, 29, 10, 11, 4, 8, 1, 20, 728, 9],
+  [17, 4, 24, 70, 83, 84, 61, 33, 5, 15, 19, 5, 834, 29, 1],
+  [160, 61, 99, 556, 167, 132, 27, 56, 4, 5, 6, 8, 4, 16, 11],
+  [39, 59, 118, 57, 270, 34, 26, 13, 2, 0, 4, 1, 4, 7, 10],
+  [56, 8, 60, 146, 709, 195, 112, 66, 17, 8, 12, 4, 13, 11, 15],
+  [666, 28, 229, 44, 11, 30, 60, 232, 2, 1, 6, 0, 5, 5, 9],
+  [20, 14, 63, 15, 47, 48, 93, 66, 143, 7, 9, 0, 8, 19, 15],
+  [294, 32, 374, 32, 151, 406, 288, 77, 18, 22, 12, 37, 16, 32, 29],
+  [34, 704, 89, 24, 55, 21, 16, 22, 1, 2, 1, 3, 7, 9, 11],
+  [171, 236, 498, 32, 28, 28, 29, 55, 4, 0, 3, 3, 7, 1, 2]
+ ],
+ "columns_kept": "all, None of these counts as a group",
+ "derived": {
+  "ari": 0.245813,
+  "ari_first_draft": 0.227598,
+  "matched": 7578,
+  "rows": [
+   {
+    "code": "1",
+    "written": "UI and product design",
+    "cell": 474,
+    "of_region": 1350,
+    "of_written": 973
+   },
+   {
+    "code": "2",
+    "written": "Robots and self-driving",
+    "cell": 421,
+    "of_region": 827,
+    "of_written": 494
+   },
+   {
+    "code": "3",
+    "written": "Voice and speech",
+    "cell": 204,
+    "of_region": 452,
+    "of_written": 241
+   },
+   {
+    "code": "4",
+    "written": "VR, wearables and sensing",
+    "cell": 828,
+    "of_region": 1991,
+    "of_written": 1021
+   },
+   {
+    "code": "5",
+    "written": "AI in education",
+    "cell": 728,
+    "of_region": 954,
+    "of_written": 931
+   },
+   {
+    "code": "6",
+    "written": "Health and accessibility",
+    "cell": 747,
+    "of_region": 1284,
+    "of_written": 1229
+   },
+   {
+    "code": "7",
+    "written": "AI business and jobs",
+    "cell": 794,
+    "of_region": 1312,
+    "of_written": 1534
+   },
+   {
+    "code": "8",
+    "written": "Security and privacy",
+    "cell": 425,
+    "of_region": 644,
+    "of_written": 652
+   },
+   {
+    "code": "9",
+    "written": "Society and policy",
+    "cell": 608,
+    "of_region": 1432,
+    "of_written": 1055
+   },
+   {
+    "code": "10",
+    "written": "AI models and compute",
+    "cell": 639,
+    "of_region": 1328,
+    "of_written": 1542
+   },
+   {
+    "code": "11",
+    "written": "Research and writing tools",
+    "cell": 204,
+    "of_region": 567,
+    "of_written": 514
+   },
+   {
+    "code": "12",
+    "written": "Trust and reliance",
+    "cell": 400,
+    "of_region": 1820,
+    "of_written": 1066
+   },
+   {
+    "code": "13",
+    "written": "AI coding",
+    "cell": 658,
+    "of_region": 999,
+    "of_written": 1097
+   },
+   {
+    "code": "14",
+    "written": "Building AI agents",
+    "cell": 448,
+    "of_region": 1097,
+    "of_written": 1357
+   }
+  ]
+ }
+}
