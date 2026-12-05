@@ -60,9 +60,9 @@ $('fbar').addEventListener('click', (e) => { if (e.target === $('fbar') || e.tar
 /* ---------- the find field ---------- */
 const ENTRIES = (() => {
   const out = [];
-  REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.n, label: () => r.name, s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
-  CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Place', n: c.n, label: () => c.name, s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
-  CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Theme', n: k.n, label: () => k.name, s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
+  REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.works ?? r.n, label: () => r.name, s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
+  CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Place', n: c.works ?? c.n, label: () => c.name, s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
+  CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Theme', n: k.n, label: () => k.name + ' (a theme across places)', s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
   GR.forEach((g) => { if (!SIDE_GROUP[g.key]) out.push({ lit: 's:' + g.key, kind: 'Source', n: g.n, label: () => g.label + ' (a lens)', s: ('source ' + g.label + ' ' + g.og).toLowerCase() }); });
   VOC.forEach((v, t) => out.push({ lit: 'p:' + t, kind: 'Phrase', n: M.pn[t + 1] - M.pn[t], label: () => phDisp(t), s: (v[0] + ' ' + v[1]).toLowerCase(), exact: [v[0].toLowerCase(), v[1].toLowerCase()] }));
   return out;
@@ -99,7 +99,9 @@ let shownRows = [], active = -1;
 function search(q) {
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean), bySize = (a, b) => KO[a.kind] - KO[b.kind] || b.n - a.n;
   if (!toks.length) return ENTRIES.filter((e) => e.kind !== 'Phrase').sort(bySize).concat(ENTRIES.filter((e) => e.kind === 'Phrase').sort(bySize).slice(0, 30));
-  const qq = toks.join(' '), hits = ENTRIES.filter((e) => toks.every((t) => e.s.includes(t)));
+  // each word typed matches the start of a word ("art" finds "art", not "smart"; the panel's counts are works, as here)
+  const words = (e) => e.w || (e.w = e.s.split(/[^a-z0-9]+/).filter(Boolean));
+  const qq = toks.join(' '), hits = ENTRIES.filter((e) => toks.every((t) => (/[^a-z0-9]/.test(t) ? e.s.includes(t) : words(e).some((w) => w.startsWith(t)))));
   const exact = (e) => (e.exact && e.exact.includes(qq) ? 0 : 1), wordStart = (e) => (toks.every((t) => e.s.split(/[\s,]+/).some((w) => w.startsWith(t))) ? 0 : 1);
   return hits.sort((a, b) => exact(a) - exact(b) || KO[a.kind] - KO[b.kind] || wordStart(a) - wordStart(b) || b.n - a.n).slice(0, 80);
 }

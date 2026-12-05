@@ -212,7 +212,7 @@ def page(js, d, raw, compass=False, pk=None):
         "{{DESC}}": (f"A map of {meta['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, "
                      f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Each dot "
                      "is one work, one click from its source."),
-        "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcasts from "
+        "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcasts about AI from "
                      f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. Near means "
                      "similar text. The words are phrases found by code where their works crowd."),
     }

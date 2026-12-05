@@ -11,7 +11,7 @@ st.jig = false; st.intro = !phone(); st.sheetMin = phone();   // the jig is the 
 document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); document.body.classList.toggle('sheet-min', st.sheetMin);
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();
-$('lede').textContent = int(MT.works) + ' papers, talks, Hacker News stories, YC companies and podcasts from ' + monthName(0) + ' to ' + monthName(LASTM) + ', placed by what they say. Near means similar text. The words are phrases found by code where their works crowd.';
+$('lede').textContent = int(MT.works) + ' papers, talks, Hacker News stories, YC companies and podcasts about AI from ' + monthName(0) + ' to ' + monthName(LASTM) + ', placed by what they say. Near means similar text. The words are phrases found by code where their works crowd.';
 $('how-to').textContent = 'Drag, scroll, hover a dot. Shift-drag: a box. L: the lens.';
 mapEl.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. Drag to pan, scroll to zoom, Shift and drag to draw a box.');
 mapEl.setAttribute('aria-describedby', 'keys');
