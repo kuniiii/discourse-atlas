@@ -242,6 +242,8 @@ Each step ends with `dap parity`. It runs `atlas-v3/build.py` and `atlas-v3/chec
 11. **Split the repo.** Make `discourse-atlas-pipeline` a private repo, with ai-canon-atlas depending on it by path. Check two things:
     - A clean clone plus a copied raw cache reproduces parity.
     - `areas/examples/tiny` runs all 14 stages offline on fixtures in under 2 minutes.
+    (5 Dec 2026: `make demo AREA=examples/tiny` runs ten stages offline on 480 fixture items in about 20 seconds,
+    `tests/test_demo.py` checks it; README: Make an atlas for another area.)
 
 After that, and not part of parity:
 - refit on gemma with a stability report

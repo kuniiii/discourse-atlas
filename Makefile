@@ -7,7 +7,7 @@
 #   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards: anyone can pass it
 #   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data)
 #   make serve      the page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default)
-#   make test       the offline unit tests (seconds; `uv sync --frozen` installs pytest with the dev group)
+#   make test       the offline unit tests (about 30 s, with the tiny demo; `uv sync --frozen` installs pytest with the dev group)
 #   make browser-check   the browser checks (Node 22; npm ci, then verify.mjs on its own local server)
 #   make export DEST=../atlas-public   the public repository from the allowlist (fresh history; publishing needs the maintainer's OK)
 #   make demo AREA=examples/tiny   another area from its committed fixtures to runs/<area>/export/atlas.v1.json (offline)
@@ -89,8 +89,8 @@ serve:
 	@echo "open http://127.0.0.1:$(PORT)/ (Ctrl-C stops it)"
 	$(PY) -m http.server $(PORT) --bind 127.0.0.1 --directory atlas-v3
 
-test:
-	$(PY) -m pytest
+test:    # the tiny demo test fits a small UMAP: under the cap too
+	$(CAP) $(PY) -m pytest
 
 browser-check:
 	cd atlas-v3/checks && npm ci && node verify.mjs

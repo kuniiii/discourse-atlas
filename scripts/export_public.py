@@ -32,6 +32,7 @@ ALLOW = [  # path patterns (fnmatch on the repo-relative path of tracked files)
     "pipeline/DESIGN.md", "pipeline/PUBLISHING.md", "pipeline/parity.py", "pipeline/golden-hashes.json",
     "pipeline/determinism-refit.json",
     "areas/*/area.yaml", "areas/*/lexicon/*", "areas/*/exclude_orgs.example.txt", "areas/*/labels/*",
+    "areas/examples/*",                   # the example areas: made-up fixture items, their vectors and generator
     "atlas-v3/build.py", "atlas-v3/src/*", "site/system/*",
     "atlas-v3/checks/*.py", "atlas-v3/checks/*.mjs", "atlas-v3/checks/cases.json", "atlas-v3/checks/package.json",
     "atlas-v3/checks/package-lock.json", "atlas-v3/checks/README.md",
