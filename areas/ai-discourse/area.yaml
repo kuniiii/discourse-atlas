@@ -13,7 +13,7 @@ window:                       # the corpus window (fetchers, the corpus build, t
 fetch:
   # The User-Agent every fetcher sends, with the tool name added in brackets. Set an honest name with a way to reach
   # you; the fetchers refuse to run without one (DAP_USER_AGENT overrides it).
-  user_agent: canon-atlas/0.4
+  user_agent: "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas)"
 
 # The five lenses in the page's index order, and the groups a comparison sets against each other (the key is `sides`).
 lenses: [talks, research, news, yc, podcasts]

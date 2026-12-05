@@ -24,6 +24,14 @@ scripts/launch/method_svg.py: schematics carry no number; figures draw from the 
 which scripts/launch/method_figures.py computes (heavy, about two minutes; run it inside the memory cap after the map
 changes, and the build stops when figures.json belongs to another map).
 
+The block "Another method." reports a separate study that cut the works into regions a second way. Its numbers come
+from method/data/codebook-study.json alone, a small file of counts that is committed with the page, so a fresh clone
+builds the page without the study's own data (scripts/launch/codebook_study.py writes the file where that data is).
+The study is dated on purpose: it has the map's regions and the count of works of its own day, and the page says so.
+So it is not held to today's count of works like the measurements above. It is held to today's regions: the build
+stops when a region of the study is gone from the map, when the map has another number of regions, or when more than
+two regions have been renamed since. Then the comparison is with a map a visitor no longer sees.
+
 --map-base URL   where the map is, seen from this page (default ../, as the public build serves it)
 --out DIR        write only DIR/index.html (a preview, for instance the shelf copy with --map-base map/)
 --public leaves the build failing while a {{todo:...}} (a choice only Peter makes) is left in the page.
@@ -81,6 +89,13 @@ def month_name(ym):
 def day_name(iso):
     d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def day_range(a, b):
+    """two dates as one span: 5 December 2026, 2 to 3 December 2026, 30 November 2026 to 3 December 2026"""
+    return (day_name(a.isoformat()) if a == b else
+            f"{a.day} to {day_name(b.isoformat())}" if (a.year, a.month) == (b.year, b.month) else
+            f"{day_name(a.isoformat())} to {day_name(b.isoformat())}")
 
 
 def load(path):
@@ -214,9 +229,7 @@ def facts(work, raw):
     f_src = "corpus/raw/{hn,arxiv-hc,venues} fetched_at and corpus/raw/spoken/*/*.fetched-DATE.* file names"
     put("fetch_first", day_name(a.isoformat()), f_src)
     put("fetch_last", day_name(b.isoformat()), f_src)
-    put("fetch_range", day_name(a.isoformat()) if a == b else
-        f"{a.day} to {day_name(b.isoformat())}" if (a.year, a.month) == (b.year, b.month) else
-        f"{day_name(a.isoformat())} to {day_name(b.isoformat())}", f_src)
+    put("fetch_range", day_range(a, b), f_src)
     put("year_first", meta["months"][0][:4], a_json + " meta.months")
     put("year_last", meta["months"][-1][:4], a_json + " meta.months")
     ml = [s for s in by_src if re.search(r"NeurIPS|ICML|ICLR|\bACL\b|EMNLP|AAAI", s)]
@@ -397,6 +410,9 @@ def facts(work, raw):
 
     # 9. the chapter's pictures (method/data/figures.json, from scripts/launch/method_figures.py)
     figure_facts(A, put, F)
+
+    # 10. a separate study: the same works cut into regions a second way (method/data/codebook-study.json)
+    codebook_facts(A, put, F)
     return F, SRC
 
 
@@ -524,6 +540,52 @@ def figure_facts(A, put, F):
         put(f"sm_{name}_months", ", ".join(n(v) for v in row), "atlas-v4/atlas.v1.json meta.stream_month (the hover notes)")
 
 
+CB_RENAMED_MOST = 2   # regions renamed since the study before its comparison no longer describes this map
+
+
+def codebook_facts(A, put, F):
+    """the numbers of the block "Another method.": the map's regions against regions written down in words first.
+    Everything comes from the committed summary of the study; nothing here needs the study's own data."""
+    cj = "method/data/codebook-study.json"
+    path = os.path.join(OUT, "data", "codebook-study.json")
+    if not os.path.exists(path):
+        raise SystemExit(f"{cj} is missing: it is committed with the page (scripts/launch/codebook_study.py writes it from the study's data)")
+    C = load(path)
+    # the study compared the map's regions of its day. It stays on the page only while those are still today's regions.
+    today = {r["code"]: r["name"] for r in A["regions"]}
+    then = {r["code"]: r["name_then"] for r in C["map_regions"]}
+    gone = [c for c in then if c not in today]
+    renamed = [c for c in then if c in today and today[c] != then[c]]
+    if gone or len(then) != len(today) or len(renamed) > CB_RENAMED_MOST:
+        raise SystemExit(f"{cj} compares {len(then)} regions of {C['dated']['map_named']} and the map has {len(today)} today "
+                         f"({len(gone)} gone, {len(renamed)} renamed): the study is about another map. Run the study again "
+                         'or take the block "Another method." out of method/template.html')
+    d, works = C["derived"], C["works"]
+    assert C["written"][-1] == "None of these", "the last column is not 'None of these'"
+    asked, named = (datetime.fromisoformat(C["dated"][k]).date() for k in ("asked", "map_named"))
+    put("cb_dates", day_range(asked, named), cj + " dated (the day the works were sorted: the study's notes; the day the map's regions were named: data.json meta.names_by)")
+    put("cb_k", n(len(C["written"]) - 1), cj + " written, without 'None of these' (data.json ed.v2.regions)")
+    put("cb_model", C["model"], cj + " model (data.json ed.v2.meta.model)")
+    put("cb_works", n(works), cj + " works (data.json meta.dots)")
+    put("cb_ari", f"{d['ari']:.2f}", cj + " derived.ari: adjusted Rand index of cross, every column kept (data.json ed.v2.cross)")
+    put("cb_match", pc(d["matched"] / works), cj + " derived.matched / works: regions paired one to one for the most matching works")
+    put("cb_ari_first", f"{d['ari_first_draft']:.2f}", cj + " derived.ari_first_draft: adjusted Rand index of cross_first_draft (data.json ed.v1.cross)")
+    put("cb_cost", f"{C['cost_usd']:.2f}", cj + " cost_usd (data.json meta.cost_total)")
+    put("cb_renamed", n(len(renamed)), cj + " map_regions[].name_then against atlas-v4/atlas.v1.json regions[].name, joined by code")
+    # per region of the map: the written region most of its works got, and the two shares of that cell
+    rows = []
+    for r in d["rows"]:
+        a, b = r["cell"] / r["of_region"], r["cell"] / r["of_written"]
+        put(f"cb_row_{r['code']}_a", pc(a), cj + f" derived.rows: cell / of_region, region {r['code']}")
+        put(f"cb_row_{r['code']}_b", pc(b), cj + f" derived.rows: cell / of_written, region {r['code']}")
+        rows.append((r["code"], today[r["code"]], r["written"], a, b, pc(a), pc(b)))
+    by_a = sorted(rows, key=lambda r: (-r[3], int(r[0])))
+    for key, row in (("best", by_a[0]), ("worst", by_a[-1])):
+        put(f"cb_{key}_pct", row[5], cj + f" derived.rows: the {'highest' if key == 'best' else 'lowest'} cell / of_region")
+        put(f"cb_{key}_name", row[1], f"atlas-v4/atlas.v1.json regions[].name, by the code of that row of {cj}")
+    F["_cb"] = {"rows": rows, "match": d["matched"] / works, "renamed": len(renamed)}
+
+
 def short_month(ym):
     y, m = ym.split("-")
     return f"{MONTHS[int(m) - 1][:3]} {y}"
@@ -564,6 +626,8 @@ def picture_blocks(F):
         "FIG_AFTER": S.fig_stranded(st, G["sample"], "after"),
         "SCH_TREE": S.sch_tree(),
         "SCH_CORE": S.sch_core(),
+        "SCH_TWO_WAYS": S.sch_two_ways(),
+        "FIG_TWO_CUTS": S.fig_two_cuts(F["_cb"]["rows"], F["_cb"]["match"], F["cb_match"]),
         "PICKS_LIST": f'<ol class="picks">{picks}</ol>',
         "FIG_MONTHS": S.fig_months(mrows, A["meta"]["months"], short_month),
     }
@@ -583,6 +647,11 @@ def render(F):
         # said only when the numbers say it: the sample the layout is fitted on moves the regions more than the seed does
         "CAP_NOTE": " That is lower than between any two seeds: which works the layout is fitted on shapes the regions "
                     "more than the random start does." if F["_cap_lower"] else "",
+        # the other method next to the same method rerun, where the rerun is measured. The seed run is of today's map
+        # (the build stops when it is not), the study is of the map of its day: the sentence says which is which
+        "CB_VS_SEED": f" Another seed, on today's map, gives {F['reg_ari']} and {F['reg_same']}%." if F["_seed"] else "",
+        # the figure prints today's names; said only when one of them was another name on the study's day
+        "CB_RENAMED": f" The names are today's; {F['cb_renamed']} of the {F['regions']} had another name then." if F["_cb"]["renamed"] else "",
         "PICKS_NOTE": "" if F["_picks_built"] else
         '<p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>',
         "ECHO_MIX": F["_echo_mix"],

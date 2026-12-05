@@ -1,6 +1,6 @@
 #!/bin/bash
 # E refit with the resolutions its notes describe (method.py's default for "supported" is 0.2, which gives 1 group).
-cd /home/pk/Development/ai-canon-atlas || exit 1
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 1   # the repo root
 export OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2
 # (no wait loop: run directly, one at a time)
 S=research/map-stability

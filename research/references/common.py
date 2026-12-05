@@ -3,7 +3,7 @@ import json, os, sys, re, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
-AGENT = "canon-atlas/0.5 (references probe)"
+AGENT = "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas) (references probe)"
 CACHE = os.path.join(HERE, "cache")
 OUT = os.path.join(HERE, "out")
 

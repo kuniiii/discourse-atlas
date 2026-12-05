@@ -58,6 +58,8 @@ const PICKS = (() => {
   const kS = (v) => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(v)));
   const ord = (n) => { const t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };   // 1st, 2nd, 3rd, 4th, 11th
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const WITH = (s) => ' with ' + (s === 1 ? 'citations' : s === 3 ? 'points' : 'views');   // "of the 25 venue papers with citations here": a count of zero is no count
+  const LINE = 140;   // a reason is one line of plain words; a second job ("Also ...") is said only where it fits the line
   const countWords = (s, x) => (s === 1 ? intS(x) + (x === 1 ? ' citation' : ' citations') : s === 3 ? intS(x) + ' points' : kS(x) + ' views');
 
   /* once per model: each item's source (its kind), its signal group (and the group's name), its rank in the group (the
@@ -173,7 +175,7 @@ const PICKS = (() => {
 
     const picks = [], used = new Set();
     const picked = (v) => picks.find((q) => q.i === v);
-    const take = (v, job, why) => { picks.push({ i: v, job, why, tails: '' }); };
+    const take = (v, job, why) => { picks.push({ i: v, job, why, tails: [] }); };
     const full = () => picks.length >= n;
     // one story once: v is a pick, or tells what a pick tells (text or title)
     const clash = (v) => picks.some((q) => q.i === v || (!!opts.same && opts.same(q.i, v)) || (titleOf(v) && titleOf(v) === titleOf(q.i)));
@@ -184,7 +186,7 @@ const PICKS = (() => {
     const countLine = (k, v) => {
       const s = k.s, x = M.SG[v], r = rank(v);
       if (r === 1) return (k.cnt.filter((w) => M.SG[w] === x).length > 1 ? 'Joint most ' : 'Most ') + VERB[s] + ' ' + SRC[s] + ' ' + IN + ': ' + countWords(s, x) + '.';
-      let out = countWords(s, x) + ', ' + ord(r) + ' of the ' + intS(k.cnt.length) + ' ' + KINDS[s] + (k.cnt.length < k.all.length ? ' with a count' : '') + ' ' + HERE + '.';
+      let out = countWords(s, x) + ', ' + ord(r) + ' of the ' + intS(k.cnt.length) + ' ' + KINDS[s] + (k.cnt.length < k.all.length ? WITH(s) : '') + ' ' + HERE + '.';
       const above = k.cnt.filter((w) => M.SG[w] > x && !picked(w)), off = above.filter((w) => !passes(w)).length, dup = above.length - off;
       if (off) out += (off === r - 1 ? (off === 1 ? ' The one above it' : ' The ' + off + ' above it') : ' ' + off + ' of those above it') + ' did not pass the on-topic test.';
       if (dup) out += ' ' + dup + ' above it ' + (dup === 1 ? 'tells' : 'tell') + ' the same story as another pick.';
@@ -202,7 +204,7 @@ const PICKS = (() => {
         const third = k.cnt.filter((w) => fit(w) <= MIDDLE), w = third[0];
         if (w != null && third.length >= 2 && free(w)) {
           const s = k.s, some = third.length < k.all.filter((u) => fit(u) <= MIDDLE).length;
-          take(w, job, () => (third.filter((u) => M.SG[u] === M.SG[w]).length > 1 ? 'Joint most ' : 'Most ') + VERB[s] + ' of the ' + intS(third.length) + ' ' + KINDS[s] + (some ? ' with a count' : '') + (here ? ' ' + here : '')
+          take(w, job, () => (third.filter((u) => M.SG[u] === M.SG[w]).length > 1 ? 'Joint most ' : 'Most ') + VERB[s] + ' of the ' + intS(third.length) + ' ' + KINDS[s] + (some ? WITH(s) : '') + (here ? ' ' + here : '')
             + ' in the third of ' + (own ? 'their own place' : 'this ' + NOUN) + ' nearest its middle by text: ' + countWords(s, M.SG[w]) + '.');
           return true;
         }
@@ -235,15 +237,18 @@ const PICKS = (() => {
       const label = (t) => { const x = M.D.vocab[t]; return Array.isArray(x) ? x[1] || x[0] : String(x); };
       const first = opts.phrases.slice(0, SHOWN).map((p) => label(p[0]));
       const named = (v) => { const nm = topicIds(M, opts.phrases, v).map(label), vis = nm.filter((x) => first.includes(x)); return (vis.length ? vis : nm).slice(0, 2).map((x) => '"' + x + '"'); };
-      // a line that says "two or more" and can name only one shown phrase says "among them", so the count and the names agree
-      const namedS = (v) => { const nm = named(v); return (two && nm.length === 1 ? 'among them ' : '') + nm.join(', '); };
       const m = cands.length;
-      closeLine = (v, pos) => (pos === 1 ? 'Closest' : ord(pos) + ' closest') + ' to what this ' + NOUN + ' is about: '
-        + (m === 1 ? (onlyWork || 'the only work here') + ' that carries' : (pos === 1 ? '' : ord(pos) + ' ') + 'nearest its middle by text of ' + (worksOf(m) || 'the ' + intS(m) + ' works here') + ' that carry')
-        + ' ' + (two ? 'two' : 'one') + ' or more of its top phrases (' + namedS(v) + ').';
+      // one line: at most LINE characters. Two phrases that would run past it give way to the first, "among them"
+      closeLine = (v, pos) => {
+        const n = (two ? 'two' : 'one') + ' or more ';
+        const head = m === 1 ? 'Closest to what this ' + NOUN + ' is about: ' + (onlyWork || 'the only work here') + ' that carries ' + n + 'of its top phrases ('
+          : (pos === 1 ? 'Closest' : ord(pos) + ' closest') + ' to this ' + NOUN + '\'s middle of ' + (worksOf(m) || 'the ' + intS(m) + ' works here') + ' with ' + n + 'top phrases (';
+        const nm = named(v), line = head + (two && nm.length === 1 ? 'among them ' : '') + nm.join(', ') + ').';
+        return line.length > LINE && nm.length > 1 ? head + 'among them ' + nm[0] + ').' : line;
+      };
       const held = cands.length ? picked(cands[0]) : null;
       // a set cut down by a filter or a phrase: the pick is the closest of those works, not of the whole place
-      if (held) held.tails += ' Also the closest' + (!here ? '' : these ? ' of these works' : ' ' + here) + ' to what this ' + NOUN + ' is about.';
+      if (held) held.tails.push(' Also the closest' + (!here ? '' : these ? ' of these works' : ' ' + here) + ' to what this ' + NOUN + ' is about.');
       else if (!full()) { const v = cands.find(free); if (v != null) { const pos = cands.indexOf(v) + 1; take(v, 'closest', () => closeLine(v, pos)); } }
     }
 
@@ -254,22 +259,22 @@ const PICKS = (() => {
       const pct = (v) => below(v) / P.KC[P.SRCI[v]].length;
       const strong = recent.filter((v) => hasC(v) && pct(v) >= STRONG && passes(v)).sort((a, b) => pct(b) - pct(a) || byFit(a, b));
       const held = strong.length ? picked(strong[0]) : null;
-      if (held) held.tails += ' Also new and strong (' + monthOf(held.i) + ').';
+      if (held) held.tails.push(' Also new and strong (' + monthOf(held.i) + ').');
       else {
         const v = full() ? null : strong.find((w) => !clash(w));
         if (v != null) {
           // "more than X%" must hold strictly: a share of exactly 94% reads "more than 93%"
           const s = P.SRCI[v], all = P.KC[s].length, x = (100 * below(v)) % all === 0 ? 100 * below(v) / all - 1 : Math.floor(100 * below(v) / all);
-          take(v, 'new and strong', () => 'New and strong (' + monthOf(v) + '): ' + countWords(s, M.SG[v]) + ', more than ' + x + '% of the ' + intS(all) + ' ' + KINDS[s] + (all < P.KN[s] ? ' with a count' : '') + ' on this map.');
+          take(v, 'new and strong', () => 'New and strong (' + monthOf(v) + '): ' + countWords(s, M.SG[v]) + ', more than ' + x + '% of the ' + intS(all) + ' ' + KINDS[s] + (all < P.KN[s] ? WITH(s) : '') + ' on this map.');
         } else {
           const cand = recent.slice().sort(byFit), h2 = cand.length ? picked(cand[0]) : null;
-          if (h2) h2.tails += ' Also new here (' + monthOf(h2.i) + ').';
+          if (h2) h2.tails.push(' Also new here (' + monthOf(h2.i) + ').');
           else if (!full()) {
             const w = cand.find(free);
             if (w != null) {
               const pos = cand.indexOf(w) + 1, since = MONTHS[+M.D.meta.months[Math.max(0, from)].split('-')[1] - 1];
               take(w, 'new here', () => 'New here (' + monthOf(w) + '): ' + (cand.length === 1 ? onlyWork || 'this ' + NOUN + '\'s only work'
-                : (pos > 1 ? ord(pos) + ' ' : '') + 'nearest ' + MID + ' by text of ' + (worksOf(cand.length) || 'its ' + intS(cand.length) + ' works')) + ' first out since ' + since + '.' + noCount(w));
+                : (pos > 1 ? ord(pos) + ' ' : '') + 'nearest ' + MID + ' of ' + (worksOf(cand.length) || 'its ' + intS(cand.length) + ' works')) + ' out since ' + since + '.' + noCount(w));
             }
           }
         }
@@ -285,7 +290,7 @@ const PICKS = (() => {
     }
     const out = picks.map((q) => {
       const v = q.i, s = P.SRCI[v];
-      return { i: v, id: M.ID[v], source: SRC[s], side: sideOfSrc(s), signal: M.SG[v] ?? null, job: q.job, reason: q.why() + q.tails,
+      return { i: v, id: M.ID[v], source: SRC[s], side: sideOfSrc(s), signal: M.SG[v] ?? null, job: q.job, reason: q.tails.reduce((line, tail) => (line.length + tail.length <= LINE ? line + tail : line), q.why()),
         rank: hasC(v) ? rank(v) : null, of: hasC(v) ? kinds.get(s).cnt.length : null,
         centre: Math.floor(fit(v) * 1000) / 1000, near: nearOf ? Math.round(nearOf(v) * 100) / 100 : null, topic: topicOf ? topicOf(v) : null };
     });
