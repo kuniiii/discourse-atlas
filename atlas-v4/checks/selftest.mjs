@@ -25,7 +25,7 @@ for (;;) {
 if (res) {
   fs.writeFileSync(new URL('./selftest.json', import.meta.url), JSON.stringify(res, null, 1));
   console.log(`self test: ${res.passed} of ${res.steps.length} pass in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  for (const f of res.failed) console.log('FAIL', f.name, JSON.stringify(f.detail).slice(0, 300));
+  for (const f of res.failed) console.log("FAIL", f.name, String(JSON.stringify(f.detail)).slice(0, 300));
 }
 try { const e = ab('errors'); if (e.trim()) console.log('page errors:', e.slice(0, 1500)); } catch (e) { /* */ }
 

@@ -161,7 +161,219 @@ function prefetchLabels() {
         getSprite(wordKey(j, tier), () => rasterWord(j, tier));
       }
     }
+    if (!left && !prefetchTitles(lim)) left = true;
     if (left) prefetchLabels();
   };
   preT = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 50);
+}
+
+/* ---------- titles when zoomed in (the jig's "titles when zoomed in", J.ti, on by default) ----------
+   From the zoom where the dots stand a title's height apart (the median distance from a dot to its nearest dot, measured
+   on the data at the first need, reaches ZT.LINE px), works in view carry their titles beside their dots.
+   Placement is in map units, per zoom step (the pixel scale times ZT.F from that threshold): greedy, in priority order
+   (the focus's works; then works in the window and the sources kept; then rank within their own group, an unranked
+   work counted as the middle of its group; then how central the work sits in its cluster), each title trying the
+   right of its dot, then the left, above, below; never over another title, a titled dot or a word of the step. A step
+   keeps every title of the step before on the same side (the map grows, titles do not) and adds what now fits, so a
+   pan never moves a title and a zoom in only adds. Steps are built in slices: a frame's budget, then idle time.
+   Each frame a title fades out (LFADE) when it would cover a word, a region name, a callout, the tag or the lens, or
+   leave the open area. Works outside the window or the sources kept come last and draw faded, like their dots.
+   Exports: ZT, ZT_FONT, titleFrame, ztScale0, ztStepOf, ztPlaced, prefetchTitles, ztstats. */
+const ZT = { F: 1.25, LINE: 14, GAP: 5, CLIP: 46, CLIP_PHONE: 28, OUT_A: 0.38 };
+const ZT_FONT = '400 11px ' + SANS;
+const ztstats = { built: 0, buildMs: 0, raster: 0, rasterMs: 0, shown: 0, hidden: 0, frameMs: 0 };
+let ztBase = 0;
+/* the pixel scale (px per map unit) at which the median nearest-dot distance is ZT.LINE px */
+function ztScale0() {
+  if (ztBase) return ztBase;
+  const G = 0.004, grid = new Map(), key = (a, b) => a * 65536 + b, d = new Float64Array(ORDER.length);
+  for (const i of ORDER) { const k = key(Math.floor(M.X[i] / G), Math.floor(M.Y[i] / G)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); }
+  ORDER.forEach((i, n) => {
+    const gx = Math.floor(M.X[i] / G), gy = Math.floor(M.Y[i] / G); let best = G * 2;   // past G the exact distance does not matter: the median is below it
+    for (let a = gx - 1; a <= gx + 1; a++) for (let b = gy - 1; b <= gy + 1; b++) { const l = grid.get(key(a, b)); if (l) for (const j of l) if (j !== i) { const q = Math.hypot(M.X[i] - M.X[j], M.Y[i] - M.Y[j]); if (q < best) best = q; } }
+    d[n] = best;
+  });
+  d.sort();
+  ztstats.medianNN = d[d.length >> 1];
+  ztBase = ZT.LINE / Math.max(1e-6, ztstats.medianNN);
+  return ztBase;
+}
+const ztS = (m) => ztScale0() * Math.pow(ZT.F, m);
+const ztStepOf = (s) => { const b = ztScale0(); return s < b * (1 - 1e-9) ? -1 : Math.floor(Math.log(s / b) / Math.log(ZT.F) + 1e-9); };
+/* the static order: rank within the work's own group (unranked: the middle), then its centrality in its cluster */
+let ztStatic = null;
+function ztOrder() {
+  if (ztStatic) return ztStatic;
+  const K = CL.length, sx = new Float64Array(K), sy = new Float64Array(K), cn = new Float64Array(K), dist = new Float64Array(N), cen = new Float32Array(N), by = new Map();
+  for (const i of ORDER) { sx[M.C[i]] += M.X[i]; sy[M.C[i]] += M.Y[i]; cn[M.C[i]]++; }
+  for (const i of ORDER) { const c = M.C[i]; dist[i] = Math.hypot(M.X[i] - sx[c] / cn[c], M.Y[i] - sy[c] / cn[c]); if (!by.has(c)) by.set(c, []); by.get(c).push(i); }
+  for (const l of by.values()) { l.sort((a, b) => dist[a] - dist[b]); l.forEach((i, n) => { cen[i] = n / l.length; }); }
+  const rk = (i) => (M.RK[i] ? (M.RK[i] - 1) / M.RGN[i] : 0.5);
+  ztStatic = { order: ORDER.slice().sort((a, b) => rk(a) - rk(b) || cen[a] - cen[b] || a - b), cen, rk };
+  return ztStatic;
+}
+const ztTC = [[], []], ztWC = [null, null];   // per item, desktop and phone: the clipped title and its width
+const ztText = (i) => { const p = phone() ? 1 : 0; let t = ztTC[p][i]; if (t == null) t = ztTC[p][i] = CA.clip(titleOf(i), p ? ZT.CLIP_PHONE : ZT.CLIP); return t; };
+function ztW(i) {
+  const p = phone() ? 1 : 0, W = ztWC[p] || (ztWC[p] = new Float32Array(N));
+  if (!W[i]) { mctx.font = ZT_FONT; mctx.letterSpacing = '0px'; W[i] = Math.ceil(mctx.measureText(ztText(i)).width) + 1; }
+  return W[i];
+}
+/* a title's box around its dot, in px: right, left, above, below */
+const ZT_SIDES = [0, 1, 2, 3];
+function ztBoxPx(i, sd) {
+  const w = ztW(i), h = ZT.LINE, g = ZT.GAP;
+  return sd === 0 ? [g, -h / 2, g + w, h / 2] : sd === 1 ? [-g - w, -h / 2, -g, h / 2] : sd === 2 ? [-3, -h - 3, w - 3, -3] : [-3, 3, w - 3, h + 3];
+}
+/* is a work in range: in the window (any month under recency decay) and in the sources kept */
+const ztInRange = (i, lm, mw) => (!lm || !!lm[i]) && (mw ? true : CA.dotInW(M, i, st.win));
+const zt = { key: '', steps: [], prev: [], job: null, cand: null };
+const ztKey = () => [phone() ? 1 : 0, st.view.s0.toFixed(1), focusKey(st.focus), wkey(), lensKey(), J.ld].join('|');
+function ztSync() { const key = ztKey(); if (key !== zt.key) { if (zt.steps.length) zt.prev = zt.steps; zt.key = key; zt.steps = []; zt.job = null; zt.cand = null; } }
+function ztCands() {
+  if (zt.cand) return zt.cand;
+  const O = ztOrder().order, fm = isEmpty(st.focus) ? null : fMask(st.focus), lm = lensMask(), mw = MW(), b = [[], [], []];
+  for (const i of O) b[fm && fm[i] ? 0 : ztInRange(i, lm, mw) ? 1 : 2].push(i);
+  zt.cand = b[0].concat(b[1], b[2]);
+  return zt.cand;
+}
+/* build step m (and the steps before it); lim() says whether time is left. Returns true when it is built */
+function ztBuild(m, lim) {
+  for (let q = 0; q <= m; q++) if (!zt.steps[q] && !ztStep(q, lim)) return false;
+  return true;
+}
+function ztStep(m, lim) {
+  const t0 = performance.now();
+  let Jb = zt.job;
+  if (!Jb || Jb.m !== m) {
+    const s = ztS(m), v = st.view, k = s / v.s0, prev = m ? zt.steps[m - 1] : null, CELL = 128 / s, hash = new Map();
+    Jb = zt.job = { m, s, pos: 0, hash, CELL, at: new Map(), cand: ztCands() };
+    if (k >= 1) for (const j of placement(bandOf(Math.min(k, K_MAX))).terms) {   // the step's words, at their size there
+      const fs = termFS(j, k), w = (termW10(j) * fs / 10 + 3) / s, h = (fs * 0.95) / s;
+      ztAdd(Jb, [TERMS[j][1] - w / 2, TERMS[j][2] - h / 2, TERMS[j][1] + w / 2, TERMS[j][2] + h / 2]);
+    }
+    if (prev) for (const [i, sd] of prev.at) { ztAdd(Jb, ztBoxW(i, sd, s)); ztAdd(Jb, ztDotW(i, s)); Jb.at.set(i, sd); }
+  }
+  const C = Jb.cand, s = Jb.s;
+  let c = 0;
+  while (Jb.pos < C.length) {
+    const i = C[Jb.pos++];
+    if (Jb.at.has(i)) continue;
+    const D = ztDotW(i, s);
+    if (ztFits(Jb, D)) for (const sd of ZT_SIDES) { const B = ztBoxW(i, sd, s); if (ztFits(Jb, B)) { ztAdd(Jb, B); ztAdd(Jb, D); Jb.at.set(i, sd); break; } }
+    if ((++c & 127) === 0 && !lim()) { ztstats.buildMs += performance.now() - t0; return false; }
+  }
+  zt.steps[m] = { m, s, at: Jb.at }; zt.job = null; ztstats.built++; ztstats.buildMs += performance.now() - t0;
+  return true;
+}
+const ztPadW = () => (phone() ? 4 : 2);
+function ztBoxW(i, sd, s) { const b = ztBoxPx(i, sd), p = ztPadW(), x = M.X[i], y = M.Y[i]; return [x + (b[0] - p) / s, y + (b[1] - p / 2) / s, x + (b[2] + p) / s, y + (b[3] + p / 2) / s]; }
+function ztDotW(i, s) { const x = M.X[i], y = M.Y[i], r = 4 / s; return [x - r, y - r, x + r, y + r]; }
+function ztFits(Jb, B) {
+  const C = Jb.CELL;
+  for (let a = Math.floor(B[0] / C); a <= Math.floor(B[2] / C); a++) for (let b = Math.floor(B[1] / C); b <= Math.floor(B[3] / C); b++) {
+    const l = Jb.hash.get(a * 100003 + b); if (!l) continue;
+    for (const o of l) if (B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) return false;
+  }
+  return true;
+}
+function ztAdd(Jb, B) {
+  const C = Jb.CELL;
+  for (let a = Math.floor(B[0] / C); a <= Math.floor(B[2] / C); a++) for (let b = Math.floor(B[1] / C); b <= Math.floor(B[3] / C); b++) { const h = a * 100003 + b; let l = Jb.hash.get(h); if (!l) Jb.hash.set(h, l = []); l.push(B); }
+}
+/* the placement to draw at scale s: this key's deepest built step at or below s, else the last key's (still clear of
+   itself: titles do not grow), else none */
+function ztPlaced(s) {
+  const n = ztStepOf(s);
+  if (n < 0) return null;
+  for (const L of [zt.steps, zt.prev]) for (let m = Math.min(n, L.length - 1); m >= 0; m--) if (L[m]) return L[m];
+  return null;
+}
+const ztl = new Map();   // a title's state: its alpha now, whether it should show, its sprite
+let ztLastT = 0, ztGen = -1;
+const ZT_COL = rgbF('#3B372F');
+/* one frame of titles, after the scene (it knows the tag, the callouts and the spot marks). Returns the sprite
+   instances under the focus's treatment and over it (the focus's own works), whether more frames are needed; pushes
+   the titles' boxes into st.drawn (kind zt: the hit test treats one as its dot) */
+function titleFrame(now, full) {
+  const t00 = performance.now(), v = st.view, s = v.s0 * v.k, dt = ztLastT ? Math.min(100, now - ztLastT) : 1e9, out = { under: [], over: [], busy: false, rast: 0 };
+  ztLastT = now;
+  if (ztGen !== spriteGen) { for (const e of ztl.values()) e.S = null; ztGen = spriteGen; }
+  for (const e of ztl.values()) e.want = 0;
+  let P = null;
+  if (J.ti && ztStepOf(s) >= 0) {
+    ztSync();
+    const n = ztStepOf(s);
+    if (!zt.steps[n]) { const t0 = performance.now(); if (!ztBuild(n, full ? () => true : () => performance.now() - t0 < 2)) out.busy = true; }
+    if (zt.steps[n]) zt.prev = [];
+    P = ztPlaced(s);
+  }
+  let shown = 0, hidden = 0;
+  if (P) {
+    const i0 = v.ins, open = [i0.l + 2, i0.t + 2, v.W - i0.r - 2, v.H - i0.b - 2], CELL = 64, grid = new Map(), obs = [];
+    const addObs = (b) => { obs.push(b); for (let a = Math.floor(b[0] / CELL); a <= Math.floor(b[2] / CELL); a++) for (let c = Math.floor(b[1] / CELL); c <= Math.floor(b[3] / CELL); c++) { const h = a * 10007 + c; let l = grid.get(h); if (!l) grid.set(h, l = []); l.push(b); } };
+    for (const L of st.drawn) if (L.kind !== 'zt' && (L.kind !== 't' || L.a == null || L.a > 0.05)) addObs([L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]);
+    if (st.tagRect) addObs([st.tagRect.x - 3, st.tagRect.y - 3, st.tagRect.x + st.tagRect.w + 3, st.tagRect.y + st.tagRect.h + 3]);
+    if (LP.on) { addObs([LP.x - LP.R - 4, LP.y - LP.R - 4, LP.x + LP.R + 4, LP.y + LP.R + 4]); for (const h of LP.hits) addObs([h.box.x, h.box.y, h.box.x + h.box.w, h.box.y + h.box.h]); if (LP.box) addObs([LP.box.x, LP.box.y, LP.box.x + LP.box.w, LP.box.y + LP.box.h]); }
+    const callout = new Set(st.titles.map((t) => t.i)), hit = (b) => {
+      for (let a = Math.floor(b[0] / CELL); a <= Math.floor(b[2] / CELL); a++) for (let c = Math.floor(b[1] / CELL); c <= Math.floor(b[3] / CELL); c++) { const l = grid.get(a * 10007 + c); if (l) for (const o of l) if (b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]) return true; }
+      return false;
+    };
+    const wx0 = WX(v, open[0] - 400), wx1 = WX(v, open[2] + 400), wy0 = WY(v, open[1] - 30), wy1 = WY(v, open[3] + 30);
+    const fm = isEmpty(st.focus) ? null : fMask(st.focus), lm = lensMask(), mw = MW();
+    for (const [i, sd] of P.at) {
+      const X = M.X[i], Y = M.Y[i];
+      if (X < wx0 || X > wx1 || Y < wy0 || Y > wy1) continue;
+      const x = VX(v, X), y = VY(v, Y), b = ztBoxPx(i, sd), B = [x + b[0], y + b[1], x + b[2], y + b[3]];
+      if (B[0] < open[0] || B[2] > open[2] || B[1] < open[1] || B[3] > open[3] || callout.has(i) || hit(B)) { if (B[2] > open[0] && B[0] < open[2] && B[3] > open[1] && B[1] < open[3]) hidden++; continue; }
+      const key = i * 4 + sd;
+      let e = ztl.get(key);
+      if (!e) { e = { a: st.noFade ? 1 : 0, want: 1, S: null, i, sd }; ztl.set(key, e); }
+      e.want = 1; e.x = x; e.y = y; e.B = B; e.foc = !!(fm && fm[i]); e.inR = ztInRange(i, lm, mw);
+      shown++;
+    }
+  }
+  // sprites within a budget (a title that waits for its sprite waits at alpha 0, then fades in)
+  const t1 = performance.now();
+  for (const e of ztl.values()) {
+    if (!e.want || e.S) continue;
+    const k = 'zt|' + ztText(e.i);
+    let S = sprites.get(k);
+    if (!S && (full || performance.now() - t1 < 2)) { S = getSprite(k, () => rasterZTitle(ztText(e.i))); out.rast++; }
+    if (S) e.S = S; else out.busy = true;
+  }
+  if (out.rast) { ztstats.raster += out.rast; ztstats.rasterMs += performance.now() - t1; }
+  for (const [key, e] of ztl) {
+    const target = e.want && e.S ? 1 : 0;
+    if (st.noFade) e.a = target; else if (e.a !== target) { e.a = target > e.a ? Math.min(1, e.a + dt / LFADE) : Math.max(0, e.a - dt / LFADE); if (e.a !== target) out.busy = true; }
+    if (e.a <= 0 && !e.want) { ztl.delete(key); continue; }
+    if (e.a <= 0 || !e.S || e.S.gen !== spriteGen) continue;
+    if (!e.want) { const b = ztBoxPx(e.i, e.sd); e.x = VX(v, M.X[e.i]); e.y = VY(v, M.Y[e.i]); e.B = [e.x + b[0], e.y + b[1], e.x + b[2], e.y + b[3]]; }   // fading out, it keeps moving with the map
+    const a = e.a * (e.inR ? 1 : ZT.OUT_A), inst = { S: e.S, x: e.B[0], y: (e.B[1] + e.B[3]) / 2, a, col: e.foc ? INKF : ZT_COL };
+    (e.foc ? out.over : out.under).push(inst);
+    if (e.want) st.drawn.push({ kind: 'zt', id: e.i, a: e.a, side: e.sd, inR: e.inR, box: { x: e.B[0], y: e.B[1], w: e.B[2] - e.B[0], h: e.B[3] - e.B[1] } });
+  }
+  ztstats.shown = shown; ztstats.hidden = hidden; ztstats.frameMs = performance.now() - t00;
+  return out;
+}
+/* in idle time: the steps next to this one, and the sprites of the titles in view at this step and the next */
+function prefetchTitles(lim) {
+  if (!J.ti) return true;
+  const v = st.view, s = v.s0 * v.k, n = ztStepOf(s * ZT.F * ZT.F);   // two steps ahead: the first step is ready before the zoom reaches it
+  if (n < 0) return true;
+  ztSync();
+  if (!ztBuild(n, lim)) return false;
+  const i0 = v.ins;
+  for (const m of [ztStepOf(s), ztStepOf(s * ZT.F)]) {
+    const P = m >= 0 ? zt.steps[m] : null; if (!P) continue;
+    for (const [i] of P.at) {
+      const x = VX(v, M.X[i]), y = VY(v, M.Y[i]);
+      if (x < i0.l - 100 || x > v.W - i0.r + 100 || y < i0.t - 40 || y > v.H - i0.b + 40) continue;
+      const k = 'zt|' + ztText(i);
+      if (sprites.has(k)) continue;
+      if (!lim()) return false;
+      getSprite(k, () => rasterZTitle(ztText(i)));
+    }
+  }
+  return true;
 }
