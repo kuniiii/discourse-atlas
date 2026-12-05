@@ -1,0 +1,82 @@
+# Phrase fixes for this area, read by scripts/corpus/build_phrases.py (the English stoplists stay in code).
+# Order matters where a list is walked in order (of_phrases, synonyms): it is the order the committed phrases were made in.
+#
+# headfix      heads the plural rule (phrase_candidates.singular) breaks, and their repair ("biases" -> "biase" -> "bias")
+# fix_keys     whole keys renamed after the review
+# of_phrases   "X of Y" phrases the noun chunker cannot see, found by regex, with their type
+# type_fix     type corrections after the independent audit of 100 phrases (1 Dec 2026)
+# synonyms     exact synonyms the review kept apart; for a map they are one concept (a -> b)
+# acronyms     written in capitals on the page ("llm agents" -> "LLM agents")
+# self_names   a phrase matching this names a show, a conference or a sponsor of this area's spoken sources: not a subject
+# self_topics  the same for topic phrases whose spoken items come mostly from one show
+# disambiguate a phrase with two meanings keeps an item only when its text carries the wanted one (see below)
+headfix:
+  biase: bias
+  quizz: quiz
+  siz: size
+  mytho: mythos
+  postgre: postgres
+  ainew: ainews
+  saa: saas
+  analyse: analysis
+  neurip: neurips
+  politic: politics
+  proxemic: proxemics
+  live: life
+  state: state
+fix_keys:
+  united state: united states
+  everyday live: everyday life
+  daily live: daily life
+  ai-native: ai native
+of_phrases:
+  wizard of oz: method
+  theory of mind: topic
+  chain of thought: topic
+  mixture of experts: topic
+  internet of things: topic
+  sense of agency: topic
+  sense of ownership: topic
+  hard of hearing: topic
+  system of record: topic
+  source of truth: topic
+  chief of staff: topic
+  communities of practice: topic
+  ease of use: topic
+  human in the loop: topic
+  proof of concept: generic
+  point of view: generic
+type_fix:
+  hearing: fragment
+  pi: generic
+  uist community: generic
+  cscw community: generic
+  iui community: generic
+  hci community: generic
+  agents api: generic
+synonyms:
+  large language model: llm
+  retrieval-augmented generation: rag
+  inertial measurement unit: imu
+  vision-language model: vlm
+  multimodal large language model: multimodal llm
+  mllm: multimodal llm
+  large language model agent: llm agent
+  small language model: slm
+acronyms: ai api ar asr b2b chi cli cpu crm cscw cua dsl eeg ehr emg erp genai gpu gui hci ide imu iui llm llmops mcp ml mlops
+  mr nlp npc os qa rag rl saas sdk seo slm tts ui uist ux vlm vr xr
+self_names: "^(ai engineer(?!ing)|aie\\b|aiei\\b|world.s fair|latent space|lenny|pragmatic engineer|dive club|how i ai|config|hatch|schema by figma)"
+self_topics: "pragmatic|lenny|dive club|latent space|how i ai|config|hatch|figma.s conference"
+disambiguate:
+  # 3 Dec 2026: the product "cursor" (the AI code editor) also caught the mouse pointer, 9 of its 11 research items
+  # (research/references/notes.md). An item keeps it only when its text writes "Cursor" with a capital C; a research
+  # item also needs an AI coding-tool word within 100 characters of it ("IDEs like Cursor and Windsurf"), since
+  # papers name pointer techniques with capitals too ("Bubble Cursor", "Fairy Cursor").
+  - key: cursor
+    type: product
+    meaning: the AI code editor, not the mouse pointer
+    pattern: "(?<![A-Za-z0-9])Cursor(?![A-Za-z])"          # case-sensitive, in the item's phrase text
+    near:                                                   # for these lenses, a context word must sit close by
+      lenses: [research]
+      pattern: "\\b(IDEs?|Windsurf|Copilot|Claude Code|VS ?Code|Codex|Antigravity|code agents?|coding|code editors?|Rules)\\b"
+      chars: 100

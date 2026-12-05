@@ -16,27 +16,29 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402  the area: areas/<name>/ (--area or DAP_AREA; default ai-discourse)
 W = os.path.join(ROOT, "corpus", "work")
 LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
-HEADFIX = {"biase": "bias", "quizz": "quiz", "siz": "size", "mytho": "mythos", "postgre": "postgres", "ainew": "ainews",
-           "saa": "saas", "analyse": "analysis", "neurip": "neurips", "politic": "politics", "proxemic": "proxemics",
-           "live": "life", "state": "state"}
-FIX_KEYS = {"united state": "united states", "everyday live": "everyday life", "daily live": "daily life",
-            # 2 Dec 2026: the hyphen form became the commoner noun chunk; the key stays spaced, so the text match counts
-            # both "AI native" and "AI-native" (a hyphenated key is matched only with its hyphen)
-            "ai-native": "ai native"}
-OF = {"wizard of oz": "method", "theory of mind": "topic", "chain of thought": "topic", "mixture of experts": "topic",
-      "internet of things": "topic", "sense of agency": "topic", "sense of ownership": "topic", "hard of hearing": "topic",
-      "system of record": "topic", "source of truth": "topic", "chief of staff": "topic", "communities of practice": "topic",
-      "ease of use": "topic", "human in the loop": "topic", "proof of concept": "generic", "point of view": "generic"}
+# The area's phrase fixes (HEADFIX, FIX_KEYS, OF, TYPE_FIX, SYNONYMS, ACR, the self-name rules and the disambiguation
+# rules) live in areas/<area>/lexicon/phrase-fixes.yaml; what they mean is written there.
+LEX_PATH = os.path.join(paths.LEXICON, "phrase-fixes.yaml")
+
+
+def lexicon(path=LEX_PATH):
+    import yaml
+    if not os.path.exists(path):
+        sys.exit(f"{paths.rel(path)} is missing: the area's phrase fixes (an empty mapping is allowed)")
+    return yaml.safe_load(open(path)) or {}
+
+
+LEX = lexicon()
+HEADFIX = LEX.get("headfix") or {}
+FIX_KEYS = LEX.get("fix_keys") or {}
+OF = LEX.get("of_phrases") or {}
 KEEP = {"topic", "product", "method", "org"}  # person names are not kept (no speaker names in the vocabulary)
-# Corrections after the independent audit of 100 phrases (1 Dec 2026)
-TYPE_FIX = {"hearing": "fragment", "pi": "generic", "uist community": "generic", "cscw community": "generic",
-            "iui community": "generic", "hci community": "generic", "agents api": "generic"}
-# Exact synonyms the review kept apart on purpose; for a map they are one concept
-SYNONYMS = {"large language model": "llm", "retrieval-augmented generation": "rag", "inertial measurement unit": "imu",
-            "vision-language model": "vlm", "multimodal large language model": "multimodal llm", "mllm": "multimodal llm",
-            "large language model agent": "llm agent", "small language model": "slm"}
-ACR = set("ai llm rag mcp vlm imu ui ux vr ar xr mr api gpu cpu hci cscw uist iui chi nlp rl sdk llmops mlops "
-          "genai gui cua slm saas b2b ide cli crm erp seo qa ehr npc dsl os ml asr tts eeg emg".split())
+TYPE_FIX = LEX.get("type_fix") or {}
+SYNONYMS = LEX.get("synonyms") or {}
+ACR = set((LEX.get("acronyms") or "").split())
+SELF_NAMES = re.compile(LEX["self_names"]) if LEX.get("self_names") else None
+SELF_TOPICS = re.compile(LEX["self_topics"]) if LEX.get("self_topics") else None
+DISAMBIGUATE = LEX.get("disambiguate") or []
 
 
 def pretty(display):
@@ -47,17 +49,17 @@ def pretty(display):
     return " ".join(out)
 
 
-CURSOR_CAP = re.compile(r"(?<![A-Za-z0-9])Cursor(?![A-Za-z])")
-CURSOR_CTX = re.compile(r"\b(IDEs?|Windsurf|Copilot|Claude Code|VS ?Code|Codex|Antigravity|code agents?|coding|code editors?|Rules)\b")
-
-
-def cursor_product(r):
-    """Does this item mean Cursor the AI code editor (not the mouse pointer)? See the note in main()."""
+def keeps_meaning(rule, r):
+    """A disambiguate rule (lexicon/phrase-fixes.yaml) on one item: does its text carry the wanted meaning? The pattern
+    must match the item's phrase text (case-sensitive); for the rule's `near` lenses a context pattern must also match
+    within `chars` characters of a hit."""
     t = phrase_text(r)
-    hits = list(CURSOR_CAP.finditer(t))
-    if r["lens"] != "research":
+    hits = list(re.finditer(rule["pattern"], t))
+    near = rule.get("near")
+    if not near or r["lens"] not in near.get("lenses", []):
         return bool(hits)
-    return any(CURSOR_CTX.search(t[max(0, m.start() - 100):m.end() + 100]) for m in hits)
+    ctx, n = re.compile(near["pattern"]), int(near.get("chars", 100))
+    return any(ctx.search(t[max(0, m.start() - n):m.end() + n]) for m in hits)
 
 
 def phrase_rx(key):
@@ -167,20 +169,19 @@ def main():
         if p["type"] in ("org", "product", "topic"):
             sp = [items[i] for i in p["ids"] if items[i]["lens"] in ("podcasts", "talks")]
             src = collections.Counter(it.get("source_group") or it["source"] for it in sp if it["lens"] == "podcasts" or it.get("taken_whole"))
-            selfname = re.search(r"^(ai engineer(?!ing)|aie\b|aiei\b|world.s fair|latent space|lenny|pragmatic engineer|dive club|how i ai|config|hatch|schema by figma)", k)
-            if selfname or (sp and src and src.most_common(1)[0][1] > 0.5 * len(p["ids"]) and (p["type"] != "topic" or re.search(r"pragmatic|lenny|dive club|latent space|how i ai|config|hatch|figma.s conference", k))):
+            selfname = SELF_NAMES is not None and SELF_NAMES.search(k)
+            if selfname or (sp and src and src.most_common(1)[0][1] > 0.5 * len(p["ids"]) and (p["type"] != "topic" or (SELF_TOPICS is not None and SELF_TOPICS.search(k)))):
                 p["type"], p["note"] = "generic", "names its own show, conference or sponsor"
                 n_self += 1
     print("show, conference or sponsor names, not kept:", n_self)
-    # 3 Dec 2026: the product "cursor" (the AI code editor) also caught the mouse pointer, 9 of its 11 research items
-    # (research/references/notes.md). An item keeps it only when its text writes "Cursor" with a capital C; a research
-    # item also needs an AI coding-tool word within 100 characters of it ("IDEs like Cursor and Windsurf"), since
-    # papers name pointer techniques with capitals too ("Bubble Cursor", "Fairy Cursor").
-    if "cursor" in out and out["cursor"]["type"] == "product":
-        before = set(out["cursor"]["ids"])
-        keep = {i for i in before if cursor_product(items[i])}
-        out["cursor"]["ids"] = keep
-        print("cursor as the product:", len(keep), "of", len(before), "items; dropped as the pointer:", sorted(before - keep))
+    # phrases with two meanings (lexicon disambiguate rules; "cursor", the AI code editor, also caught the mouse pointer)
+    for rule in DISAMBIGUATE:
+        k = rule["key"]
+        if k in out and out[k]["type"] == rule.get("type", out[k]["type"]):
+            before = set(out[k]["ids"])
+            keep = {i for i in before if keeps_meaning(rule, items[i])}
+            out[k]["ids"] = keep
+            print(f"{k} as {rule.get('meaning', 'the wanted meaning')}:", len(keep), "of", len(before), "items; dropped:", sorted(before - keep))
     # counts and hierarchy
     periods = sorted({it["period"] for it in items.values()})
     denom = collections.Counter((it["lens"], it["period"]) for it in items.values())
