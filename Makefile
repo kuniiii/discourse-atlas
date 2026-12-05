@@ -1,4 +1,4 @@
-# The AI Discourse Atlas pipeline, in run order. Every target is free and needs no key, except `paid`.
+# The Discourse Atlas pipeline, in run order. Every target is free and needs no key, except `paid`.
 #
 #   make fetch      public sources into corpus/raw/ (slow: polite rate limits; months already on disk are skipped)
 #   make enrich     Hacker News text (self text, linked page, top comments) into research/hn-text/ (slow, polite)

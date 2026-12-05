@@ -270,7 +270,7 @@ def datapackage(sources):
         res.append({"name": name[:-4].replace("_", "-"), "path": name, "format": "csv", "mediatype": "text/csv",
                     "encoding": "utf-8", "description": f"One row is {what}.", "schema": {"fields": fields}})
     return {
-        "name": RELEASE, "title": "AI Discourse Atlas: data, version 1", "version": "1.0.0-draft",
+        "name": RELEASE, "title": "Discourse Atlas: data, version 1", "version": "1.0.0-draft",
         "licenses": [], "licence_status": "pending: the maker has not chosen a licence yet (LICENCE-PENDING.md)",
         "rights": RIGHTS,
         "sources": [{"title": s["source"], "stream": s["stream"], "works": s["works"]} for s in sources],
@@ -290,7 +290,7 @@ def readme(rows, sources, meta, a):
         per_stream[r["stream"]] = per_stream.get(r["stream"], 0) + 1
     months = sorted({r["month"] for r in W})
     lines = [
-        f"# {RELEASE}: the data behind the AI Discourse Atlas",
+        f"# {RELEASE}: the data behind the Discourse Atlas",
         "",
         "Draft. Not released. The licence is not chosen yet (LICENCE-PENDING.md).",
         "",
