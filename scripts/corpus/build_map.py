@@ -27,11 +27,8 @@ W = os.path.join(ROOT, "corpus", "work")
 LEVELS = {"region": 14, "cluster": 64}
 
 
-def log_odds(cin, nin, cout, nout, a=0.5):
-    """Log-odds ratio with a small prior and its z-score (Monroe et al. style, flat prior)."""
-    l1 = math.log((cin + a) / (nin - cin + a)); l2 = math.log((cout + a) / (nout - cout + a))
-    var = 1 / (cin + a) + 1 / (nin - cin + a) + 1 / (cout + a) + 1 / (nout - cout + a)
-    return (l1 - l2) / math.sqrt(var)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from logodds import log_odds  # noqa: E402  (Monroe et al. style, flat prior)
 
 
 def main():
