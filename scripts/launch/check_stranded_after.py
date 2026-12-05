@@ -72,6 +72,7 @@ def margin(far, same, d_far, same_min):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--dump", help="also save ids, the K nearest works and region and cluster per work (npz) here")
     ap.add_argument("--root", default=str(pathlib.Path(__file__).resolve().parent.parent.parent))
     a = ap.parse_args()
     root = pathlib.Path(a.root)
@@ -100,6 +101,8 @@ def main():
     R = np.array([o["region"] for o in its])
     twin = np.array([bool(items[i].get("twin_of")) for i in ids])
     NN, far, same = neighbour_stats(S, X, R, twin, K)
+    if a.dump:
+        np.savez(a.dump, ids=np.array(ids), NN=NN, R=R, C=np.array([o["cluster"] for o in its]), far=far, same=same)
     fail = (far > D_FAR) & (same < SAME_MIN) & ~twin
 
     moved = {mv["id"] for mv in json.load(open(W / "stranded.json"))["moves"]}
