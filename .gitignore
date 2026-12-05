@@ -44,3 +44,5 @@ areas/*/leak_patterns.local.txt
 runs/
 # committed fixture embeddings of the example areas (small; the real area's vectors stay out)
 !areas/**/fixtures/*.npy
+# launch release drafts (scripts/launch/build_release.py, repo_dryrun.py): never committed
+release/

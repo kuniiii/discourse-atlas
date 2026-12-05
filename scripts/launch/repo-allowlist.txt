@@ -1,0 +1,32 @@
+# The public code repo: tracked files that may go in (glob per line, matched against `git ls-files`).
+# A line starting with ! takes files out again. Order: includes, then excludes. Read by repo_dryrun.py.
+# Nothing outside this list is copied: the private repo's history never leaves (pipeline/PUBLISHING.md).
+
+# the app
+atlas-v4/build.py
+atlas-v4/src/*
+atlas-v4/atlas.v1.json
+# atlas-v4/build.py --data imports the data code of the v3 build
+atlas-v3/build.py
+
+# the pipeline (stages fetch to labels, as today)
+scripts/common.py
+scripts/corpus/*.py
+scripts/corpus/spoken_sources.json
+# enrich stage still lives in research/ (pipeline/DESIGN.md stage 3)
+research/hn-text/fetch.py
+research/talk-abstracts/fetch.py
+research/talk-abstracts/match.py
+
+# committed model answers, only the files MANIFEST.json marks publishable (repo_dryrun.py reads the flag)
+areas/ai-discourse/labels/*
+
+# the release tools
+scripts/launch/*.py
+scripts/launch/repo-allowlist.txt
+
+# out: the YouTube fetcher shows the route YouTube's terms bar (release-plan risk 1); the maker decides
+!scripts/corpus/fetch_spoken.py
+# out: one-off trials that call a paid model
+!scripts/corpus/jev_trial.py
+!scripts/corpus/jev_ai_test.py
