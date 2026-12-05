@@ -63,6 +63,8 @@ function elsewhere(f) {
 }
 function sidesBar(S) {
   const r = S.share, m = S.mapShare;
+  /* a sources filter that keeps one side: a 100 to 0 bar says nothing, one line says it */
+  if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The filter keeps ' + (m ? 'research' : 'industry and builders') + ' only.' });
   return E('div', { class: 'fx-sides', id: 'fx-sides' },
     E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Research ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'Industry ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
     E('div', { class: 'fx-bar', role: 'img', 'aria-label': 'Research ' + fmt.pc(r) + ' of the focus; the whole map in the same window ' + fmt.pc(m) + ' research' },
@@ -119,7 +121,7 @@ function findingParts(f, S) {
     else out.push('No other work says ' + q + (lensOn() || timeOn() ? ' under these lenses.' : '.'));
   }
   if (timeOn() && !weighted() && !isEmpty(f) && S.nAll) out.push(int(S.n) + ' of the ' + int(S.nAll) + ' appeared in ' + winText(st.win) + '.');
-  if (!isEmpty(f)) out.push(leanText(S));
+  if (!isEmpty(f) && !(lensOn() && (S.mapShare === 0 || S.mapShare === 1))) out.push(leanText(S));
   if (wh && wh.k === 'b' && !wt && !lensOn() && TM.f === 'on') out.push(...boxFindingSents(wh.B));
   if (wh && wt) {
     acts.push(btn('Whole map (' + fmtW(fCount({ where: null, what: wt }).n) + ')', 'fx-wholemap', () => setWhere(null)));
