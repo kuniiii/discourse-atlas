@@ -9,9 +9,10 @@
 //   4. each pick's reason is one line of plain words (no rank line, at most 140 characters)
 //   5. word budgets: the start 60 to 100 words (for Echoes, entry e, the default, the titles of works do not count:
 //      they are shown whole and their length changes with the data), the panel's first screen at most 155, the bar at most 16
-//   6. every place's picks (78 places, the "Mixed:" ones out of the start): 3 to 5 (fewer only when its core holds fewer
-//      works with a title, or one source only: the rule takes at most 2 per source), from 2 or more sources where its
-//      core has them (the works the picks rule may take: the central third of their cluster, half their text neighbours there)
+//   6. every place's picks (78 places, the "Mixed:" ones out of the start): 3 to 5 (fewer only when the middle of the
+//      place holds fewer works with a title, or one source only: the rule takes at most 2 per source), from 2 or more
+//      sources where the middle has them (the works the picks rule may take: the central third of their cluster, half
+//      their text neighbours there)
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
@@ -93,7 +94,7 @@ ab('set', 'viewport', '1280', '800');
     const all = js(`(() => { const D = atlasApi.data, out = [], bad = []; let pass = 0;
       for (const kind of ['r', 'c']) for (const g of kind === 'r' ? D.regions : D.clusters) {
         atlasApi.openPlace(kind, g.id); const P = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => atlasApi.model.L[atlasApi.indexOf(li.dataset.id)]);
-        const has = atlasApi.coreSources(kind, g.id);   // the sources at its core, where the picks rule may take from
+        const has = atlasApi.coreSources(kind, g.id);   // the sources near the middle of this place, where the picks rule may take from
         const good = P.length >= Math.min(3, has.works, 2 * has.sources) && P.length <= 5 && (new Set(P).size >= 2 || has.sources < 2);
         if (good) pass++; else bad.push({ place: kind + ':' + g.id, name: g.name, picks: P.length, sources: new Set(P).size, core: has, mixed: /^Mixed/.test(g.name) });
       }

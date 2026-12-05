@@ -20,7 +20,7 @@ import polite  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
-AGENT = "canon-atlas/0.5 (talk abstracts)"
+AGENT = "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas) (talk abstracts)"
 LOG = RAW / "fetch-log.tsv"
 
 

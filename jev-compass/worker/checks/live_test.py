@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import polite
 
 W = "https://canon-jev.example.workers.dev"
-AGENT = "canon-atlas/0.5 (jev compass worker check)"
+AGENT = "discourse-atlas/0.5 (+https://github.com/kuniiii/discourse-atlas) (jev compass worker check)"
 OK = "https://private-shelf.invalid"
 OUT = []
 

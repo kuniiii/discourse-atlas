@@ -668,7 +668,7 @@ frame brings them back. A pan draws them each frame.
 
 - Defaults are Peter's jig settings: Latte mauve and peach, lean tint, dot size 0.85, grow on zoom 1, no smoothing,
   fog, 10 contour lines, word density 0.45, region boxes. A word click opens its spot (A); a phrase replaces the place.
-- The jig's Compare is gone ("the compare is bullshit").
+- The jig's Compare is gone (it was judged not useful).
 - A spot is named "PHRASE near REGION" (the region holding most of its works). When two spots of one phrase sit in the
   same region, the cluster names them instead. Same name on the map, the tag, the panel and the hover card.
 - Titles in place are callouts in two columns, left and right of the spot's ring (or beside each dot for a wide

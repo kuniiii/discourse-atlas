@@ -19,7 +19,7 @@ const SRC_PRESETS = [
   { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, without arXiv preprints' },
   { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
   { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
-  { key: 'hn', name: 'HN', words: 'Hacker News', units: unitsWhere((u) => u.kind === 2), title: 'Hacker News' },
+  { key: 'hn', name: 'Hacker News', words: 'Hacker News', units: unitsWhere((u) => u.kind === 2) },
   { key: 'podcasts', name: 'Podcasts', words: 'podcasts', units: unitsWhere((u) => u.kind === 4) },
 ].filter((p) => p.key === 'all' || p.units.length);
 /* a set of units, in the data's order; every source is the same as none (no filter) */
