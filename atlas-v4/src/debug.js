@@ -3,6 +3,7 @@
    scene differs from the last), panel, warn (an invariant that failed). atlasWhy(): the scene now, every layer with
    its count and rule. atlasInv(): the invariants now. The overlay: ?debug=1 or Cmd/Ctrl+Shift+D (on #ov, the 2D layer).
    Exports: trace, sceneEnd, checkInvariants, drawDebug, setDebug, tagPiece, ulAll, hoverOverTag. */
+const tagTxt = (fs) => (fs.tag ? fs.tag.name + ' ' + fs.tag.sub : 'none');   // a phrase alone may have no tag (scene.js tagAt)
 const TRACE_N = 500, traceBuf = new Array(TRACE_N), T0 = performance.now();
 let traceAt = 0, traceN = 0, dbgQueued = 0, invT = 0;
 const traceCost = { frames: 0, ms: 0, max: 0 }, invStats = { runs: 0, warns: 0, byRule: {} }, lastWarn = new Map();
@@ -24,7 +25,7 @@ const ulAll = (sc) => { const seen = new Set(), out = []; for (const u of (sc.fo
 function sceneLine(sc) {
   const fs = sc.focus;
   return 'band ' + sc.band + ': ' + sc.terms + ' words, ' + sc.regions + ' region names' + (sc.marks ? ', ' + sc.marks + ' marks' : '') + (sc.rings ? ', ' + sc.rings + ' compass marks' : '') +
-    (fs ? (fs.drag ? '; a box being drawn' : '; focus ' + fs.key + ' ' + fs.mode + ' ' + fs.shape + ', tag “' + fs.tag.name + ' ' + fs.tag.sub + '”') : '; no focus') + (sc.hover ? ', hover ' + sc.hover : '');
+    (fs ? (fs.drag ? '; a box being drawn' : '; focus ' + fs.key + ' ' + fs.mode + ' ' + fs.shape + ', tag “' + tagTxt(fs) + '”') : '; no focus') + (sc.hover ? ', hover ' + sc.hover : '');
 }
 /* one summary per frame; a trace entry when it differs from the last */
 function sceneEnd(v, Lf, sc0) {
@@ -36,8 +37,8 @@ function sceneEnd(v, Lf, sc0) {
     regions: nr, marks: nm, rings: ncp, focus: fs, hover: hv, picked: st.picked, seq: st.stateSeq || 0, fkey: focusKey(st.focus) };
   st.scene = sc;
   if (band !== st.lastBand) { if (st.lastBand != null) trace('state', 'zoom band ' + st.lastBand + ' to ' + band, 'zoom ' + v.k.toFixed(2) + ' passed ' + BANDS[band]); st.lastBand = band; }
-  const sig = band + '|' + sc.fog + sc.lean + sc.contours + '|' + sc.placed + '|' + nr + '|' + nm + '|' + ncp + '|' + (fs ? fs.key + '|' + fs.mode + '|' + fs.shape + '|' + fs.tag.name + fs.tag.sub : '-') + '|' + hv + '|' + st.picked;
-  if (sig !== st.sceneSig) { st.sceneSig = sig; trace('draw', sceneLine(sc), 'the scene changed', { band, terms: nt, regions: nr, focus: fs ? fs.key : '', tag: fs ? fs.tag.name + ' ' + fs.tag.sub : '', hover: hv }); }
+  const sig = band + '|' + sc.fog + sc.lean + sc.contours + '|' + sc.placed + '|' + nr + '|' + nm + '|' + ncp + '|' + (fs ? fs.key + '|' + fs.mode + '|' + fs.shape + '|' + tagTxt(fs) : '-') + '|' + hv + '|' + st.picked;
+  if (sig !== st.sceneSig) { st.sceneSig = sig; trace('draw', sceneLine(sc), 'the scene changed', { band, terms: nt, regions: nr, focus: fs ? fs.key : '', tag: fs ? tagTxt(fs) : '', hover: hv }); }
   // the invariants run by themselves only on the test page or with the debug overlay (atlasInv() runs them any time)
   if (st.invDue) { st.invDue = false; if (BUILD.test || st.debug) { clearTimeout(invT); invT = setTimeout(checkInvariants, 60); } }
   const dt = performance.now() - t0;
@@ -56,14 +57,15 @@ window.atlasWhy = function () {
   if (sc.marks) out.push('Reading marks: ' + sc.marks + ' (jig: reading marks).');
   const fs = sc.focus;
   if (isEmpty(f) || !fs) out.push('Focus: none, the whole map. No outline, no tag.');
-  else if (fs.drag) out.push('A box being drawn: its outline and count replace the focus until the drag ends (tag “' + fs.tag.name + ' ' + fs.tag.sub + '”).');
+  else if (fs.drag) out.push('A box being drawn: its outline and count replace the focus until the drag ends (tag “' + tagTxt(fs) + '”).');
   else {
     const Gm = focusGeom(f), S = fStats();
     out.push('Focus: ' + focusTitle(f) + ' = where ' + (f.where ? whereKey(f.where) + ' (' + whereName(f.where) + ')' : 'the whole map') + (f.what ? ', what ' + whatKey(f.what) + ' (' + whatName(f.what) + ')' : '') + '. ' + fmtW(S.n) + ' works counted (' + timeLabel() + (lensOn() ? ', ' + lensWords() : '') + ').');
     out.push('Treatment: ' + fs.mode + (fs.dim ? ' (paper at ' + Math.round(DIM * 100) + '% over everything outside the outline' + (f.where && (f.what || f.where.k === 's') ? ', ' + Math.round(DIM_IN * 100) + '% inside it' : '') + ')' : '') + '.');
     out.push('Outline: ' + (Gm.stroke ? Gm.rule + '; ' + Gm.pieces.length + (Gm.pieces.length === 1 ? ' piece' : ' pieces') + ': ' + Gm.pieces.map((p, k) => 'piece ' + (k + 1) + ' holds ' + p.n).join(', ') + '; ' + Gm.inside + ' of ' + Gm.n + ' counted works inside (' + Math.round(100 * Gm.share) + '%).' : Gm.rule + '.'));
     const tp = tagPiece(Gm, fs);
-    out.push('Tag: “' + fs.tag.name + ' ' + fs.tag.sub + '” at ' + pt(fs.tag.x, fs.tag.y) + (tp >= 0 ? ', on piece ' + (tp + 1) + ' (holds ' + Gm.pieces[tp].n + ')' : ', on no piece') + (Gm.pieces.length ? '; the piece with most works is piece 1 (' + Gm.pieces[0].n + ').' : '.'));
+    if (!fs.tag) out.push('Tag: none (a phrase alone with no word on the map and no clear group; the chip names it).');
+    else out.push('Tag: “' + fs.tag.name + ' ' + fs.tag.sub + '” at ' + pt(fs.tag.x, fs.tag.y) + (tp >= 0 ? ', on piece ' + (tp + 1) + ' (holds ' + Gm.pieces[tp].n + ')' : ', on no piece') + (Gm.pieces.length ? '; the piece with most works is piece 1 (' + Gm.pieces[0].n + ').' : '.'));
     out.push('Focus dots: ' + fs.on + ' drawn strong in the side colours, ' + (fs.inView - fs.on) + ' faded (outside the window or a lens); ' + fs.inView + ' of the focus’s works are in view.');
     const uls = ulAll(sc);
     if (f.what && f.what.k === 'p') out.push(uls.length ? 'What word: ' + uls.map((u) => '“' + termText(u.j) + '” at ' + pt(VX(v, u.x), VY(v, u.y)) + (Gm.stroke ? (insideRings(Gm.rings, u.x, u.y) ? ' inside the outline' : ' OUTSIDE the outline') : '')).join('; ') + '.' : 'What word: not drawn at this zoom (no placed instance in view).');
@@ -80,6 +82,7 @@ window.atlasWhy = function () {
 /* which piece the tag sits on: the piece whose screen box the tag touches (or sits just above), nearest first */
 function tagPiece(Gm, fs) {
   const v = st.view, t = fs.tag; let best = -1, bd = 1e9;
+  if (!t) return -1;
   Gm.pieces.forEach((p, k) => {
     const x0 = VX(v, p.b[0]), x1 = VX(v, p.b[2]), y0 = VY(v, p.b[1]), y1 = VY(v, p.b[3]);
     const dx = Math.max(0, x0 - (t.x + t.w), t.x - x1), dy = Math.max(0, y0 - (t.y + t.h + 40), t.y - y1), d = Math.hypot(dx, dy);
@@ -103,9 +106,13 @@ function checkInvariants(again) {
   if (isEmpty(f) || !fs || fs.drag) ok('focus drawn', true, isEmpty(f) ? 'no focus' : 'a box being drawn');
   else {
     const Gm = focusGeom(f), ins = v.ins, open = [ins.l, ins.t, v.W - ins.r, v.H - ins.b], t = fs.tag;
-    const inView = t.x >= open[0] - 1 && t.y >= open[1] - 1 && t.x + t.w <= open[2] + 1 && t.y + t.h <= open[3] + 1;
+    const inView = !t || t.x >= open[0] - 1 && t.y >= open[1] - 1 && t.x + t.w <= open[2] + 1 && t.y + t.h <= open[3] + 1;
     const p0 = Gm.pieces[0], vis = p0 && VX(v, p0.b[2]) > open[0] && VX(v, p0.b[0]) < open[2] && VY(v, p0.b[3]) > open[1] && VY(v, p0.b[1]) < open[3], tp = tagPiece(Gm, fs);
-    if (!p0) ok('tag on the main piece, in view', inView, 'no piece; tag in view: ' + inView);
+    /* a place's tag sits on its biggest piece; a phrase or a question alone has its tag by its word or over a clear group
+       of its works, else none (scene.js tagAt; a phone only by its word) */
+    if (!f.where && !Gm.stroke) ok('tag on the main piece, in view', inView, (t ? 'a phrase alone: its tag' : 'a phrase alone: no tag') + '; in view: ' + inView);
+    else if (!t) ok('tag on the main piece, in view', false, 'a place with no tag');
+    else if (!p0) ok('tag on the main piece, in view', inView, 'no piece; tag in view: ' + inView);
     else if (!vis) ok('tag on the main piece, in view', inView ? null : false, 'the main piece is out of view; tag in view: ' + inView);
     else ok('tag on the main piece, in view', inView && tp === 0, (tp >= 0 ? 'tag on piece ' + (tp + 1) : 'tag on no piece') + ' of ' + Gm.pieces.length + ' (main holds ' + p0.n + ' of ' + Gm.n + '); in view: ' + inView);
     if (weighted()) ok('drawn = counted (in view)', null, 'recency decay: works are weighted, not counted');
@@ -141,10 +148,10 @@ function checkInvariants(again) {
     }
     const hc = hoverOverTag();
     ok('hover card clear of the tag', hc === null ? null : !hc, hc === null ? 'no card' : hc ? 'the card covers the tag' : 'clear');
-    const pc = $('fx-count'), pn = pc && pc.querySelector('b') ? pc.querySelector('b').textContent : null, tn = t.sub.split(' ')[0], sn = fmtW(fStats().n);
+    const pc = $('fx-count'), pn = pc && pc.querySelector('b') ? pc.querySelector('b').textContent : null, tn = t ? t.sub.split(' ')[0] : null, sn = fmtW(fStats().n);
     const chips = document.querySelectorAll('#chips [data-chip="where"], #chips [data-chip="what"]').length, want = (f.where ? 1 : 0) + (f.what ? 1 : 0);
     if (st.tab !== 'focus' || pn == null) ok('panel = tag = bar', chips === want, 'panel not on the Focus tab; chips ' + chips + ' of ' + want);
-    else ok('panel = tag = bar', pn === tn && tn === sn && chips === want, 'panel ' + pn + ', tag ' + tn + ', count ' + sn + ', chips ' + chips + ' of ' + want);
+    else ok('panel = tag = bar', pn === sn && (!t || tn === sn) && chips === want, 'panel ' + pn + ', tag ' + (t ? tn : 'none') + ', count ' + sn + ', chips ' + chips + ' of ' + want);
   }
   { // titles when zoomed in: never over each other, a word, a region name, a mark, a callout, a spot name or the tag
     const T = st.drawn.filter((L) => L.kind === 'zt'), O = st.drawn.filter((L) => L.kind !== 'zt' && (L.kind !== 't' || L.a == null || L.a > 0.05)).map((L) => L.box).concat(st.tagRect ? [st.tagRect] : []);
@@ -173,7 +180,7 @@ function drawDebug(c, v) {
       lab(VX(v, (p.b[0] + p.b[2]) / 2) - 60, VY(v, p.b[3]) + 4, (Gm.stroke ? 'outline' : 'unstroked') + ' piece ' + (k + 1) + ' of ' + Gm.pieces.length + ': ' + p.n + ' of ' + Gm.n + ' works');
     });
     const tp = tagPiece(Gm, fs);
-    lab(fs.tag.x, fs.tag.y + fs.tag.h + 2, 'tag: ' + (tp >= 0 ? 'on piece ' + (tp + 1) : 'on no piece') + (tp === 0 ? ' (most works)' : ''));
+    if (fs.tag) lab(fs.tag.x, fs.tag.y + fs.tag.h + 2, 'tag: ' + (tp >= 0 ? 'on piece ' + (tp + 1) : 'on no piece') + (tp === 0 ? ' (most works)' : ''));
     for (const u of ulAll(sc)) lab(VX(v, u.x) - 40, VY(v, u.y) + 12, 'what word: ' + (Gm.stroke ? (insideRings(Gm.rings, u.x, u.y) ? 'inside outline' : 'OUTSIDE outline') : 'phrase alone'));
   }
   const head = ['DEBUG  zoom ' + v.k.toFixed(2) + ' band ' + sc.band + ' size x' + sizeK(v.k).toFixed(2), sc.terms + ' words of ' + sc.placed + ' placed, ' + sc.regions + ' region names', int(sc.dots) + ' quiet dots, ' + (fs ? fs.on + ' focus dots strong' : 'no focus'),

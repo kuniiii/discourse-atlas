@@ -10,13 +10,23 @@ const sideRGBA = (sd, a) => { const c = hexf(COL.side[sd]); return [c[0], c[1], 
 const TITLE_N = 5, TITLE_CLIP = 40, TITLE_H = 18, TITLE_LH = 15, TITLE_W = 250, TITLE_GAP = 3, TITLE_OFF = 12;   // a title in place: up to 2 lines of TITLE_W px
 const titleHead = (i) => CA.clip(D.sources[IT.s[i]] || SNAME[M.STR[i]], 18);
 /* where the tag goes: above the piece of the focus that holds most works, or above a what's place */
-function tagAt(v, f, dots) {
-  const Gm = focusGeom(f), p0 = Gm.pieces[0];
-  if (p0 && (p0.n > 0 || Gm.stroke)) return [VX(v, (p0.b[0] + p0.b[2]) / 2), VY(v, p0.b[1]) - 30, 'c'];
-  if (f.what && f.what.k === 'p') { const q = phrasePos(f.what.t); if (q) return [VX(v, q[0]), VY(v, q[1]) - 34, 'c']; }
-  let sx = 0, sy = 0; for (const i of dots) { sx += M.X[i]; sy += M.Y[i]; }
-  return dots.length ? [VX(v, sx / dots.length), VY(v, sy / dots.length) - 34, 'c'] : [v.ox, v.ins.t + 8, 'c'];
+function tagAt(v, f, dots, drawn) {
+  const Gm = focusGeom(f), p0 = Gm.pieces[0], word = f.what && f.what.k === 'p' && TERM_OF.has(f.what.t) && drawn.some((L) => L.kind === 't' && L.id === TERM_OF.get(f.what.t));
+  /* a phone with a phrase or a question alone and no word of it on the map: no tag. Its chip names it and the Focus
+     tab counts it; a count floating over the map read as the label of whatever it landed on */
+  if (phone() && !f.where && !word) return null;
+  if (p0 && (f.where || Gm.stroke) && (p0.n > 0 || Gm.stroke)) return [VX(v, (p0.b[0] + p0.b[2]) / 2), VY(v, p0.b[1]) - 30, 'c'];   // a place: over its biggest piece
+  // a phrase whose word is on the map: the tag names the word, above it
+  if (word) { const q = phrasePos(f.what.t); return [VX(v, q[0]), VY(v, q[1]) - 34, 'c']; }
+  // else above the works' one clear group in view (the most of them within TAG_GROUP px of one of them); works spread
+  // with no such group get no tag: the chip names them, and a tag over one of them read as naming that spot
+  const pts = dots.map((i) => [VX(v, M.X[i]), VY(v, M.Y[i])]), R2 = TAG_GROUP * TAG_GROUP;
+  let best = [];
+  for (const p of pts.length > 400 ? pts.filter((_, k) => k % Math.ceil(pts.length / 400) === 0) : pts) { const g = pts.filter((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 <= R2); if (g.length > best.length) best = g; }
+  if (best.length >= Math.max(3, 0.6 * pts.length)) { let sx = 0, sy = 0, top = Infinity; for (const q of best) { sx += q[0]; top = Math.min(top, q[1]); } return [sx / best.length, top - 34, 'c']; }
+  return null;
 }
+const TAG_GROUP = 60;   // px: how close works stand to count as one group the tag can sit above
 function tagOp(v, x, y, name, sub, anchor, ops, slot) {
   const S = tagSprite(slot || 'focus', name, sub), w = S.tw, h = S.th, i0 = v.ins;
   let x0 = anchor === 'c' ? x - w / 2 : x;
@@ -113,11 +123,11 @@ function buildScene(v, U, Lf) {
     if (f.where && f.where.k === 'n') ops.push({ t: 'c', x: VX(v, M.X[f.where.i]), y: VY(v, M.Y[f.where.i]), r: rr + 3.5, sw: 2, stroke: inkA(1) });
     if (f.where && f.where.k === 's') otherSpotOps(v, f.where, ops, drawn);
     // 5. one tag: the name and the count
-    const S = fStats(), [tx, ty, an] = tagAt(v, f, dots), tagName = focusTitle(f, f.what ? 20 : f.where && f.where.k === 's' ? 72 : 44);
+    const S = fStats(), ta = tagAt(v, f, dots, drawn), [tx, ty, an] = ta || [0, 0, 'c'], tagName = focusTitle(f, f.what ? 20 : f.where && f.where.k === 's' ? 72 : 44);
     let tagSub = tagCount(S);
     if (!phone()) { const z = chromeBox('zoomctl'), room = (z ? z.x0 - 6 : v.W - v.ins.r - 8) - (v.ins.l + 8); if (tagWidth(tagName, tagSub) > room) tagSub = tagCount(S, true); }
-    st.tagRect = tagOp(v, tx, ty, tagName, tagSub, an, ops);
-    st.fscene = { key: focusKey(f), mode, shape: sh ? f.where.k : 'dots', stroke: sh && mode !== 'halo', dim: mode === 'dim', tag: { ...st.tagRect, name: tagName, sub: tagSub, at: [tx, ty, an] }, on, inView: dots.length, ul };
+    st.tagRect = ta ? tagOp(v, tx, ty, tagName, tagSub, an, ops) : null;
+    st.fscene = { key: focusKey(f), mode, shape: sh ? f.where.k : 'dots', stroke: sh && mode !== 'halo', dim: mode === 'dim', tag: ta ? { ...st.tagRect, name: tagName, sub: tagSub, at: [tx, ty, an] } : null, on, inView: dots.length, ul };
     st.treat.push({ of: 'focus', kind: mode, shape: sh ? f.where.k : 'dots' });
     st.treatMax = Math.max(st.treatMax, st.treat.length);
   }

@@ -13,9 +13,9 @@
    just outside the rim, then to its label, so the straight parts are parallel and no two leaders cross. The labels keep
    clear of the map's buttons, a pinned card, the focus's tag and the lens's own card, which is one line under or over
    the rim where no leader runs behind it. No leader is longer than LOUPE_PHONE.lead: near an edge fewer works are
-   named. The circle's reach stays inside the open map. When the circle
-   holds more works than it can name, it draws in to the farthest named work (never under LOUPE_R[0]): what is inside
-   the circle is what is named.
+   named. The circle's reach stays inside the open map. The circle keeps its size as it moves (a lens that changed size
+   from place to place read as a glitch); when it holds more works than it can name, the nearest the centre are named
+   and the card says how many.
    Exports: LP, LOUPE_R, setTool, loupeHit, loupeMove, drawLens. */
 const LOUPE_R = [24, 320], LOUPE_H = 17, LOUPE_LH = 15;   // the radius's least and most; a label row's height when rows are counted; a label's line height
 /* The numbers the lens is laid out with; the lengths are in CSS px. */
@@ -39,7 +39,7 @@ const LOUPE_TIE = 2;                      // a wide screen: works within the sam
    label0 px; the columns stand within reach px of the
    rim, and no leader is longer than lead px */
 const LOUPE_PHONE = { col: 72, snug: 100, bend: 4, card: 28, pad: 3, label: 140, fan: 36, fan0: 16, label0: 110, reach: 150, lead: 180 };
-/* R: the lens's reach (what the visitor set); Rd: the radius drawn, which a phone draws in to what it names */
+/* R: the lens's reach (what the visitor set); Rd: the radius drawn (the same as R) */
 const LP = { on: false, x: 0, y: 0, R: 90, Rd: 90, held: false, over: -1, hits: [], stats: null, at: 0, box: null };
 function loupeHit(px, py) { for (let k = 0; k < LP.hits.length; k++) { const b = LP.hits[k].box; if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return k; } return -1; }
 /* returns true when the map's own hover should run (a held lens, the pointer off its titles) */
@@ -159,8 +159,8 @@ function drawLens(c, v) {
     lensObstacles(cx0, cy0, Rd);
     return;
   }
-  const l1 = int(n) + (n === 1 ? ' work' : ' works') + (n ? ' · Research ' + Math.round(100 * nr / n) + '% · Builders ' + (100 - Math.round(100 * nr / n)) + '%' : '') + (n > K ? ' · ' + K + ' named' : '');
-  const lines = [l1].concat(clus.length ? ['most in ' + clus.join(', ')] : [], [LP.held ? 'held: hover its titles · click the map to free it' : 'click to hold it · Shift + scroll resizes']);
+  /* a wide screen's card: the phone's line (the count, the research share, how many are named) and how to resize it */
+  const l1 = cardTexts(n, nr, K)[0], lines = [l1, 'Shift + scroll resizes'];
   const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; return c.measureText(t).width; })) + 16), lh = 16 * lines.length + 14;   // each line measured in the font it is drawn in (the first is bold)
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
   const sx = Math.max(i0.l + LOUPE_EDGE, Math.min(v.W - i0.r - LOUPE_EDGE - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
@@ -168,7 +168,7 @@ function drawLens(c, v) {
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
   if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
   lines.forEach((t, k) => { c.fillStyle = k === lines.length - 1 ? COL.ink2 : COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
-  LP.stats = { n, research: nr, shown: K, clusters: clus, R, reach: R, held: LP.held, line: l1 };
+  LP.stats = { n, research: nr, shown: K, clusters: clus, R, reach: R, held: LP.held, line: l1, lines: lines.slice(), card: { ...LP.box } };
   lensObstacles(cx0, cy0, R);
 }
 /* where the lens's names, leaders and card go with its centre at (cx0, cy0): the works inside, the names chosen, the
@@ -225,16 +225,9 @@ function lensLayout(c, v, cx0, cy0) {
     }
     return { Rd: R, labs, n: inside.length, nr: inside.filter((i) => sideOf(i) === 0).length };
   }
-  /* a phone: the radius drawn for K names. It draws in to the K-th nearest work (its ring inside the rim, and short
-     of the next work) when more are inside, never under LOUPE_R[0]; null when the K-th and the next sit at one distance */
-  const reach = (K) => {
-    if (!K || K >= order.length) return R;
-    const a = dist.get(order[K - 1]), b = dist.get(order[K]), r = a + Math.min(rd, (b - a) / 2);
-    if (r <= LOUPE_R[0]) return LOUPE_R[0];
-    return b - a < 0.5 ? null : Math.min(R, r);
-  };
-  // the most names, up to K, whose circle can be drawn between the last named work and the next
-  const cut = (K) => { while (K > 0 && reach(K) == null) K--; return K; };
+  /* a phone: the radius drawn. It stays the lens's own whatever it names, so the circle never changes size as it moves */
+  const reach = () => R;
+  const cut = (K) => K;
   /* a phone: what labels and the card keep out from under: the map's buttons, a pinned card, the chips, the focus's tag */
   const hard = [];
   if (P) {
@@ -334,7 +327,7 @@ function lensLayout(c, v, cx0, cy0) {
   // as many names as fit: the most of `want` that lay out whole (fewer names when a column does not hold them)
   const lay = P ? layPhone : layDesk;
   /* a wide screen: fewer names only ever make a column shorter, so the most that fit are found by halving. A phone's
-     layout is not monotone in the names (the circle draws in, the card moves), so it counts down from `want` */
+     layout is not monotone in the names (the card moves), so it counts down from `want` */
   let best = lay(want);
   if (!best && P) {
     /* the card stays under or over the circle itself; it lines up with a column of labels only when that names more

@@ -40,6 +40,27 @@ window.atlasDo = {
   sw(k, v) { setF(k, v); return { ...FJ }; },
   spots(text) { const out = []; for (let j = 0; j < TN; j++) if (termText(j) === text || VOC[TERMS[j][0]][0] === text) out.push({ j, code: CL[spotCluster(j)].code, n: spotWhere(j).ids.length, place: spotPlace(j) }); return out; },
   lens() { return { on: LP.on, held: LP.held, x: LP.x, y: LP.y, R: LP.R, stats: LP.stats, hits: LP.hits.map((h) => ({ id: M.ID[h.i], box: h.box })) }; },
+  /* a finger at a zoom where the dots are not drawn yet: every word or name drawn, tapped at its middle, a dot of the
+     focus tapped 1 px off its centre, and a word tapped TAP.slop - 3 px outside its box (where no dot is right there) */
+  wordTaps() {
+    const v = st.view, r = dotRad(v.k), s = v.s0 * v.k, fm = focusMask(), out = { hidden: dotFade(v.k) < 0.3, words: 0, wordWins: 0, dots: 0, dotWins: 0, near: 0, nearWins: 0, bad: [] };
+    const dotAt = (px, py, d) => fm && nearestItem(WX(v, px), WY(v, py), (r + d) / s, (i) => fm[i] === 1) >= 0;
+    for (const L of st.drawn) {
+      if (L.kind !== 't' && L.kind !== 'r') continue;
+      const b = L.box, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      if (cx < v.ins.l || cx > v.W - v.ins.r || cy < v.ins.t || cy > v.H - v.ins.b) continue;
+      if (!dotAt(cx, cy, TAP.exact)) { out.words++; const h = hitAt(cx, cy, true); if (h && h.kind === L.kind && h.id === L.id) out.wordWins++; else out.bad.push(['word', L.kind, L.id, h && h.kind]); }
+      const nx = b.x - (TAP.slop - 3), ny = cy;
+      if (nx > v.ins.l && !dotAt(nx, ny, TAP.exact) && !labelUnder(nx, ny)) { out.near++; const h = hitAt(nx, ny, true); if (h && (h.kind === 't' || h.kind === 'r')) out.nearWins++; else out.bad.push(['near', L.kind, L.id, h && h.kind]); }
+    }
+    if (fm) for (let i = 0; i < N && out.dots < 12; i++) {
+      if (fm[i] !== 1 || M.TW[i]) continue;
+      const px = VX(v, M.X[i]) + 1, py = VY(v, M.Y[i]);
+      if (px < v.ins.l || px > v.W - v.ins.r || py < v.ins.t || py > v.H - v.ins.b) continue;
+      out.dots++; const h = hitAt(px, py, true); if (h && h.kind === 'i') out.dotWins++; else out.bad.push(['dot', M.ID[i], h && h.kind]);
+    }
+    out.bad = out.bad.slice(0, 6); return out;
+  },
   hit(x, y, touch) { const h = hitAt(x, y, touch); return h && { kind: h.kind, id: h.kind === 'i' ? M.ID[h.id] : h.id }; },
   /* the boxes that stand on the open map, in page px, for the checks that nothing sits on anything else: the intro, the
      legend, the focus's tag, the time strip, the map's buttons, the chips (only what shows) */
@@ -1080,6 +1101,9 @@ window.atlasSelfTest = async function () {
     ok('the lens names the works nearest its centre: no unnamed work in its circle sits nearer the centre than a named one (by 2 px rings); a wide lens that holds more than it names keeps its radius and its card says “N named”',
       A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' named'),
       { one: [A1.n, A1.named, A1.nearer], wide: [A2.n, A2.named, A2.nearer, A2.Rd, A2.stats.line] });
+    const SL = LP.stats;
+    ok('the wide lens card is two short lines: the count, the research share and how many are named, then how to resize it; nothing else',
+      SL.lines.length === 2 && /^[\d,]+ works?( · (\d+% research|all research|all builders))?( · \d+ named)?$/.test(SL.lines[0]) && SL.lines[1] === 'Shift + scroll resizes' && SL.card.h <= 48, { lines: SL.lines, h: SL.card.h });
     setTool('pan'); draw();
     ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
     // titles in place: a place's picks beside their dots in up to 2 lines

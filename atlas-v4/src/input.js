@@ -12,18 +12,35 @@ const pointers = new Map();
 let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse', outside = true;
 /* how far a tap reaches, in CSS px: right under the finger; the reach for a work the focus selects (a tap goes to it
    before any other dot); the plain reach when nothing is selected or faded */
-const TAP = { under: 6, favour: 22, near: 14 };
+const TAP = { under: 6, favour: 22, near: 14, exact: 2, slop: 10 };   // exact: past a dot's own radius, when the dots are not drawn yet; slop: a word or name that near a finger is hit
 function hitAt(px, py, touch) {
   const v = st.view, x = WX(v, px), y = WY(v, py), s = v.s0 * v.k, r = dotRad(v.k);
   // a dot you cannot see is not under the pointer: at the whole map only the focus's works and the pinned dot are
   const fm = dotFade(v.k) < 0.3 ? focusMask() : null;
   const okFn = dotFade(v.k) < 0.3 ? (i) => i === st.picked || (!!fm && fm[i] === 1) : null;
+  /* a finger at a zoom where the dots are not drawn yet: the words and names win. A dot still drawn there (the focus's,
+     the pinned one) wins only right on it (its own radius and TAP.exact more); else a word or name within TAP.slop of
+     the finger. Then the rules below */
+  if (touch && okFn) {
+    const on = nearestItem(x, y, (r + TAP.exact) / s, okFn); if (on >= 0) return { kind: 'i', id: on };
+    const L = labelUnder(px, py) || labelNear(px, py, TAP.slop); if (L) return L;
+  }
   if (touch) { const h = tapHit(px, py, x, y, s, r, okFn); if (h !== undefined) return h; }
   const close = nearestItem(x, y, Math.max(touch ? TAP.under : 3, r + 1) / s, okFn);
   if (close >= 0) return { kind: 'i', id: close };
   const L = labelUnder(px, py); if (L) return L;
   const it = nearestItem(x, y, Math.max(touch ? TAP.near : 8, r + 4) / s, okFn);
   return it >= 0 ? { kind: 'i', id: it } : null;
+}
+/* the word or name nearest the point whose box is within d px of it (a finger's slop), or null */
+function labelNear(px, py, d) {
+  let best = null, bd = d;
+  for (const L of st.drawn) {
+    if (L.kind === 'zt' || L.kind === 'wt') continue;
+    const b = L.box, dx = Math.max(b.x - px, 0, px - b.x - b.w), dy = Math.max(b.y - py, 0, py - b.y - b.h), e = Math.hypot(dx, dy);
+    if (e <= bd) { bd = e; best = L; }
+  }
+  return best && { kind: best.kind, id: best.id, label: best };
 }
 function labelUnder(px, py) {
   for (let i = st.drawn.length - 1; i >= 0; i--) {

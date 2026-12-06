@@ -665,7 +665,7 @@ const lensBad = (A) => { const ov = (a, b) => !!a && !!b && a[0] < b[2] && b[0] 
   for (let a = 0; a < A.hits.length; a++) for (let b = a + 1; b < A.hits.length; b++) if (ov(A.hits[a].box, A.hits[b].box)) bad.push(A.hits[a].id + ' on ' + A.hits[b].id);
   if (A.card && (ov(A.card, A.ctl) || (A.sheet && A.card[3] > A.sheet[1] + 0.5))) bad.push('the card under the buttons or the sheet');
   return bad; };
-const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || (A.Rd <= 24.01 && A.stats.line.endsWith(' · ' + A.named + ' named')))
+const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || A.stats.line.endsWith(' · ' + A.named + ' named')) && Math.abs(A.Rd - A.R) < 0.01
   && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% research|all research|all builders))?( · \d+ named)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
   && ((A.card[1] >= A.y + A.Rd && A.card[1] - (A.y + A.Rd) <= 12) || (A.card[3] <= A.y - A.Rd && (A.y - A.Rd) - A.card[3] <= 12));
 const lensBrief = (A) => ({ at: [Math.round(A.x), Math.round(A.y)], R: A.R, Rd: Math.round(A.Rd * 10) / 10, n: A.n, inCircle: A.inDrawn, named: A.named, unnamedInCircle: A.unnamedInDrawn, nearer: A.nearer, line: A.stats.line, card: A.card && A.card.map(Math.round),
@@ -676,12 +676,19 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
   await tapOn('#tool-lens'); await sleep(2000);   // the Lens button: the sheet goes to its peek; the hint has gone
   const g = await ev(`atlasDo.lensAudit()`), top = g.top, low = g.sheet[1] - 30, mid = (top + low) / 2, at = async (x, y) => ev(`(atlasDo.lensAt(${x}, ${y}), atlasDo.lensAudit())`);
   const C = await at(w / 2, mid), E = await at(w - 48, mid), T = await at(w * 0.45, top + 30), Bt = await at(w * 0.3, low - 30);
-  ok(`the lens on a phone at ${w} x ${h}, in the middle of a place: the labels stand on both sides, each on its own dot’s side; no two leaders cross; no label under the buttons, the chips, the find field, the place’s tag, the card or the sheet; no leader behind the card or longer than 180 px; the works nearest the centre are named and the circle draws in to them (what is inside it is named); the card is one line, at most 30 px tall, no wider than its words, just under or over the rim`,
-    lensOk(C) && C.named >= 6 && C.hits.some((q) => q.side < 0) && C.hits.some((q) => q.side > 0) && C.hits.every((q) => q.side === q.dotSide) && C.Rd <= C.R, lensBrief(C));
+  ok(`the lens on a phone at ${w} x ${h}, in the middle of a place: the labels stand on both sides, each on its own dot’s side; no two leaders cross; no label under the buttons, the chips, the find field, the place’s tag, the card or the sheet; no leader behind the card or longer than 180 px; the works nearest the centre are named (the card says how many when fewer than are inside); the circle keeps its size wherever it goes; the card is one line, at most 30 px tall, no wider than its words, just under or over the rim`,
+    lensOk(C) && C.named >= 6 && C.hits.some((q) => q.side < 0) && C.hits.some((q) => q.side > 0) && C.hits.every((q) => q.side === q.dotSide) && [C, E, T, Bt].every((A) => Math.abs(A.Rd - C.Rd) < 0.01), lensBrief(C));
   ok(`the lens on a phone at ${w} x ${h}, near the right edge, near the top and near the bottom: the same rules hold (a side without room hands its labels to the other; leaders never cross, never run behind the card and are 180 px at most; nothing under the buttons, the chips, the tag, the card or the sheet); the circle stays inside the open map, under the chips and over the sheet`,
     [E, T, Bt].every(lensOk) && [E, T, Bt].every((A) => A.named >= 3 && A.y - A.Rd >= A.top - 0.5 && (!A.sheet || A.y + A.Rd <= A.sheet[1])) && E.hits.every((q) => q.side < 0), [E, T, Bt].map(lensBrief));
   await tapOn('#tool-lens');
 }
+// a finger at the whole map, where the dots are not drawn yet: the words and names win. A word tapped in its middle
+// opens it, one tapped a little outside its box (no dot right there) still does, and only a tap right on a drawn dot
+// opens the dot. A phrase alone whose word is not on the map has no tag floating over it (its chip names it)
+{ await metrics(390, 844); await fresh(); await ev(`(() => { const v = atlasApi.data.vocab, t = v.findIndex((q) => q[0] === 'multiplayer agent' || q[0] === 'multiplayer agents'); atlasApi.setFocus('|p' + t); return 1; })()`); await sleep(1500);
+  const W = await ev(`atlasDo.wordTaps()`), tg = await ev(`JSON.stringify(atlasState().tag)`);
+  ok('a finger at the whole map with a phrase open: the words and names win (in the middle of a word, and a little outside its box), a dot only right on it; the phrase, its word not on the map, has no tag floating over the map',
+    W.hidden && W.words >= 10 && W.wordWins === W.words && W.near >= 5 && W.nearWins === W.near && W.dots >= 3 && W.dotWins === W.dots && tg === 'null', { ...W, tag: tg }); }
 // the first lens a visitor sees: a fresh visit, the Lens button, the whole map. The map's region names keep out from
 // under its circle, its labels and its card (a name it covers is left out while it is there), and its own rules hold
 for (const [w, h] of [[390, 844], [360, 640]]) {
