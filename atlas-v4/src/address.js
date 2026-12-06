@@ -117,7 +117,7 @@ function applyHash(h, first) {
     applyF({ wc: x.wc, phr: x.fp, work: x.fw, draw: x.fd });
     st.lens = { src: srcFromAddr(x.src, x.sd).map((k) => SRC.units[k].key) };   // an older address's side (sd) too
     st.entry = tools && ENTRY_OK.includes(x.entry) ? x.entry : ENTRY_DEF;
-    st.jig = tools && x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0' && !phone();
+    st.jig = tools && x.jig === '1'; st.panel = x.pn !== '0'; st.intro = x.in !== '0';
     if (st.jig) document.body.classList.add('jig-avail');
     document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);
     $('jig-open').setAttribute('aria-pressed', String(st.jig));

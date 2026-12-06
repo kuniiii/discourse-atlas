@@ -74,6 +74,7 @@ function labelFrame(now, budgetMs) {
     /* a wider screen: a region name the row of chips would cover stands just under it (a phone keeps all of them under
        the row by its top edge) */
     if (!phone()) for (const B of st.chipBoxes) if (x + hw > B[0] && x - hw < B[2] && y + hh > B[1] && y - hh < B[3]) y = B[3] + hh + 2;
+    { const B = st.introBox; if (B && x + hw > B[0] && x - hw < B[2] && y + hh > B[1] && y - hh < B[3]) x = B[2] + hw + 2; }   // right of the intro, where the map goes on
     if (ctl && y + hh > ctl.y0 - 4 && y - hh < ctl.y1 + 4 && x + hw > ctl.x0 - 6) x = Math.max(v.ins.l + hw + 6, ctl.x0 - 6 - hw);
     // the lens's circle, labels and card cover the map: a region name under them is left out while the lens is there
     if (LP.on && st.lensObs && st.lensObs.some((B) => x - hw < B[2] && B[0] < x + hw && y - hh < B[3] && B[1] < y + hh)) { hid.push([x - hw, y - hh, x + hw, y + hh]); continue; }
@@ -93,7 +94,7 @@ function labelFrame(now, budgetMs) {
   if (by) for (let gx = 0; gx <= Math.floor(by[2] / CELL); gx++) for (let gy = 0; gy <= Math.floor(by[3] / CELL); gy++) grid.set(gx * 10007 + gy, [by]);
   if (ctl) { const B = [ctl.x0 - 4, ctl.y0 - 4, ctl.x1 + 4, ctl.y1 + 4]; for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) grid.set(gx * 10007 + gy, [B]); }
   /* a chip for what is applied floats on the map too; a word a chip would cover or cut is left out */
-  for (const B of st.chipBoxes) for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
+  for (const B of st.introBox ? st.chipBoxes.concat([st.introBox]) : st.chipBoxes) for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
   for (const c of cand) {
     let B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;

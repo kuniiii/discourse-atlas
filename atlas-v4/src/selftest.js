@@ -1125,11 +1125,17 @@ window.atlasSelfTest = async function () {
     commit({ where: { k: 'c', id: 3, how: 'map' }, what: { k: 'p', t: TERMS[0][0], how: 'find' } }, {}); look('place and phrase');
     setTM('tm', 'decay'); look('newer weighs more'); setTM('tm', 'win'); setWindow([0, LASTM]);
     setTab('about', true); renderPanel(); look('about');
-    { const q = (s) => document.querySelector('#scroll ' + s), mk = q('#about-maker a'), cd = q('#about-code a'), ln = q('#about-lens a'), lic = (q('#about-lic') || {}).textContent || '', all = $('scroll').textContent;
-      ok('About: what the map is, the maker’s name linked to his site, the code, the two licences and the Lens credit; no dated build log',
-        /^Discourse Atlas is a map/.test((q('#onmap-h') && q('#onmap-h').closest('details').querySelector('.about-body > p:first-child') || {}).textContent || '') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
-        && cd && /^https:\/\/github\.com\//.test(cd.getAttribute('href')) && /Apache 2\.0/.test(lic) && /CC BY-NC 4\.0/.test(lic) && ln && /cond\.org\/guess/.test(ln.getAttribute('href')) && ln.textContent === 'Eytan Adar'
+    { const q = (s) => document.querySelector('#scroll ' + s), mk = q('#about-maker a'), cd = q('#about-code a'), ln = q('#about-lens a'), lic = ((q('#about-code') || {}).textContent || '') + ' ' + ((q('#about-lic') || {}).textContent || ''), all = $('scroll').textContent;
+      ok('About: the marks drawn with what each one is, the method as numbered steps, the maker’s name linked to his site, the code, the two licences and the Lens credit with its two sources; no dated build log, no “by a model” and no CODE or MODEL tags',
+        (q('#onmap-h') ? q('#onmap-h').closest('details').querySelectorAll('.marks dd').length === 4 : false) && (q('#how-h') ? q('#how-h').closest('details').querySelectorAll('.steps li').length >= 5 : false)
+        && !/by a model|named by|written by a model/i.test(all) && !document.querySelector('#scroll .who, #scroll .model-tag') && !!q('#about-lens a[href*="hcil/excentric"]') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
+        && cd && /^https:\/\/github\.com\//.test(cd.getAttribute('href')) && /Apache 2\.0/.test(lic) && /CC BY-NC 4\.0/.test(lic) && ln && /cond\.org\/guess/.test(ln.getAttribute('href')) && ln.textContent === 'GUESS'
         && !/\b\d{1,2} (?:Nov|Dec) 20\d\d\b/.test(all) && !/\bsides?\b/i.test(all), [lic, mk && mk.href]); }
+    { const it = $('intro'), sd = [...it.querySelectorAll('#intro-sides .sd b')].map((e) => e.textContent), lg = $('legend').textContent;
+      ok('the intro: the map’s title, its time span under it, the two groups with their colour and count from the data, the marks, the controls as keys; nothing says “by a model”, in it or in the legend',
+        /^AI building × Human.Computer Interaction$/.test($('map-title').textContent) && $('map-when').textContent === monthName(0) + ' to ' + monthName(LASTM)
+        && sd.join() === [int(SIDE_WORKS[1]), int(SIDE_WORKS[0])].join() && it.querySelectorAll('#intro-key dd').length === 3 && it.querySelectorAll('#how-to kbd').length >= 4
+        && !/by a model|MAP 01/i.test(it.textContent + ' ' + lg), [$('map-title').textContent, $('map-when').textContent, sd, lg]); }
     setTab('focus', true);
     findEl.value = 'agent'; openList(); look('find list'); closeList(); findEl.value = '';
     commit({ where: null, what: null }, {}); renderPanel();

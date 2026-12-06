@@ -10,7 +10,6 @@ document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' 
 /* the focus changed: its chips (paintX paints the row), the field's hint and Back and Forward */
 function paintBar() {
   paintX();
-  $('find-tag').hidden = true;   // board 43: the model tag moves to the panel and the legend
   paintNav();
 }
 function paintNav() {
@@ -140,7 +139,7 @@ function openList() {
       const again = headed.has(e.kind); headed.add(e.kind);   // an exact phrase comes first and the other phrases later: the second head says "More"
       const total = e.compass || e.work != null || e.more ? 1 : ENTRIES.filter((x) => x.kind === e.kind).length, many = shownRows.filter((x) => x.kind === e.kind).length;
       const head = (again ? 'More ' + KPL[e.kind].charAt(0).toLowerCase() + KPL[e.kind].slice(1) : KPL[e.kind]) + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : many < total ? ', the ' + many + ' biggest of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')') + (lensOn() && e.kind !== 'Source' && !e.compass && !e.more ? ', from ' + srcWords() : '');
-      rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head }), ['Region', 'Place', 'Theme'].includes(e.kind) ? E('span', { class: 'model-tag', text: 'named by a model' }) : null));
+      rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head })));
     }
     rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
       E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass || e.more ? '' : e.work != null ? e.group : int(filteredN(e)) })));

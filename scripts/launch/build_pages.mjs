@@ -94,9 +94,8 @@ ${tags({ title, desc, url, image, alt: 'A map of ' + D.meta.works.toLocaleString
 <main>
 <p class="eyebrow"><a href="../../">Discourse Atlas</a>${region ? ` · <a href="../${slugs.byKey.get('r:' + region.id)}/?text">${esc(region.name)}</a>` : ''}</p>
 <h1>${esc(g.name)}</h1>
-<p class="tag">Named by a model</p>
 <p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% research papers</p>
-${g.line ? `<p class="line">${esc(g.line)} <span class="sub">Summarised by a model.</span></p>` : ''}
+${g.line ? `<p class="line">${esc(g.line)}</p>` : ''}
 <h2>Picks here</h2>
 ${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No work here fills a pick’s job and passes the on-topic test.</p>'}
 <p class="open"><a id="open" href="${esc(open)}">Open ${esc(g.name)} on the map</a></p>

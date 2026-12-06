@@ -140,15 +140,14 @@ def main():
         if only and key not in only:
             continue
         if key == "home":
-            png = card(D, pts, list(range(len(pts))), "What the field is saying about AI",
+            png = card(D, pts, list(range(len(pts))), "AI building × Human-Computer Interaction",
                        [f"{D['meta']['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes, "
                         f"{mname(months[0])} to {mname(months[-1])}, placed by what they say."])
         else:
             kind = key[0]
             lit = [pos[i] for i in keep if (region_of[it["c"][i]] if kind == "r" else it["c"][i]) == g["id"]]
             P = PK["places"][key]
-            png = card(D, pts, lit, g["name"], [f"{P['works']:,} works · {round(100 * P['share'])}% research papers"],
-                       tag="Named by a model")
+            png = card(D, pts, lit, g["name"], [f"{P['works']:,} works · {round(100 * P['share'])}% research papers"])
         name = key.replace(":", "") + "." + hashlib.sha256(png).hexdigest()[:10] + ".png"
         for old in a.out.glob(key.replace(":", "") + ".*.png"):
             old.unlink()

@@ -271,9 +271,7 @@ def page(js, d, raw, compass=False, pk=None):
         "{{MB}}": f"{len(gzip.compress(raw, 6)) / 1e6:.1f}",
         "{{DESC}}": (f"A map of {meta['works']:,} works from {month_name(meta['months'][0])} to {month_name(meta['months'][-1])}: HCI "
                      "papers beside AI talks, Hacker News stories, YC companies and podcast episodes. Every dot links to its source."),
-        "{{LEDE}}": (f"{meta['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes from AI builders and "
-                     f"HCI research, {month_name(meta['months'][0])} to {month_name(meta['months'][-1])}, placed by what they say. "
-                     "Near means similar text. The words on the map are phrases found by code, each placed where its works crowd."),
+        "{{SPAN}}": f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}",
     }
     for k, v in fills.items():
         p = p.replace(k, v)

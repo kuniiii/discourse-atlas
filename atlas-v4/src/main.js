@@ -8,13 +8,20 @@ if (!initGL()) {
   throw new Error('no WebGL2');
 }
 readColours();
-st.jig = false; st.intro = !phone();   // the jig is the designer's tool: closed unless the address asks (#jig=1)
+st.jig = false; st.intro = true;   // the intro: open on a phone too (under the name), it folds at the first move   // the jig is the designer's tool: closed unless the address asks (#jig=1)
 st.sheet = phone() && innerHeight < 480 ? 0 : 1;   // a short screen (a small phone on its side) starts at the peek, or the sheet is all there is
 document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); sheetMark();
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();
-/* the lede is build.py's, already in the page: one place holds that sentence */
-$('how-to').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag, pinch, tap a phrase. Press and hold: the lens.' : 'Drag, scroll, click a phrase. Shift-drag: a box. L: the lens.';
+/* the intro (page.html): the map's title, its time span (build.py), the two groups with their dot colour and count,
+   a key of the marks and the controls as key and verb. The controls are a finger's on a touch screen */
+$('intro-sides').replaceChildren(...[[1, 'talks, Hacker News, YC, podcasts'], [0, 'papers and preprints']].map(([k, what]) =>
+  E('div', { class: 'sd' }, E('i', { style: { background: COL.side[k] } }), E('b', { text: int(SIDE_WORKS[k]) }), E('span', { text: SIDE_NAME[k] }), E('span', { class: 'what', text: what }))));
+$('how-to').replaceChildren(...(matchMedia('(pointer: coarse)').matches
+  ? [['Drag', 'pan'], ['Pinch', 'zoom'], ['Tap', 'a phrase'], ['Hold', 'lens']]
+  : [['Drag', 'pan'], ['Scroll', 'zoom'], ['Click', 'a phrase'], ['Shift|Drag', 'a box'], ['L', 'lens']]).map(([k, verb]) =>
+  E('span', null, ...k.split('|').map((t) => E('kbd', { text: t })), verb)));
+if (window.ResizeObserver) new ResizeObserver(() => { if (st.view) markCtl(); }).observe($('intro'));   // its box is where the map's names keep out (view.js)
 if (touchy()) {   // the words a finger needs: no keys, no wheel
   $('keys').textContent = 'On the map: drag pans, a pinch zooms, a tap on a dot pins the work, press and hold opens the lens.';
   $('tool-lens').title = 'Lens: lists the works under it. Tap the map to move it, tap a title to pin that work.';

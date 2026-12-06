@@ -235,6 +235,7 @@ function lensLayout(c, v, cx0, cy0) {
     const pc = document.getElementById('card'), g = glc.getBoundingClientRect();
     if (pc && !pc.hidden) { const r = pc.getBoundingClientRect(); if (r.height) hard.push([r.left - g.left, r.top - g.top, r.right - g.left, r.bottom - g.top]); }
     for (const b of st.chipBoxes || []) hard.push(b);
+    if (st.introBox) hard.push(st.introBox);
     const t = st.tagRect; if (t) hard.push([t.x, t.y, t.x + t.w, t.y + t.h]);
   }
   const PAD = LOUPE_PHONE.pad, meets = (b, x, y, w2, h2) => x < b[2] + PAD && b[0] - PAD < x + w2 && y < b[3] + PAD && b[1] - PAD < y + h2;

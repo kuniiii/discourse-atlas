@@ -102,7 +102,7 @@ function activate(h, px, py) {
   else if (h.kind === 'm') { const m = MARKS[h.id]; if (m.key === 'knot') openPlace('c', MK.knot_cluster, 'mark'); else if (m.key === 'edge') openPlace('c', MK.edge_cluster, 'mark'); else if (m.key === 'bridge') setWhat({ k: 'p', t: MK.bridge_phrase, how: 'mark' }); }
 }
 /* the intro folds away by itself on the first pan or zoom */
-function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); } }
+function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); markCtl(); redraw(); } }
 glc.addEventListener('pointerdown', (e) => {
   if ((e.button !== 0 || e.ctrlKey) && e.pointerType === 'mouse') return;   // Ctrl and click is the Mac's right click: its menu takes the pointerup, so no drag starts
   lastPointerType = e.pointerType || 'mouse'; outside = false;

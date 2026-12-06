@@ -42,7 +42,7 @@ function tipItem(i) {
     E('div', { class: 'tip-sub' }, E('span', { class: 'tip-side' }, E('i', { style: { background: COL.side[sd] } }), SNAME[M.STR[i]]), ' · ' + [src === 'HN' || src === SNAME[M.STR[i]] ? null : src, fmt.day(M.DT[i]), signalText(i)].filter(Boolean).join(' · ')),
     rankText(i) ? E('div', { class: 'tip-sub', text: rankText(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
-    E('div', { class: 'tip-sub', text: 'In ' + g.name + ' (named by a model).' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
+    E('div', { class: 'tip-sub', text: 'In ' + g.name + '.' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
     E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : 'Click to pin' })];
 }
 function tipTerm(j) {
@@ -66,7 +66,7 @@ function tipRegion(id) {
   const r = REG[id], hits = regionHits();
   return [E('div', { style: { fontWeight: 600 }, text: r.name }), E('div', { text: (hits ? int(hits[id]) + ' of ' : '') + int(r.works) + ' works' + (hits ? ' say “' + whatName(st.focus.what, 30) + '”' : '') }),
     E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' from Research, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from Builders (a paper and its preprint count once).' + allNote() }),
-    E('div', { class: 'tip-sub', text: 'Named by a model. ' + CL.filter((c) => c.region === r.id).length + ' places.' }),
+    E('div', { class: 'tip-sub', text: CL.filter((c) => c.region === r.id).length + ' places.' }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
 function tipMark(k) {
@@ -188,8 +188,7 @@ function placePin() {
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */
 function paintLegend() {
   const key = $('legend'), sw = (col, text, n) => E('span', { class: 'sw' }, E('span', { text }), n != null ? E('span', { class: 'num', text: int(n) }) : null, E('span', { class: 'dt', style: { background: col } }));
-  const parts = [E('div', { class: 'lg' }, E('span', { class: 'lg-h', text: 'ONE DOT PER WORK' }), sw(COL.side[0], 'HCI research', SIDE_WORKS[0]), sw(COL.side[1], SIDE_NAME[1], SIDE_WORKS[1])),
-    E('div', { class: 'lg' }, E('span', { class: 'sw lg-note', text: 'Region and place names: written by a model' }))];
+  const parts = [];   // the two groups, their colours and counts stand in the intro under the title (main.js)
   const extra = [];
   if (J.lean) extra.push('Tint: a place where Research or Builders is 2 times or more as common as the other, each against its own total');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');

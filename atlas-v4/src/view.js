@@ -132,11 +132,19 @@ function markCtl() {
   const s = mapEl.getBoundingClientRect();
   /* the chips for what is applied float on the map as the buttons do: each one's box, 3 px wider, for the map's words to keep out of */
   { const row = $('chips'); st.chipBoxes = row.hidden ? [] : [...row.children].map((c) => { const b = c.getBoundingClientRect(); return [b.left - s.left - 3, b.top - s.top - 3, b.right - s.left + 3, b.bottom - s.top + 3]; }); }
+  /* a wider screen: the open intro (title, groups, key and keys) is a block of text on the map's upper left; the map's
+     names and words keep out of it as they keep out of the chips */
+  { const it = $('intro'), b = !phone() && it.getClientRects().length && getComputedStyle(it).display !== 'none' ? it.getBoundingClientRect() : null;
+    const was = st.introBox; st.introBox = b ? [b.left - s.left - 8, b.top - s.top - 8, b.right - s.left + 10, b.bottom - s.top + 8] : null;
+    if (st.view && String(was) !== String(st.introBox)) redraw(); }   // it opened, folded or grew: the names are laid out again
   if (!phone()) { st.ctl = null; return; }
   const r = $('zoomctl').getBoundingClientRect(), was = st.ctl;
   /* the maker's link under the name has a finger band that runs down over the map's corner: the map's names keep out of it too */
   const by = document.querySelector('.topbar .byline'), q = by && by.getClientRects().length ? by.getBoundingClientRect() : null;
   st.byBox = q ? [0, 0, q.right - s.left + 4, q.bottom - s.top + 4] : null;
+  /* and of the intro under it, while it shows (until the first move) */
+  { const it = $('intro'), b = it.getClientRects().length && getComputedStyle(it).display !== 'none' ? it.getBoundingClientRect() : null;
+    if (b) st.byBox = [0, 0, Math.max(st.byBox ? st.byBox[2] : 0, b.right - s.left + 6), b.bottom - s.top + 6]; }
   /* the buttons need their own height between the chips and the sheet, above a docked card (cards.js sets --pin-h).
      Where they have none (a pinned card, or three lines of chips, on a short screen with the sheet at half) they give
      way: they never stand under the chips, under the find field or off the screen. The card has its own X and each

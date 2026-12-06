@@ -127,7 +127,6 @@ const lensWords = () => (lensOn() ? srcWords() + ' only' : '');
 /* the filters that are on, in a visitor's words ("this time range and these sources"); '' with none */
 const filtWords = () => [timeOn() ? 'this time range' : '', lensOn() ? 'these sources' : ''].filter(Boolean).join(' and ');
 const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work weighs 2^(−age / ' + TM.hl + ' months)', text: 'newer weighs more' }) : null);
-const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' });
 /* the lean: within 5 points of the whole map in the same window is "about as common" */
 function leanText(S) {
   const r = S.share, m = S.mapShare;
@@ -259,7 +258,7 @@ function renderFocus() {
   if (status) head.append(...[].concat(status));
   if (st.ask) head.append(askBox());
   head.append(...[trail()].filter(Boolean), E('p', { class: 'fx-kick', id: 'fx-kick', text: kicker(f) }), E('h2', { class: 'fx-title', id: 'fx-title', text: focusTitle(f) + (wh && wh.k === 's' && !f.what ? ': ' + fmtW(S.n) + (S.n === 1 ? ' work' : ' works') : '') }));
-  if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', { class: 'fx-headrow' }, modelTag(), f.what ? null : copyButton('fx-copy', 'Copy link', () => placeUrl(wh.k, wh.id))));
+  if (wh && (wh.k === 'r' || wh.k === 'c')) head.append(E('p', { class: 'fx-headrow' }, f.what ? null : copyButton('fx-copy', 'Copy link', () => placeUrl(wh.k, wh.id))));
   secs.push(head);
   /* the picks first, above the fold, before any count; then the numbers */
   const picks = isEmpty(f) && !lensOn() ? null : picksSection(f);   // under a sources filter the whole map has picks too
@@ -280,7 +279,7 @@ function renderFocus() {
       ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. ' + (touchy() ? 'Tap' : 'Click') + ' to narrow to this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase stands out here.' }),
       E('p', { class: 'small', text: 'Found by code: phrases far more common in these works than in the other works' + (timeOn() && !weighted() ? ' of this time range' : '') + '. A paper and its preprint count once' + (f.what && f.what.k === 'p' ? '; the phrase itself is left out' : '') + '. The number is how many of these works use the phrase.' })));
   }
-  if (wh && (wh.k === 'r' || wh.k === 'c')) { const g = wh.k === 'r' ? REG[wh.id] : CL[wh.id]; if (g.line) secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: g.line }), E('p', { class: 'sub', text: 'Named and summarised by a model.' }))); }
+  if (wh && (wh.k === 'r' || wh.k === 'c')) { const g = wh.k === 'r' ? REG[wh.id] : CL[wh.id]; if (g.line) secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: g.line }))); }
   const works = panelWorks(f), shown = st.open.fx || 8;
   /* with picks, the long list waits behind one button */
   if (!works.length) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('p', { class: 'empty', text: 'No works to list' + (filtWords() ? ' with ' + filtWords() : '') + '.' })));   // no "All 0 works" button
@@ -316,35 +315,79 @@ function aboutParts() {
   };
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
   const out = (href, text, rel) => E('a', { href, target: '_blank', rel: rel || 'noopener', text });
+  const kbd = (...ks) => ks.flatMap((k, j) => (k === 'or' ? [' or '] : [E('kbd', { text: k })]));
+  /* what the method says, read from the data's own notes (atlas.v1.json meta), so the page cannot drift from the run */
+  const num = (re, t, d) => { const m = re.exec(t || ''); return m ? m[1] : d; };
+  const dims = num(/UMAP (\d+)D/, MT.clusters, 'more'), nb = num(/n_neighbors (\d+)/, MT.layout, null);
+  const model = String(MT.model || '').split('/').pop();
+  /* the six sources: Research's two in its colour, Builders' four in theirs, each as wide as its count */
+  const SRC = { talks: ['talks', 1], venue: ['papers', 0], arxiv: ['preprints', 0], news: ['HN', 1], yc: ['YC', 1], podcasts: ['podcasts', 1] };
+  const srcs = (D.streams || []).map((k, j) => ({ k, n: (MT.stream_n || [])[j] || 0, name: (SRC[k] || [k])[0], side: (SRC[k] || [0, 1])[1] }))
+    .sort((x, y) => x.side - y.side || y.n - x.n);
+  const total = srcs.reduce((t, x) => t + x.n, 0);
+  const shade = (x) => { const same = srcs.filter((y) => y.side === x.side); return 1 - 0.18 * same.indexOf(x); };
+  const ph = [['Paper', phAvg(1)], ['Preprint', phAvg(2)], ['Hacker News story', phAvg(3)]], phMax = Math.max(...ph.map((r) => r[1]));
+  const glyph = (cls, kids) => E('dt', null, E('span', { class: cls }, ...kids));
   return [
     PK ? startParts() : null,
-    sec('onmap-h', 'What is on the map',
-      P('Discourse Atlas is a map of what AI builders and HCI research say, ', monthName(0), ' to ', monthName(LASTM), '.'),
-      P('Each dot is one work, placed by its text; near means similar text. ', int(SIDE_WORKS[0]), ' are HCI research (papers from venues such as CHI and UIST, and arXiv cs.HC preprints; a paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' are from builders (talks, Hacker News stories, YC companies, podcast episodes).'),
-      P('The words on the map are phrases found by code, each placed where its works crowd; more come up as you zoom in. The grey fog is where works are dense. Region and place names (uppercase) and their summaries are written by a model, and the names were checked in a second pass; every count is computed by code.')),
-    J.marks ? sec('guide-h', 'How to read a map of meaning', ...MARKS.map((m) => E('div', { class: 'guide-row' }, E('span', { text: '◆' }), E('span', null, E('b', { text: m.title + '. ' }), m.g + ' ', E('span', { class: 'mono', text: m.kind + ' ' + m.text() }))))) : null,
-    sec('how-h', 'How this map is made',
-      P('Each work is placed by its text: a paper’s abstract, a YC company’s description, a talk’s conference abstract and video description, a podcast episode’s key points and show notes, a Hacker News story’s post, linked page or top comments. Near on the map means similar text. The ', String(CL.length), ' places and ', String(REG.length), ' regions are groups of works found by code.'),
-      P('Time: each work sits at its month, ', monthName(0), ' to ', monthName(LASTM), '. A paper and its preprint count once, at the first of the two dates.')),
+    sec('onmap-h', 'Read the map',
+      E('dl', { class: 'marks' },
+        glyph('g-dots', [E('i', { class: 'g-b' }), E('i', { class: 'g-r' }), E('i', { class: 'g-b' })]), E('dd', null, E('b', { text: 'A dot' }), ' is one work: a paper, a preprint, a talk, a Hacker News story, a YC company or a podcast episode. Near means similar text.'),
+        glyph('g-ph', ['agents']), E('dd', null, E('b', { text: 'A phrase' }), ' from the works’ text, set where its works crowd. More come up as you zoom in.'),
+        glyph('g-reg', ['REGION']), E('dd', null, E('b', { text: 'A region' }), ', ', String(REG.length), ' in all, holds works with related text. Zoom in for its ', String(CL.length), ' places.'),
+        E('dt', null, E('span', { class: 'g-fog' })), E('dd', null, E('b', { text: 'Fog' }), ' is where works are dense.'))),
+    sec('how-h', 'How it is made',
+      E('ol', { class: 'steps' },
+        E('li', null, E('span', null, E('b', { text: 'Gather' }), ' ' + int(total) + ' records from six sources.',
+          E('span', { class: 'srcbar', 'aria-hidden': 'true' }, srcs.map((x) => E('i', { style: { flexGrow: String(x.n), background: COL.side[x.side], opacity: String(shade(x)) } }))),
+          E('span', { class: 'srcleg' }, srcs.map((x) => E('span', null, E('b', { text: int(x.n) }), ' ' + x.name))),
+          E('span', { class: 'm', text: int(MT.twins_n || 0) + ' papers and their preprints count once: ' + int(MT.works) + ' dots.' }))),
+        E('li', null, E('span', null, E('b', { text: 'Read' }), ' each work’s full text and turn it into a vector with ', E('code', { text: model }), '.')),
+        E('li', null, E('span', null, E('b', { text: 'Place' }), ' the works in two dimensions with UMAP' + (nb ? ' (cosine distance, ' + nb + ' neighbours)' : '') + '.')),
+        E('li', null, E('span', null, E('b', { text: 'Group' }), ' them with Ward clustering in ' + dims + ' UMAP dimensions, cut at ' + REG.length + ' regions and ' + CL.length + ' places.')),
+        E('li', null, E('span', null, E('b', { text: 'Find phrases' }), ': noun phrases from spaCy, each set where its works crowd.'))),
+      METHOD_PAGE ? P('Every step in detail, with the numbers behind it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null),
     sec('about-h', 'What it cannot show',
-      P('Exact borders. Places are found in ', (/UMAP (\d+)D/.exec(MT.clusters) || [0, 'more'])[1], ' dimensions and the map has 2, so ', int(MT.works - MT.inside_total), ' of ', int(MT.works), ' dots sit outside their own place’s outline.'),
-      P('Sources of different length. A venue paper yields ', fmt.one(phAvg(1)), ' phrases on average, an arXiv preprint ', fmt.one(phAvg(2)), ', a Hacker News story ', fmt.one(phAvg(3)), ', so the words on the map lean toward what papers spell out.'),
-      P('What a talk said. A talk is its title, the conference’s abstract where one was found, and the channel’s own description.'),
-      P('Every topic of an episode. A podcast episode can cover many topics. It is still one dot, placed by its key points and show notes.'),
-      P('Time in the words. The words are placed using all months. A time range or Recency changes the dots, the tint and the counts, not the words.')),
-    sec('method-h', 'Method, code and licences',
-      METHOD_PAGE ? P('Every step, the numbers behind it, what the map cannot show and how to rerun it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null,
-      METHOD_PAGE && PLACE_PAGES ? P('The places without the map, as plain pages of links: ', E('a', { href: 'p/', text: 'Every place, as text' }), '.') : null,   // only a public build with p/ has both (build_site.py)
-      E('p', { id: 'about-code' }, 'The code of the map and of the pipeline behind it: ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas'), '.'),
-      E('p', { id: 'about-lic' }, 'Licences: the code is Apache 2.0, the data is CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null, '.'),
-      E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
-      E('p', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' }), '.')),
+      E('div', { class: 'cav' },
+        E('p', null, E('b', { text: 'Exact borders.' }), ' ' + int(MT.works - MT.inside_total) + ' of ' + int(MT.works) + ' dots sit outside their own place’s outline. Places are found in ' + dims + ' dimensions and the map has 2.'),
+        E('div', null, E('p', null, E('b', { text: 'Sources of different length.' }), ' The words lean toward what papers spell out. Phrases per work:'),
+          E('div', { class: 'bars' }, ph.flatMap(([name, v]) => [E('span', { text: name }), E('i', { style: { width: (100 * v / phMax).toFixed(1) + '%' } }), E('b', { text: fmt.one(v) })]))),
+        E('p', null, E('b', { text: 'Time in the words.' }), ' The words are placed using all months. A time range changes the dots and the counts, not the words.'),
+        E('p', null, E('b', { text: 'What a talk or an episode said.' }), ' A talk is its title, the conference abstract where one was found, and the channel’s description. A podcast episode is one dot, however many topics it covers.'))),
     touchy() ? sec('keys-h', 'Gestures',
-      P('Drag pans the map. A pinch zooms. Tap a dot to pin the work, and tap the open map to let it go. Press and hold opens the Lens under your finger.'),
-      E('p', { id: 'about-lens' }, 'The Lens (the Lens button, or press and hold) lists the works under it. It follows the lens in GUESS by ', out('https://www.cond.org/guess/', 'Eytan Adar'), ' and Excentric Labeling by Fekete and Plaisant (CHI 1999).'))
+      E('div', { class: 'keys2' },
+        E('span', { text: 'Pan' }), E('span', { class: 'k' }, ...kbd('Drag')), E('span', { text: 'Zoom' }), E('span', { class: 'k' }, ...kbd('Pinch')),
+        E('span', { text: 'Pin a work' }), E('span', { class: 'k' }, ...kbd('Tap')), E('span', { text: 'Let it go' }), E('span', { class: 'k' }, ...kbd('Tap'), ' the open map'),
+        E('span', { text: 'Lens' }), E('span', { class: 'k' }, ...kbd('Hold'))),
+      lensCredit())
     : sec('keys-h', 'Keys and gestures',
-      P('Pointer: drag pans. The wheel or a pinch zooms around the pointer. A double click zooms in (with Shift: out). Shift and drag draws a box. Hover a dot to see the work; click or tap to pin it.'),
-      P('Keys: arrows pan, + and − zoom, 0 fits the map, B puts a box in the middle, , and . step the time range, P plays it, L opens the Lens, Esc closes the latest card or the Lens, ' + FIND_KEY + ' finds.'),
-      E('p', { id: 'about-lens' }, 'The Lens (L, the Lens button, or a long press on a phone) lists the works under it. It follows the lens in GUESS by ', out('https://www.cond.org/guess/', 'Eytan Adar'), ' and Excentric Labeling by Fekete and Plaisant (CHI 1999).')),
+      E('div', { class: 'keys2' },
+        E('span', { class: 'h', text: 'MOVE' }),
+        E('span', { text: 'Pan' }), E('span', { class: 'k' }, ...kbd('Drag', 'or', '←', '→')),
+        E('span', { text: 'Zoom' }), E('span', { class: 'k' }, ...kbd('Scroll', 'or', '+', '−')),
+        E('span', { text: 'Fit the map' }), E('span', { class: 'k' }, ...kbd('0')),
+        E('span', { class: 'h', text: 'LOOK' }),
+        E('span', { text: 'Pin a work' }), E('span', { class: 'k' }, ...kbd('Click')),
+        E('span', { text: 'Lens' }), E('span', { class: 'k' }, ...kbd('L')),
+        E('span', { text: 'A box' }), E('span', { class: 'k' }, ...kbd('Shift', 'Drag', 'or', 'B')),
+        E('span', { text: 'Find' }), E('span', { class: 'k' }, ...kbd(...FIND_KEY.split('+').map((k) => (k === 'Ctrl' ? 'Ctrl' : k)))),
+        E('span', { text: 'Back out one step' }), E('span', { class: 'k' }, ...kbd('Esc')),
+        E('span', { class: 'h', text: 'TIME' }),
+        E('span', { text: 'Step the range' }), E('span', { class: 'k' }, ...kbd(',', '.')),
+        E('span', { text: 'Play' }), E('span', { class: 'k' }, ...kbd('P'))),
+      lensCredit()),
+    sec('method-h', 'Code, data and contact',
+      E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
+      E('dl', { class: 'kv' },
+        E('dt', { text: 'CODE' }), E('dd', { id: 'about-code' }, 'Apache 2.0, ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas')),
+        E('dt', { text: 'DATA' }), E('dd', { id: 'about-lic' }, 'CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null),
+        METHOD_PAGE && PLACE_PAGES ? [E('dt', { text: 'AS TEXT' }), E('dd', null, E('a', { href: 'p/', text: 'Every place, as plain pages of links' }))] : null,   // only a public build with p/ has both (build_site.py)
+        E('dt', { text: 'CONTACT' }), E('dd', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' })))),
   ].filter(Boolean);
+}
+/* the Lens's sources, under the keys that open it */
+function lensCredit() {
+  const out = (href, text) => E('a', { href, target: '_blank', rel: 'noopener', text });
+  return E('p', { id: 'about-lens', class: 'small' }, 'The Lens lists the works under it. It follows ', out('https://www.cond.org/guess/', 'GUESS'), ' by Eytan Adar and ',
+    out('https://www.cs.umd.edu/projects/hcil/excentric/', 'Excentric Labeling'), ' by Jean-Daniel Fekete and Catherine Plaisant (CHI 1999).');
 }
