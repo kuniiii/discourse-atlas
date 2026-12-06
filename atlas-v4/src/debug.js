@@ -142,7 +142,7 @@ function checkInvariants(again) {
     const hc = hoverOverTag();
     ok('hover card clear of the tag', hc === null ? null : !hc, hc === null ? 'no card' : hc ? 'the card covers the tag' : 'clear');
     const pc = $('fx-count'), pn = pc && pc.querySelector('b') ? pc.querySelector('b').textContent : null, tn = t.sub.split(' ')[0], sn = fmtW(fStats().n);
-    const chips = phone() ? document.querySelectorAll('#chips [data-chip="where"], #chips [data-chip="what"]').length : $('f-chips').children.length, want = (f.where ? 1 : 0) + (f.what ? 1 : 0);
+    const chips = document.querySelectorAll('#chips [data-chip="where"], #chips [data-chip="what"]').length, want = (f.where ? 1 : 0) + (f.what ? 1 : 0);
     if (st.tab !== 'focus' || pn == null) ok('panel = tag = bar', chips === want, 'panel not on the Focus tab; chips ' + chips + ' of ' + want);
     else ok('panel = tag = bar', pn === tn && tn === sn && chips === want, 'panel ' + pn + ', tag ' + tn + ', count ' + sn + ', chips ' + chips + ' of ' + want);
   }

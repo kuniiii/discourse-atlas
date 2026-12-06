@@ -283,10 +283,9 @@ function clickWork(i, how) {
   if (FJ.work === 'focus') { const v = CA.workOf(M, i); st.picked = -1; renderPin(); setWhere({ k: 'n', i: v, ids: CA.nearestWorks(M, v, NEIGH_K), how: how || 'work' }); }
   else pick(i);
 }
-/* Esc closes the latest opened thing: a menu, then the lens or the pinned card (whichever opened
-   last), then the question, then the what, then the where */
+/* Esc closes the latest opened thing: the lens or the pinned card (whichever opened last), then the question, then
+   the what, then the where */
 function escape() {
-  if (closePop()) return;
   const lensAt = LP.on ? LP.at : -1, pinAt = st.picked >= 0 ? (st.pinAt || 0) : -1;
   if (lensAt >= 0 || pinAt >= 0) { if (lensAt > pinAt) setTool('pan'); else pick(-1); return; }
   if (st.ask) { st.ask = null; renderPanel(true); return; }

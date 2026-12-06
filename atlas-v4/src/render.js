@@ -396,6 +396,7 @@ function drawFrame(budget) {
   placeHoverRing(); placePin();
   drawOverlay(v);
   sceneEnd(v, Lnow, sc);
+  if (!phone() && st.tagRect) tagClear();
   crumbSoon();
   const ms = performance.now() - t0;
   st.lastDrawMs = ms;

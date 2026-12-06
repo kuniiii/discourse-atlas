@@ -5,8 +5,12 @@
 // tap moves it, a tap on a title pins), the sheet's three stops (dragged by its head, the handle's tap, a tab's tap), a
 // new focus leaving it where it is and marking the Focus tab, its Filters tab, a long press, a shared place link, the
 // time strip behind its button, the row of chips under the top row (what is applied; one tap removes one), the X in the
-// find field for what is typed, the name as the way back to the start, the browser's Back to the start, and a pinned
-// work on short screens.
+// find field for what is typed, the name as the way back to the start, the browser's Back to the start, a pinned
+// work on short screens, a tap that favours the works a place holds, the lens's labels around its circle at 390 and
+// 360 wide (each on its dot's side, no crossing leaders, none behind the card or over 180 px, the nearest works named, a
+// one-line card), the first lens at the whole map clear of the region names, a tap that never favours a faded work, the
+// pinned work's own dot, a tap's follow-up click dropped on its new card, the time icon, and the wide layout on short
+// and narrow screens with much applied (nothing of the map's chrome on anything else).
 //   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE] [--no-shots]   ->  checks/phone.json, checks/shots/phone-*.png
 // --no-shots: the checks without pictures (when a session's screenshot budget is spent)
 // PORT: a Chrome started with --remote-debugging-port. BASE: the atlas-v4 folder over http (ATLAS_URL; default
@@ -201,7 +205,7 @@ const chips = () => ev(`(() => { const R = (el) => { const r = el.getBoundingCli
     /* what the map drew under the row: anything at all whose box meets a chip, and any name or title (all but the small words, which the map
        may draw beside a chip) whose box reaches into the row's band from edge to edge */
     under: on ? atlasDrawn().filter((L) => { const m = (b) => L.y - L.h / 2 < b[3] - 0.5 && L.y + L.h / 2 > b[1] + 0.5 && L.x - L.w / 2 < b[2] - 0.5 && L.x + L.w / 2 > b[0] + 0.5; return [...row.children].some((e) => m(R(e))) || (L.kind !== 't' && L.kind !== 'm' && m(q)); }).map((L) => [L.kind, L.text, Math.round(L.x), Math.round(L.y)]) : [],
-    inField: document.getElementById('f-chips').getClientRects().length + document.querySelectorAll('#fbar .fchip, #fbar .fq').length, fx: xOff ? '' : x.getAttribute('aria-label') || '?', fbarLabel: document.getElementById('fbar').getAttribute('aria-label'), fxr: xOff ? null : R(x), fxTop: !xOff && top(x), fxIcon: x.querySelectorAll('svg').length, fxWords: x.innerText.trim(),
+    inField: document.querySelectorAll('#fbar .fchip, #fbar .fq, #fbar .achip, #fbar .lchip, #f-chips, #f-lenses').length, fx: xOff ? '' : x.getAttribute('aria-label') || '?', fbarLabel: document.getElementById('fbar').getAttribute('aria-label'), fxr: xOff ? null : R(x), fxTop: !xOff && top(x), fxIcon: x.querySelectorAll('svg').length, fxWords: x.innerText.trim(),
 /* the Focus tab's mark: its count in ink and a medium weight, one rule under it (2 px or less, as wide as the count), and no dot */
     mark: t.classList.contains('is-new'), markDot: dot.content !== 'none' && dot.content !== 'normal', markInk: getComputedStyle(num).color === ink && getComputedStyle(num).fontWeight === '500', markRule: mk.content !== 'none' && mk.content !== 'normal' && parseFloat(mk.height) > 0 && parseFloat(mk.height) <= 2 && Math.abs(parseFloat(mk.width) - num.getBoundingClientRect().width) < 1, markAnim: [mk.animationName, mk.animationDuration, mk.animationIterationCount].join(' '), tabText: t.textContent.replace(/\\s+/g, ' ').trim(),
     name: nm.getClientRects().length, by: by.getClientRects().length, nameR: R(nm), byR: R(by), byW: (() => { const g = document.createRange(); g.selectNodeContents(by); const b = g.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v * 10) / 10); })(),
@@ -518,13 +522,18 @@ const fx = () => ev(`(() => { const b = document.getElementById('f-x'); return b
     h0.sheet === 1 && kinds(h0) === 'where' && rowOk(h0, 390) && h1.sheet === 2 && h1.row === null && v1.kids === 1 && !v1.hidden && v1.vis === 'hidden' && h1.focus === h0.focus
     && h2.sheet === 1 && v2.vis === 'visible' && kinds(h2) === 'where' && rowOk(h2, 390) && h2.focus === h0.focus && h2.chips[0].text === h0.chips[0].text && JSON.stringify(h2.chips[0].r) === JSON.stringify(h0.chips[0].r),
     { half: [h0.sheet, h0.row, h0.chips.map((c) => [c.text, c.r])], full: [h1.sheet, h1.row, v1], back: [h2.sheet, h2.row, h2.chips.map((c) => [c.text, c.r]), v2] }); }
-// the phone turned on its side and back: the wide layout has no chip row (it is the laptop's), and nothing that is applied is lost
+// the phone turned on its side and back: the wide layout shows the same chips in its own row over the open map (under the
+// bar, centred between the screen's left edge and the panel), the field holds none, and nothing that is applied is lost
 { await fresh('#pl=c3a'); await ev(`atlasDo.window(-6); 1`); await sleep(500); await settled(); const t0 = await chips();
   await P.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 3, mobile: true }); await sleep(1000);
-  const t1 = await ev(`(() => { const r = document.getElementById('chips'), s = atlasState(); return { focus: s.focus, title: s.title, tag: s.tag, range: document.getElementById('win-text').textContent, kids: r.children.length, shown: r.getClientRects().length, w: innerWidth, sw: document.documentElement.scrollWidth }; })()`);
+  const t1 = await ev(`(() => { const r = document.getElementById('chips'), s = atlasState(), R = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, p = R(document.getElementById('panel')), bar = R(document.querySelector('.topbar'));
+    const kids = [...r.children], lines = new Map(); for (const c of kids) { const b = R(c), k = Math.round(b[1]); lines.set(k, [...(lines.get(k) || []), b]); }
+    return { focus: s.focus, title: s.title, tag: s.tag, range: document.getElementById('win-text').textContent, kinds: kids.map((c) => c.dataset.chip).join(','), texts: kids.map((c) => c.textContent), shown: r.getClientRects().length,
+      off: [...lines.values()].map((l) => Math.round(((l[0][0] + l[l.length - 1][2]) / 2 - p[0] / 2) * 10) / 10), under: kids.every((c) => R(c)[1] >= bar[3] + 4), tall: kids.every((c) => R(c)[3] - R(c)[1] >= 39.5), inField: document.querySelectorAll('#fbar .achip, #fbar .lchip, #fbar .fchip').length, w: innerWidth, sw: document.documentElement.scrollWidth }; })()`);
   await metrics(390, 844); await settled(); await sleep(300); const t2 = await chips();
-  ok('the phone turned on its side (844 x 390: the wide layout, which shows what is open in its own bar and has no chip row; the map’s tag carries the place’s name there) and back to 390 x 844: the same place and the same time range are open through it, and the same chips stand in the row again, in the same places',
-    kinds(t0) === 'where,time' && rowOk(t0, 390) && t0.range !== 'All time' && t1.w === 844 && t1.focus === t0.focus && t1.range !== 'All time' && t1.kids === 0 && t1.shown === 0 && t1.sw <= 844 && !!t1.tag && t1.tag[0] === t0.title
+  ok('the phone turned on its side (844 x 390: the wide layout; the place and the time range stand as chips in its own row under the bar, each line centred over the open map within 2 px, 40 px tall for the finger; the field holds none; the map’s tag carries the place’s name there) and back to 390 x 844: the same place and the same time range are open through it, and the same chips stand in the row again, in the same places',
+    kinds(t0) === 'where,time' && rowOk(t0, 390) && t0.range !== 'All time' && t1.w === 844 && t1.focus === t0.focus && t1.range !== 'All time' && t1.kinds === 'where,time' && t1.shown > 0 && t1.texts[0] === t0.chips[0].text && t1.texts[1] === t0.chips[1].text
+    && t1.off.every((d) => Math.abs(d) <= 2) && t1.under && t1.tall && t1.inField === 0 && t1.sw <= 844 && !!t1.tag && t1.tag[0] === t0.title
     && t2.focus === t0.focus && t2.range === t0.range && t2.sheet === t0.sheet && kinds(t2) === 'where,time' && rowOk(t2, 390) && JSON.stringify(t2.chips.map((c) => [c.text, c.r])) === JSON.stringify(t0.chips.map((c) => [c.text, c.r])) && !!t2.mapTag && t2.mapTag[0] === '',
     { before: [t0.focus, t0.range, t0.sheet, t0.chips.map((c) => [c.text, c.r])], side: t1, back: [t2.focus, t2.range, t2.sheet, t2.chips.map((c) => [c.text, c.r]), t2.mapTag] }); }
 // the Lens has its own button and a phrase its own chip: the find field shows no X for either
@@ -631,6 +640,143 @@ await P.close().catch(() => {}); P = await phoneTab();   // a fresh tab for the 
     && (q4.zoomOn || 640 - (q4.panel[3] - q4.panel[1]) - 26 - (q4.zoom[3] - q4.zoom[1]) < q4.row[3] + 8),
     { lines: l4.map((l) => l.map((c) => [c.kind, c.text, c.r, c.lines])), row: q4.row, zoomOn: q4.zoomOn, zoom: q4.zoom, panel: q4.panel, under: q4.under });
   await metrics(390, 844); }
+// ---- the tap favours the selection; the lens around its circle, naming what is nearest its centre, its one-line card; the time button's icon ----
+await P.close().catch(() => {}); P = await phoneTab(); await metrics(390, 844);
+const pickedId = async () => ev(`(() => { const s = atlasState(); return s.picked >= 0 ? atlasApi.idOf(s.picked) : null; })()`);
+const unpin = async () => { await ev(`document.getElementById('card-close') && document.getElementById('card-close').click(); 1`); await sleep(300); };
+{ // a place open, zoomed in on its works (each tried in turn as the view's middle until a pair stands in the open map)
+  await fresh('#pl=c3a'); const p = await ev(`atlasDo.tapPair(6)`); await sleep(400);
+  const cost = await ev(`atlasDo.tapCost(3000)`);
+  let a = null, b = null;
+  if (p && p.pair) { await tap(p.pair.x, p.pair.y); await sleep(300); a = await pickedId(); await unpin(); }
+  if (p && p.lone) { await tap(p.lone.x, p.lone.y); await sleep(300); b = await pickedId(); await unpin(); }
+  ok('a tap favours the works the open place holds: 3 px from a work it does not hold and 9 to 20 px from one it holds (no other dot within 6 px), the tap opens the one it holds while a mouse there still gets the nearer one; a tap right on a work it does not hold, with none it holds within 30 px, opens that work; the hit test takes under 1 ms a tap (3,000 taps over the open map)',
+    !!p && !!p.pair && !!p.lone && a === p.pair.sel && p.pair.mouse === p.pair.un && b === p.lone.id && cost.mean < 1 && cost.max < 4,
+    { pair: p && p.pair, lone: p && p.lone, got: [a, b], cost }); }
+// the lens on a phone, at several places in the open map: the audit is the lens as drawn
+const lensBad = (A) => { const ov = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], bad = [];
+  for (const h of A.hits) {
+    for (const [k, q] of [['buttons', A.ctl], ['card', A.card], ['find', A.find], ['pinned card', A.pin], ['time strip', A.time], ['the place’s tag', A.tag], ...A.chips.map((c) => ['chip', c])]) if (ov(h.box, q)) bad.push(h.id + ' under ' + k);
+    // its leader: never behind the card (sampled every 1% of each straight part, strictly inside the card), never longer than 180 px
+    if (A.card && h.lead.some((q, k) => k && Array.from({ length: 101 }, (_, t) => [h.lead[k - 1][0] + (q[0] - h.lead[k - 1][0]) * t / 100, h.lead[k - 1][1] + (q[1] - h.lead[k - 1][1]) * t / 100]).some(([x, y]) => x > A.card[0] && x < A.card[2] && y > A.card[1] && y < A.card[3]))) bad.push(h.id + '’s leader behind the card');
+    const len = h.lead.reduce((a, q, k) => a + (k ? Math.hypot(q[0] - h.lead[k - 1][0], q[1] - h.lead[k - 1][1]) : 0), 0); if (len > 180) bad.push(h.id + '’s leader ' + Math.round(len) + ' px');
+    if (A.sheet && h.box[3] > A.sheet[1] + 0.5) bad.push(h.id + ' under the sheet'); if (h.box[1] < A.top - 0.5) bad.push(h.id + ' over the top row'); if (h.box[0] < -0.5 || h.box[2] > A.W + 0.5) bad.push(h.id + ' off the screen');
+  }
+  for (let a = 0; a < A.hits.length; a++) for (let b = a + 1; b < A.hits.length; b++) if (ov(A.hits[a].box, A.hits[b].box)) bad.push(A.hits[a].id + ' on ' + A.hits[b].id);
+  if (A.card && (ov(A.card, A.ctl) || (A.sheet && A.card[3] > A.sheet[1] + 0.5))) bad.push('the card under the buttons or the sheet');
+  return bad; };
+const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || (A.Rd <= 24.01 && A.stats.line.endsWith(' · ' + A.named + ' named')))
+  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% research|all research|all builders))?( · \d+ named)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
+  && ((A.card[1] >= A.y + A.Rd && A.card[1] - (A.y + A.Rd) <= 12) || (A.card[3] <= A.y - A.Rd && (A.y - A.Rd) - A.card[3] <= 12));
+const lensBrief = (A) => ({ at: [Math.round(A.x), Math.round(A.y)], R: A.R, Rd: Math.round(A.Rd * 10) / 10, n: A.n, inCircle: A.inDrawn, named: A.named, unnamedInCircle: A.unnamedInDrawn, nearer: A.nearer, line: A.stats.line, card: A.card && A.card.map(Math.round),
+  sides: [A.hits.filter((h) => h.side < 0).length, A.hits.filter((h) => h.side > 0).length], ownSide: A.hits.filter((h) => h.side === h.dotSide).length, crossings: A.crossings, bad: lensBad(A),
+  maxLead: Math.round(Math.max(0, ...A.hits.map((h) => h.lead.reduce((a, q, k) => a + (k ? Math.hypot(q[0] - h.lead[k - 1][0], q[1] - h.lead[k - 1][1]) : 0), 0)))) });
+for (const [w, h] of [[390, 844], [360, 640]]) {
+  await metrics(w, h); await fresh('#pl=c3a'); await ev(`atlasDo.zoomFocus(); 1`); await sleep(1400); await ev(`(() => { const s = atlasState(); atlasDo.view(Math.max(4, s.view.k * 2)); return 1; })()`); await sleep(400);
+  await tapOn('#tool-lens'); await sleep(2000);   // the Lens button: the sheet goes to its peek; the hint has gone
+  const g = await ev(`atlasDo.lensAudit()`), top = g.top, low = g.sheet[1] - 30, mid = (top + low) / 2, at = async (x, y) => ev(`(atlasDo.lensAt(${x}, ${y}), atlasDo.lensAudit())`);
+  const C = await at(w / 2, mid), E = await at(w - 48, mid), T = await at(w * 0.45, top + 30), Bt = await at(w * 0.3, low - 30);
+  ok(`the lens on a phone at ${w} x ${h}, in the middle of a place: the labels stand on both sides, each on its own dot’s side; no two leaders cross; no label under the buttons, the chips, the find field, the place’s tag, the card or the sheet; no leader behind the card or longer than 180 px; the works nearest the centre are named and the circle draws in to them (what is inside it is named); the card is one line, at most 30 px tall, no wider than its words, just under or over the rim`,
+    lensOk(C) && C.named >= 6 && C.hits.some((q) => q.side < 0) && C.hits.some((q) => q.side > 0) && C.hits.every((q) => q.side === q.dotSide) && C.Rd <= C.R, lensBrief(C));
+  ok(`the lens on a phone at ${w} x ${h}, near the right edge, near the top and near the bottom: the same rules hold (a side without room hands its labels to the other; leaders never cross, never run behind the card and are 180 px at most; nothing under the buttons, the chips, the tag, the card or the sheet); the circle stays inside the open map, under the chips and over the sheet`,
+    [E, T, Bt].every(lensOk) && [E, T, Bt].every((A) => A.named >= 3 && A.y - A.Rd >= A.top - 0.5 && (!A.sheet || A.y + A.Rd <= A.sheet[1])) && E.hits.every((q) => q.side < 0), [E, T, Bt].map(lensBrief));
+  await tapOn('#tool-lens');
+}
+// the first lens a visitor sees: a fresh visit, the Lens button, the whole map. The map's region names keep out from
+// under its circle, its labels and its card (a name it covers is left out while it is there), and its own rules hold
+for (const [w, h] of [[390, 844], [360, 640]]) {
+  await metrics(w, h); await fresh(); await tapOn('#tool-lens'); await sleep(2000);
+  const A = await ev(`atlasDo.lensAudit()`), ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const circle = [A.x - A.Rd, A.y - A.Rd, A.x + A.Rd, A.y + A.Rd], under = A.regions.filter((r) => ov(r, circle) || (A.card && ov(r, A.card)) || A.hits.some((q) => ov(r, q.box))).length;
+  await tapOn('#tool-lens'); await sleep(1200); const back = (await ev(`atlasDo.lensAudit()`)).regions.length;
+  ok(`the first lens at ${w} x ${h} (a fresh visit, the Lens button, the whole map): no region name under its circle, its labels or its card; its labels, leaders and card keep the phone lens’s rules; closing it brings the names it covered back`,
+    A.regions.length >= 2 && under === 0 && lensOk(A) && A.named >= 3 && back > A.regions.length, { regions: A.regions.length, under, back, lens: lensBrief(A) });
+}
+await metrics(390, 844);
+// a tap never goes to a faded work over one drawn in full: with a time range on, 2 px from a faded work and 8 to 14 px
+// from one in the range, the finger opens the one in the range (a mouse there still gets the nearer faded one)
+{ await fresh(); await ev(`atlasDo.window(-3); atlasDo.view(10); 1`); await sleep(1200);
+  const f = await ev(`atlasDo.fadePair()`); let got = null;
+  if (f) { await tap(Math.round(f.x * 10) / 10, Math.round(f.y * 10) / 10); await sleep(300); got = await pickedId(); await unpin(); }
+  ok('with a time range on, a tap 2 px from a faded work and 8 to 14 px from a work in the range opens the one in the range; a mouse there gets the faded one',
+    !!f && got === f.shown && f.mouse === f.faded, { pair: f, got }); }
+// the pinned work wins its own dot: a place open, a work outside it pinned with a work of the place 8 to 14 px away; a
+// tap right on the pinned dot keeps it pinned
+{ await fresh('#pl=c3a'); await ev(`atlasDo.zoomFocus(); 1`); await sleep(1400); await ev(`(() => { const s = atlasState(); atlasDo.view(Math.max(4, s.view.k)); return 1; })()`); await sleep(500);
+  const q = await ev(`atlasDo.pinPair()`); await sleep(400); let after = null;
+  if (q) { await tap(Math.round(q.x), Math.round(q.y)); await sleep(300); after = await pickedId(); await unpin(); }
+  ok('a work pinned beside a work of the open place (8 to 14 px apart): a tap right on the pinned dot keeps it pinned, the place’s work does not take the tap',
+    !!q && after === q.pinned, { pair: q, after }); }
+// a tap whose work's card docks under the finger: the tap's own click lands on the card and is dropped, so the place
+// link or button under the finger does nothing (the focus stays, the work stays pinned)
+{ await fresh(); await ev(`atlasDo.view(6); 1`); await sleep(1200);
+  const cands = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(); return atlasDot(400).filter((d) => d.pageY > p.top - 150 && d.pageY < p.top - 40).slice(0, 10); })()`);
+  let res = null;
+  for (const d of cands) {
+    const f0 = (await st()).focus; await tap(Math.round(d.pageX), Math.round(d.pageY)); await sleep(500);
+    const r = await ev(`(() => { const e = document.elementFromPoint(${Math.round(d.pageX)}, ${Math.round(d.pageY)}), c = document.getElementById('card'), a = e && e.closest('a, button'); return { onCard: !!c && !c.hidden && c.contains(e), link: !!a && !!c && c.contains(a) ? a.tagName + ' ' + (a.textContent || '').trim().slice(0, 30) : '', focus: atlasState().focus, picked: atlasState().picked >= 0 ? atlasApi.idOf(atlasState().picked) : null }; })()`);
+    if (r.onCard && r.link) { res = { dot: d.id, f0, ...r }; break; }
+    await unpin();
+  }
+  ok('a tap on a dot whose card docks under the finger: the tap’s follow-up click on the card (here on a link or button) is dropped: the work is pinned and the focus has not changed',
+    !!res && res.picked === res.dot && res.focus === res.f0, res || { tried: cands.length }); }
+await metrics(390, 844);
+// the time button's icon: a small histogram on a baseline (the strip's own picture), drawn in 1.5 px round strokes at 18 px, not a clock
+{ const I = await ev(`(() => { const s = document.querySelector('#time-open svg'), p = s && s.querySelector('path'), cs = s && getComputedStyle(s), r = s && s.getBoundingClientRect();
+    const d = p ? p.getAttribute('d') : '', bars = [...d.matchAll(/M([\\d.]+) ([\\d.]+)V([\\d.]+)/g)].map((m) => [+m[1], +m[2], +m[3]]), base = d.match(/M([\\d.]+) ([\\d.]+)h([\\d.]+)|M([\\d.]+) ([\\d.]+)H([\\d.]+)/);
+    return { circles: s ? s.querySelectorAll('circle').length : -1, bars, base: !!base, baseY: base ? +(base[2] || base[5]) : null, w: r ? r.width : 0, h: r ? r.height : 0, sw: cs ? cs.strokeWidth : '', cap: cs ? cs.strokeLinecap : '', fill: cs ? cs.fill : '', label: document.getElementById('time-open').getAttribute('aria-label') }; })()`);
+  const hs = I.bars.map((b) => Math.abs(b[2] - b[1]));
+  ok('the time button’s icon is a small histogram on a baseline, not a clock: no circle, a baseline under three or more upright bars of different heights standing on one line, 18 px, 1.5 px round strokes, no fill',
+    I.circles === 0 && I.base && I.bars.length >= 3 && new Set(hs.map((x) => x.toFixed(2))).size >= 3 && I.bars.every((b) => b[1] === I.bars[0][1] && b[1] < I.baseY) && Math.abs(I.w - 18) < 0.5 && Math.abs(I.h - 18) < 0.5 && I.sw === '1.5px' && I.cap === 'round' && I.fill === 'none' && I.label === 'Time range', I); }
+// the wide layout at a tablet's width (1024 x 768, 900 x 700) with a mouse: the find field only finds (no chip, no Sources
+// pill); a place, a time range and a sources filter stand as chips in one row under the bar, each line centred over the
+// open map (left of the panel), clear of the intro, the legend, the panel, the time strip, the map's buttons and the maker
+// line, no map name under a chip; a click on a chip removes exactly its thing; the panel's Filters tab opens the sources list
+const WIDE = `(() => { const R = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], s = atlasState();
+  const row = document.getElementById('chips'), kids = [...row.children], p = R(document.getElementById('panel')), bar = R(document.querySelector('.topbar'));
+  const lines = new Map(); for (const c of kids) { const b = R(c), k = Math.round(b[1]); lines.set(k, [...(lines.get(k) || []), b]); }
+  const shows = (el) => el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+  const hits = []; for (const c of kids) for (const id of ['intro', 'legend', 'panel', 'time', 'zoomctl', 'attrib']) { const el = document.getElementById(id); if (shows(el) && meets(R(c), R(el))) hits.push(c.dataset.chip + ' on ' + id); }
+  const under = atlasDrawn().filter((L) => kids.some((c) => { const b = R(c); return L.y - L.h / 2 < b[3] && L.y + L.h / 2 > b[1] && L.x - L.w / 2 < b[2] && L.x + L.w / 2 > b[0]; })).map((L) => L.kind + ' ' + L.text);
+  const tb = document.getElementById('tab-sources'), sel = document.querySelector('.tab[aria-selected="true"]'), hn = document.querySelector('#scroll .srcl-row input');
+  return { kinds: kids.map((c) => c.dataset.chip).join(','), texts: kids.map((c) => c.textContent), labels: kids.every((c) => c.tagName === 'BUTTON' && c.getAttribute('aria-label') === 'Remove ' + c.textContent),
+    off: [...lines.values()].map((l) => Math.round(((l[0][0] + l[l.length - 1][2]) / 2 - p[0] / 2) * 10) / 10), inside: kids.every((c) => R(c)[0] >= 17.5 && R(c)[2] <= p[0] - 17.5 && R(c)[1] >= bar[3] + 4), hits, under,
+    field: [...document.getElementById('fbar').children].filter((e) => e.getClientRects().length).map((e) => e.tagName + (e.className ? '.' + e.className : '')).join(' '), pill: document.querySelectorAll('.topbar .lchip, .topbar .fchip, .topbar .achip, #f-lenses, #f-chips').length,
+    hidden: row.hidden, focus: s.focus, src: s.src.join(','), range: document.getElementById('win-text').textContent, tab: sel ? sel.dataset.tab : '', tabShown: shows(tb), funnel: shows(tb.querySelector('svg')), dot: getComputedStyle(tb.querySelector('.num')).display !== 'none',
+    list: document.querySelectorAll('#scroll .srcl .srcl-row').length, sw: document.documentElement.scrollWidth, w: innerWidth }; })()`;
+for (const [w, h] of [[1024, 768], [900, 700]]) {
+  await P.close().catch(() => {}); P = await openTab(B, 'about:blank', { W: w, H: h, DPR: 1, errors: errs });
+  await fresh('#pl=c3a'); await ev(`atlasDo.window(-6); 1`); await sleep(400);
+  await ev(`(location.hash = location.hash.replace(/&?src=[^&]*/, '') + '&src=news', 1)`); await sleep(1500);
+  const click = async (sel) => { const r = await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`); if (!r) return false;
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await P.send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); await sleep(500); return true; };
+  const a = await ev(WIDE);
+  ok(`the wide layout at ${w} x ${h}: the find field only finds (the input and its key hint, no chip, no Sources pill); the place, the time range and the sources filter stand as chips under the bar, each line centred over the open map within 2 px; none meets the intro, the legend, the panel, the time strip, the map’s buttons or the maker line, and no map name is drawn under one`,
+    a.field === 'INPUT SPAN.kbd' && a.pill === 0 && a.kinds === 'where,time,src' && a.labels && a.texts[2] === 'Hacker News only' && /^[A-Z][a-z]{2}( 20\d\d)? to [A-Z][a-z]{2} 20\d\d$/.test(a.texts[1]) && a.off.every((d) => Math.abs(d) <= 2) && a.inside && !a.hits.length && !a.under.length && a.sw <= w,
+    { field: a.field, pill: a.pill, texts: a.texts, off: a.off, inside: a.inside, hits: a.hits, under: a.under });
+  const c1 = await click('#chips [data-chip="time"]'), b1 = await ev(WIDE);
+  const c2 = await click('#tab-sources'), b2 = await ev(WIDE);
+  const c3 = await click('#chips [data-chip="src"]'), b3 = await ev(WIDE);
+  const c4 = await click('#chips [data-chip="where"]'), b4 = await ev(WIDE);
+  ok(`the wide layout at ${w} x ${h}, with a mouse: a click on the time chip takes off the range only (the place and the filter stay); the Filters tab (with its funnel and its dot) opens the sources list; a click on the sources chip takes off the filter only (the tab’s dot goes); a click on the place chip closes the place, and the row is away`,
+    c1 && c2 && c3 && c4 && b1.kinds === 'where,src' && b1.focus === a.focus && b1.src === 'news'
+    && b2.tab === 'sources' && b2.tabShown && b2.funnel && b2.dot && b2.list > 5 && b3.kinds === 'where' && b3.src === '' && !b3.dot && b3.focus === a.focus && b4.focus === '|' && b4.hidden && b4.kinds === '',
+    [[c1, c2, c3, c4], b1.kinds, b1.range, b1.src, [b2.tab, b2.funnel, b2.dot, b2.list], [b3.kinds, b3.src, b3.dot], [b4.focus, b4.hidden]]);
+}
+// the wide layout when it is short or narrow (a phone on its side, a tablet) with much applied: the intro, the legend,
+// the focus's tag, the time strip and the map's buttons never sit on one another, nor on a chip (the intro folds to its
+// line, the legend to its key of dots or away, a tag too wide for the open map drops the range its chip names)
+for (const [w, h, touch, hash, why] of [[844, 390, true, '#pl=c3a&l=p:designer', 'a place, a phrase, a time range and a filter'], [900, 700, false, '#pl=c3a&l=p:designer', 'a place, a phrase, a time range and a filter'], [1024, 768, false, '#pl=c3a', 'a place, a time range and a filter']]) {
+  await P.close().catch(() => {}); P = await openTab(B, 'about:blank', { W: w, H: h, DPR: 1, errors: errs });
+  if (touch) { await P.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); }
+  await fresh(hash); await ev(`atlasDo.window(-6); 1`); await sleep(400);
+  await ev(`(location.hash = location.hash.replace(/&?src=[^&]*/, '') + '&src=news', 1)`); await sleep(1500);
+  const c = await ev(`atlasDo.chrome()`), meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], keys = Object.keys(c).filter((k) => k !== 'chips'), bad = [];
+  for (let a = 0; a < keys.length; a++) for (let b = a + 1; b < keys.length; b++) if (meets(c[keys[a]], c[keys[b]])) bad.push(keys[a] + '/' + keys[b]);
+  for (const q of c.chips) for (const k of keys) if (meets(q, c[k])) bad.push('chip/' + k);
+  ok(`the wide layout at ${w} x ${h} with ${why}: the intro, the legend, the place’s tag, the time strip, the map’s buttons and the chips do not meet one another; the tag, the strip and the buttons all show`,
+    !bad.length && !!c.tag && !!c.time && !!c.zoomctl && c.chips.length >= 3, { shown: keys, chips: c.chips.length, bad });
+}
 const res = { passed: out.filter((o) => o.pass).length, steps: out, errors: errs };
 fs.writeFileSync(path.join(here, 'phone.json'), JSON.stringify(res, null, 1));
 console.log(`phone: ${res.passed} of ${out.length} pass; page errors: ${errs.length}`);

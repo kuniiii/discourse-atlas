@@ -1,11 +1,11 @@
-/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus and About (Compass in a build that has it; on a phone the sources list too, as Filters). The Focus tab is one template
+/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus, About and Filters (the sources list), and Compass in a build that has it. The Focus tab is one template
    for any focus: the trail with Back and Forward, how it was made, the sentence, the count, Research and Builders with a
    mark for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
    Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, winShort, lensWords, showAbout. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
-  t = ['focus', 'about'].concat(COMPASS ? ['compass'] : [], phone() ? ['sources'] : []).includes(t) ? t : 'focus';
+  t = ['focus', 'about', 'sources'].concat(COMPASS ? ['compass'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   if (!quiet) { if (!st.panel) setPanelOpen(true); renderPanel(); scheduleHash(); }
@@ -19,7 +19,7 @@ function renderPanel(keepScroll) {
   paintTabs();
   if (st.tab === 'compass') parts.push(renderCompass());
   else if (st.tab === 'about') parts.push(...aboutParts());
-  else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('sheet')));   // a phone: the bar's list, in the sheet
+  else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('panel')));   // the Filters tab: the sources list
   else parts.push(...renderFocus());
   if (phone()) {
     /* a phone: a time range that is on is named first, in the strip's short words, with the same quiet button that lifts
@@ -115,11 +115,12 @@ const timeOn = () => TM.tm !== 'win' || st.win[0] > 0 || st.win[1] < LASTM;
 const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return w[0] === w[1] ? a : a.slice(-4) === b.slice(-4) ? a.slice(0, 3) + ' to ' + b : a + ' to ' + b; };
 /* the focus tag's count: with a time range on, how many of the focus's works fall in it, so a place or spot whose works
    are all at other times says so instead of a bare 0 */
-const tagCount = (S) => {
+const tagCount = (S, short) => {
   const w = (n) => (n === 1 ? ' work' : ' works');
   if (!timeOn() || weighted() || !S.nAll || S.n === S.nAll) return fmtW(S.n) + w(S.n);
-  /* a phone's tag is short ("630 of 1,982"): the range is named in the find field or at the head of the sheet */
-  return (S.n ? fmtW(S.n) + ' of ' + int(S.nAll) : 'None of ' + int(S.nAll)) + (phone() ? '' : w(S.nAll) + ' in ' + winShort(st.win));
+  /* a phone's tag is short ("630 of 1,982"), and so is one too wide for the open map beside the buttons: the range is
+     named in its chip */
+  return (S.n ? fmtW(S.n) + ' of ' + int(S.nAll) : 'None of ' + int(S.nAll)) + (phone() || short ? '' : w(S.nAll) + ' in ' + winShort(st.win));
 };
 const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
 const lensWords = () => (lensOn() ? srcWords() + ' only' : '');

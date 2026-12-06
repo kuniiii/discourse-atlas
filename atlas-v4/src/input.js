@@ -10,19 +10,43 @@
 const local = (e) => { const r = glc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const pointers = new Map();
 let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse', outside = true;
+/* how far a tap reaches, in CSS px: right under the finger; the reach for a work the focus selects (a tap goes to it
+   before any other dot); the plain reach when nothing is selected or faded */
+const TAP = { under: 6, favour: 22, near: 14 };
 function hitAt(px, py, touch) {
   const v = st.view, x = WX(v, px), y = WY(v, py), s = v.s0 * v.k, r = dotRad(v.k);
   // a dot you cannot see is not under the pointer: at the whole map only the focus's works and the pinned dot are
   const fm = dotFade(v.k) < 0.3 ? focusMask() : null;
   const okFn = dotFade(v.k) < 0.3 ? (i) => i === st.picked || (!!fm && fm[i] === 1) : null;
-  const close = nearestItem(x, y, Math.max(touch ? 6 : 3, r + 1) / s, okFn);
+  if (touch) { const h = tapHit(px, py, x, y, s, r, okFn); if (h !== undefined) return h; }
+  const close = nearestItem(x, y, Math.max(touch ? TAP.under : 3, r + 1) / s, okFn);
   if (close >= 0) return { kind: 'i', id: close };
+  const L = labelUnder(px, py); if (L) return L;
+  const it = nearestItem(x, y, Math.max(touch ? TAP.near : 8, r + 4) / s, okFn);
+  return it >= 0 ? { kind: 'i', id: it } : null;
+}
+function labelUnder(px, py) {
   for (let i = st.drawn.length - 1; i >= 0; i--) {
     const L = st.drawn[i], b = L.box;
     if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L.kind === 'zt' ? { kind: 'i', id: L.id, label: L } : { kind: L.kind, id: L.id, label: L };   // a title when zoomed in is its dot
   }
-  const it = nearestItem(x, y, Math.max(touch ? 14 : 8, r + 4) / s, okFn);
-  return it >= 0 ? { kind: 'i', id: it } : null;
+  return null;
+}
+/* a finger favours what is selected. While a focus is open or a filter fades works, a tap goes, in this order, to: the
+   pinned work's own dot; a selected work right under the finger; a word or name under it; the nearest selected work
+   within TAP.favour; any work still drawn in full right under the finger; a faded work right under it. A faded work
+   (outside the time range or the sources) never wins over one drawn in full. This is a nearest search on the hover
+   grid in tiers, each tier a few grid cells, not a Voronoi diagram: a diagram would have to be built again for every
+   focus and filter, and the tiers give the same answer for a tap. Returns undefined when nothing is selected or faded
+   (the plain rules then hold) */
+function tapHit(px, py, x, y, s, r, okFn) {
+  const fm = focusMask(), lm = lensMask(), mw = MW(), allTime = st.win[0] === 0 && st.win[1] === LASTM;
+  if (!fm && !lm && (mw || allTime)) return undefined;
+  const shown = (i) => (!lm || !!lm[i]) && (!!mw || CA.dotInW(M, i, st.win)), chosen = (i) => (!fm || fm[i] === 1) && shown(i);
+  const and = (f) => (okFn ? (i) => okFn(i) && f(i) : f), under = Math.max(TAP.under, r + 1) / s, got = (i) => (i >= 0 ? { kind: 'i', id: i } : null);
+  if (st.picked >= 0 && !M.TW[st.picked] && (M.X[st.picked] - x) ** 2 + (M.Y[st.picked] - y) ** 2 <= under * under) return got(st.picked);
+  return got(nearestItem(x, y, under, and(chosen))) || labelUnder(px, py) || got(nearestItem(x, y, Math.max(TAP.favour, r + 4) / s, and(chosen)))
+    || got(nearestItem(x, y, under, and(shown))) || got(nearestItem(x, y, under, okFn));
 }
 const HOV_KIND = { i: 'a dot', t: 'a word', r: 'a region name', m: 'a mark', cp: 'a compass mark', sp: 'another spot of the word', wt: 'a title in place' };
 function setHover(h, cx0, cy0) {
@@ -135,14 +159,14 @@ function endDrag(e, cancel) {
   if (d.long) { redraw(); return; }
   const [px, py] = local(e);
   if (!cancel && d.moved <= (d.touch ? 8 : 4) && LP.on) {
-    const k = loupeHit(px, py);
+    const k = loupeHit(px, py); if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY];
     if (k >= 0) { trace('input', 'lens title click', M.ID[LP.hits[k].i]); clickWork(LP.hits[k].i); }
     else if (d.touch) { LP.x = px; LP.y = py; LP.held = true; trace('input', 'lens moved', 'a tap'); drawOverlayNow(); }
     else { LP.held = !LP.held; if (!LP.held) { LP.x = px; LP.y = py; } trace('input', 'lens ' + (LP.held ? 'held' : 'free'), 'a click'); drawOverlayNow(); }
     return;
   }
   if (!cancel && d.dbl && d.moved <= 4) { trace('input', 'second click of a double click', 'nothing opens; the dblclick zooms'); return; }
-  if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch);
+  if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch); if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY];
     if (phone() && st.picked >= 0 && !h) { trace('input', 'tap on open ground', 'the docked card closes first'); pick(-1); return; } trace('input', 'click at ' + Math.round(px) + ',' + Math.round(py), h ? 'hit ' + h.kind + ':' + h.id : 'open ground'); activate(h, px, py); return; }
   trace('input', d.kind === 'box' ? 'box drag end' : 'pan end', 'moved ' + Math.round(d.moved) + ' px');
   if (d.kind === 'box') { dirty.dots = true; if (!cancel && d.box && Math.abs(px - d.x0) >= 6 && Math.abs(py - d.y0) >= 6) setBox(d.box, 'drawn'); }
@@ -153,6 +177,13 @@ function endDrag(e, cancel) {
   scheduleHash(); redraw();
 }
 glc.addEventListener('pointerup', (e) => endDrag(e, false));
+/* a tap's own click comes after its pointerup, at the same point. When the tap opened a card there (a work's card
+   docks low on a phone), that click would land on the card's place link and open the place: it is dropped */
+let tapDone = null;
+document.addEventListener('click', (e) => {
+  const t = tapDone; tapDone = null;
+  if (t && performance.now() - t[0] < 600 && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 12 && !glc.contains(e.target)) { e.preventDefault(); e.stopPropagation(); trace('input', 'a tap’s click dropped', 'it fell on what the tap opened'); }
+}, true);
 glc.addEventListener('pointercancel', (e) => endDrag(e, true));
 glc.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'mouse') return;

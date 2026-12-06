@@ -1,22 +1,14 @@
-/* find.js: the bar. The focus as at most two chips (a where and a what) that read as one sentence, the find field
-   (⌘K: places, phrases, currents, sources, works, the compass) and the lenses as chips: time, and the sources
-   (sources.js holds their list).
-   On a phone the field floats on the map and holds no chip: what is applied stands in a row of chips under the top
-   row, one tap on a chip removes it (paintChips), and the field's own X only clears what is typed (backOut).
-   Exports: findEl, paintBar, paintNav, paintLenses, setLens, openPop, closePop, openList, choose, shownRows, paintX, paintChips, backOut, xStep. */
-const findEl = $('find'), optsEl = $('opts'), popEl = $('f-pop');
+/* find.js: the bar's find field (⌘K: places, phrases, currents, sources, works, the compass), and the row of chips
+   for what is applied. The field only finds: at every width what is applied (the place, the phrase or the question,
+   the time range, the sources filter) stands in a row of chips on the map under the bar, one click or tap on a chip
+   removes it (paintChips). The sources list is the panel's Filters tab (sources.js). On a phone the field floats on
+   the map and its own X only clears what is typed (backOut).
+   Exports: findEl, paintBar, paintNav, setLens, openList, choose, shownRows, paintX, paintChips, backOut, xStep. */
+const findEl = $('find'), optsEl = $('opts');
 /* a finger that lands outside find puts the keyboard down (a drag on the map sends no mouse event that would take the focus) */
-document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && document.activeElement === findEl && !e.target.closest('#fbar, #opts, #f-pop')) findEl.blur(); }, true);
-const fchip = (k, label, x, kind) => E('span', { class: 'fchip', dataset: { kind }, title: k + ' ' + label },
-  E('span', { class: 'fk', text: k }), E('span', { class: 'fl', text: label }),
-  E('button', { type: 'button', 'aria-label': 'Remove ' + label, title: 'Remove ' + label, text: '×', onclick: (e) => { e.stopPropagation(); x(); } }));
+document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && document.activeElement === findEl && !e.target.closest('#fbar, #opts')) findEl.blur(); }, true);
+/* the focus changed: its chips (paintX paints the row), the field's hint and Back and Forward */
 function paintBar() {
-  const f = st.focus, kids = [];
-  if (!phone()) {   // a phone names the focus in its row of chips under the field (paintChips, from paintX)
-    if (f.where) kids.push(fchip(f.where.k === 'n' ? 'NEAR' : f.where.k === 's' ? 'AROUND' : 'IN', f.where.k === 'n' ? CA.clip(titleOf(f.where.i), 34) : whereName(f.where), () => setWhere(null), 'where'));
-    if (f.what) kids.push(fchip(f.what.k === 'x' ? (f.what.cmp ? 'ASKED' : 'SET') : 'SAYS', whatName(f.what), () => setWhat(null), 'what'));
-  }
-  $('f-chips').replaceChildren(...kids);
   paintX();
   $('find-tag').hidden = true;   // board 43: the model tag moves to the panel and the legend
   paintNav();
@@ -27,48 +19,13 @@ function paintNav() {
 }
 $('f-back').addEventListener('click', () => goHist(-1));
 $('f-fwd').addEventListener('click', () => goHist(1));
-const PRESETS = [['All', [0, LASTM]], ['2025', [0, 11]], ['2026', [12, LASTM]], ['Last 6 mo', [LASTM - 5, LASTM]], ['Last 3 mo', [LASTM - 2, LASTM]]];
-function paintLenses() {
-  const L = $('f-lenses');
-  const lc = (key, label, on, clear, title) => E('span', { class: 'lchip', dataset: { lens: key, on: on ? '1' : '0' } },
-    E('button', { type: 'button', class: 'lv', 'aria-haspopup': 'menu', title, text: label, onclick: (e) => { e.stopPropagation(); openPop(key); } }),
-    on ? E('button', { type: 'button', class: 'lx', 'aria-label': key === 'time' ? 'Clear the time range' : 'Clear the sources filter', text: '×', onclick: (e) => { e.stopPropagation(); clear(); } }) : null);
-  /* board 43: time lives in the strip (its chip shows only while a window is set, to take it off); the sources are
-     one chip that opens their list */
-  const words = srcWords();
-  L.replaceChildren(
-    timeOn() ? lc('time', timeLabel(), true, () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }, 'Time range: works outside it fade and every count follows it. Same as the strip at the bottom.') : '',
-    lc('filter', words ? CA.clip(words.charAt(0).toUpperCase() + words.slice(1), 26) + ' only' : 'Sources', !!words, () => setSources([], 'the chip'), words ? 'Sources: ' + words + ' only. Click to change' : 'Filter the map to any set of sources'));
-  paintSrcList(); paintX();
-}
 /* the older API (the side and one-source lenses), kept for the checks: a side is its preset, a source a data group */
 function setLens(k, v) {
   if (k === 'side') setSources(v === 'r' || v === 'b' ? srcFromAddr('', v) : [], 'lens ' + k);
   else setSources(v ? srcFromAddr(v) : [], 'lens ' + k);
 }
-let popKey = '';
-function openPop(key) {
-  if (popKey === key && !popEl.hidden) { closePop(); return; }
-  popKey = key; closeList();
-  popEl.classList.toggle('wide', key === 'filter'); popEl.setAttribute('role', key === 'filter' ? 'dialog' : 'menu'); popEl.setAttribute('aria-label', key === 'filter' ? 'Sources' : 'Time range');
-  if (key === 'filter') { popEl.replaceChildren(srcListEl('bar')); popEl.hidden = false; const f = popEl.querySelector('.srcp'); if (f) f.focus({ preventScroll: true }); paintX(); return; }
-  const item = (text, on, fn) => E('button', { type: 'button', role: 'menuitemradio', 'aria-pressed': String(!!on), text, onclick: (e) => { e.stopPropagation(); fn(); closePop(); } });
-  const kids = [E('div', { class: 'ph', text: 'TIME RANGE' }),
-    ...PRESETS.map(([name, w]) => item(name === 'All' ? 'All time' : name, TM.tm === 'win' && st.win[0] === w[0] && st.win[1] === w[1], () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow(w); })),
-    E('div', { class: 'ph', text: 'OR' }), item('Recency: every month, newer weighs more', TM.tm === 'decay', () => setTM('tm', 'decay')), item('Quarters', TM.tm === 'q', () => setTM('tm', 'q'))];
-  popEl.replaceChildren(...kids); popEl.hidden = false;
-  paintX();
-}
-function closePop() {
-  if (popEl.hidden) return false;
-  const k = popKey, inside = popEl.contains(document.activeElement);
-  popEl.hidden = true; popKey = '';
-  if (inside) { const b = document.querySelector('.lchip[data-lens="' + k + '"] .lv'); if (b) b.focus({ preventScroll: true }); }   // the keyboard returns to its chip
-  return true;
-}
-document.addEventListener('pointerdown', (e) => { if (!popEl.hidden && !popEl.contains(e.target) && !(e.target.closest && e.target.closest('.lchip'))) closePop(); });
 /* a tap on the field's own ground starts typing (on a phone the magnifier is part of that ground) */
-$('fbar').addEventListener('click', (e) => { if (e.target === $('fbar') || e.target === $('f-chips') || (phone() && !e.target.closest('button, input'))) findEl.focus(); });
+$('fbar').addEventListener('click', (e) => { if (e.target === $('fbar') || (phone() && !e.target.closest('button, input'))) findEl.focus(); });
 
 /* ---------- the find field ---------- */
 const ENTRIES = (() => {
@@ -245,18 +202,17 @@ findEl.addEventListener('blur', () => { paintX(); setTimeout(closeList, 120); })
 /* the field's hint: the longest that fits (on a phone the field shares its row with the name, and a cut hint reads as a fault) */
 const HINTS = ['Find a place, phrase or work', 'Find a place or phrase', 'Find'];
 function fitHint() {
-  if (!phone()) { findEl.placeholder = (isEmpty(st.focus) ? HINTS : HINTS.slice(-1))[0]; return; }
+  if (!phone()) { findEl.placeholder = HINTS[0]; return; }   // the field holds nothing else: the whole hint fits
   const cs = getComputedStyle(findEl), room = findEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
   const c = fitHint.c || (fitHint.c = document.createElement('canvas').getContext('2d'));
   c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
   findEl.placeholder = HINTS.find((t) => c.measureText(t).width <= room) || HINTS[HINTS.length - 1];
 }
 /* a phone: the X at the field's right end is the field's own. It shows only while there is something of the field's to
-   close, and its label says what: an open menu, what is typed together with the open list (one tap clears the text and
-   closes the list), or the open list alone. Everything else that is applied has a chip of its own (paintChips), the
-   pinned work its card's X and the Lens its button. A laptop has Esc and each chip's own button, and no X. */
+   close, and its label says what: what is typed together with the open list (one tap clears the text and closes the
+   list), or the open list alone. Everything else that is applied has a chip of its own (paintChips), the pinned work
+   its card's X and the Lens its button. A laptop has Esc and each chip's own button, and no X. */
 function xStep() {
-  if (!popEl.hidden) return ['menu', 'Close the menu'];
   if (findEl.value) return ['text', 'Clear what is typed and close the list'];
   if (!optsEl.hidden || document.activeElement === findEl) return ['list', 'Close the list'];
   return null;
@@ -264,17 +220,16 @@ function xStep() {
 function backOut() {
   const s = xStep(); if (!s) return;
   trace('input', 'the X: ' + s[1].toLowerCase(), 'the X in the find field');
-  if (s[0] === 'menu') closePop();
   /* one tap clears what is typed and closes the list: that is what an X in a phone's field does (the field's own Esc
      keeps its order, the list first and then the text) */
-  else if (s[0] === 'text') { findEl.value = ''; closeList(); findEl.blur(); }
+  if (s[0] === 'text') { findEl.value = ''; closeList(); findEl.blur(); }
   else { closeList(); findEl.blur(); }
   paintX();
 }
 function paintX() {
   const b = $('f-x');
-  /* the row's own name for a screen reader: on a phone the field holds no chips (they stand in their own row under it) */
-  $('fbar').setAttribute('aria-label', phone() ? 'Find a place or phrase' : 'What is open, then the filters');
+  /* the row's own name for a screen reader: the field holds no chips (they stand in their own row under the bar) */
+  $('fbar').setAttribute('aria-label', phone() ? 'Find a place or phrase' : 'Find a place, phrase or work');
   if (!st.xOk || !phone()) { b.hidden = true; document.body.classList.remove('find-on'); if (st.xOk) { paintChips(); fitHint(); } return; }
   document.body.classList.toggle('find-on', document.activeElement === findEl);
   const s = xStep();
@@ -282,17 +237,19 @@ function paintX() {
   paintChips();
   fitHint();
 }
-/* a phone: what is applied, as chips in one centred row under the top row: the open place, the phrase or the question,
-   the time range, the sources filter. A chip is one button, and a tap removes the thing it names and nothing else, by
-   the call a laptop's chip or the Filters tab makes for it. The pinned work keeps its card and the Lens its button: no
-   chip for those. The row is built again only when a chip changed; the map then gives it room (view.js: chipsMoved). */
+/* what is applied, as chips in one centred row under the bar (on a phone under the top row): the open place, the
+   phrase or the question, the time range, the sources filter. A chip is one button, and a click or a tap removes the
+   thing it names and nothing else, by the call the Filters tab or the time strip makes for it. The pinned work keeps
+   its card and the Lens its button: no chip for those. The row is built again only when a chip changed; the map then
+   gives it room (view.js: chipsMoved). */
 function chipList() {
-  if (!phone()) return [];
   const f = st.focus, w = f.where, out = [];
   if (w) out.push(['where', w.k === 's' ? '“' + phDisp(w.t) + '” near ' + spotPlace(w.j) : w.k === 'b' ? 'This box' : w.k === 'n' ? 'Near “' + CA.clip(titleOf(w.i), 34) + '”' : whereName(w), () => setWhere(null)]);
   if (f.what) out.push(['what', f.what.k === 'p' ? '“' + whatName(f.what) + '”' : whatName(f.what), () => setWhat(null)]);
   if (timeOn()) out.push(['time', TM.tm === 'win' ? winShort(st.win) : timeLabel(), () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }]);
-  if (lensOn()) out.push(['src', srcChip(), () => setSources([], 'its chip')]);
+  /* the sources filter in a phone's few words ("Hacker News only", "3 sources"); a wider screen names a set of sources
+     where a phone counts them ("CHI and UIST only") */
+  if (lensOn()) { const c = srcChip(), w = srcWords(); out.push(['src', phone() || !/^\d+ sources$/.test(c) ? c : CA.clip(w.charAt(0).toUpperCase() + w.slice(1), 40) + ' only', () => setSources([], 'its chip')]); }
   return out;
 }
 let chipKey = '';
@@ -312,7 +269,7 @@ function paintChips() {
     const w = Math.max(...[...r.getClientRects()].map((q) => q.width));
     if (w > 0 && w < n.clientWidth - 1) n.style.width = Math.ceil(w + 1) + 'px';
   }
-  /* while chips stand under the top row, the maker's link ends its finger band above them (page.html) */
+  /* a phone: while chips stand under the top row, the maker's link ends its finger band above them (page.html) */
   document.body.classList.toggle('chips-on', !!list.length);
   chipsMoved();
 }

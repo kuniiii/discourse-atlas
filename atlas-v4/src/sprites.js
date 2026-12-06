@@ -145,14 +145,19 @@ function tagSprite(slot, name, sub) {
     mctx.letterSpacing = '0px'; mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + 8 : 0;
     if (Math.ceil((nw + sw + 20) * dpr) <= T.r.w) into = T.r;
   }
-  if (!into) {   // a new slot, wide enough for most names and counts: later texts are rastered into it
-    const r = alloc(Math.min(AW - 2 * PADS, Math.ceil(Math.max(420, measure(name, '600 12.5px ' + SANS) + 140) * dpr)), Math.ceil(26 * dpr));
+  if (!into) {   // a new slot, wide enough for this tag and for most names and counts: later texts are rastered into it
+    const r = alloc(Math.min(AW - 2 * PADS, Math.ceil(Math.max(420, measure(name, '600 12.5px ' + SANS) + 140, tagWidth(name, sub) + 8) * dpr)), Math.ceil(26 * dpr));
     if (scratch.width < r.w || scratch.height < r.h) { scratch.width = Math.max(scratch.width, r.w, 256); scratch.height = Math.max(scratch.height, r.h, 64); }
     into = r;
   }
   const S = rasterTag(name, sub, into);
   tagSlots.set(slot, { key, S, r: into });
   return S;
+}
+/* the tag's width in css px, as rasterTag lays it out, without rastering it */
+function tagWidth(name, sub) {
+  mctx.letterSpacing = '0px'; mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO;
+  return nw + (sub ? mctx.measureText(sub).width + (name ? 8 : 0) : 0) + 20;
 }
 /* the tag: a white label with an ink rule, the name and the count in mono */
 function rasterTag(name, sub, into) {

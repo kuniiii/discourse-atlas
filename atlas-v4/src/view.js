@@ -2,7 +2,7 @@
    A view: W x H the stage (under the bar on a laptop, the whole screen on a phone); ins the insets of the open area (jig, panel, strip); (ox, oy) the open area's
    centre and (cx, cy) the map point drawn there; s0 pixels per map unit at zoom 1; k the zoom.
    Exports: VX, VY, WX, WY, K_MIN, K_MAX, phone, insets, homeView, clampV, zoomAround, panPx, visRect, fitTo,
-   flyTo, stopFly, fly, glide, stopInertia, sizeCanvas, layoutOverlays, dpr, zoomT, dotRad, dotAlpha, dotFade. */
+   flyTo, stopFly, fly, glide, stopInertia, sizeCanvas, layoutOverlays, placeChips, fitLegend, chipsMoved, dpr, zoomT, dotRad, dotAlpha, dotFade. */
 const K_MIN = 1, K_MAX = 40, MARGIN = 0.2, PIXEL_BUDGET = 8.3e6;
 let dpr = 1;
 const VX = (v, x) => v.ox + (x - v.cx) * v.s0 * v.k;
@@ -24,10 +24,11 @@ function sheetStops() {
 /* a finger is the pointer: a phone, or any touch screen with the laptop layout */
 const touchy = () => phone() || matchMedia('(pointer: coarse)').matches;
 const sheetH = () => phone() ? sheetStops()[Math.min(st.sheet, 1)] : 0;
-/* a phone: the row of chips for what is applied stands under the top row and takes room at the map's upper edge. The
-   map's names, the focus tag, a flight's frame and the map's buttons keep clear of it. The map's home position does
-   not count it, so the map never shifts or changes scale when a chip comes or goes */
-const chipRoom = () => { const r = $('chips'); return phone() && !r.hidden ? r.offsetHeight + 6 : 0; };
+/* the row of chips for what is applied stands under the top row on a phone, and 10 px under the bar on a wider
+   screen; it takes room at the open map's upper edge. The map's names, the focus tag, a flight's frame, the lens's
+   names and (on a phone) the map's buttons keep clear of it; on a wider screen the intro and the legend move down
+   under it. The map's home position does not count it, so the map never shifts or changes scale when a chip comes or goes */
+const chipRoom = () => { const r = $('chips'); return r.hidden ? 0 : r.offsetHeight + (phone() ? 6 : 10); };
 /* the time strip takes room on the map: always on a laptop; on a phone only while its button has it open, over the peek */
 const stripUp = () => !phone() || (!!st.timeOpen && st.sheet === 0);
 function insets() {
@@ -39,7 +40,7 @@ function insets() {
      callouts and the lens list keep out from under them; the map itself draws to the top of the screen). The time
      strip, when open, stands 26 px over the peek */
   const chip = chipRoom();
-  return { l, r, t: P ? topRow() + 6 + chip : 44, b: P ? (stripUp() ? ($('time').offsetHeight || 80) + 40 : 22) + sheet : ($('time').offsetHeight || 64) + 22 + sheet, chip };
+  return { l, r, t: (P ? topRow() + 6 : 44) + chip, b: P ? (stripUp() ? ($('time').offsetHeight || 80) + 40 : 22) + sheet : ($('time').offsetHeight || 64) + 22 + sheet, chip };
 }
 function homeView(W, H) {
   const ins = insets(), top = ins.t - ins.chip, aw = Math.max(200, W - ins.l - ins.r), ah = Math.max(120, H - top - ins.b);
@@ -48,6 +49,7 @@ function homeView(W, H) {
 /* the chip row came, went or wrapped to another line: the open area's upper edge moves with it. The map stays as it
    is (also one in flight); the names, the pinned card and the map's buttons are laid out again */
 function chipsMoved() {
+  if (!phone()) placeChips();
   markCtl();
   const v = st.view; if (!v) return;
   const ins = insets();
@@ -127,13 +129,14 @@ function sizeCanvas() {
 const ATTRIB_BAND = 18;
 /* a phone: where the map's buttons stand, for the labels to keep out from under them (labels.js) */
 function markCtl() {
-  if (!phone()) { st.ctl = null; st.chipBoxes = []; return; }
-  const r = $('zoomctl').getBoundingClientRect(), s = mapEl.getBoundingClientRect(), was = st.ctl;
+  const s = mapEl.getBoundingClientRect();
+  /* the chips for what is applied float on the map as the buttons do: each one's box, 3 px wider, for the map's words to keep out of */
+  { const row = $('chips'); st.chipBoxes = row.hidden ? [] : [...row.children].map((c) => { const b = c.getBoundingClientRect(); return [b.left - s.left - 3, b.top - s.top - 3, b.right - s.left + 3, b.bottom - s.top + 3]; }); }
+  if (!phone()) { st.ctl = null; return; }
+  const r = $('zoomctl').getBoundingClientRect(), was = st.ctl;
   /* the maker's link under the name has a finger band that runs down over the map's corner: the map's names keep out of it too */
   const by = document.querySelector('.topbar .byline'), q = by && by.getClientRects().length ? by.getBoundingClientRect() : null;
   st.byBox = q ? [0, 0, q.right - s.left + 4, q.bottom - s.top + 4] : null;
-  /* the chips for what is applied float on the map as the buttons do: each one's box, 3 px wider, for the map's words to keep out of */
-  { const row = $('chips'); st.chipBoxes = row.hidden ? [] : [...row.children].map((c) => { const b = c.getBoundingClientRect(); return [b.left - s.left - 3, b.top - s.top - 3, b.right - s.left + 3, b.bottom - s.top + 3]; }); }
   /* the buttons need their own height between the chips and the sheet, above a docked card (cards.js sets --pin-h).
      Where they have none (a pinned card, or three lines of chips, on a short screen with the sheet at half) they give
      way: they never stand under the chips, under the find field or off the screen. The card has its own X and each
@@ -146,10 +149,45 @@ function markCtl() {
   // the names and titles on the map keep clear of the buttons: when the buttons moved, they are laid out again
   if (st.view && (!was !== !now || (was && now && (Math.abs(was.y0 - now.y0) > 0.5 || Math.abs(was.x0 - now.x0) > 0.5 || Math.abs(was.y1 - now.y1) > 0.5)))) redraw();
 }
+/* a wider screen: the row of chips spans the open map between the jig and the panel (and clear of their tabs at the
+   screen's edges when they are closed), its chips centred in it; the intro and the legend stand under it. A phone's
+   row has its sides in page.html */
+function placeChips() {
+  const row = $('chips'), intro = $('intro'), legend = $('legend');
+  if (phone()) { row.style.left = row.style.right = intro.style.top = legend.style.top = ''; return; }
+  const i = insets(), tab = (id) => ($(id).offsetWidth ? $(id).offsetWidth + 8 : 0);
+  row.style.left = (i.l + 18 + (i.l ? 0 : tab('jig-tab'))) + 'px';
+  row.style.right = (i.r + 18 + (i.r ? 0 : tab('panel-tab'))) + 'px';
+  const room = chipRoom();
+  intro.style.top = (12 + room) + 'px'; legend.style.top = (16 + room) + 'px';
+  /* a narrow or short open map (a tablet, a phone on its side): the intro, moved down under the chips, would run into
+     the legend or the time strip. Something is applied, so the map is in use: the intro folds to its one line, as it
+     does by itself on the first pan or zoom (a visitor who opened it again keeps it open) */
+  if (room && st.intro && !st.gestured) {
+    const ib = 12 + room + intro.offsetHeight, besideLegend = legend.offsetLeft < intro.offsetLeft + intro.offsetWidth + 12 && legend.offsetTop < ib;
+    if (besideLegend || ib > $('time').offsetTop - 8) firstGesture();
+  }
+  fitLegend();
+}
+/* a wider screen: the legend folds to its key of dots (the notes under it go), or goes altogether, when it would meet
+   the intro, the time strip, the map's buttons, a chip or the focus's tag (a tablet, a phone on its side, a laptop
+   with much applied). The tag moves with the map: each frame may fold the legend further, and it opens again when the
+   layout or what it says changes, so a pan does not make it blink */
+function fitLegend(tagOnly) {
+  const lg = $('legend');
+  if (phone()) { delete lg.dataset.fold; return; }
+  const R = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, meets = (a, b) => a[0] < b[2] + 6 && b[0] < a[2] + 6 && a[1] < b[3] + 6 && b[1] < a[3] + 6;
+  const g = glc.getBoundingClientRect(), t = st.tagRect, tag = t && [g.left + t.x, g.top + t.y, g.left + t.x + t.w, g.top + t.y + t.h];
+  const others = tagOnly ? [tag] : [tag].concat(['intro', 'time', 'zoomctl'].map((id) => $(id)).filter((el) => el.getClientRects().length && getComputedStyle(el).display !== 'none').map(R), [...$('chips').children].filter(() => !$('chips').hidden).map(R));
+  let f = tagOnly ? +(lg.dataset.fold || 0) : 0;
+  lg.dataset.fold = String(f);
+  while (f < 2 && others.some((b) => b && meets(R(lg), b))) lg.dataset.fold = String(++f);
+}
 function layoutOverlays(W) {
   const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = sheetH();
   $('intro').style.left = (i.l + 18) + 'px';
   $('legend').style.right = (i.r + 18) + 'px';
+  placeChips();
   const ts = $('time'), z = $('zoomctl'), at = $('attrib');
   if (P) {
     const th = stripUp() ? (ts.offsetHeight || 80) + 10 : 0;
@@ -169,6 +207,7 @@ function layoutOverlays(W) {
     for (; fit >= 0; fit--) { at.dataset.fit = fit; if (at.offsetWidth <= room) break; }
     at.hidden = fit < 0;
     at.style.right = (i.r + 14) + 'px'; at.style.bottom = '10px';
+    fitPresets();
   }
   $('crumb').style.left = (i.l + aw / 2) + 'px';
   $('crumb').style.bottom = ((ts.offsetHeight || 64) + 24) + 'px';

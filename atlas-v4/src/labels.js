@@ -66,11 +66,17 @@ function labelFrame(now, budgetMs) {
      name stays under that row (as it stays inside the sides) and left of the buttons; a word the buttons would cut is left out */
   const ctl = phone() ? st.ctl : null, top = phone() ? v.ins.t : -1e9, bot = phone() ? v.H - v.ins.b + 8 : 1e9;   // bot: just over the sheet, or over the time strip
   const by = phone() ? st.byBox : null;   // the corner under the name where the maker's link takes the tap: no name or word of the map goes there
+  const hid = []; st.lensHid = hid;   // the region names the lens hides this frame (lens.js asks whether it still covers them)
   if (regA > 0) for (const R of P.regs) {
     const hw = R.sh.w / 2 + 6, hh = R.sh.h / 2 + 4;
     let x = Math.max(v.ins.l + hw + 6, Math.min(v.W - v.ins.r - hw - 6, VX(v, R.x))), y = Math.max(top + hh + 2, Math.min(bot - hh, VY(v, R.y)));
     if (by && x - hw < by[2] && y - hh < by[3]) y = Math.min(bot - hh, by[3] + hh);
+    /* a wider screen: a region name the row of chips would cover stands just under it (a phone keeps all of them under
+       the row by its top edge) */
+    if (!phone()) for (const B of st.chipBoxes) if (x + hw > B[0] && x - hw < B[2] && y + hh > B[1] && y - hh < B[3]) y = B[3] + hh + 2;
     if (ctl && y + hh > ctl.y0 - 4 && y - hh < ctl.y1 + 4 && x + hw > ctl.x0 - 6) x = Math.max(v.ins.l + hw + 6, ctl.x0 - 6 - hw);
+    // the lens's circle, labels and card cover the map: a region name under them is left out while the lens is there
+    if (LP.on && st.lensObs && st.lensObs.some((B) => x - hw < B[2] && B[0] < x + hw && y - hh < B[3] && B[1] < y + hh)) { hid.push([x - hw, y - hh, x + hw, y + hh]); continue; }
     cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, hw, hh, mul: regA });
   }
   if (J.marks && v.k < MARK_OFF) for (const j of P.marks) {
@@ -86,8 +92,8 @@ function labelFrame(now, budgetMs) {
   let coll = 0;
   if (by) for (let gx = 0; gx <= Math.floor(by[2] / CELL); gx++) for (let gy = 0; gy <= Math.floor(by[3] / CELL); gy++) grid.set(gx * 10007 + gy, [by]);
   if (ctl) { const B = [ctl.x0 - 4, ctl.y0 - 4, ctl.x1 + 4, ctl.y1 + 4]; for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) grid.set(gx * 10007 + gy, [B]); }
-  /* a phone: a chip for what is applied floats on the map too; a word a chip would cover or cut is left out */
-  if (onPhone) for (const B of st.chipBoxes) for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
+  /* a chip for what is applied floats on the map too; a word a chip would cover or cut is left out */
+  for (const B of st.chipBoxes) for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
   for (const c of cand) {
     let B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;
@@ -391,7 +397,7 @@ function titleFrame(now, full) {
     const addObs = (b) => { obs.push(b); for (let a = Math.floor(b[0] / CELL); a <= Math.floor(b[2] / CELL); a++) for (let c = Math.floor(b[1] / CELL); c <= Math.floor(b[3] / CELL); c++) { const h = a * 10007 + c; let l = grid.get(h); if (!l) grid.set(h, l = []); l.push(b); } };
     for (const L of st.drawn) if (L.kind !== 'zt' && (L.kind !== 't' || L.a == null || L.a > 0.05)) addObs([L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]);
     if (st.tagRect) addObs([st.tagRect.x - 3, st.tagRect.y - 3, st.tagRect.x + st.tagRect.w + 3, st.tagRect.y + st.tagRect.h + 3]);
-    if (LP.on) { addObs([LP.x - LP.R - 4, LP.y - LP.R - 4, LP.x + LP.R + 4, LP.y + LP.R + 4]); for (const h of LP.hits) addObs([h.box.x, h.box.y, h.box.x + h.box.w, h.box.y + h.box.h]); if (LP.box) addObs([LP.box.x, LP.box.y, LP.box.x + LP.box.w, LP.box.y + LP.box.h]); }
+    if (LP.on) { addObs([LP.x - LP.Rd - 4, LP.y - LP.Rd - 4, LP.x + LP.Rd + 4, LP.y + LP.Rd + 4]); for (const h of LP.hits) addObs([h.box.x, h.box.y, h.box.x + h.box.w, h.box.y + h.box.h]); if (LP.box) addObs([LP.box.x, LP.box.y, LP.box.x + LP.box.w, LP.box.y + LP.box.h]); }
     const callout = new Set(st.titles.map((t) => t.i)), hit = (b) => {
       for (let a = Math.floor(b[0] / CELL); a <= Math.floor(b[2] / CELL); a++) for (let c = Math.floor(b[1] / CELL); c <= Math.floor(b[3] / CELL); c++) { const l = grid.get(a * 10007 + c); if (l) for (const o of l) if (b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]) return true; }
       return false;

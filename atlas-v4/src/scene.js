@@ -21,12 +21,27 @@ function tagOp(v, x, y, name, sub, anchor, ops, slot) {
   const S = tagSprite(slot || 'focus', name, sub), w = S.tw, h = S.th, i0 = v.ins;
   let x0 = anchor === 'c' ? x - w / 2 : x;
   x0 = Math.max(i0.l + 8, Math.min(v.W - i0.r - w - 8, x0));
-  const y0 = Math.max(i0.t + 2, Math.min(v.H - i0.b - h - 6, y));
-  // a phone: the tag stays left of the map's buttons
-  const ctl = phone() ? st.ctl : null;
+  let y0 = Math.max(i0.t + 2, Math.min(v.H - i0.b - h - 6, y));
+  // the tag stays left of the map's buttons (a phone's, a wider screen's zoom buttons) and, on a wider screen, under the intro
+  const ctl = phone() ? st.ctl : chromeBox('zoomctl');
   if (ctl && y0 + h > ctl.y0 - 4 && y0 < ctl.y1 + 4 && x0 + w > ctl.x0 - 6) x0 = Math.max(i0.l + 8, ctl.x0 - 6 - w);
+  const ib = phone() || $('intro').dataset.open === '1' ? null : chromeBox('intro');   // an open intro folds out of its way instead (tagClear)
+  if (ib && y0 + h > ib.y0 - 4 && y0 < ib.y1 + 4 && x0 + w > ib.x0 - 6 && x0 < ib.x1 + 6 && ib.y1 + 6 + h <= v.H - i0.b - 6) y0 = ib.y1 + 6;
   ops.push({ t: 's', S, x: Math.round(x0), y: Math.round(y0), a: 1 });
   return { x: Math.round(x0), y: Math.round(y0), w, h };
+}
+/* an overlay's box in the map's px (null when it does not show) */
+function chromeBox(id) {
+  const el = $(id); if (!el || el.hidden || !el.getClientRects().length) return null;
+  const b = el.getBoundingClientRect(), g = glc.getBoundingClientRect();
+  return b.width ? { x0: b.left - g.left, y0: b.top - g.top, x1: b.right - g.left, y1: b.bottom - g.top } : null;
+}
+/* a wider screen, after each frame: an open intro the tag lands on folds to its one line once something is applied
+   (as it does when the chips need its room), and the legend folds out of the tag's way */
+function tagClear() {
+  const t = st.tagRect, ib = chromeBox('intro');
+  if (ib && st.intro && !st.gestured && !$('chips').hidden && t.x < ib.x1 && ib.x0 < t.x + t.w && t.y < ib.y1 && ib.y0 < t.y + t.h) { firstGesture(); redraw(); }
+  fitLegend(true);
 }
 /* a word or region name under the paper: the map dims outside the outline and its middle is outside it */
 function underPaper(L, v) {
@@ -98,7 +113,9 @@ function buildScene(v, U, Lf) {
     if (f.where && f.where.k === 'n') ops.push({ t: 'c', x: VX(v, M.X[f.where.i]), y: VY(v, M.Y[f.where.i]), r: rr + 3.5, sw: 2, stroke: inkA(1) });
     if (f.where && f.where.k === 's') otherSpotOps(v, f.where, ops, drawn);
     // 5. one tag: the name and the count
-    const S = fStats(), [tx, ty, an] = tagAt(v, f, dots), tagName = focusTitle(f, f.what ? 20 : f.where && f.where.k === 's' ? 72 : 44), tagSub = tagCount(S);
+    const S = fStats(), [tx, ty, an] = tagAt(v, f, dots), tagName = focusTitle(f, f.what ? 20 : f.where && f.where.k === 's' ? 72 : 44);
+    let tagSub = tagCount(S);
+    if (!phone()) { const z = chromeBox('zoomctl'), room = (z ? z.x0 - 6 : v.W - v.ins.r - 8) - (v.ins.l + 8); if (tagWidth(tagName, tagSub) > room) tagSub = tagCount(S, true); }
     st.tagRect = tagOp(v, tx, ty, tagName, tagSub, an, ops);
     st.fscene = { key: focusKey(f), mode, shape: sh ? f.where.k : 'dots', stroke: sh && mode !== 'halo', dim: mode === 'dim', tag: { ...st.tagRect, name: tagName, sub: tagSub, at: [tx, ty, an] }, on, inView: dots.length, ul };
     st.treat.push({ of: 'focus', kind: mode, shape: sh ? f.where.k : 'dots' });

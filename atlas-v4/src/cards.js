@@ -197,6 +197,7 @@ function paintLegend() {
   if (lensOn()) extra.push('Faded: all but ' + srcWords() + ' (sources)');
   if (extra.length) parts.push(E('div', { class: 'lg' }, ...extra.map((t) => E('span', { class: 'sw', style: { maxWidth: '230px' }, text: t }))));
   key.replaceChildren(...parts);
+  if (st.view) fitLegend();   // what it says changed: as long as it was, it may fit again
 }
 /* where you are, bottom centre once zoomed in: the region and cluster at the middle, the works in view (at most every 100 ms) */
 let crumbKey = '', crumbAt = 0, crumbT = 0;

@@ -3,12 +3,14 @@
    and every count follows; the focus never changes. Bars per month: Research and Builders stacked in their colours,
    the focus's works as dark bars.
    On a phone the strip waits behind a button on the map (setTimeOpen).
-   Exports: setWindow, shiftWindow, setTimeMode, setTM, togglePlay, stopPlay, renderTimeline, paintWindow, setTimeOpen, paintTimeBtn. */
+   Exports: setWindow, shiftWindow, setTimeMode, setTM, togglePlay, stopPlay, renderTimeline, paintWindow, fitPresets, setTimeOpen, paintTimeBtn. */
 const tlEl = $('tl'), qsEl = $('qs'), preSeg = $('presets');
 const TL = { h: 40, top: 2, bot: 11 };   // h: the strip's height off a phone (30 on one, tlGeom.H)
 let tlGeom = null;
 const MONTH_TOT = CA.monthWorks(M);
 const qWin = (q) => [3 * q, Math.min(LASTM, 3 * q + 2)];
+/* the strip's presets */
+const PRESETS = [['All', [0, LASTM]], ['2025', [0, 11]], ['2026', [12, LASTM]], ['Last 6 mo', [LASTM - 5, LASTM]], ['Last 3 mo', [LASTM - 2, LASTM]]];
 PRESETS.forEach(([name, w]) => preSeg.append(E('button', { type: 'button', 'aria-pressed': 'false', dataset: { w: w.join('.') }, text: name, onclick: () => { stopPlay(); setWindow(w); } })));
 function setWindow(w, quiet) {
   if (!w || !w.every(Number.isFinite)) return;
@@ -107,9 +109,10 @@ function paintWindow() {
   paintTimeBtn();
   $('win-text').textContent = P ? (mode === 'win' && timeOn() ? winShort(st.win) : timeLabel()) : mode === 'decay' ? 'every month, weighted, half-life ' + TM.hl + ' months' : mode === 'q' ? qName(q) + ' (' + winText(st.win) + (qShort && q === QLAST ? ', the data ends in ' + monthName(LASTM) : '') + ')' : winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
   for (const b of preSeg.children) b.setAttribute('aria-pressed', String(b.dataset.w === st.win.join('.')));
+  fitPresets();
   $('win-all').hidden = mode !== 'win' || (st.win[0] === 0 && st.win[1] === LASTM);   // a phone has no presets: this one button brings the whole span back
   for (const b of qsEl.children) b.setAttribute('aria-pressed', String(+b.dataset.q === q && mode === 'q'));
-  paintLenses();
+  paintSrcList(); paintX();   // the Filters tab's counts follow the window, and the time chip names it
   if (!tlGeom || mode === 'q') return;
   const { cw } = tlGeom, band = tlEl.querySelector('.band');
   if (band) { band.setAttribute('x', st.win[0] * cw); band.setAttribute('width', (st.win[1] - st.win[0] + 1) * cw); }
@@ -122,6 +125,19 @@ function paintWindow() {
     lr.setAttribute('y', TL.top + ph - hh); lr.setAttribute('height', hh);
   }
   $('time-sub').textContent = mode === 'win' ? 'Works per month; a paper and its preprint count once' + (lm ? '. Dark bars: the works in the focus' : '') + '. Drag across the months to set the time range.' : mode === 'decay' ? 'The line is the weight each month’s works carry: 2^(−age / ' + TM.hl + ').' : 'Click a quarter.';
+}
+/* a narrow strip (a tablet, a laptop with the panel open): the presets that do not fit beside the range and Play are
+   left out, the last first ("Last 3 mo", then "Last 6 mo", then the two years together, then All), so none is cut
+   in half */
+function fitPresets() {
+  const kids = [...preSeg.children], row = preSeg.parentElement;
+  for (const b of kids) b.hidden = false;
+  preSeg.hidden = TM.tm !== 'win';   // the presets are a range's (recency and quarters have none)
+  if (phone() || !row.offsetWidth || preSeg.hidden) return;
+  const over = () => preSeg.scrollWidth > preSeg.clientWidth + 1 || row.scrollWidth > row.clientWidth + 1 || kids.some((b) => !b.hidden && b.offsetHeight > kids[0].offsetHeight + 2);
+  for (let k = kids.length - 1; k >= 3 && over(); k--) kids[k].hidden = true;
+  if (over()) kids.slice(1, 3).forEach((b) => { b.hidden = true; });
+  if (over()) preSeg.hidden = true;   // not even All fits (a phone on its side): the strip keeps its range and Play
 }
 const tlMonth = (e) => { const r = tlEl.getBoundingClientRect(), W = r.width || (tlGeom ? tlGeom.W : 800); return Math.max(0, Math.min(LASTM, Math.floor((e.clientX - r.left) / W * NM))); };
 $('win-all').addEventListener('click', () => { stopPlay(); setWindow([0, LASTM]); });

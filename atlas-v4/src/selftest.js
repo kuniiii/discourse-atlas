@@ -40,6 +40,108 @@ window.atlasDo = {
   sw(k, v) { setF(k, v); return { ...FJ }; },
   spots(text) { const out = []; for (let j = 0; j < TN; j++) if (termText(j) === text || VOC[TERMS[j][0]][0] === text) out.push({ j, code: CL[spotCluster(j)].code, n: spotWhere(j).ids.length, place: spotPlace(j) }); return out; },
   lens() { return { on: LP.on, held: LP.held, x: LP.x, y: LP.y, R: LP.R, stats: LP.stats, hits: LP.hits.map((h) => ({ id: M.ID[h.i], box: h.box })) }; },
+  hit(x, y, touch) { const h = hitAt(x, y, touch); return h && { kind: h.kind, id: h.kind === 'i' ? M.ID[h.id] : h.id }; },
+  /* the boxes that stand on the open map, in page px, for the checks that nothing sits on anything else: the intro, the
+     legend, the focus's tag, the time strip, the map's buttons, the chips (only what shows) */
+  chrome() {
+    const g = glc.getBoundingClientRect(), shows = (el) => el && !el.hidden && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+    const R = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, out = {};
+    for (const id of ['intro', 'legend', 'time', 'zoomctl']) { const el = $(id); if (shows(el)) out[id] = R(el); }
+    if (st.tagRect) out.tag = [g.left + st.tagRect.x, g.top + st.tagRect.y, g.left + st.tagRect.x + st.tagRect.w, g.top + st.tagRect.y + st.tagRect.h];
+    out.chips = $('chips').hidden ? [] : [...$('chips').children].map(R);
+    return out;
+  },
+  lensAt(x, y) { LP.x = x; LP.y = y; LP.held = true; drawOverlayNow(); return this.lens(); },
+  /* the lens as drawn, for the checks: the works inside its reach and its drawn circle, who is named, each label's side
+     and its dot's, the leaders and how many pairs of them cross, the boxes it must keep clear of */
+  lensAudit() {
+    const v = st.view, lm = lensMask(), mw = MW(), named = new Set(LP.hits.map((h) => h.i)), all = [], P = phone();
+    for (const i of ORDER) { if ((lm && !lm[i]) || (!mw && !CA.dotInW(M, i, st.win))) continue; const d = Math.hypot(VX(v, M.X[i]) - LP.x, VY(v, M.Y[i]) - LP.y); if (d <= LP.R) all.push([i, d]); }
+    const far = Math.max(-1, ...all.filter(([i]) => named.has(i)).map(([, d]) => d)), ring = (d) => (P ? d : Math.floor(d / LOUPE_TIE));
+    const nearer = all.filter(([i, d]) => !named.has(i) && ring(d) < ring(far)).length, inDrawn = all.filter(([, d]) => d <= LP.Rd);
+    const segs = LP.hits.map((h) => h.lead || []), cross = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d); return ((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) && ((d3 > 1e-6 && d4 < -1e-6) || (d3 < -1e-6 && d4 > 1e-6)); };
+    let crossings = 0;
+    for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) for (let p = 0; p + 1 < segs[a].length; p++) for (let q = 0; q + 1 < segs[b].length; q++) if (cross(segs[a][p], segs[a][p + 1], segs[b][q], segs[b][q + 1])) crossings++;
+    const g = glc.getBoundingClientRect(), R = (el) => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden' ? [r.left - g.left, r.top - g.top, r.right - g.left, r.bottom - g.top] : null; };
+    const cardNeed = (() => { const c = document.createElement('canvas').getContext('2d'); c.font = FONTS.markB; return LP.stats && LP.stats.line ? Math.ceil(c.measureText(LP.stats.line).width) + 16 : 0; })();
+    return { phone: P, x: LP.x, y: LP.y, R: LP.R, Rd: LP.Rd, stats: LP.stats, cardNeed, n: all.length, inDrawn: inDrawn.length, unnamedInDrawn: inDrawn.filter(([i]) => !named.has(i)).length, named: named.size, nearer,
+      hits: LP.hits.map((h) => ({ id: M.ID[h.i], side: h.side, dotSide: h.dot ? (h.dot[0] < LP.x ? -1 : 1) : 0, box: [h.box.x, h.box.y, h.box.x + h.box.w, h.box.y + h.box.h], lines: h.lines.length, lead: h.lead || [] })), crossings,
+      tag: st.tagRect && [st.tagRect.x, st.tagRect.y, st.tagRect.x + st.tagRect.w, st.tagRect.y + st.tagRect.h],
+      regions: st.drawn.filter((L) => L.kind === 'r' && (L.a == null || L.a > 0.05)).map((L) => [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]),
+      card: LP.box && [LP.box.x, LP.box.y, LP.box.x + LP.box.w, LP.box.y + LP.box.h], ctl: R($('zoomctl')), chips: $('chips').hidden ? [] : [...$('chips').children].map(R).filter(Boolean), find: R($('fbar')), sheet: R($('panel')), pin: R(document.getElementById('card')), time: R($('time')), top: v.ins.t, W: v.W, H: v.H, glTop: g.top };
+  },
+  /* the tap's hit test on a finger: its cost over n points of the open area (ms each, the mean and the slowest) */
+  tapCost(n) {
+    const v = st.view, i0 = v.ins, xs = []; let s = 7;
+    const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+    for (let k = 0; k < (n || 2000); k++) { const x = i0.l + rnd() * (v.W - i0.l - i0.r), y = i0.t + rnd() * (v.H - i0.t - i0.b), t0 = performance.now(); hitAt(x, y, true); xs.push(performance.now() - t0); }
+    xs.sort((a, b) => a - b); return { n: xs.length, mean: xs.reduce((a, b) => a + b, 0) / xs.length, p99: xs[Math.floor(xs.length * 0.99)], max: xs[xs.length - 1] };
+  },
+  /* a faded work (outside the time range or the sources) and a work drawn in full 8 to 14 px from it, in the open
+     area, with no word or name and no other dot near: the point 2 px from the faded one toward the other. Page px */
+  fadePair() {
+    const lm = lensMask(), mw = MW(), v = st.view, i0 = v.ins, g = glc.getBoundingClientRect(), s = v.s0 * v.k, sx = (i) => VX(v, M.X[i]), sy = (i) => VY(v, M.Y[i]);
+    const shown = (i) => (!lm || !!lm[i]) && (!!mw || CA.dotInW(M, i, st.win)), okFn = dotFade(v.k) < 0.3 ? () => false : null;
+    const inOpen = (x, y) => x > i0.l + 40 && x < v.W - i0.r - 70 && y > i0.t + 40 && y < v.H - i0.b - 40 && !(st.ctl && x > st.ctl.x0 - 30 && y > st.ctl.y0 - 30);
+    if (okFn) return null;
+    const vis = [], fad = []; for (const i of ORDER) { if (!inOpen(sx(i), sy(i))) continue; (shown(i) ? vis : fad).push(i); }
+    for (const f of fad) for (const t of vis) {
+      const dx = sx(t) - sx(f), dy = sy(t) - sy(f), d = Math.hypot(dx, dy); if (d < 8 || d > 14) continue;
+      const px = sx(f) + dx / d * 2, py = sy(f) + dy / d * 2;
+      if (labelUnder(px, py) || nearestItem(WX(v, px), WY(v, py), (d + 2) / s, (q) => q !== f && q !== t) >= 0) continue;
+      const m = hitAt(px, py, false);
+      return { faded: M.ID[f], shown: M.ID[t], d, x: g.left + px, y: g.top + py, mouse: m && m.kind === 'i' ? M.ID[m.id] : null };
+    }
+    return null;
+  },
+  /* a work the focus does not select with one it selects 8 to 14 px away and no other dot within 6 px, in the upper
+     half of the open area (clear of a docked card); it is pinned. Page px of its dot */
+  pinPair() {
+    const fm = focusMask(), lm = lensMask(), mw = MW(), v = st.view, i0 = v.ins, g = glc.getBoundingClientRect(), s = v.s0 * v.k, sx = (i) => VX(v, M.X[i]), sy = (i) => VY(v, M.Y[i]);
+    if (!fm) return null;
+    const shown = (i) => (!lm || !!lm[i]) && (!!mw || CA.dotInW(M, i, st.win)), mid = (i0.t + v.H - i0.b) / 2;
+    const inTop = (x, y) => x > i0.l + 40 && x < v.W - i0.r - 70 && y > i0.t + 40 && y < mid;
+    for (const u of ORDER) {
+      if (fm[u] === 1 || !shown(u) || !inTop(sx(u), sy(u)) || labelUnder(sx(u), sy(u))) continue;
+      if (nearestItem(M.X[u], M.Y[u], 6 / s, (q) => q !== u) >= 0) continue;
+      const t = nearestItem(M.X[u], M.Y[u], 14 / s, (q) => q !== u && fm[q] === 1 && shown(q)); if (t < 0) continue;
+      const d = Math.hypot(sx(t) - sx(u), sy(t) - sy(u)); if (d < 8) continue;
+      pick(u);
+      return { pinned: M.ID[u], near: M.ID[t], d, x: g.left + sx(u), y: g.top + sy(u) };
+    }
+    return null;
+  },
+  /* two works for the tap check: a work the focus selects and one it does not, close together in the open area, with no
+     word, name or other dot in the way; and a work the focus does not select with none that it does within 30 px. Page px */
+  tapPair(k) {
+    const fm = focusMask(), lm = lensMask(), mw = MW();
+    if (!fm) return null;
+    const shown = (i) => (!lm || !!lm[i]) && (!!mw || CA.dotInW(M, i, st.win)), centres = k ? ORDER.filter((i) => fm[i] === 1 && shown(i)).slice(0, 80) : [-1];
+    let pair = null, lone = null, nSel = 0, nUn = 0;
+    for (const c of centres) {
+      if (c >= 0) { stopFly(); st.view = clampV({ ...st.view, k, cx: M.X[c], cy: M.Y[c] }); draw(); }
+      const v = st.view, i0 = v.ins, g = glc.getBoundingClientRect(), s = v.s0 * v.k, sx = (i) => VX(v, M.X[i]), sy = (i) => VY(v, M.Y[i]);
+      const inOpen = (x, y) => x > i0.l + 40 && x < v.W - i0.r - 70 && y > i0.t + 40 && y < v.H - i0.b - 40 && !(st.ctl && x > st.ctl.x0 - 30 && y > st.ctl.y0 - 30);
+      const sel = [], un = [];
+      for (const i of ORDER) { if (!shown(i)) continue; const x = sx(i), y = sy(i); if (!inOpen(x, y)) continue; (fm[i] === 1 ? sel : un).push(i); }
+      nSel = sel.length; nUn = un.length; pair = null; lone = null;
+      for (const u of un) {
+        if (!pair) for (const t of sel) {
+          const dx = sx(t) - sx(u), dy = sy(t) - sy(u), d = Math.hypot(dx, dy);
+          if (d < 9 || d > 20) continue;
+          const px = sx(u) + dx / d * 3, py = sy(u) + dy / d * 3;   // 3 px from the unselected dot, toward the selected one
+          if (labelUnder(px, py) || nearestItem(WX(v, px), WY(v, py), 6 / s, (q) => q !== u) >= 0 || nearestItem(WX(v, px), WY(v, py), (d + 1) / s, (q) => q !== t && shown(q) && fm[q] === 1) >= 0) continue;
+          pair = { sel: M.ID[t], un: M.ID[u], x: g.left + px, y: g.top + py, d, mouse: (() => { const h = hitAt(px, py, false); return h && h.kind === 'i' ? M.ID[h.id] : null; })() };
+          break;
+        }
+        if (!lone && !labelUnder(sx(u), sy(u)) && nearestItem(M.X[u], M.Y[u], 30 / s, (q) => q !== u && shown(q) && fm[q] === 1) < 0) lone = { id: M.ID[u], x: g.left + sx(u), y: g.top + sy(u) };
+        if (pair && lone) break;
+      }
+      if (pair && lone) break;
+    }
+    scheduleHash();
+    return { pair, lone, nSel, nUn, k: st.view.k };
+  },
   home() { stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); scheduleHash(); },
   clickDot() { const d = dotOnScreen(); if (!d) return false; this.clickAt(d[1] + 0.5, d[2] + 0.5); return M.ID[d[0]]; },
   dot() { const d = dotOnScreen(); return d ? { id: M.ID[d[0]], x: d[1], y: d[2] } : null; },
@@ -133,6 +235,8 @@ function visibleWords() {
   }
   return parts.join(' \n ');
 }
+/* the chips in the row over the map that name the focus (the place or box, the phrase or question) */
+const focusChips = () => document.querySelectorAll('#chips [data-chip="where"], #chips [data-chip="what"]').length;
 /* the bar's words as a visitor reads them: visible text and the find field's placeholder */
 function barWords() {
   const out = [], walk = (el) => { if (el.nodeType === 3) { out.push(el.textContent); return; } if (el.nodeType !== 1 || getComputedStyle(el).display === 'none' || el.hidden) return; if (el.tagName === 'INPUT') out.push(el.placeholder); for (const k of el.childNodes) walk(k); };
@@ -182,7 +286,11 @@ window.atlasSelfTest = async function () {
   const tab0 = st.tab, start0 = $('entry'), startKind0 = start0 ? start0.dataset.entry : '', startText0 = start0 ? start0.textContent : '', echo0 = document.querySelectorAll('.echo, #entry[data-entry="e"]').length;
   const fx0 = getComputedStyle($('f-x')).display, byline0 = getComputedStyle(document.querySelector('.topbar .byline')).display;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
-  ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about a').length === 1 && $('method-link').tagName === 'A' && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
+  /* the field only finds: what it shows is the input and the key hint, no chip of what is applied and no Sources pill
+     (what is applied stands in the row of chips over the map, the sources list is the panel's Filters tab) */
+  const fieldKids0 = [...$('fbar').children].filter((e) => e.getClientRects().length).map((e) => e.tagName + (e.className ? '.' + e.className : '')).join(' ');
+  ok('visitor mode: the bar is the name, back and forward, the find field and one Method link, at most 16 words; the field holds the input and its key hint only (no chip, no Sources pill)', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about a').length === 1 && $('method-link').tagName === 'A'
+    && fieldKids0 === 'INPUT SPAN.kbd' && !document.querySelector('.topbar .achip, .topbar .lchip, .topbar .fchip, #f-lenses, #f-chips, #f-pop') && !/\bSources\b/.test(bar0.words), [bar0, fieldKids0]);
   ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
   // the maker line on the first screen, before the test touches the layout (the jig closed, the panel open on the start)
   { const a0 = attribLook(), wide = innerWidth >= 1280 && !st.jig && st.panel;
@@ -191,17 +299,60 @@ window.atlasSelfTest = async function () {
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
-  ok('opens on the whole map: no starting box, an empty bar, the About tab with the start in the panel; the Focus tab shows the whole map', loadKey === '|' && !$('f-chips').children.length && tab0 === 'about' && (PK ? startKind0 === 'start' : true) && !$('entry') && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, tab0, startKind0, !!$('entry')]);
+  ok('opens on the whole map: no starting box, an empty bar, the About tab with the start in the panel; the Focus tab shows the whole map', loadKey === '|' && !$('chips').children.length && $('chips').hidden && tab0 === 'about' && (PK ? startKind0 === 'start' : true) && !$('entry') && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, tab0, startKind0, !!$('entry')]);
   ok('no echoes on the page a visit opens: they stay behind #entry=e', echo0 === 0 && st.entry === ENTRY_DEF && ENTRY_DEF === 'b', [echo0, st.entry]);
-  ok('a laptop: the find field has no back-out button and the top bar no byline (both are the phone\u2019s)', fx0 === 'none' && byline0 === 'none' && !$('chips').children.length && getComputedStyle($('chips')).display === 'none' && !document.body.classList.contains('chips-on') && !document.body.classList.contains('find-on'), [fx0, byline0, $('chips').children.length]);
+  ok('a laptop: the find field has no back-out button and the top bar no byline (both are the phone\u2019s); with nothing applied there is no row of chips', fx0 === 'none' && byline0 === 'none' && !$('chips').children.length && getComputedStyle($('chips')).display === 'none' && !document.body.classList.contains('chips-on') && !document.body.classList.contains('find-on'), [fx0, byline0, $('chips').children.length]);
   { // Esc on a laptop keeps its meaning: it never lifts the time range or the sources filter
     setWindow([NM - 6, LASTM]); setSources([0], 'self test'); await frame2();
     mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2();
     const kept = timeOn() && st.win[0] === NM - 6 && st.lens.src.length === 1, shown = getComputedStyle($('f-x')).display;
-    /* the phone's row of chips stays empty and out of the layout on a laptop, also while a range and a filter are on */
-    const chipsN = $('chips').children.length, chipsD = getComputedStyle($('chips')).display, chipsB = document.body.classList.contains('chips-on');
+    /* the range and the filter stand as chips in the row over the map, the time first; the field holds none */
+    const chipK = [...$('chips').children].map((c) => c.dataset.chip).join(','), chipsD = getComputedStyle($('chips')).display, inField = $('fbar').querySelectorAll('.achip, .lchip, .fchip').length;
     setWindow([0, LASTM]); setSources([], 'self test'); await frame2();
-    ok('Esc on a laptop leaves the time range and the sources filter alone, and no back-out button and no chip of the phone\u2019s row shows for them', kept && shown === 'none' && chipsN === 0 && chipsD === 'none' && !chipsB, [kept, shown, chipsN, chipsD, chipsB]); }
+    ok('Esc on a laptop leaves the time range and the sources filter alone and no back-out button shows; the two stand as chips in the row over the map (time, sources), none in the field, and the row is away once both are off', kept && shown === 'none' && chipK === 'time,src' && chipsD === 'flex' && inField === 0 && $('chips').hidden && !$('chips').children.length, [kept, shown, chipK, chipsD, inField]); }
+  { // a laptop's width: what is applied stands as chips in one centred row over the open map, under the bar, clear of the
+    // intro, the legend, the panel, the jig, the time strip and the map's buttons, with no map name under a chip; one click
+    // on a chip removes that one thing; the panel's Filters tab holds the sources list; the keyboard keeps its meaning
+    const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const kinds = () => [...$('chips').children].map((c) => c.dataset.chip).join(',');
+    commit({ where: { k: 'c', id: 3, how: 'map' }, what: null }, {}); setWindow([NM - 6, LASTM]); setSources([SRC.byKey.get('news')], 'self test'); draw(); await frame2(); draw(); await frame2();
+    const fk = focusKey(st.focus), row = $('chips'), chips = [...row.children], i = st.view.ins, mid = i.l + (innerWidth - i.l - i.r) / 2, bar = R(document.querySelector('.topbar')), g = glc.getBoundingClientRect();
+    const lines = new Map(); for (const c of chips) { const r = R(c), k = Math.round(r[1]); lines.set(k, [...(lines.get(k) || []), r]); }
+    const centred = [...lines.values()].map((l) => Math.round(((l[0][0] + l[l.length - 1][2]) / 2 - mid) * 10) / 10);
+    const others = ['intro', 'legend', 'panel', 'time', 'zoomctl', 'jig', 'attrib'].map((id) => [id, $(id)]).filter(([, el]) => el && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+    const hits = []; for (const c of chips) for (const [id, el] of others) if (meets(R(c), R(el))) hits.push(c.dataset.chip + ' on ' + id);
+    const under = st.drawn.filter((L) => L.box && chips.some((c) => meets([g.left + L.box.x, g.top + L.box.y, g.left + L.box.x + L.box.w, g.top + L.box.y + L.box.h], R(c)))).map((L) => L.kind + ':' + L.id);
+    const shape = chips.every((c) => c.tagName === 'BUTTON' && c.getAttribute('aria-label') === 'Remove ' + c.textContent && c.querySelectorAll('svg').length === 1 && R(c)[0] >= i.l + 17.5 && R(c)[2] <= innerWidth - i.r - 17.5 && R(c)[3] - R(c)[1] >= 29.5);
+    const texts = chips.map((c) => c.textContent);
+    ok('a laptop: a place, a time range and a sources filter stand as three chips (place, time, sources) in one row under the bar, each line centred over the open map within 2 px, each chip one labelled button inside the open map; none meets the intro, the legend, the panel, the jig, the time strip, the map’s buttons or the maker line, no map name is drawn under one, and the field holds none',
+      kinds() === 'where,time,src' && centred.every((d) => Math.abs(d) <= 2) && !hits.length && !under.length && shape && R(row)[1] >= bar[3] + 4 && !$('fbar').querySelector('.achip') && texts[1] === winShort(st.win) && texts[2] === 'Hacker News only' && de.scrollWidth <= innerWidth,
+      { texts, centred, hits, under, shape, row: R(row).map(Math.round), bar: bar[3] });
+    // one click on a chip removes that one thing
+    const click = (k) => { const c = $('chips').querySelector('[data-chip="' + k + '"]'); if (c) c.click(); return !!c; };
+    const c1 = click('time'); await frame2(); const a1 = [kinds(), timeOn(), lensOn(), focusKey(st.focus) === fk];
+    const c2 = click('src'); await frame2(); const a2 = [kinds(), timeOn(), lensOn(), focusKey(st.focus) === fk];
+    const c3 = click('where'); await frame2(); const a3 = [kinds(), isEmpty(st.focus), $('chips').hidden];
+    ok('a laptop: a click on a chip removes exactly its thing: the time chip the range (the place and the filter stay), the sources chip the filter (the place stays), the place chip the place; then the row is away',
+      c1 && c2 && c3 && a1.join() === 'where,src,false,true,true' && a2.join() === 'where,false,false,true' && a3.join() === ',true,true', [a1, a2, a3]);
+    // the Filters tab: the funnel, the sources list, the dot while a filter is on
+    setSources([SRC.byKey.get('news')], 'self test'); $('tab-sources').click(); await frame2();
+    const tb = $('tab-sources'), ic = tb.querySelector('svg.ic'), list = st.tab === 'sources' ? $('scroll').querySelector('.srcl') : null;
+    const tabOn = tb.getClientRects().length > 0 && getComputedStyle(tb).display !== 'none', icOn = !!ic && getComputedStyle(ic).display !== 'none', dotOn = getComputedStyle(tb.querySelector('.num')).display !== 'none';
+    const hnBox = list && list.querySelector('.srcl-row[data-units="' + SRC.byKey.get('news') + '"] input'), hnOn = !!hnBox && hnBox.checked;
+    setSources([], 'self test'); await frame2(); const dotOff = getComputedStyle(tb.querySelector('.num')).display === 'none';
+    ok('a laptop: the panel has the Filters tab with its funnel; a click on it opens the sources list (Hacker News checked while its filter is on); the tab’s dot shows while a sources filter is on and goes with it',
+      tabOn && icOn && /^Filters/.test(tb.textContent.trim()) && !!list && list.querySelectorAll('.srcl-row').length > 5 && hnOn && dotOn && dotOff, [tabOn, icOn, !!list, hnOn, dotOn, dotOff]);
+    setTab('focus', true); renderPanel();
+    // the keyboard: Esc in the empty field closes the list, then the latest thing (the phrase); Backspace in the empty field takes off the place
+    commit({ where: { k: 'c', id: 3, how: 'map' }, what: { k: 'p', t: VKEY.get('designer'), how: 'find' } }, {}); await frame2();
+    const key = (k) => findEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    const k0 = kinds(); findEl.value = ''; findEl.focus(); if (!optsEl.hidden) key('Escape');
+    key('Escape'); await frame2(); const k1 = [kinds(), !!st.focus.where, !!st.focus.what];
+    findEl.focus(); findEl.value = ''; key('Backspace'); await frame2(); const k2 = [kinds(), isEmpty(st.focus)];
+    findEl.blur(); closeList();
+    ok('a laptop: the keyboard keeps its meaning: Esc in the empty find field takes off the phrase and keeps the place, Backspace in it then takes off the place; their chips go with them',
+      k0 === 'where,what' && k1.join() === 'where,true,false' && k2.join() === ',true', [k0, k1, k2]);
+    commit({ where: null, what: null }, {}); setWindow([0, LASTM]); setTab('focus', true); renderPanel(); await frame2(); }
   // the start (entry.js): three findings, each three place links and one top pick with its link; no "Mixed:" door
   if (PK) {
     ok('first paint: the start was in the page as plain HTML before the script, word for word what the script draws', !!st.staticEntry && st.staticEntry === startText0 && (!$('poster') || $('poster').dataset.off === '1'), (() => { const a = st.staticEntry || '', b = startText0; let k = 0; while (k < a.length && a[k] === b[k]) k++; return [k, a.slice(k - 10, k + 40), b.slice(k - 10, k + 40), !$('poster')]; })());
@@ -284,7 +435,7 @@ window.atlasSelfTest = async function () {
       ok('an address with entry=e opens the echoes on the Focus tab; a public build ignores it', e1 === 'e' && t1 === 'focus' && n1 >= 3 && e2 === ENTRY_DEF && n2 === 0 && st.entry === ENTRY_DEF, [e1, t1, n1, e2, n2]);
     }
   }
-  ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About (Sources only on a phone)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
+  ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About and Filters (the sources list, at every width)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about,sources' : 'focus,about,sources'));
   // the compass switch: off, nothing of it loads; on, nothing loads before the find field is used
   { const fetched = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /compass/.test(u));
     if (!COMPASS) { let rejected = false; try { await compassCore(); } catch (e) { rejected = true; } ok('the compass is off in this build: no tab, nothing fetched, it never loads', rejected && !corePromise && !core && !fetched.length && !document.querySelector('.tab[data-tab="compass"]'), fetched); }
@@ -296,7 +447,7 @@ window.atlasSelfTest = async function () {
   ok('jig docked left, the panel an island on the right', jr.left === 0 && jr.width > 200 && Math.abs(pr.right - (innerWidth - 12)) < 1.5 && pr.width > 300, [jr.left, jr.width, pr.right, pr.width]);
   ok('map fills the stage under the bar', cr.left === 0 && Math.abs(cr.right - innerWidth) < 1 && cr.top <= 50 && Math.abs(cr.bottom - innerHeight) < 1, [cr.left, cr.top, cr.right, cr.bottom]);
   const fb = $('fbar').getBoundingClientRect(), jb = $('jig-open').getBoundingClientRect();
-  ok('top bar at most 48 px; the bar fits with its lens chips', document.querySelector('.topbar').getBoundingClientRect().height <= 48.5 && fb.right <= jb.left && $('f-lenses').getBoundingClientRect().right <= fb.right + 1, [Math.round(fb.left), Math.round(fb.right), Math.round(jb.left)]);
+  ok('top bar at most 48 px; the find field ends before the Jig button and holds no chip', document.querySelector('.topbar').getBoundingClientRect().height <= 48.5 && fb.right <= jb.left && !$('fbar').querySelector('.achip, .lchip, .fchip'), [Math.round(fb.left), Math.round(fb.right), Math.round(jb.left)]);
   ok('the canvas backing store: dpr at most 2, within the pixel budget', dpr <= 2 && glc.width * glc.height <= PIXEL_BUDGET + 1, [dpr, glc.width, glc.height]);
   // 2. drag pans
   const v0 = st.view, x0 = v0.ox, y0 = v0.oy;
@@ -445,9 +596,11 @@ window.atlasSelfTest = async function () {
   const fk0 = focusKey(st.focus), atH = hist.at;
   const preset = (k) => SRC_PRESETS.find((p) => p.key === k).units;
   setSources(preset('research')); const nR = fStats().n; setSources([]);
-  setSources([SRC.byKey.get('chi')]); const nC = fStats().n, chiChip = $('f-lenses').textContent; setSources([]);
-  setWindow([NM - 6, LASTM]); const chip = document.querySelector('.lchip[data-lens="time"] .lv').textContent, strip = $('win-text').textContent; setWindow([0, LASTM]);
-  okFx('lenses: research only ' + int(FX.research) + ' of ' + int(FX.region) + '; CHI only; the time chip says what the strip says; the focus and the trail unchanged', nR === FX.research && nC > 0 && nC < FX.region && /CHI/.test(chiChip) && strip.startsWith(chip) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chip, strip]);
+  const chipText = (k) => { const c = $('chips').querySelector('[data-chip="' + k + '"]'); return c ? c.textContent : ''; };
+  setSources([SRC.byKey.get('chi')]); const nC = fStats().n, chiChip = chipText('src'); setSources([]);
+  setWindow([NM - 6, LASTM]); const chip = chipText('time'), strip = $('win-text').textContent; setWindow([0, LASTM]);
+  /* the time chip names the strip's range in short words ("Jun to Nov 2026"); the strip spells it out ("Jun 2026 to Nov 2026 (6 months)") */
+  okFx('lenses: research only ' + int(FX.research) + ' of ' + int(FX.region) + '; CHI only (its chip says so); the time chip names the strip\u2019s range; the focus and the trail unchanged', nR === FX.research && nC > 0 && nC < FX.region && chiChip === 'CHI only' && chip === winShort([NM - 6, LASTM]) && strip.startsWith(monthName(NM - 6)) && strip.includes(monthName(LASTM)) && focusKey(st.focus) === fk0 && hist.at === atH, [nR, nC, chiChip, chip, strip]);
   // 10b. the sources filter: any set of sources, every count recomputed the long way
   { commit({ where: null, what: null }, {}); setWindow([NM - 6, LASTM]);
     const names = ['CHI', 'UIST'], two = SRC.units.map((u, k) => k).filter((k) => names.includes(SRC.units[k].label));
@@ -459,16 +612,18 @@ window.atlasSelfTest = async function () {
     for (let i = 0; i < N; i++) if (names.includes(nameOf(i))) { const v = M.TWOF[i] >= 0 ? M.TWOF[i] : i; lit.add(v); }
     for (const v of lit) if (inWin(v) || (M.TWON[v] >= 0 && inWin(M.TWON[v]))) win.add(v);
     const faded = (() => { let n = 0; for (let k = 0; k < ND; k++) if (dotAttr[4 * k + 1] === 1 && !lit.has(ORDER[k])) n++; return n; })(), outside = ORDER.filter((v) => !lit.has(v)).length;
-    openPop('filter'); const pop = popEl.querySelector('.srcl'), rowN = (sel) => { const r = pop && pop.querySelector(sel); return r ? +r.querySelector('.n').textContent.replace(/,/g, '') : -1; };
+    const fxCount = $('fx-count') ? $('fx-count').textContent : '';   // the Focus tab's count line, before the Filters tab takes the panel
+    $('tab-sources').click(); await frame2();   // the sources list is the panel's Filters tab
+    const pop = st.tab === 'sources' ? $('scroll').querySelector('.srcl') : null, rowN = (sel) => { const r = pop && pop.querySelector(sel); return r ? +r.querySelector('.n').textContent.replace(/,/g, '') : -1; };
     const chi = SRC.byKey.get('chi'), uist = SRC.byKey.get('uist'), papers = SRC_KINDS.find((K) => K.kind === 1).units;
     const longN = (units) => { const set = new Set(units.flatMap((k) => SRC.units[k].srcs)), out = new Set(); for (let i = 0; i < N; i++) if (set.has(IT.s[i])) { const v = M.TWOF[i] >= 0 ? M.TWOF[i] : i; if (inWin(v) || (M.TWON[v] >= 0 && inWin(M.TWON[v]))) out.add(v); } return out.size; };
     const checked = [...pop.querySelectorAll('.srcl-row')].filter((r) => r.querySelector('input').checked).map((r) => r.dataset.units).sort().join(' ');
     const half = [...pop.querySelectorAll('.srcl-row')].filter((r) => r.querySelector('input').indeterminate).map((r) => r.dataset.units);
     ok('sources: CHI and UIST only, ' + int(win.size) + ' works in the last six months, counted the long way; the chip, the count line, the list and the faded dots agree',
-      fStats().n === win.size && fStats().mapN === win.size && /CHI and UIST only/.test($('f-lenses').textContent) && new RegExp(int(win.size).replace(',', '\\,') + ' works').test($('fx-count').textContent) &&
+      fStats().n === win.size && fStats().mapN === win.size && chipText('src') === 'CHI and UIST only' && /CHI and UIST/.test($('legend').textContent) && new RegExp(int(win.size).replace(',', '\\,') + ' works').test(fxCount) &&
       rowN('[data-units="' + chi + '"]') === longN([chi]) && rowN('[data-units="' + uist + '"]') === longN([uist]) && rowN('[data-units="' + papers.join(',') + '"]') === longN(papers) &&
       checked === [String(chi), String(uist)].sort().join(' ') && half.length === 1 && half[0] === papers.join(',') && faded === outside,
-      { n: fStats().n, long: win.size, chip: $('f-lenses').textContent, chiRow: rowN('[data-units="' + chi + '"]'), papers: [rowN('[data-units="' + papers.join(',') + '"]'), longN(papers)], checked, half, faded, outside });
+      { n: fStats().n, long: win.size, chip: chipText('src'), chiRow: rowN('[data-units="' + chi + '"]'), papers: [rowN('[data-units="' + papers.join(',') + '"]'), longN(papers)], checked, half, faded, outside });
     // a checkbox adds a source; a kind's box takes all of it in, then out; a preset sets the list
     const hn = SRC.byKey.get('news'), cb = (units) => pop.querySelector('.srcl-row[data-units="' + units + '"] input');
     cb(String(hn)).click(); const three = srcWords(), n3 = fStats().n;
@@ -477,7 +632,9 @@ window.atlasSelfTest = async function () {
     pop.querySelector('.srcp[data-preset="podcasts"]').click(); const pods = srcWords(), podOn = pop.querySelector('.srcp[data-preset="podcasts"]').getAttribute('aria-pressed');
     ok('sources: a checkbox adds Hacker News, a kind takes all its sources in and out, a preset sets the list', three === 'CHI, UIST and Hacker News' && n3 === win.size + longN([hn]) && allPapers === papers.length && noPapers === String(hn) && pods === 'podcasts' && podOn === 'true',
       [three, n3, win.size + longN([hn]), allPapers, noPapers, pods, podOn]);
-    closePop(); setWindow([0, LASTM]);
+    /* the list was painted in place through all of it (the tab is not drawn again under the visitor's pointer) */
+    ok('sources: the Filters tab kept the same list through the clicks, its boxes painted in place', $('scroll').querySelector('.srcl') === pop && st.tab === 'sources', st.tab);
+    setTab('focus', true); renderPanel(); setWindow([0, LASTM]);
     // picks under the filter: every pick from the filter; a place with fewer than 3 says so
     setSources(two); let few = null, many = null;
     for (const c of CL) { const P = picksOf({ where: { k: 'c', id: c.id }, what: null }); if (!few && P.length < 3) few = c.id; if (!many && P.length >= 3) many = c.id; if (few != null && many != null) break; }
@@ -536,7 +693,7 @@ window.atlasSelfTest = async function () {
   ok('six palettes', Object.keys(PALETTES).length === 6);
   ok('the jig: a Focus (to feel) section with four switches (no compare), sections fold', $('jig-focus') && !$('f-cmp') && ['wc', 'phr', 'work', 'draw'].every((k) => $('f-' + k) && $('f-' + k).children.length === FOK[k].length) && document.querySelectorAll('.jig-sec > h3 button[aria-expanded]').length >= 6);
   // 14. time modes
-  setTM('tm', 'decay'); await frame2(); ok('decay mode', /half-life/.test($('win-text').textContent) && !$('hl').hidden && /Recency/.test($('f-lenses').textContent));
+  setTM('tm', 'decay'); await frame2(); ok('decay mode (its chip says Recency)', /half-life/.test($('win-text').textContent) && !$('hl').hidden && /Recency/.test(($('chips').querySelector('[data-chip="time"]') || {}).textContent || ''));
   setTM('tm', 'q'); await frame2(); ok('quarters mode', !qsEl.hidden && qsEl.children.length === 8);
   setTM('tm', 'win'); setWindow([12, LASTM]); await frame2(); ok('window mode', $('win-text').textContent.startsWith('Jan 2026'));
   setWindow([0, LASTM]);
@@ -547,12 +704,12 @@ window.atlasSelfTest = async function () {
     commit({ where: null, what: null }, {}); setF('wc', 'place');
     activate({ kind: 't', id: tj.id }); stopFly();
     const wc0 = wordCluster(tj.id);
-    ok('wc=place: a word opens the cluster under it and sets no phrase', st.focus.where && st.focus.where.k === 'c' && st.focus.where.id === wc0.c && !st.focus.what && $('f-chips').children.length === 1, [focusKey(st.focus), clusterName(wc0.c, 30)]);
+    ok('wc=place: a word opens the cluster under it and sets no phrase', st.focus.where && st.focus.where.k === 'c' && st.focus.where.id === wc0.c && !st.focus.what && focusChips() === 1, [focusKey(st.focus), clusterName(wc0.c, 30)]);
     setF('wc', 'spot'); commit({ where: null, what: null }, {});
     activate({ kind: 't', id: tj.id }); stopFly();
-    const on = st.focus.where && st.focus.where.k === 's' && st.focus.where.j === tj.id && !st.focus.what && fStats().nAll === spotWhere(tj.id).ids.length && $('f-chips').children.length === 1;
+    const on = st.focus.where && st.focus.where.k === 's' && st.focus.where.j === tj.id && !st.focus.what && fStats().nAll === spotWhere(tj.id).ids.length && focusChips() === 1;
     activate({ kind: 't', id: tj.id }); stopFly();
-    ok('wc=spot (default): a word opens its spot (a chip in the bar); a second click closes it', on && isEmpty(st.focus), [termText(tj.id), spotWhere(tj.id).ids.length]);
+    ok('wc=spot (default): a word opens its spot (a chip in the row over the map); a second click closes it', on && isEmpty(st.focus), [termText(tj.id), spotWhere(tj.id).ids.length]);
   } else ok('wc=place and wc=spot: a click on a word', false, 'skipped: no word is drawn');
   let spotOff = 0; for (let j = 0; j < TN; j++) if (spotWhere(j).ids.length !== TERMS[j][3]) spotOff++;
   ok('a spot holds the works the tooltip counts (all ' + int(TN) + ' words, 1% may differ by rounding)', spotOff <= TN * 0.01, spotOff + ' differ');
@@ -704,7 +861,7 @@ window.atlasSelfTest = async function () {
     ok('the ground the GPU paints is the ground the code computes (the halos take it per pixel)', diffs.length >= 20 && diffs[Math.floor(diffs.length * 0.9)] <= 3, [diffs.length, diffs[diffs.length >> 1], diffs[Math.floor(diffs.length * 0.9)]]); }
   applyJ(JDEF);
   window.atlasApi.lightWorks([M.ID[ORDER[0]], M.ID[ORDER[1]]], 'test set'); await frame2();
-  ok('atlasApi.lightWorks: the set is the what', st.focus.what && st.focus.what.k === 'x' && fStats().nAll === 2 && /test set/.test($('f-chips').textContent));
+  ok('atlasApi.lightWorks: the set is the what', st.focus.what && st.focus.what.k === 'x' && fStats().nAll === 2 && /test set/.test($('chips').textContent));
   commit({ where: null, what: null }, {});
   // 19. the address
   setJ('pal', 'red'); setJ('lean', true); setTM('tm', 'decay'); setF('draw', 'halo'); setF('phr', 'replace'); setSources(SRC_PRESETS.find((p) => p.key === 'builders').units);
@@ -910,6 +1067,12 @@ window.atlasSelfTest = async function () {
     H.forEach((h, k) => { const hw = measure(h.head + ' ', 'markB'); if (h.lines.length > 2 || hw + mm(h.lines[0]) > h.maxW + 1 || h.lines.slice(1).some((l) => mm(l) > h.maxW + 1)) lw++; if (h.lines.length === 2) l2++;
       if (fitsIn(titleOf(h.i), h.maxW, 2, mm, hw) && h.lines.join(' ') !== norm(titleOf(h.i))) lcut++; for (const g of H.slice(k + 1)) if (ovl(h.box, g.box)) lov++; });
     const zClear = st.drawn.filter((L) => L.kind === 'zt').every((L) => !H.some((h) => ovl(L.box, h.box)));
+    // who is named: the works nearest the centre (2 px rings, the better ranked first within one), here and with a
+    // wide lens at a lower zoom that holds more works than it names (its card then says how many it names)
+    const A1 = atlasDo.lensAudit(); LP.R = 220; st.view = clampV({ ...st.view, k: 2.5 }); draw(); drawOverlay(st.view); const A2 = atlasDo.lensAudit();
+    ok('the lens names the works nearest its centre: no unnamed work in its circle sits nearer the centre than a named one (by 2 px rings); a wide lens that holds more than it names keeps its radius and its card says “N named”',
+      A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' named'),
+      { one: [A1.n, A1.named, A1.nearer], wide: [A2.n, A2.named, A2.nearer, A2.Rd, A2.stats.line] });
     setTool('pan'); draw();
     ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
     // titles in place: a place's picks beside their dots in up to 2 lines

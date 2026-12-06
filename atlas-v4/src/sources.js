@@ -1,8 +1,9 @@
 /* sources.js: the Sources filter: any set of sources, not only Research against Builders. Any set of the data's sources (model.js: sourceUnits reads them from the data): CHI and UIST, Hacker
-   News, the AI Engineer talks, two podcasts. The Sources chip in the bar opens the list; on a phone the same list is the
-   sheet's Sources tab. The list: presets (Research and Builders among them), then each kind with its sources, every one with
-   its works in the time range and a checkbox. Nothing checked is every source. The filter fades the dots outside it, and
-   every count, the panel, the picks, find and the address (#src=chi,uist) follow it.
+   News, the AI Engineer talks, two podcasts. The list is the panel's Filters tab at every width (on a phone, the
+   sheet's); while a filter is on, its chip in the row of chips over the map takes it off. The list: presets (Research
+   and Builders among them), then each kind with its sources, every one with its works in the time range and a
+   checkbox. Nothing checked is every source. The filter fades the dots outside it, and every count, the panel, the
+   picks, find and the address (#src=chi,uist) follow it.
    Exports: SRC_KINDS, SRC_PRESETS, srcIdx, setSources, toggleUnits, srcWords, srcChip, srcFromAddr, srcToAddr, srcListEl,
    paintSrcList, srcN. */
 const SRC_STREAM = (() => { const s = new Int8Array(SRC.units.length).fill(-1); for (let i = 0; i < N; i++) if (s[SRC.UI[i]] < 0) s[SRC.UI[i]] = M.STR[i]; return s; })();
@@ -91,7 +92,9 @@ function setSources(idx, how) {
   if (keys.join(',') !== st.lens.src.join(',')) {
     st.lens.src = keys;
     trace('state', 'sources = ' + (keys.join(',') || 'all'), how || 'the sources list');
-    paintWindow(); paintLegend(); paintTabs(); renderPanel(true); countsChanged(); scheduleHash();
+    /* the Filters tab's own list is painted in place below (a box that was clicked keeps the keyboard's focus); every
+       other tab is drawn again with the new counts */
+    paintWindow(); paintLegend(); paintTabs(); if (st.tab !== 'sources') renderPanel(true); countsChanged(); scheduleHash();
     $('live').textContent = 'Sources: ' + (srcWords(idx) || 'all') + '. ' + fmtW(fStats().n) + ' works in the focus.';
   }
   paintSrcList();
@@ -102,7 +105,7 @@ function toggleUnits(idx, how) {
   for (const k of idx) { if (allIn) cur.delete(k); else cur.add(k); }
   setSources([...cur], how);
 }
-/* ---------- the list: the bar's popover and the phone sheet's Sources tab build the same one ---------- */
+/* ---------- the list, as the panel's Filters tab shows it ---------- */
 function srcListEl(where) {
   const box = (units, cls, name, dot) => E('label', { class: 'srcl-row ' + cls, dataset: { units: units.join(',') } },
     E('input', { type: 'checkbox', onchange: () => toggleUnits(units, where) }),

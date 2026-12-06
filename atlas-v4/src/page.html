@@ -63,9 +63,9 @@ button { font-family: inherit; color: var(--ink); }
 /* ---------- the top bar ---------- */
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); display: flex; align-items: center; gap: 16px; padding: 0 14px 0 18px; background: var(--ground); border-bottom: 1.5px solid var(--ink); font-size: 14px; }
 .topbar .name { font-weight: 600; white-space: nowrap; color: inherit; text-decoration: none; }
-/* a phone's own parts (the maker under the name, the X in the find field, the row of chips for what is applied, the time button, the icons): away here, the phone block shows them */
+/* a phone's own parts (the maker under the name, the X in the find field, the time button, the icons): away here, the phone block shows them */
 .brand { display: contents; }
-.byline, .fx, .chiprow, .ts-hint, .ts-x, #time-open { display: none; }
+.byline, .fx, .ts-hint, .ts-x, #time-open { display: none; }
 .ic { display: none; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ic-play { fill: currentColor; }
 .topbar nav.about { display: flex; gap: 16px; margin-left: auto; flex: none; }
@@ -77,35 +77,18 @@ button { font-family: inherit; color: var(--ink); }
 .combo { position: relative; display: flex; align-items: center; flex: 1 1 auto; min-width: 0; max-width: 880px; }
 .fbar { display: flex; align-items: center; gap: 5px; width: 100%; height: 34px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 17px; background: var(--white); box-shadow: 2px 2px 0 var(--ink); min-width: 0; }
 .fbar:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.fchips { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; }
-.fchip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 1px 0 8px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sel); font-size: 12.5px; white-space: nowrap; min-width: 0; max-width: 270px; }
-.fchip .fk { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .06em; color: var(--muted-2); flex: none; }
-.fchip .fl { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.fchip button, .lchip button.lx { border: 0; background: none; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 6px 1px 4px; flex: none; }
 .fbar input { flex: 1 1 110px; min-width: 60px; height: 28px; border: 0; padding: 0 4px; background: transparent; font: inherit; font-size: 13.5px; outline: none; color: var(--ink); }
 .fbar input::placeholder { color: var(--muted-2); }
 .fbar .kbd { font-family: var(--font-mono); font-size: 11px; color: var(--muted-2); pointer-events: none; flex: none; }
-.frule { width: 1.5px; height: 22px; background: var(--ink); opacity: .35; flex: none; margin: 0 2px; }
-.lchips { display: flex; align-items: center; gap: 4px; flex: none; }
-.lchip { display: inline-flex; align-items: center; height: 24px; border: 1px solid var(--muted); border-radius: 12px; background: var(--white); font-size: 12px; white-space: nowrap; color: var(--ink-2); }
-.lchip > button.lv { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0 9px; height: 100%; border-radius: 12px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-.lchip[data-on="1"] { border: 1.5px solid var(--ink); background: var(--surface-2); color: var(--ink); font-weight: 600; }
-.lchip[data-on="1"] > button.lv { padding-right: 0; }
-.fpop, .opts { position: absolute; z-index: 62; top: calc(100% + 8px); right: 0; margin: 0; padding: 4px 0; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); max-height: 60vh; overflow-y: auto; }
-.fpop { min-width: 190px; }
-.fpop .ph { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; color: var(--muted-2); padding: 6px 12px 2px; }
-.fpop button { display: block; width: 100%; text-align: left; font-size: 13px; border: 0; background: none; padding: 5px 12px; cursor: pointer; }
-.fpop button[aria-pressed="true"] { background: var(--sel); }
-@media (hover: hover) { .fpop button:hover { background: var(--sel); } }
+.opts { position: absolute; z-index: 62; top: calc(100% + 8px); right: 0; margin: 0; padding: 4px 0; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); max-height: 60vh; overflow-y: auto; }
 .combo .model-tag { position: absolute; left: 10px; top: calc(100% + 4px); }
-/* the sources list (sources.js): in the bar's popover, and in the phone sheet's Sources tab */
-.fpop.wide { width: 452px; max-width: 92vw; padding: 10px 14px 10px; max-height: calc(100vh - var(--bar) - 24px); }
+/* the sources list (sources.js): the panel's Filters tab, at every width (one column: the panel is narrow) */
 .srcl { display: grid; gap: 10px; font-size: 13px; }
 .srcl-pre { display: flex; flex-wrap: wrap; gap: 5px; }
-.fpop .srcl-pre button.srcp, .srcp { display: inline-block; width: auto; font: inherit; font-size: 12px; line-height: 1.5; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--white); cursor: pointer; }
-@media (hover: hover) { .fpop .srcl-pre button.srcp:hover, .srcp:hover { background: var(--surface-2); } }
-.fpop .srcl-pre button.srcp[aria-pressed="true"], .srcp[aria-pressed="true"] { background: var(--sel); font-weight: 600; }
-.srcl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; align-items: start; border-top: 1.5px solid var(--ink); padding-top: 4px; }
+.srcp { display: inline-block; width: auto; font: inherit; font-size: 12px; line-height: 1.5; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--white); cursor: pointer; }
+@media (hover: hover) { .srcp:hover { background: var(--surface-2); } }
+.srcp[aria-pressed="true"] { background: var(--sel); font-weight: 600; }
+.srcl-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; align-items: start; border-top: 1.5px solid var(--ink); padding-top: 4px; }
 .srcl-kind { display: grid; padding-top: 6px; }
 .srcl-row { display: grid; grid-template-columns: 13px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 22px; cursor: pointer; }
 .srcl-row .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -121,7 +104,6 @@ button { font-family: inherit; color: var(--ink); }
 .srcl input:checked { background: var(--ink); box-shadow: inset 0 0 0 2px var(--white); }
 .srcl input:indeterminate { background: linear-gradient(var(--ink), var(--ink)) center / 7px 1.5px no-repeat var(--white); }
 .srcl-note { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--muted-2); }
-.tab[data-tab="sources"] { display: none; }
 .opts { width: 34rem; max-width: 92vw; list-style: none; }
 .opt { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 14px; cursor: pointer; font-size: 14px; }
 .opt[aria-selected="true"] { background: var(--sel); }
@@ -134,6 +116,22 @@ button { font-family: inherit; color: var(--ink); }
 .jigbtn { flex: none; font-family: var(--font-mono); font-size: 11.5px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 12px; padding: 3px 11px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
 body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .jigbtn[aria-pressed="true"] { background: var(--sel); box-shadow: none; transform: translate(2px, 2px); }
+/* above a phone's width, what is applied (the place or the box, the phrase or the question, the time range, the
+   sources filter) stands as chips in one row on the map under the bar, centred over the open map: view.js sets the
+   row's sides to the jig's and the panel's edges, and moves the intro and the legend down under it. A chip is one
+   button: a click removes the thing it names and nothing else (find.js). The chips have the bar's look, an ink border
+   and a hard shadow; a name wider than the open map ends in an ellipsis. The phone has its own row (below) */
+@media (min-width: 701px) {
+  .chiprow { position: fixed; z-index: 28; top: calc(var(--bar) + 10px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: none; }
+  .achip { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: 30px; padding: 0 9px 0 13px; border: 1.5px solid var(--ink); border-radius: 15px;
+    background: var(--white); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); font: inherit; font-size: 13px; line-height: 16px; cursor: pointer; pointer-events: auto; }
+  .achip .an { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .achip .ic { display: block; width: 14px; height: 14px; color: var(--muted-2); }
+  .achip:active { background: var(--sel); box-shadow: none; transform: translate(2px, 2px); }
+}
+@media (min-width: 701px) and (hover: hover) { .achip:hover { background: var(--surface-2); } .achip:hover .ic { color: var(--ink); } }
+/* a finger on the wide layout (a phone on its side, a tablet): the chip 40 px tall, with a finger's height around it */
+@media (min-width: 701px) and (pointer: coarse) { .achip { position: relative; min-height: 40px; border-radius: 20px; } .achip::after { content: ""; position: absolute; inset: -3px -2px; } }
 
 /* ---------- the stage ---------- */
 .stage { position: fixed; top: var(--bar); left: 0; right: 0; bottom: 0; overflow: hidden; background: var(--mapbg); outline: none; touch-action: none; }
@@ -167,6 +165,8 @@ body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .legend .dt { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .legend .num { font-size: 10.5px; color: var(--muted-2); }
 .legend .sizes { display: inline-flex; align-items: baseline; gap: 10px; }
+.legend[data-fold="1"] .lg + .lg { display: none; }   /* folded: the key of dots alone (view.js fitLegend) */
+.legend[data-fold="2"] { visibility: hidden; }
 .where { bottom: 90px; transform: translateX(-50%); pointer-events: none; font-size: 12.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: baseline; white-space: nowrap; text-shadow: 0 0 4px var(--mapbg), 0 0 3px var(--mapbg); }
 .where button { pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--ink) 35%, transparent); text-underline-offset: 3px; }
 .where .mono { font-size: 11px; color: var(--muted-2); }
@@ -254,6 +254,12 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .tab { font-size: 13px; color: var(--ink-2); background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 8px 7px; cursor: pointer; display: inline-flex; gap: 5px; align-items: baseline; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .tab .num { font-size: 10.5px; color: var(--muted-2); font-weight: 400; }
+/* the Filters tab (the sources list): a funnel before the word, and a plain dot after it while a sources filter is on
+   (a number there would read as a count of filters) */
+.tab .ic { display: block; width: 14px; height: 14px; align-self: center; }
+.tab[data-tab="sources"] { align-items: center; }
+.tab[data-tab="sources"] .num { display: none; }
+.tab[data-tab="sources"][data-on="1"] .num { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 .side-x { flex: none; font-size: 18px; width: 38px; background: none; border: 0; border-left: 1.5px solid var(--ink); cursor: pointer; }
 .scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; display: grid; align-content: start; }
 .sec { padding: 14px 16px; border-top: 1.5px solid var(--ink); display: grid; gap: 8px; min-width: 0; }
@@ -380,7 +386,7 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   @supports (height: 1dvh) { :root { --full: calc(100dvh - var(--bar) - 8px); --half: min(clamp(300px, 47dvh, 440px), var(--full)); } }
   body { --sheet: var(--half); }
   body.sheet-min { --sheet: var(--peek); }
-  .topbar nav.about, .fnav, .fbar .kbd, .frule, .lchips, .jigbtn { display: none; }   /* the browser's own Back does what the two arrows do */
+  .topbar nav.about, .fnav, .fbar .kbd, .jigbtn { display: none; }   /* the browser's own Back does what the two arrows do */
   .fbar input { font-size: 16px; text-overflow: ellipsis; }   /* under 16 px Safari zooms the page when the field takes focus */
   .jig { width: min(86vw, 300px); box-shadow: 4px 0 0 var(--ink); }
   .dock-tab, .side-x { display: none; }   /* the sheet can be lowered, never lost: no close and no tab to bring it back */
@@ -417,17 +423,12 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   body:not(.sheet-min) .grab .ic { transform: rotate(180deg); }
   .tabs { touch-action: none; }   /* a scroll area of its own: without this the browser takes a drag that starts on a tab */
   .tab { padding: 0 12px; align-items: center; gap: 6px; font-size: 14px; }
-  .tab .ic { display: block; width: 15px; height: 15px; }
+  .tab .ic { width: 15px; height: 15px; }
   .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
   .intro, .legend, .where { display: none; }
   .attrib { display: none; }   /* the maker is under the name top left, and in the sheet's foot */
   .tl { height: 30px; }
   .opts { position: fixed; top: calc(var(--bar) + 4px); width: auto; max-height: 60dvh; touch-action: pan-y; overscroll-behavior: contain; }
-  .tab[data-tab="sources"] { display: inline-flex; }
-  /* a sources filter is on: a plain dot beside the word (a number there reads as a count of filters) */
-  .tab[data-tab="sources"] .num { display: none; }
-  .tab[data-tab="sources"][data-on="1"] .num { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
-  .srcl-cols { grid-template-columns: minmax(0, 1fr); }
   .srcl-row { min-height: 34px; font-size: 14.5px; grid-template-columns: 18px minmax(0, 1fr) auto; }
   .srcl input { width: 18px; height: 18px; }
   .srcp { font-size: 13.5px; line-height: 2; }
@@ -467,9 +468,6 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .fnav button { width: 44px; height: 44px; }
   .fbar { height: 47px; border-radius: 24px; }
   .fbar input { height: 44px; }
-  .fchip button, .lchip button.lx { position: relative; }
-  .fchip button::after, .lchip button.lx::after { content: ""; position: absolute; inset: -14px -12px; }
-  .lchip { height: 44px; border-radius: 22px; }
   .intro button { position: relative; }
   .intro button::after { content: ""; position: absolute; inset: -15px -10px; }
   .sq { width: 44px; height: 44px; }
@@ -488,7 +486,7 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .echo-map, .attrib a { position: relative; }
   .echo-map::after { content: ""; position: absolute; inset: -14px; }
   .attrib a::after { content: ""; position: absolute; inset: -15px -4px; }
-  .scroll, .opts, .fpop, .jig-scroll { touch-action: pan-y; }   /* a scroller keeps the page-zoom block of the root */
+  .scroll, .opts, .jig-scroll { touch-action: pan-y; }   /* a scroller keeps the page-zoom block of the root */
   /* the map is not text: no selection, no callout and no grey flash under a finger */
   .stage, .stage * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 }
@@ -525,7 +523,6 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .topbar .fbar { height: 46px; gap: 6px; padding: 0 0 0 13px; border: 1px solid var(--hair); border-radius: 23px; box-shadow: var(--soft); }
   .topbar .fbar:focus-within { outline: none; border-color: var(--ink); }
   .f-ic { display: block; color: var(--muted-2); }
-  .fchips { display: none; }   /* what is applied stands in a row of its own under this one (.chiprow), never in the field */
   .fbar input { min-width: 40px; padding-right: 12px; }
   .fx:not([hidden]) { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; position: relative; z-index: 2; }
   .fx .ic, .ts-x .ic, #time-open .ic, .achip .ic { display: block; }
@@ -626,11 +623,11 @@ body:not(.loading) .loading-note { display: none; }
 .errnote .btn { flex: none; }
 /* a phone's floor for the type a visitor reads: 13 px (the month ticks of the time strip, the chip's two-letter prefix and the map's credit stay small) */
 @media (max-width: 700px) {
-  .eyebrow, .model-tag, .item-meta, .fchip, .lchip, .srcl-row .n, .srcl-h .lab, .srcl-note, .opt .k, .opt .n, .opt-h, .opts .more, .where, .where .mono, .tstrip .ts-row, .tstrip .btn, .tstrip .seg button,
+  .eyebrow, .model-tag, .item-meta, .srcl-row .n, .srcl-h .lab, .srcl-note, .opt .k, .opt .n, .opt-h, .opts .more, .where, .where .mono, .tstrip .ts-row, .tstrip .btn, .tstrip .seg button,
   .pin-card .pin-meta, .tab .num, .small, .sub, .chip, .chip b, .entry-top, .pick .pick-why, .fx-kick, .fx-trail, .fx-sides .rw, .btn, .seg button, .sq.wide, .intro p, .intro button, .intro .howto { font-size: 13px; }
 }
 /* a touch screen with the laptop layout (a phone on its side): the panel ends at the visible screen, also with Safari's bars showing */
-@supports (height: 1dvh) { @media (min-width: 701px) { .side, .fpop.wide { max-height: calc(100dvh - var(--bar) - 24px); } } }
+@supports (height: 1dvh) { @media (min-width: 701px) { .side { max-height: calc(100dvh - var(--bar) - 24px); } } }
 </style>
 </head>
 <body class="loading">
@@ -638,18 +635,14 @@ body:not(.loading) .loading-note { display: none; }
   <div class="brand"><a class="name" href="./">Discourse Atlas</a><a class="byline" href="https://peterkun.com" target="_blank" rel="author noopener">by Peter Kun</a></div>
   <nav class="fnav" aria-label="Back and forward"><button type="button" id="f-back" aria-label="Back" title="Back (key [)" disabled>‹</button><button type="button" id="f-fwd" aria-label="Forward" title="Forward (key ])" disabled>›</button></nav>
   <div class="combo" id="combo">
-    <div class="fbar" id="fbar" role="group" aria-label="What is open, then the filters">
+    <div class="fbar" id="fbar" role="group" aria-label="Find a place, phrase or work">
       <svg class="ic f-ic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.25"/><path d="M12 12l3.75 3.75"/></svg>
-      <span class="fchips" id="f-chips" aria-live="polite"></span>
       <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="search" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" aria-label="Find a place, phrase or work" placeholder="Find a place, phrase or work">
       <button class="fx" type="button" id="f-x" aria-label="Close the list" hidden><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5"/></svg></button>
       <span class="kbd" id="find-kbd" aria-hidden="true">⌘K</span>
-      <span class="frule" aria-hidden="true"></span>
-      <span class="lchips" id="f-lenses" role="group" aria-label="Filters: they change the map and every count, not what is open"></span>
     </div>
     <span class="model-tag" id="find-tag" hidden>named by a model</span>
     <ul class="opts" id="opts" role="listbox" aria-label="Things to find" tabindex="-1" hidden></ul>
-    <div class="fpop" id="f-pop" role="menu" hidden></div>
   </div>
   <nav class="about" aria-label="About the map"><a href="#" data-about="how-h" id="method-link">Method</a></nav>
   <button class="jigbtn" type="button" id="jig-open" aria-pressed="false" title="Open or close the jig (key `, alone)">Jig</button>
@@ -674,7 +667,7 @@ body:not(.loading) .loading-note { display: none; }
     <button class="sq" type="button" data-z="in" aria-label="Zoom in">+</button>
     <button class="sq" type="button" data-z="out" aria-label="Zoom out">&minus;</button>
     <button class="sq wide" type="button" data-z="fit" title="Show the whole map (key 0)">Fit</button>
-    <button class="sq" type="button" id="time-open" aria-label="Time range" aria-controls="time" aria-expanded="false"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.75"/><path d="M9 5.25V9l2.6 1.7"/></svg></button>
+    <button class="sq" type="button" id="time-open" aria-label="Time range" aria-controls="time" aria-expanded="false"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.25 15h13.5M4.5 12.5V9.75M7.5 12.5V4.75M10.5 12.5V7.5M13.5 12.5V10.5"/></svg></button>
   </div>
   <p class="ov attrib" id="attrib" data-fit="1"><span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a><span class="at-more" id="attrib-more" hidden> · <a id="attrib-lic">Licences</a></span></p>
   <p class="ov hint" id="hint" hidden></p>
