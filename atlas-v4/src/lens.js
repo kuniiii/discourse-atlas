@@ -58,12 +58,31 @@ function loupeMove(px, py, cx0, cy0) {
 const drawOverlayNow = () => { if (!st.view) return; if (LP.on && ztl.size) redraw(); else drawOverlay(st.view); };   // titles when zoomed in make way for the lens: a whole frame
 function setTool(t, at) {
   st.tool = t; mapEl.dataset.tool = t; $('tool-lens').setAttribute('aria-pressed', String(t === 'lens'));
-  if (t === 'lens' && !LP.on) { LP.at = performance.now(); const v = st.view; LP.x = at ? at[0] : v.ox; LP.y = at ? at[1] : v.oy; LP.R = phone() ? 70 : LP.R; }
+  if (t === 'lens' && !LP.on) { LP.at = performance.now(); const v = st.view, c = at || focusMid(v) || [v.ox, v.oy]; LP.x = c[0]; LP.y = c[1]; LP.R = phone() ? 70 : LP.R; }
+  if ((t === 'lens') !== LP.on && st.focus.where) redraw();   // the open place's titles in place make way for the lens's own (scene.js titleOps), and come back
   LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1;
   if (!LP.on && st.lensObs) { st.lensObs = null; redraw(); }   // the region names the lens covered come back
   dropHover(t === 'lens' ? 'the lens opened' : 'the tool changed');   // a hover card (the map's or a lens title's) never outlives the tool it came from
   if (t === 'lens') hint(phone() ? 'Lens: tap to move it · tap a title to pin it · the Lens button closes it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes');
   trace('state', 'tool ' + t, 'the Lens button, key L or a long press'); drawOverlayNow();
+}
+/* where the Lens button puts the lens: on the densest part of the open place, phrase or box as it shows on screen
+   (the selected work in view with the most selected works within a lens's radius), so the lens opens on what the
+   visitor is looking at; with nothing open, the middle of the map. The open area's bottom is the screen's: the
+   button lowers the sheet first, and drawLens keeps the circle in the open map */
+function focusMid(v) {
+  if (isEmpty(st.focus)) return null;
+  const fm = fMask(st.focus), lm = lensMask(), mw = MW(), i0 = v.ins, pts = [], R = phone() ? 70 : LP.R, R2 = R * R;
+  for (let i = 0; i < N; i++) {
+    if (M.TW[i] || fm[i] !== 1 || (lm && !lm[i]) || (!mw && !CA.dotInW(M, i, st.win))) continue;   // shown works only: not those the time range or the sources fade
+    const x = VX(v, M.X[i]), y = VY(v, M.Y[i]);
+    if (x > i0.l && x < v.W - i0.r && y > i0.t && y < v.H) pts.push(x, y);
+  }
+  const n = pts.length / 2; if (!n) return null;
+  const step = Math.max(1, Math.ceil(n / 300));   // at most 300 candidates, each against every point: a few ms once per press
+  let best = 0, bk = 0;
+  for (let k = 0; k < n; k += step) { let c = 0; for (let m = 0; m < n; m++) { const dx = pts[2 * m] - pts[2 * k], dy = pts[2 * m + 1] - pts[2 * k + 1]; if (dx * dx + dy * dy <= R2) c++; } if (c > best) { best = c; bk = k; } }
+  return [pts[2 * bk], pts[2 * bk + 1]];
 }
 /* a phone: the button first lowers the sheet to its peek, so the Lens opens in the middle of a map with room for it */
 $('tool-lens').addEventListener('click', () => { const on = st.tool === 'lens'; if (!on && phone() && st.sheet > 0) setSheet(0); setTool(on ? 'pan' : 'lens'); });

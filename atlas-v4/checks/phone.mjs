@@ -693,6 +693,15 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     A.regions.length >= 2 && under === 0 && lensOk(A) && A.named >= 3 && back > A.regions.length, { regions: A.regions.length, under, back, lens: lensBrief(A) });
 }
 await metrics(390, 844);
+// the Lens button with a place open: the lens opens on the densest part of the place as it shows (not the map's
+// middle), and the place's titles in place make way for the lens's own while it is on, then come back
+{ await fresh(); const d = await ev(`(() => { const l = document.querySelector('#entry .door .placelink'); if (!l) return null; const r = l.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; })()`);
+  if (d) { await tap(d[0], d[1]); await sleep(1500); }
+  const t0 = (await ev(`atlasDo.lensFocus()`)).titles; await tapOn('#tool-lens'); await sleep(1500);
+  const L = await ev(`atlasDo.lensFocus()`), A = await ev(`atlasDo.lensAudit()`); await tapOn('#tool-lens'); await sleep(1200);
+  const t1 = (await ev(`atlasDo.lensFocus()`)).titles;
+  ok('the Lens button with a place open: the lens opens on the place (at least as many of its works within reach as at the map’s middle, and some), the place’s titles in place step aside while it is on and come back after; the phone lens’s rules hold',
+    !!d && L.atLens > 0 && L.atLens >= L.atMiddle && t0 > 0 && L.titles === 0 && t1 > 0 && lensOk(A), { door: !!d, ...L, titlesBefore: t0, titlesAfter: t1, lens: lensBrief(A) }); }
 // a tap never goes to a faded work over one drawn in full: with a time range on, 2 px from a faded work and 8 to 14 px
 // from one in the range, the finger opens the one in the range (a mouse there still gets the nearer faded one)
 { await fresh(); await ev(`atlasDo.window(-3); atlasDo.view(10); 1`); await sleep(1200);

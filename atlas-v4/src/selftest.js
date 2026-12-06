@@ -71,6 +71,13 @@ window.atlasDo = {
       card: LP.box && [LP.box.x, LP.box.y, LP.box.x + LP.box.w, LP.box.y + LP.box.h], ctl: R($('zoomctl')), chips: $('chips').hidden ? [] : [...$('chips').children].map(R).filter(Boolean), find: R($('fbar')), sheet: R($('panel')), pin: R(document.getElementById('card')), time: R($('time')), top: v.ins.t, W: v.W, H: v.H, glTop: g.top };
   },
   /* the tap's hit test on a finger: its cost over n points of the open area (ms each, the mean and the slowest) */
+  /* the open selection's shown works within the lens's reach of the lens's centre, and of the map's middle (where the
+     lens opened before it looked for the selection) */
+  lensFocus() {
+    const v = st.view, fm = fMask(st.focus), lm = lensMask(), mw = MW(), R2 = LP.R * LP.R;
+    const at = (x0, y0) => { let n = 0; if (fm) for (let i = 0; i < N; i++) { if (M.TW[i] || fm[i] !== 1 || (lm && !lm[i]) || (!mw && !CA.dotInW(M, i, st.win))) continue; const dx = VX(v, M.X[i]) - x0, dy = VY(v, M.Y[i]) - y0; if (dx * dx + dy * dy <= R2) n++; } return n; };
+    return { atLens: at(LP.x, LP.y), atMiddle: at(v.ox, v.oy), titles: st.titles.length };
+  },
   tapCost(n) {
     const v = st.view, i0 = v.ins, xs = []; let s = 7;
     const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };

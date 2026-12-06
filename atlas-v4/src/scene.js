@@ -164,7 +164,7 @@ function calloutGroups(v, s) {
 }
 function titleOps(v, r, ops, drawn) {
   const f = st.focus, fs = st.fscene;
-  if (!f.where || !fs || fs.drag) return;
+  if (!f.where || !fs || fs.drag || LP.on) return;   // the lens names what it covers: two sets of titles would cross
   const s = v.s0 * v.k, i0 = v.ins, open = [i0.l + 4, i0.t + 4, v.W - i0.r - 4, v.H - i0.b - 4], rd = Math.max(2.2, r + 0.9) + 3.5, labs = [], fixed = [];
   if (st.tagRect) fixed.push({ x: st.tagRect.x - 3, y: st.tagRect.y - 3, w: st.tagRect.w + 6, h: st.tagRect.h + 6 });
   if (phone() && st.ctl) fixed.push({ x: st.ctl.x0 - 4, y: st.ctl.y0 - 4, w: st.ctl.x1 - st.ctl.x0 + 8, h: st.ctl.y1 - st.ctl.y0 + 8 });   // a title never sits under the map's buttons
