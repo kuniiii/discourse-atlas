@@ -153,11 +153,12 @@ function sidesBar(S) {
   const r = S.share, m = S.mapShare;
   /* a sources filter that keeps one group: a 100 to 0 bar says nothing, one line names what the filter keeps */
   if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The sources filter keeps ' + lensWords() + '.' });
+  /* what the bar and its mark mean, for a screen reader and on hover: the header numbers and the lean sentence carry it on screen */
+  const barWords = 'Research ' + fmt.pc(r) + ' of these works; the mark is the whole map' + (timeOn() ? ' in the same time range' : '') + ', Research ' + fmt.pc(m);
   return E('div', { class: 'fx-sides', id: 'fx-sides' },
     E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Research ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'Builders ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
-    E('div', { class: 'fx-bar', role: 'img', 'aria-label': 'Research ' + fmt.pc(r) + ' of these works; the whole map in the same time range ' + fmt.pc(m) + ' Research' },
-      E('span', { style: { width: (100 * r).toFixed(2) + '%', background: COL.side[0] } }), E('span', { style: { flex: '1', background: COL.side[1] } }), E('i', { style: { left: (100 * m).toFixed(2) + '%' } })),
-    E('span', { class: 'tk', text: 'Mark on the bar: the whole map' + (timeOn() ? ' in the same time range' : '') + ', Research ' + fmt.pc(m) }));
+    E('div', { class: 'fx-bar', role: 'img', 'aria-label': barWords, title: barWords },
+      E('span', { style: { width: (100 * r).toFixed(2) + '%', background: COL.side[0] } }), E('span', { style: { flex: '1', background: COL.side[1] } }), E('i', { style: { left: (100 * m).toFixed(2) + '%' } })));
 }
 function trail() {
   const f = st.focus, sep = () => E('span', { 'aria-hidden': 'true', text: '›' }), crumbs = [];
@@ -188,14 +189,12 @@ function countLine(f, S) {
   if (lw) kids.push(', ' + lw);
   return E('p', { class: 'fx-count', id: 'fx-count' }, ...kids, ' ', wTag());
 }
-/* a spot's line: the phrase in all, the share near where it is printed, and the other spots to hop to (biggest first) */
+/* a spot's line: how many of the phrase's works are here, and the other spots to hop to (biggest first) */
 function spotLine(wh) {
-  const os = otherSpots(wh), all = fCount({ where: null, what: { k: 'p', t: wh.t } }).nAll;
-  const under = remember('sunder|' + wh.t, () => { const s = new Set(); for (const j of [wh.j, ...os]) for (const v of spotWhere(j).ids) s.add(v); return s.size; });
+  const os = otherSpots(wh), all = fCount({ where: null, what: { k: 'p', t: wh.t } }).nAll, here = fCount({ where: wh, what: null }).nAll;   // both over all months, under the sources filter
   const chip = (j) => { const o = spotWhere(j), c = spotCluster(j); return E('button', { class: 'chip', type: 'button', dataset: { j: String(j) }, title: 'Open the works around the phrase there: ' + int(o.ids.length) + (o.ids.length === 1 ? ' work' : ' works') + (c >= 0 ? ', most in ' + clusterName(c) : ''), onclick: () => openSpot(j, 'spot') }, 'near ' + CA.clip(spotPlace(j), 34), E('b', { text: int(o.ids.length) })); };
   return E('div', { class: 'fx-spots', id: 'fx-spots' },
-    E('p', { class: 'small', text: 'The works that say “' + phDisp(wh.t) + '” within ' + fmt.one(100 * wh.r) + '% of the map’s width of where the phrase is printed here. ' + int(all) + (all === 1 ? ' work says' : ' works say') + ' it in all. The map prints the phrase ' + (os.length ? (os.length + 1) + ' times' : 'once') + ', and ' + int(under) + ' of those works are near ' + (os.length ? 'one of them.' : 'it.') }),
-    E('p', { class: 'small', id: 'fx-spots-n', text: os.length ? 'The phrase is also printed at ' + os.length + (os.length === 1 ? ' other point' : ' other points') + ' on the map (dashed rings):' : 'The phrase is printed nowhere else on the map.' }),
+    E('p', { class: 'small', text: int(here) + ' of the ' + int(all) + (all === 1 ? ' work that says “' : ' works that say “') + phDisp(wh.t) + '” ' + (here === 1 ? 'is' : 'are') + ' here.' + (os.length ? ' It also comes up near:' : '') }),
     os.length ? E('div', { class: 'chips' }, os.map(chip)) : null);
 }
 function findingParts(f, S) {
@@ -265,7 +264,7 @@ function renderFocus() {
   if (picks) secs.push(picks);
   const stats = picks ? E('section', { class: 'sec', id: 'fx-stats' }) : head;
   if (wh && wh.k === 's') stats.append(spotLine(wh));
-  if (wh && wh.k === 'n') stats.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map (by distance on the map; a paper and its preprint count once).' }));
+  if (wh && wh.k === 'n') stats.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map.' }));
   stats.append(countLine(f, S), sidesBar(S));
   const F = findingParts(f, S);
   if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
@@ -277,7 +276,7 @@ function renderFocus() {
     const ph = phrasesOf(f, 6);
     secs.push(E('section', { class: 'sec', id: 'fx-phrases' }, E('h3', { text: 'Phrases that set it apart' }),
       ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. ' + (touchy() ? 'Tap' : 'Click') + ' to narrow to this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase stands out here.' }),
-      E('p', { class: 'small', text: 'Found by code: phrases far more common in these works than in the other works' + (timeOn() && !weighted() ? ' of this time range' : '') + '. A paper and its preprint count once' + (f.what && f.what.k === 'p' ? '; the phrase itself is left out' : '') + '. The number is how many of these works use the phrase.' })));
+      E('p', { class: 'small', text: 'Phrases far more common in these works than in the others' + (timeOn() && !weighted() ? ' of this time range' : '') + (f.what && f.what.k === 'p' ? '; the phrase itself is left out' : '') + '. The number is how many of these works use it.' })));
   }
   if (wh && (wh.k === 'r' || wh.k === 'c')) { const g = wh.k === 'r' ? REG[wh.id] : CL[wh.id]; if (g.line) secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: g.line }))); }
   const works = panelWorks(f), shown = st.open.fx || 8;

@@ -124,7 +124,7 @@ function paintWindow() {
     const lr = g.querySelector('.lit'), hh = lm ? ph * litM[m] / mx : 0;
     lr.setAttribute('y', TL.top + ph - hh); lr.setAttribute('height', hh);
   }
-  $('time-sub').textContent = mode === 'win' ? 'Works per month; a paper and its preprint count once' + (lm ? '. Dark bars: the works in the focus' : '') + '. Drag across the months to set the time range.' : mode === 'decay' ? 'The line is the weight each month’s works carry: 2^(−age / ' + TM.hl + ').' : 'Click a quarter.';
+  $('time-sub').textContent = mode === 'win' ? 'Works per month' + (lm ? '. Dark bars: the works in the focus' : '') + '. Drag across the months to set the time range.' : mode === 'decay' ? 'The line is the weight each month’s works carry: 2^(−age / ' + TM.hl + ').' : 'Click a quarter.';
 }
 /* a narrow strip (a tablet, a laptop with the panel open): the presets that do not fit beside the range and Play are
    left out, the last first ("Last 3 mo", then "Last 6 mo", then the two years together, then All), so none is cut
@@ -155,8 +155,7 @@ tlEl.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
   const parts = [0, 1, 2, 3, 4].map((l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);
   tip.show([E('div', { text: monthName(m) + ': ' + int(MONTH_TOT.reduce((s, a) => s + a[m], 0)) + ' works' }), E('div', { class: 'tip-sub', text: parts.join(', ') }),
-    !isEmpty(st.focus) ? E('div', { class: 'tip-sub', text: int(fStats().months[m]) + ' of them in the focus' }) : null,
-    E('div', { class: 'tip-sub', text: 'A paper and its preprint count once, in the month the first of the two appeared. Drag across months to set the time range.' })], e.clientX, e.clientY);
+    !isEmpty(st.focus) ? E('div', { class: 'tip-sub', text: int(fStats().months[m]) + ' of them in the focus' }) : null], e.clientX, e.clientY);
 });
 const endBrush = () => { brush = null; };
 tlEl.addEventListener('pointerup', endBrush); tlEl.addEventListener('pointercancel', endBrush);

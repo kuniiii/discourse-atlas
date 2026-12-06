@@ -145,4 +145,4 @@ $('jig-link').addEventListener('click', () => {
 });
 /* the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on a Mac); debug: Cmd+Shift+D (Ctrl elsewhere) */
 document.addEventListener('keydown', (e) => { if (!BUILD.public && e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
-document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); setJigOpen(st.debug); } });   // Cmd+Shift+D opens the jig with the debug view and closes both, in every build (Peter, 5 Dec 2026: "make sure the jig opens with debug"); ` still toggles the jig alone where it exists
+document.addEventListener('keydown', (e) => { if (!BUILD.public && (e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); setJigOpen(st.debug); } });   // Cmd+Shift+D opens the jig with the debug view and closes both; like `, never in a public build (a visitor has no use for the designer's tools)

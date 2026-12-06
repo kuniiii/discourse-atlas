@@ -194,7 +194,7 @@ def static_entry(d, pk, start=True):
                              f'<a class="placelink" href="#pl={p["place"][0]}{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a></p></li>')
                 break
         if doors:
-            out.append('<ul class="start-doors">' + "".join(doors) + '</ul><p class="sub start-foot">Places and picks are chosen by code.</p>')
+            out.append('<ul class="start-doors">' + "".join(doors) + '</ul>')
         out.append('</section>')
         return "".join(out)
     fresh = pk.get("fresh") or {}

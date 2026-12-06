@@ -31,7 +31,7 @@ const ENTRIES = (() => {
   const out = [];
   REG.forEach((r) => out.push({ lit: 'r:' + r.id, kind: 'Region', n: r.works ?? r.n, label: () => r.name, s: ('region ' + r.code + ' ' + r.label.join(' ') + ' ' + r.name).toLowerCase() }));
   CL.forEach((c) => out.push({ lit: 'c:' + c.id, kind: 'Place', n: c.works ?? c.n, label: () => c.name, s: ('cluster ' + c.code + ' ' + c.label.join(' ') + ' ' + c.name).toLowerCase() }));
-  CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Theme', n: k.n, label: () => k.name + ' (a theme across places)', s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
+  CUR.forEach((k) => out.push({ lit: 'k:' + k.id, kind: 'Theme', n: k.n, label: () => k.name, s: ('current ' + k.label.join(' ') + ' ' + k.name).toLowerCase() }));
   /* the sources: a kind (Papers, Talks), a split dish (AI Engineer talks) and each source; choosing one filters to it */
   const src = (units, name, extra) => { let n = 0; for (const x of CA.srcWorks(M, units)) n += x; out.push({ lit: 's:' + units.map((k) => SRC.units[k].key).join(','), units, kind: 'Source', n, label: () => name + ' only', s: ('source ' + name + ' ' + (extra || '')).toLowerCase() }); };
   for (const K of SRC_KINDS) {
@@ -45,7 +45,7 @@ const ENTRIES = (() => {
   return out;
 })();
 const KO = { Region: 0, Place: 1, Theme: 2, Source: 3, Phrase: 4 };
-const KPL = { Region: 'Regions', Place: 'Places', Theme: 'Themes (phrases that go together, across places)', Source: 'Sources', Phrase: 'Phrases', Work: 'Works', Compass: 'Jev compass' };
+const KPL = { Region: 'Regions', Place: 'Places', Theme: 'Themes', Source: 'Sources', Phrase: 'Phrases', Work: 'Works', Compass: 'Jev compass' };
 /* finding yourself: a work by the words of its title in any order, a company by its name, a
    paper by its venue and year ("CHI 2026"), a talk by its event. Each word typed must start a word of the title or of
    its group (venue and year, event, show, YC batch). Titles that start with what was typed, and works whose group is
