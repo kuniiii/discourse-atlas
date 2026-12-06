@@ -10,7 +10,7 @@ and writes a static folder from an allowlist:
   assets/app.<hash>.js       the bundled script, the one data URL pointed at the hashed data file
   assets/app.<hash>.css      the page's CSS, with @font-face for the local fonts first
   assets/atlas.v1.<hash>.json
-  assets/fonts/*.<hash>.woff2, licences/*-OFL.txt     Schibsted Grotesk and Spline Sans Mono (OFL 1.1), from fontsource 5.2.8
+  assets/fonts/*.<hash>.woff2, licences/*-OFL.txt     Schibsted Grotesk, Spline Sans Mono and Source Serif 4 (OFL 1.1), from fontsource 5.2.8
   favicon.svg, favicon.ico, apple-touch-icon.png (static/make_icons.py draws the last two from the first)
   404.html, robots.txt (Disallow all in a draft), _headers (long cache on assets/ and og/, CSP, HSTS, noindex)
   picks.v1.json, p/, method/, og/, data/   plugged in from --plugins when they have been built
@@ -48,8 +48,9 @@ FONTS = [  # family, style, file stem, unicode-range (fontsource 5.2.8's own ran
     ("Schibsted Grotesk", "italic", "schibsted-grotesk-latin-ext-wght-italic", "latin-ext", False),
     ("Spline Sans Mono", "normal", "spline-sans-mono-latin-wght-normal", "latin", True),
     ("Spline Sans Mono", "normal", "spline-sans-mono-latin-ext-wght-normal", "latin-ext", False),
+    ("Source Serif 4", "italic", "source-serif-4-latin-opsz-italic", "latin", True),   # the region names on the map
 ]
-WEIGHTS = {"Schibsted Grotesk": "400 900", "Spline Sans Mono": "300 700"}
+WEIGHTS = {"Schibsted Grotesk": "400 900", "Spline Sans Mono": "300 700", "Source Serif 4": "200 900"}
 RANGES = {
     "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,"
              "U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
