@@ -48,7 +48,7 @@ function tipItem(i) {
 function tipTerm(j) {
   const q = TERMS[j];
   return [E('div', { style: { fontWeight: 600 }, text: phDisp(q[0]) }),
-    E('div', { class: 'tip-sub', text: int(q[3]) + ' of the ' + int(q[5]) + ' works that use it are here.' }),
+    E('div', { class: 'tip-sub', text: int(q[3]) + ' of the ' + int(q[5]) + (q[5] === 1 ? ' work that uses it ' : ' works that use it ') + (q[3] === 1 ? 'is' : 'are') + ' here.' }),
     allNote() ? E('div', { class: 'tip-sub', text: allNote().trim() }) : null,
     E('div', { class: 'tip-pin', text: FJ.wc === 'spot' ? 'Click to open the ' + int(spotWhere(j).ids.length) + ' works here' : 'Click to open the place: ' + clusterName(wordCluster(j).c, 40) })];
 }
