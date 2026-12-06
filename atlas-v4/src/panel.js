@@ -8,9 +8,11 @@ function setTab(t, quiet) {
   t = ['focus', 'about'].concat(COMPASS ? ['compass'] : [], phone() ? ['sources'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
-  if (!quiet) { if (!st.panel) setPanelOpen(true); if (st.sheetMin) setSheet(1); renderPanel(); scheduleHash(); }
+  if (!quiet) { if (!st.panel) setPanelOpen(true); renderPanel(); scheduleHash(); }
 }
-for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => { setTab(b.dataset.tab); scrollEl.scrollTop = 0; });
+/* a phone: a tap on a tab while the sheet stands at its lowest stop brings it up. Only the visitor's own tap on the
+   sheet does that: a tab that changes for another reason (a focus opened on the map, a question asked) leaves the sheet where it is */
+for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => { if (st.sheetMin) setSheet(1); setTab(b.dataset.tab); scrollEl.scrollTop = 0; });
 function paintTabs() { $('tab-focus-n').textContent = isEmpty(st.focus) ? '' : fmtW(fStats().n); }
 function renderPanel(keepScroll) {
   const scroll = scrollEl.scrollTop, parts = [];
@@ -46,6 +48,7 @@ function sheetMark() {
   st.sheetMin = st.sheet === 0;
   document.body.classList.toggle('sheet-min', st.sheet === 0); document.body.classList.toggle('sheet-full', st.sheet === 2);
   $('grab').setAttribute('aria-expanded', String(st.sheet > 0));
+  if (st.sheet > 0) $('tab-focus').classList.remove('is-new');   // the sheet is up: what the Focus tab's mark pointed at is on screen
 }
 function setSheet(n, fromPx) {
   n = Math.max(0, Math.min(2, n | 0));
@@ -296,6 +299,7 @@ function renderFocus() {
    Method page. */
 const aboutOpen = {};   // the parts a visitor opened: the panel is built again on every change, and they stay open
 function showAbout(id) {   // a link to one part: the tab, that part open, its heading at the top
+  if (st.sheetMin) setSheet(1);   // a phone: the visitor asked for this part by a link, so a lowered sheet comes up to show it (as for a tab's own tap)
   aboutOpen[id] = true; setTab('about');
   const h = $(id), s = h && h.closest('.sec');
   if (s) scrollEl.scrollTop += s.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top;

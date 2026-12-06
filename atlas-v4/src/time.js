@@ -16,7 +16,7 @@ function setWindow(w, quiet) {
   const a = Math.max(0, Math.min(LASTM, Math.min(w[0], w[1]))), b = Math.max(0, Math.min(LASTM, Math.max(w[0], w[1])));
   const was = st.win.join('.');
   st.win = [a, b];
-  if (was !== st.win.join('.')) { st.timeAt = performance.now(); trace('state', 'window ' + winText(st.win), quiet ? 'play or strip' : 'time strip or lens'); }
+  if (was !== st.win.join('.')) trace('state', 'window ' + winText(st.win), quiet ? 'play or strip' : 'time strip or lens');
   if (quiet) return;
   paintWindow(); paintLegend(); paintTabs(); countsChanged(); scheduleHash();
   schedulePanel();
@@ -32,7 +32,6 @@ function shiftWindow(d) {
 }
 function setTimeMode(tm, hl) {
   stopPlay();
-  st.timeAt = performance.now();
   TM.tm = TM_OK.tm.includes(tm) ? tm : 'win';
   if (hl && TM_OK.hl.includes(String(hl))) TM.hl = String(hl);
   if (TM.tm === 'decay') st.win = [0, LASTM];

@@ -193,13 +193,15 @@ window.atlasSelfTest = async function () {
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
   ok('opens on the whole map: no starting box, an empty bar, the About tab with the start in the panel; the Focus tab shows the whole map', loadKey === '|' && !$('f-chips').children.length && tab0 === 'about' && (PK ? startKind0 === 'start' : true) && !$('entry') && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, tab0, startKind0, !!$('entry')]);
   ok('no echoes on the page a visit opens: they stay behind #entry=e', echo0 === 0 && st.entry === ENTRY_DEF && ENTRY_DEF === 'b', [echo0, st.entry]);
-  ok('a laptop: the find field has no back-out button and the top bar no byline (both are the phone\u2019s)', fx0 === 'none' && byline0 === 'none' && !document.body.classList.contains('has-filt') && !document.body.classList.contains('find-on'), [fx0, byline0]);
+  ok('a laptop: the find field has no back-out button and the top bar no byline (both are the phone\u2019s)', fx0 === 'none' && byline0 === 'none' && !$('chips').children.length && getComputedStyle($('chips')).display === 'none' && !document.body.classList.contains('chips-on') && !document.body.classList.contains('find-on'), [fx0, byline0, $('chips').children.length]);
   { // Esc on a laptop keeps its meaning: it never lifts the time range or the sources filter
     setWindow([NM - 6, LASTM]); setSources([0], 'self test'); await frame2();
     mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2();
     const kept = timeOn() && st.win[0] === NM - 6 && st.lens.src.length === 1, shown = getComputedStyle($('f-x')).display;
+    /* the phone's row of chips stays empty and out of the layout on a laptop, also while a range and a filter are on */
+    const chipsN = $('chips').children.length, chipsD = getComputedStyle($('chips')).display, chipsB = document.body.classList.contains('chips-on');
     setWindow([0, LASTM]); setSources([], 'self test'); await frame2();
-    ok('Esc on a laptop leaves the time range and the sources filter alone, and no back-out button shows for them', kept && shown === 'none', [kept, shown]); }
+    ok('Esc on a laptop leaves the time range and the sources filter alone, and no back-out button and no chip of the phone\u2019s row shows for them', kept && shown === 'none' && chipsN === 0 && chipsD === 'none' && !chipsB, [kept, shown, chipsN, chipsD, chipsB]); }
   // the start (entry.js): three findings, each three place links and one top pick with its link; no "Mixed:" door
   if (PK) {
     ok('first paint: the start was in the page as plain HTML before the script, word for word what the script draws', !!st.staticEntry && st.staticEntry === startText0 && (!$('poster') || $('poster').dataset.off === '1'), (() => { const a = st.staticEntry || '', b = startText0; let k = 0; while (k < a.length && a[k] === b[k]) k++; return [k, a.slice(k - 10, k + 40), b.slice(k - 10, k + 40), !$('poster')]; })());
@@ -956,7 +958,7 @@ window.atlasSelfTest = async function () {
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };
 window.atlasState = () => ({ view: { ...st.view, ins: undefined }, focus: focusKey(st.focus), title: focusTitle(st.focus), n: fStats().n, F: { ...FJ }, src: st.lens.src.slice(), ask: !!st.ask, offer: !!st.offer,
-  treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheet: st.sheet, sheetMin: st.sheetMin,
+  treat: st.treat, hist: { at: hist.at, top: hist.top }, picked: st.picked, hover: st.hover && { kind: st.hover.kind, id: st.hover.id }, tab: st.tab, jig: st.jig, panel: st.panel, sheet: st.sheet, sheetMin: st.sheetMin, tag: st.fscene && st.fscene.tag ? [st.fscene.tag.name, st.fscene.tag.sub] : null,
   drawn: st.drawn.length, drawnKinds: [...new Set(st.drawn.map((L) => L.kind))], lastDrawMs: st.lastDrawMs, J: { ...J }, dpr, cw: glc.width, ch: glc.height,
   sprites: sprites.size, pages: spritePages.length, lstats: { ...lstats }, titles: st.titles.length, tool: st.tool, lens: { on: LP.on, held: LP.held, stats: LP.stats },
   compass: { on: cx.on, status: cx.status, label: cx.label, from: cx.res && cx.res.from, marked: st.drawn.filter((L) => L.kind === 'cp').length } });

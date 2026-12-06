@@ -109,7 +109,7 @@ function hoverDotCentre(i) { const v = st.view; return [VX(v, M.X[i]) * dpr * v.
 let pinEl = null, pinFor = -1;
 function renderPin(force) {
   const i = st.picked;
-  if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; document.body.style.removeProperty('--pin-h'); if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
+  if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; document.body.style.removeProperty('--pin-h'); markCtl();   /* the map's buttons stand lower again, and are back if they gave way to the card */ if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
   if (pinEl && pinFor === i && !force) return;
   if (pinEl) pinEl.remove();
   const g = CL[M.C[i]];
@@ -135,16 +135,12 @@ function dotClear(i) {
   if (y < top - 16 || top < v.ins.t + 60) return;
   flyTo(clampV({ ...v, cy: v.cy + (y - (v.ins.t + (top - v.ins.t) / 2)) / (v.s0 * v.k) }), 260);
 }
-/* a phone: a work that was just pinned must show its card. When the card has no room over the half sheet (a short
-   screen, or a long card), the sheet goes down to its lowest stop, where the card and the map's buttons both fit.
-   Unpinning brings the sheet back up if it is still down (pinBack) */
+/* a phone: a work that was just pinned must show its card. Only when the card itself has no room between the top row
+   (and the chips under it) and the half sheet, on a short screen, the sheet goes down to its lowest stop, where the
+   card fits. It stays there when the work is unpinned: only the visitor brings the sheet up again */
 function pinRoom() {
   if (!phone() || st.picked < 0 || st.sheet !== 1 || !pinEl || !pinEl.hidden || placePin.drag) return;
-  setSheet(0); st.pinLow = true; dotClear(st.picked);
-}
-function pinBack() {
-  const low = st.pinLow; st.pinLow = false;
-  if (low && phone() && st.sheet === 0 && !st.timeOpen) setSheet(1);
+  setSheet(0); dotClear(st.picked);
 }
 /* the drawn X of the find field, for the buttons a phone shows it on */
 function xIcon() { const s = S('svg', { class: 'ic', viewBox: '0 0 18 18', 'aria-hidden': 'true' }); s.append(S('path', { d: 'M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5' })); return s; }
@@ -163,15 +159,16 @@ function placePin() {
   if (phone()) {
     /* a phone: the card is docked over the sheet (over the time strip while that is open), not beside its dot, and it
        stays while the map moves; it is away while the sheet is dragged and at the full stop, where there is no map left */
-    const up = stripUp(), edge = up ? innerHeight - $('time').getBoundingClientRect().top : sheetH(), z = $('zoomctl');
+    const up = stripUp(), edge = up ? innerHeight - $('time').getBoundingClientRect().top : sheetH();
     pinEl.hidden = st.sheet > 1 || !!placePin.drag;
     Object.assign(pinEl.style, { left: '', top: 'auto', bottom: Math.round(edge + (up ? 8 : 12)) + 'px' });
-    /* the map's buttons stand above the card. On a short screen with the sheet at half there is no room for both under
-       the top row: the card then waits out of sight (the buttons never rise under the find field or off the screen), and a
-       new pin lowers the sheet so both fit (pinRoom) */
+    /* the card needs its own height under the top row and the chips for what is applied. Where it has none (a short
+       screen with the sheet at half) it waits out of sight, and a new pin lowers the sheet (pinRoom). The map's
+       buttons stand above the card; where the card fits but they do not, the buttons give way while the work is
+       pinned and the sheet stays where it is (view.js: markCtl) */
     if (!pinEl.hidden) {
-      const zTop = innerHeight - (sheetH() + 26 + (up ? ($('time').offsetHeight || 80) + 10 : 0)) - z.offsetHeight - (pinEl.offsetHeight + 8);
-      if (zTop < topRow() + 8) pinEl.hidden = true;
+      const top = topRow() + 8 + chipRoom(), cardTop = innerHeight - Math.round(edge + (up ? 8 : 12)) - pinEl.offsetHeight;
+      if (cardTop < top) pinEl.hidden = true;
     }
     document.body.style.setProperty('--pin-h', pinEl.hidden ? '0px' : (pinEl.offsetHeight + 8) + 'px');
     markCtl();

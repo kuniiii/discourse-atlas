@@ -3,7 +3,7 @@
    sheet's Sources tab. The list: presets (Research and Builders among them), then each kind with its sources, every one with
    its works in the time range and a checkbox. Nothing checked is every source. The filter fades the dots outside it, and
    every count, the panel, the picks, find and the address (#src=chi,uist) follow it.
-   Exports: SRC_KINDS, SRC_PRESETS, srcIdx, setSources, toggleUnits, srcWords, srcFromAddr, srcToAddr, srcListEl,
+   Exports: SRC_KINDS, SRC_PRESETS, srcIdx, setSources, toggleUnits, srcWords, srcChip, srcFromAddr, srcToAddr, srcListEl,
    paintSrcList, srcN. */
 const SRC_STREAM = (() => { const s = new Int8Array(SRC.units.length).fill(-1); for (let i = 0; i < N; i++) if (s[SRC.UI[i]] < 0) s[SRC.UI[i]] = M.STR[i]; return s; })();
 /* the kinds in their order (papers first), each with its dishes; a kind of one source shows as one row */
@@ -42,6 +42,13 @@ function srcWords(idx) {
   for (const d of SRC.dishes) if (d.split && d.units.length > 1 && d.units.every(has) && kindOf(d.units[0]).dishes.length > 1) { parts.push(d.label); d.units.forEach((k) => left.delete(k)); }
   for (const k of SRC_ORDER) if (left.has(k)) parts.push(unitName(k));
   return parts.length <= 3 ? andList(parts) : parts.slice(0, 2).join(', ') + ' and ' + (parts.length - 2) + ' more';
+}
+/* the filter as a phone's chip says it, as short as it can be said: Research or Builders alone, one preset or one
+   source with "only" (Hacker News only), any other set by its count (3 sources) */
+function srcChip() {
+  const idx = normUnits(srcIdx()), p = SRC_PRESETS.find((q) => q.key !== 'all' && sameSet(normUnits(q.units), idx));
+  if (p) return p.key === 'research' || p.key === 'builders' ? p.name : p.name + ' only';
+  return idx.length === 1 ? unitName(idx[0]) + ' only' : idx.length + ' sources';
 }
 /* ---------- the address: #src=chi,uist; a data group's key stands for its sources when all of them are in ---------- */
 const SRC_GROUPS = GR.map((g) => ({ key: g.key, units: CA.unitsOfGroup(M, g.key) })).filter((g) => g.units.length > 1 && !SRC.byKey.has(g.key))
@@ -82,7 +89,7 @@ function setSources(idx, how) {
   idx = normUnits(idx);
   const keys = idx.map((k) => SRC.units[k].key);
   if (keys.join(',') !== st.lens.src.join(',')) {
-    st.lens.src = keys; st.srcAt = performance.now();
+    st.lens.src = keys;
     trace('state', 'sources = ' + (keys.join(',') || 'all'), how || 'the sources list');
     paintWindow(); paintLegend(); paintTabs(); renderPanel(true); countsChanged(); scheduleHash();
     $('live').textContent = 'Sources: ' + (srcWords(idx) || 'all') + '. ' + fmtW(fStats().n) + ' works in the focus.';

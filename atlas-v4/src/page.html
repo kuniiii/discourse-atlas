@@ -63,9 +63,9 @@ button { font-family: inherit; color: var(--ink); }
 /* ---------- the top bar ---------- */
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); display: flex; align-items: center; gap: 16px; padding: 0 14px 0 18px; background: var(--ground); border-bottom: 1.5px solid var(--ink); font-size: 14px; }
 .topbar .name { font-weight: 600; white-space: nowrap; color: inherit; text-decoration: none; }
-/* a phone's own parts (the maker under the name, the X in the find field, the time button, the icons): away here, the phone block shows them */
+/* a phone's own parts (the maker under the name, the X in the find field, the row of chips for what is applied, the time button, the icons): away here, the phone block shows them */
 .brand { display: contents; }
-.byline, .fx, .ffilt, .ts-hint, .ts-x, #time-open { display: none; }
+.byline, .fx, .chiprow, .ts-hint, .ts-x, #time-open { display: none; }
 .ic { display: none; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ic-play { fill: currentColor; }
 .topbar nav.about { display: flex; gap: 16px; margin-left: auto; flex: none; }
@@ -382,8 +382,6 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   body.sheet-min { --sheet: var(--peek); }
   .topbar nav.about, .fnav, .fbar .kbd, .frule, .lchips, .jigbtn { display: none; }   /* the browser's own Back does what the two arrows do */
   .fbar input { font-size: 16px; text-overflow: ellipsis; }   /* under 16 px Safari zooms the page when the field takes focus */
-  .fchip { max-width: none; padding-right: 8px; }   /* a chip is cut only by the field's own width (the hint gives way first) */
-  .fchip button { display: none; }   /* one X, at the field's right end, backs out of what a chip names */
   .jig { width: min(86vw, 300px); box-shadow: 4px 0 0 var(--ink); }
   .dock-tab, .side-x { display: none; }   /* the sheet can be lowered, never lost: no close and no tab to bring it back */
   .side { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: none; height: var(--sheet); border-width: 1.5px 0 0; box-shadow: 0 -3px 0 var(--ink); }
@@ -519,25 +517,42 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .topbar .name { display: block; position: relative; z-index: 1; height: auto; font-size: 16px; line-height: 20px; pointer-events: auto; }
   .topbar .name::after { content: ""; position: absolute; inset: -20px -6px -4px -12px; }
   .byline { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); text-decoration: none; pointer-events: auto; padding: 0 12px 30px 0; margin: 0 -12px -30px 0; }
-  body.find-on .brand { display: none; }   /* the field takes the whole row only while it is typed in; beside a chip the name stays */
+  /* while chips stand under the top row the byline gives way: its finger band would reach into the row, and a band cut
+     short is too small for a finger. The name stays; the maker's line stays in the sheet's foot */
+  body.chips-on:not(.find-on):not(.sheet-full) .byline { display: none; }
+  body.find-on .brand { display: none; }   /* the field takes the whole row only while it is typed in */
   .combo { pointer-events: auto; }
   .topbar .fbar { height: 46px; gap: 6px; padding: 0 0 0 13px; border: 1px solid var(--hair); border-radius: 23px; box-shadow: var(--soft); }
   .topbar .fbar:focus-within { outline: none; border-color: var(--ink); }
   .f-ic { display: block; color: var(--muted-2); }
-  .fchips:empty, .ffilt:empty { margin-left: -6px; }   /* an empty holder takes no gap */
-  body.has-focus .f-ic, body.has-filt .f-ic { display: none; }
+  .fchips { display: none; }   /* what is applied stands in a row of its own under this one (.chiprow), never in the field */
   .fbar input { min-width: 40px; padding-right: 12px; }
-  /* a chip takes the field's free width before it is cut: the hint gives way first ("Find", then no hint at all), and
-     the field keeps 10 px of the row beside the chip. Its own box is a finger wide all the same (the X's box covers
-     6 px of it): it reaches 40 px back over the chip's end, where a tap opens the field like anywhere else on the chip */
-  body.has-focus .fbar input, body.has-filt .fbar input { flex-basis: 50px; min-width: 50px; margin-left: -40px; padding: 0 0 0 40px; position: relative; z-index: 1; }
-  body.has-focus .topbar .fbar, body.has-filt .topbar .fbar { padding-left: 10px; }
   .fx:not([hidden]) { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; position: relative; z-index: 2; }
-  .fx .ic, .ts-x .ic, #time-open .ic { display: block; }
-  /* a filter that is on and that the X would lift: named in the field, quieter than a focus chip */
-  .ffilt { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; }
-  .fq { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 28px; line-height: 26px; padding: 0 8px; border: 1px solid var(--hair); border-radius: 14px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }   /* sized so the longest range ("Sep 2025 to May 2026") is whole beside the name at 390 px */
-  .fq[data-filt="src"] { flex-shrink: 200; }   /* a long list of sources gives way first; a time range is cut only when it cannot fit alone */
+  .fx .ic, .ts-x .ic, #time-open .ic, .achip .ic { display: block; }
+  /* what is applied (the open place, the phrase, the time range, the sources filter): one row of chips under the top
+     row, centred, on the map with the find field's look. A chip is one button: a tap removes the thing it names and
+     nothing else (find.js). The row takes no taps between its chips, a chip keeps its whole text: a name wider
+     than the screen takes two lines (a third is cut with an ellipsis), and more chips than fit wrap to another centred line. Away while the field is typed in and
+     while the sheet covers the map */
+  .chiprow { position: fixed; z-index: 28; top: calc(var(--bar) + 6px); left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px));
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: none; }
+  body.find-on .chiprow, body.sheet-full .chiprow { visibility: hidden; }
+  .achip { position: relative; display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 44px; max-width: 100%; min-height: 40px; padding: 2px 9px 2px 14px;
+    border: 1px solid var(--hair); border-radius: 20px; background: var(--white); box-shadow: var(--soft); color: var(--ink); font: inherit; font-size: 14px; line-height: 17px; text-align: left; cursor: pointer; pointer-events: auto; }
+  .achip::after { content: ""; position: absolute; inset: -3px -1px; }   /* a finger's height (44 px) around the 40 px chip: 2 px past its border above and below; the row's 6 px gap keeps two lines apart */
+  .achip:active { background: var(--surface-2); }
+  .achip .an { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; }
+  .achip .ic { width: 16px; height: 16px; color: var(--muted-2); }
+  /* a focus that was opened or changed while the sheet stood at its lowest stop: the sheet stays where the visitor
+     left it, and the Focus tab says there is something new: its count turns to ink in a medium weight, and a rule is
+     drawn under it once, left to right. No dot: a dot on the Filters tab says a filter is on, which is another thing */
+  .tab.is-new .num { position: relative; color: var(--ink); font-weight: 500; }
+  .tab.is-new .num::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px; background: var(--ink); transform-origin: 0 50%; animation: tab-new .3s ease-out 1; }
+  @keyframes tab-new { from { transform: scaleX(0); } }
+  /* the map's buttons have no room between the chips and the sheet (a pinned work's card over the half sheet, or three
+     lines of chips on a short screen): they give way (view.js: markCtl) and are back when the card closes or a chip
+     goes. Kept in the layout, so their height can be read */
+  body.ctl-away .zoomctl { visibility: hidden; pointer-events: none; }
   /* the map's buttons: one stack, a hairline between them */
   .zoomctl { gap: 0; justify-items: stretch; background: var(--white); border: 1px solid var(--hair); border-radius: 12px; box-shadow: var(--soft); overflow: hidden; }
   .zoomctl .sq { width: 46px; height: 46px; border: 0; box-shadow: none; background: none; position: relative; }
@@ -625,9 +640,9 @@ body:not(.loading) .loading-note { display: none; }
   <div class="combo" id="combo">
     <div class="fbar" id="fbar" role="group" aria-label="What is open, then the filters">
       <svg class="ic f-ic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.25"/><path d="M12 12l3.75 3.75"/></svg>
-      <span class="fchips" id="f-chips" aria-live="polite"></span><span class="ffilt" id="f-filt"></span>
+      <span class="fchips" id="f-chips" aria-live="polite"></span>
       <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="search" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" aria-label="Find a place, phrase or work" placeholder="Find a place, phrase or work">
-      <button class="fx" type="button" id="f-x" aria-label="Back out one step" hidden><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5"/></svg></button>
+      <button class="fx" type="button" id="f-x" aria-label="Close the list" hidden><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5"/></svg></button>
       <span class="kbd" id="find-kbd" aria-hidden="true">⌘K</span>
       <span class="frule" aria-hidden="true"></span>
       <span class="lchips" id="f-lenses" role="group" aria-label="Filters: they change the map and every count, not what is open"></span>
@@ -639,6 +654,7 @@ body:not(.loading) .loading-note { display: none; }
   <nav class="about" aria-label="About the map"><a href="#" data-about="how-h" id="method-link">Method</a></nav>
   <button class="jigbtn" type="button" id="jig-open" aria-pressed="false" title="Open or close the jig (key `, alone)">Jig</button>
 </header>
+<div class="chiprow" id="chips" role="group" aria-label="What is applied: a tap removes one" hidden></div>
 <main class="stage" id="map">
   <img class="poster" id="poster" src="poster.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
   <canvas id="gl" tabindex="0" role="application" aria-roledescription="map" aria-label="Map of every work as a dot" aria-describedby="keys"></canvas>

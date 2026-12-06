@@ -26,7 +26,7 @@ glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.le
 sizeCanvas();
 st.xOk = true;   // every module is in: the X may read them
 st.tab = 'about';   // a visit starts on About: what this is, how to use it, three works to open. An address that names a focus, a work or a filter opens Focus (applyHash)
-if (location.hash && location.hash.length > 2) applyHash(location.hash);
+if (location.hash && location.hash.length > 2) applyHash(location.hash, true);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;
 st.staticEntry = $('entry') ? $('entry').textContent : '';   // build.py's start, for the self test to compare
 paintBar(); paintLegend(); renderTimeline(); setTab(st.tab, true); renderPanel(); renderPin();

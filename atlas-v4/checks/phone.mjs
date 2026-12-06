@@ -3,9 +3,10 @@
 // bar, there at all times; the About tab's one line and two works with links, also while the data is still loading, and at 360 x 640),
 // layout, a one-finger pan and a pinch above the half sheet, a tap that pins a dot's card, the lens from its button (a
 // tap moves it, a tap on a title pins), the sheet's three stops (dragged by its head, the handle's tap, a tab's tap), a
-// new focus raising it, its Filters tab, a long press, a shared place link, the time strip behind its button, the
-// X in the find field that backs out one step at a time, the name as the way back to the start, the browser's Back to
-// the start, and a pinned work on short screens.
+// new focus leaving it where it is and marking the Focus tab, its Filters tab, a long press, a shared place link, the
+// time strip behind its button, the row of chips under the top row (what is applied; one tap removes one), the X in the
+// find field for what is typed, the name as the way back to the start, the browser's Back to the start, and a pinned
+// work on short screens.
 //   node atlas-v4/checks/phone.mjs --cdp PORT [--url BASE] [--no-shots]   ->  checks/phone.json, checks/shots/phone-*.png
 // --no-shots: the checks without pictures (when a session's screenshot budget is spent)
 // PORT: a Chrome started with --remote-debugging-port. BASE: the atlas-v4 folder over http (ATLAS_URL; default
@@ -176,10 +177,51 @@ await ev(`atlasApi.setFocus('|'); atlasDo.view(1, 0.5, 0.5); 1`); await sleep(50
   O.td = await ev(`getComputedStyle(document.getElementById('time')).display`);
   ok('at half the time strip is hidden; Lens, Fit and the time button stand over the sheet, clear of the handle’s 24 px finger band; no maker line beside them, no close x, no dock tab, no plus and minus on a phone',
     O.td === 'none' && O.zoom[3] <= O.panel[1] - 24 && O.attrib === 'none' && O.x === 'none' && O.tab === 'none' && O.z === 3, O); }
-// a new focus raises the sheet from its peek to half, with a pick on screen and no second tap: a place, a region name, a phrase
+// a new focus leaves the sheet where it is. From its peek, a tap on a place, a region name or a word opens it on the map, marks the
+// Focus tab (its count in ink, a rule drawn under it once; no dot) and puts a chip under the top row; the tab's own tap is what brings the sheet up
 const picks = async () => { await settled(); return ev(`(() => { const s = atlasState(), p = document.getElementById('panel').getBoundingClientRect(); const n = [...document.querySelectorAll('#scroll a.item-title')].filter((el) => { const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && !!t && (t === el || el.contains(t)); }).length;
   return { focus: s.focus, stop: s.sheet, h: Math.round(p.height), title: (document.getElementById('fx-title') || {}).textContent || '', picks: n, list: !!document.getElementById('fx-picks') }; })()`); };
 const toPeek = async () => { await ev(`document.getElementById('card-close') && document.getElementById('card-close').click(); atlasApi.setFocus('|'); 1`); await sleep(250); if ((await st()).sheet !== 0) await tapOn('#grab'); };
+// what is applied, as the page shows it: the row of chips under the top row (each chip's kind, words, label and box),
+// the find field's own X, the Focus tab's mark, the sheet, and the map's buttons and labels around the row
+const chips = () => ev(`(() => { const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); }, top = (el) => { const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!t && (t === el || el.contains(t)); };
+  const row = document.getElementById('chips'), on = !row.hidden && getComputedStyle(row).visibility === 'visible' && row.getClientRects().length === 1, t = document.getElementById('tab-focus'), x = document.getElementById('f-x'), xOff = x.hidden && !x.getClientRects().length, s = atlasState(), f = document.getElementById('find'),
+    nm = document.querySelector('.topbar .name'), by = document.querySelector('.topbar .byline'), num = t.querySelector('.num'), mk = getComputedStyle(num, '::after'), dot = getComputedStyle(num, '::before'), c = document.getElementById('card'), q = on ? R(row) : null, z = document.getElementById('zoomctl');
+  const ink = (() => { const e = document.createElement('i'); e.style.color = 'var(--ink)'; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; })();
+  return { row: q, kids: row.children.length,
+    chips: on ? [...row.children].map((e) => { const n = e.querySelector('.an'), r = R(e), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, own = (y) => { const h = document.elementFromPoint(cx, y); return !!h && (h === e || e.contains(h)); };
+      /* the finger band, as a finger finds it: walked px by px up and down from the chip's middle while the chip still takes the tap */
+      let up = 0, dn = 0; while (up < 30 && own(cy - up - 1)) up++; while (dn < 30 && own(cy + dn + 1)) dn++;
+      /* a tap anywhere on a chip is that chip's: its four corners (3 px in) and its top edge (1 px in, every 4 px), where the
+         finger band of the maker's link under the name could reach over it. The points that give another element are counted */
+      const b = e.getBoundingClientRect(), mine = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); }, pts = [[b.left + 3, b.top + 3], [b.right - 3, b.top + 3], [b.left + 3, b.bottom - 3], [b.right - 3, b.bottom - 3]];
+      for (let x = b.left + 3; x <= b.right - 3; x += 4) pts.push([x, b.top + 1]);
+      const cs = getComputedStyle(n), lh = parseFloat(cs.lineHeight) || 17;
+      return { kind: e.dataset.chip, text: e.textContent.trim(), label: e.getAttribute('aria-label'), tag: e.tagName, r, whole: n.scrollWidth <= n.clientWidth + 0.5 && n.scrollHeight <= n.clientHeight + 0.5, lines: Math.round(n.clientHeight / lh), top: top(e), icon: e.querySelectorAll('svg').length, hit: up + dn + 1, edge: pts.filter((q) => !mine(q[0], q[1])).length }; }) : [],
+    /* what the map drew under the row: anything at all whose box meets a chip, and any name or title (all but the small words, which the map
+       may draw beside a chip) whose box reaches into the row's band from edge to edge */
+    under: on ? atlasDrawn().filter((L) => { const m = (b) => L.y - L.h / 2 < b[3] - 0.5 && L.y + L.h / 2 > b[1] + 0.5 && L.x - L.w / 2 < b[2] - 0.5 && L.x + L.w / 2 > b[0] + 0.5; return [...row.children].some((e) => m(R(e))) || (L.kind !== 't' && L.kind !== 'm' && m(q)); }).map((L) => [L.kind, L.text, Math.round(L.x), Math.round(L.y)]) : [],
+    inField: document.getElementById('f-chips').getClientRects().length + document.querySelectorAll('#fbar .fchip, #fbar .fq').length, fx: xOff ? '' : x.getAttribute('aria-label') || '?', fbarLabel: document.getElementById('fbar').getAttribute('aria-label'), fxr: xOff ? null : R(x), fxTop: !xOff && top(x), fxIcon: x.querySelectorAll('svg').length, fxWords: x.innerText.trim(),
+/* the Focus tab's mark: its count in ink and a medium weight, one rule under it (2 px or less, as wide as the count), and no dot */
+    mark: t.classList.contains('is-new'), markDot: dot.content !== 'none' && dot.content !== 'normal', markInk: getComputedStyle(num).color === ink && getComputedStyle(num).fontWeight === '500', markRule: mk.content !== 'none' && mk.content !== 'normal' && parseFloat(mk.height) > 0 && parseFloat(mk.height) <= 2 && Math.abs(parseFloat(mk.width) - num.getBoundingClientRect().width) < 1, markAnim: [mk.animationName, mk.animationDuration, mk.animationIterationCount].join(' '), tabText: t.textContent.replace(/\\s+/g, ' ').trim(),
+    name: nm.getClientRects().length, by: by.getClientRects().length, nameR: R(nm), byR: R(by), byW: (() => { const g = document.createRange(); g.selectNodeContents(by); const b = g.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v * 10) / 10); })(),
+    /* the name and the maker's link still take a tap at their own words (a chip may reach over the lower part of the link's finger band, never its words) */
+    wordsHit: (() => { const at = (el) => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), t = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); return !!t && (t === el || el.contains(t)); }; return at(nm) && (!by.getClientRects().length || at(by)); })(), fbar: R(document.getElementById('fbar')), zoom: R(z), zoomOn: getComputedStyle(z).visibility === 'visible', panel: R(document.getElementById('panel')), card: c && !c.hidden && c.getClientRects().length ? R(c) : null,
+    sheet: s.sheet, mapTag: s.tag, focus: s.focus, title: s.title, src: s.src.join(','), range: document.getElementById('win-text').textContent, picked: s.picked >= 0, val: f.value, typing: document.activeElement === f, list: !document.getElementById('opts').hidden, w: innerWidth, sw: document.documentElement.scrollWidth }; })()`);
+const kinds = (q) => q.chips.map((c) => c.kind).join(',');
+// the Focus tab's mark, whole: the class, the count in ink at a medium weight, the rule under it, and no dot
+const marked = (q) => q.mark && q.markInk && q.markRule && !q.markDot;
+// the row's lines of chips, top to bottom
+const lines = (q) => { const m = new Map(); for (const c of q.chips) { const k = Math.round(c.r[1]); m.set(k, [...(m.get(k) || []), c]); } return [...m.values()]; };
+// the row as it has to stand at a screen W wide: under the top row (under the field and the name; the byline gives way while the row shows, since its
+// finger band would reach into the row), each line centred within 2 px, every chip one labelled button at least 40 px tall (44 px with its finger band) and
+// 44 px wide, on top at its middle, at its four corners and all along its top edge (nothing of the top row reaches into it), at least
+// 8 px from each edge, its name on one line or two; nothing the map drew under a chip, no name or title in the row's band, the map's buttons under it
+// (while they show: they give way to a pinned card that leaves them no room), a pinned card under it too
+const rowOk = (q, W) => !!q.row && q.chips.length > 0 && q.row[1] >= q.fbar[3] && q.row[1] >= q.nameR[3] + 8 && q.by === 0 && q.wordsHit && q.sw <= W && q.inField === 0
+  && lines(q).every((l) => Math.abs((l[0].r[0] + l[l.length - 1].r[2]) / 2 - W / 2) <= 2)
+  && q.chips.every((c) => c.tag === 'BUTTON' && c.r[3] - c.r[1] >= 39.95 && c.hit >= 44 && c.r[2] - c.r[0] >= 43.95 && c.r[0] >= 7.95 && c.r[2] <= W - 7.95 && c.top && c.edge === 0 && c.lines >= 1 && c.lines <= 2 && c.icon === 1 && c.label === 'Remove ' + c.text)
+  && (!q.zoomOn || q.zoom[1] >= q.row[3]) && (!q.card || q.card[1] >= q.row[3]) && q.under.length === 0;
 { // a place: at this zoom a tap on open map (no word, no dot under the finger) opens the place there. The points tried
   // are the ones farthest from any dot and word; each try is one tap from a fresh peek.
   await toPeek(); await ev(`atlasDo.view(3, 0.5, 0.5); 1`); await sleep(600);
@@ -191,23 +233,33 @@ const toPeek = async () => { await ev(`document.getElementById('card-close') && 
     if (tries) { await toPeek(); await ev(`atlasDo.view(3, 0.5, 0.5); 1`); await sleep(500); }
     tries++;
     const before = (await st()).sheet; await tap(x, y); await sleep(700);
-    const a = await picks(); if (/^c\d+\|$/.test(a.focus)) { got = { at: [x, y], clear: d, before, ...a }; break; }
+    const a = await picks(); if (/^c\d+\|$/.test(a.focus)) { got = { at: [x, y], clear: d, before, ...a, c: await chips() }; break; }
   }
-  ok('one tap on a place on the map, the sheet at its peek: the sheet rises to half with a pick link on screen', got && got.before === 0 && got.stop >= 1 && got.h >= 300 && got.list && got.picks >= 1, { tries, got });
+  const up = got ? (await tapOn('.tab[data-tab="focus"]'), { ...(await picks()), mark: (await chips()).mark }) : null;
+  ok('one tap on a place on the map, the sheet at its lowest stop: the sheet stays there (one row, 48 px), the Focus tab carries the count and its mark, and the place stands as a chip under the top row; a tap on the Focus tab then brings the sheet to half with a pick link on screen, and the mark goes',
+    got && got.before === 0 && got.stop === 0 && Math.abs(got.h - 48) < 1.5 && marked(got.c) && /^Focus [\d,]+$/.test(got.c.tabText) && kinds(got.c) === 'where' && got.c.chips[0].text === got.c.title && rowOk(got.c, 390)
+    && up.stop === 1 && up.h >= 300 && up.list && up.picks >= 1 && !up.mark, { tries, got, up });
   await toPeek(); await ev(`atlasDo.view(1, 0.5, 0.5); 1`); await sleep(500);
   const r = await ev(`(() => { const L = atlasDrawn().filter((q) => q.kind === 'r' && q.x > 60 && q.x < 320 && q.y > 120 && q.y < 640)[0]; return L && { x: L.x, y: L.y, text: L.text }; })()`);
   if (r) { await tap(Math.round(r.x), Math.round(r.y)); await sleep(700); }
-  const b = await picks();
-  ok('one tap on a region name, the sheet at its peek: the sheet rises to half with a pick link on screen', r && /^r\d+\|$/.test(b.focus) && b.stop >= 1 && b.h >= 300 && b.picks >= 1, { r, b }); }
+  const b = await picks(), bc = await chips();
+  // the mark's rule is drawn in once, left to right (no bounce, no loop); where motion is reduced it stands still
+  await P.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await sleep(150); const still = await chips();
+  await P.send('Emulation.setEmulatedMedia', { features: [] }); await sleep(150);
+  ok('one tap on a region name, the sheet at its lowest stop: the sheet stays there and the region stands as a chip; the Focus tab is marked by its count in ink at a medium weight and a rule drawn under it once in 0.3 s (no loop, no dot), and nothing moves where motion is reduced',
+    r && /^r\d+\|$/.test(b.focus) && b.stop === 0 && Math.abs(b.h - 48) < 1.5 && marked(bc) && /^Focus [\d,]+$/.test(bc.tabText) && bc.markAnim === 'tab-new 0.3s 1' && marked(still) && /^none /.test(still.markAnim) && kinds(bc) === 'where' && bc.chips[0].text === r.text && rowOk(bc, 390),
+    { r, b, mark: [bc.mark, bc.markInk, bc.markRule, bc.markDot, bc.markAnim, still.markAnim, bc.tabText], chips: bc.chips }); }
 // a word tap opens its spot, again from the peek
 await toPeek(); await ev(`atlasDo.view(1, 0.5, 0.5); 1`); await sleep(500);
 const w = await ev(`(() => { const r = document.getElementById('gl').getBoundingClientRect(); const L = atlasDrawn().filter((q) => q.kind === 't' && q.x > 40 && q.x < 350 && q.y > 120 && q.y < 600)[0]; return L && { x: L.x, y: L.y, text: L.text }; })()`);
 if (w) { await tap(Math.round(w.x), Math.round(w.y)); await sleep(500); }
-const f1 = await ev(`atlasState().focus`);
-ok('a tap on a word opens its spot (the chip in the find field with the X beside it; the name and the byline stay where they are, the field beside them)', w && /^s\d+\|$/.test(f1) && await ev(`document.querySelector('.topbar .name').getClientRects().length === 1 && document.querySelector('.topbar .byline').getClientRects().length === 1 && document.getElementById('fbar').getBoundingClientRect().left >= document.querySelector('.topbar .name').getBoundingClientRect().right + 8 && !!document.querySelector('#f-chips .fchip') && !document.getElementById('f-x').hidden && document.getElementById('f-x').getClientRects().length === 1`), [w && w.text, f1]);
+const f1 = await ev(`atlasState().focus`), wc = await chips();
+ok('a tap on a word opens its spot: its chip stands in the row under the top row, not in the find field (the field holds no chip and shows no X); the name stays where it is, the field beside it, and the byline gives way while the chip shows',
+  w && /^s\d+\|$/.test(f1) && wc.name === 1 && wc.by === 0 && wc.fbar[0] >= wc.nameR[2] + 8 && kinds(wc) === 'where' && rowOk(wc, 390) && wc.inField === 0 && wc.fx === '', [w && w.text, f1, wc.chips]);
 await settled();
-const sh = await rect('#panel'), title = await ev(`(document.getElementById('fx-title') || {}).textContent || ''`);
-ok('and the sheet rose to half by itself with the focus in it', (await st()).sheet === 1 && sh.h >= 300 && sh.h <= 440 && Math.abs(sh.b - 844) < 1 && title.length > 3, [sh.h, title]);
+{ const low = await sheet(); await tapOn('.tab[data-tab="focus"]'); await settled();
+  const sh = await rect('#panel'), title = await ev(`(document.getElementById('fx-title') || {}).textContent || ''`);
+  ok('and the sheet stayed at its lowest stop with the Focus tab marked; the tab’s own tap then brings it to half with the focus in it', low.stop === 0 && Math.abs(low.h - 48) < 1.5 && marked(wc) && (await st()).sheet === 1 && sh.h >= 300 && sh.h <= 440 && Math.abs(sh.b - 844) < 1 && title.length > 3, [low, wc.mark, sh.h, title]); }
 await shot('5-sheet');
 // the sources list in the sheet: the Filters tab (a funnel and the word), a tap on a source filters to it, All clears it
 { const t = await rect('.tab[data-tab="sources"]');
@@ -278,20 +330,21 @@ const RR = `const R = (el) => { if (!el) return null; const r = el.getBoundingCl
 // the Lens button lowers the sheet to its peek, then opens the lens in the middle of the map
 { const s0 = await sheet(); await tapOn('#tool-lens'); const s1 = await sheet(), l = await ev(`atlasDo.lens()`), g = await rect('#gl'), t = await rect('#panel');
   ok('from half, the Lens button lowers the sheet to its peek and opens the lens in the middle of the open map (under the top row, over the sheet)', s0.stop === 1 && s1.stop === 0 && l.on && Math.abs(l.x - 195) < 30 && g.y + l.y > 54 && g.y + l.y < t.y && Math.abs((g.y + l.y) - (54 + t.y) / 2) < 60, { from: s0.stop, to: s1.stop, lens: [l.x, l.y], sheetTop: t.y });
-  await tapOn('#tool-lens'); }
+  await tapOn('#tool-lens'); const s2 = await sheet(), l2 = await ev(`atlasDo.lens()`);
+  ok('closing the Lens by its own button leaves the sheet at its lowest stop: nothing raises it again by itself', !l2.on && s2.stop === 0 && Math.abs(s2.h - 48) < 1.5, { lens: l2.on, sheet: s2 }); }
 // (a tab of its own from here on: in the first tab, after the long press, this Chrome stops handing touch events to the
 // page's own listeners, though taps still click. Cause not found; a fresh tab behaves like a fresh visit.)
 await P.close().catch(() => {}); P = await phoneTab();
 await P.send('Page.navigate', { url: BASE + Date.now() + '#in=0' }); await ready();
-// nothing open, nothing filtered: no X in the find field
-{ const x = await ev(`(() => { const b = document.getElementById('f-x'); return { hidden: b.hidden, drawn: b.getClientRects().length, name: document.querySelector('.topbar .name').getClientRects().length, chips: document.querySelectorAll('#f-chips .fchip, #f-filt .fq').length }; })()`);
-  ok('a fresh visit: the find field has no X (nothing to back out of), and the name stands beside it', x.hidden && !x.drawn && x.name === 1 && x.chips === 0, x); }
+// nothing open, nothing filtered: no X in the find field and no row of chips
+{ const x = await chips();
+  ok('a fresh visit: the find field has no X (nothing typed, no list open), no chip stands under the top row (nothing is applied), and the name stands beside the field', x.fx === '' && x.name === 1 && x.row === null && x.kids === 0 && x.inField === 0, { fx: x.fx, name: x.name, row: x.row, kids: x.kids, inField: x.inField }); }
 // the time strip waits behind its button on the map: hidden at half and at the peek until the button is tapped
 const T = async () => ev(`(() => { ${RR} const b = document.getElementById('win-all'), s = document.getElementById('time'), o = document.getElementById('time-open'), w = document.getElementById('win-text'), lab = document.getElementById('win-lab'), x = document.getElementById('time-x'), p = document.getElementById('play'), row = s.querySelector('.ts-row'), shown = getComputedStyle(s).display !== 'none', after = getComputedStyle(o, '::after');
   return { text: w.textContent, strip: getComputedStyle(s).display, r: R(s), panel: R(document.getElementById('panel')), all: b.hidden || !shown ? null : R(b), allTop: shown && !b.hidden && top(b), allLook: getComputedStyle(b).borderTopWidth + ' ' + getComputedStyle(b).backgroundColor + ' ' + getComputedStyle(b).boxShadow,
     play: R(p), playTop: shown && top(p), playLabel: p.getAttribute('aria-label') || '', playWords: shown ? p.innerText.trim() : '', playIcon: p.querySelectorAll('svg').length, x: R(x), xTop: shown && top(x), xLabel: x.getAttribute('aria-label') || '', xIcon: x.querySelectorAll('svg').length,
     btn: R(o), btnTop: top(o), expanded: o.getAttribute('aria-expanded'), pressed: o.hasAttribute('aria-pressed'), held: getComputedStyle(o).backgroundColor, label: o.getAttribute('aria-label') || '', icon: o.querySelectorAll('svg').length, words: o.innerText.trim(), dot: o.dataset.on, dotDrawn: after.content !== 'none' && after.display !== 'none' && parseFloat(after.width) >= 6,
-    lab: R(lab), row: R(row), clip: getComputedStyle(w).overflow + ' ' + getComputedStyle(w).textOverflow + ' ' + getComputedStyle(lab).overflow + ' ' + getComputedStyle(lab).textOverflow, sheet: atlasState().sheet, fx: document.getElementById('f-x').hidden ? '' : document.getElementById('f-x').getAttribute('aria-label') }; })()`);
+    lab: R(lab), row: R(row), clip: getComputedStyle(w).overflow + ' ' + getComputedStyle(w).textOverflow + ' ' + getComputedStyle(lab).overflow + ' ' + getComputedStyle(lab).textOverflow, sheet: atlasState().sheet, fx: document.getElementById('f-x').hidden ? '' : document.getElementById('f-x').getAttribute('aria-label'), chip: (() => { const r = document.getElementById('chips'), c = r.querySelector('[data-chip="time"]'); return c && !r.hidden && c.getClientRects().length ? c.textContent.trim() : ''; })() }; })()`);
 const size = (q) => q ? [q[2] - q[0], q[3] - q[1]] : [0, 0], f44 = (q) => size(q)[0] >= 43.95 && size(q)[1] >= 43.95;
 await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the range line this part reads is the Focus tab's
 { const h0 = await T();   // at half
@@ -319,15 +372,15 @@ await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the rang
   await tapOn('#time-x'); await settled(); const c1 = await T();
   await tapOn('#time-open'); await settled(); const c2 = await T();
   await tapOn('#time-open'); await settled(); const c3 = await T();
-  ok('the strip’s X closes it and keeps the range: the button is no longer expanded or held, carries a dot and says the range, and the find field’s X offers “show all time”; the button opens the strip again and a second tap closes it',
-    c1.strip === 'none' && c1.text === t3.text && c1.expanded === 'false' && c1.held === p0.held && c1.dot === '1' && c1.dotDrawn && c1.label === 'Time range, now ' + t3.text && c1.fx === 'Back out one step: show all time'
+  ok('the strip’s X closes it and keeps the range: the button is no longer expanded or held, carries a dot and says the range, the range stands as a chip under the top row (the find field shows no X for it), and the sheet stays at its lowest stop; the button opens the strip again and a second tap closes it',
+    c1.strip === 'none' && c1.text === t3.text && c1.expanded === 'false' && c1.held === p0.held && c1.dot === '1' && c1.dotDrawn && c1.label === 'Time range, now ' + t3.text && c1.fx === '' && c1.chip === t3.text && c1.sheet === 0 && c3.sheet === 0
     && c2.strip !== 'none' && c2.expanded === 'true' && c2.held === t0.held && !c2.dotDrawn && c2.text === t3.text && c2.all && c3.strip === 'none' && c3.expanded === 'false' && c3.dot === '1' && c3.dotDrawn && c3.text === t3.text,
-    { closed: [c1.strip, c1.text, c1.expanded, c1.dot, c1.dotDrawn, c1.label, c1.fx], again: [c2.strip, c2.expanded, c2.dotDrawn], shut: [c3.strip, c3.expanded, c3.dot] });
+    { closed: [c1.strip, c1.text, c1.expanded, c1.dot, c1.dotDrawn, c1.label, c1.fx, c1.chip, c1.sheet], again: [c2.strip, c2.expanded, c2.dotDrawn], shut: [c3.strip, c3.expanded, c3.dot] });
   // at half the strip is away: the sheet names the range first, with its own button
   await tapOn('#grab'); const s1 = await sheet();
   const H = await ev(`(() => { ${RR} const l = document.getElementById('range-line'), b = document.getElementById('range-all'); return { first: !!l && document.getElementById('scroll').firstElementChild === l, text: l ? l.firstElementChild.textContent : '', look: b ? getComputedStyle(b).borderTopWidth + ' ' + getComputedStyle(b).backgroundColor + ' ' + getComputedStyle(b).boxShadow + ' ' + getComputedStyle(b).textDecorationLine : '', b: R(b), bTop: !!b && top(b), strip: getComputedStyle(document.getElementById('time')).display }; })()`);
   if (H.b) await tapOn('#range-all'); const t4 = await T();
-  ok('with a range on and the sheet at half, the sheet starts with the range in the same short words as the strip and a 44 px “All time” button, quiet like the strip’s (no border, no fill, no shadow, underlined); a tap on it brings the whole span back', s1.stop === 1 && H.strip === 'none' && H.first && H.text === t3.text && /^0px rgba\(0, 0, 0, 0\) none underline$/.test(H.look) && H.b && f44(H.b) /* 43.95: the rects are rounded to 0.1 px, and 537.3 - 493.3 reads 43.99999 */ && H.bTop && t4.text === t0.text && !(await ev(`!!document.getElementById('range-line')`)) && t4.dot === '0' && !t4.dotDrawn && t4.fx === '', { H, back: t4.text, dot: t4.dot, dotDrawn: t4.dotDrawn, fx: t4.fx, stop: s1.stop, whole: t0.text });
+  ok('with a range on and the sheet at half, the sheet starts with the range in the same short words as the strip and a 44 px “All time” button, quiet like the strip’s (no border, no fill, no shadow, underlined); a tap on it brings the whole span back and the range’s chip goes', s1.stop === 1 && H.strip === 'none' && H.first && H.text === t3.text && /^0px rgba\(0, 0, 0, 0\) none underline$/.test(H.look) && H.b && f44(H.b) /* 43.95: the rects are rounded to 0.1 px, and 537.3 - 493.3 reads 43.99999 */ && H.bTop && t4.text === t0.text && !(await ev(`!!document.getElementById('range-line')`)) && t4.dot === '0' && !t4.dotDrawn && t4.fx === '' && t4.chip === '', { H, back: t4.text, dot: t4.dot, dotDrawn: t4.dotDrawn, fx: t4.fx, stop: s1.stop, whole: t0.text });
   // opened from half, the button lowers the sheet itself; the strip's own "All time" brings the whole span back and goes; a raised sheet closes the strip
   await tapOn('#time-open'); await settled(); const o1 = await T();
   { const g2 = await rect('#tl'), y2 = Math.round(g2.y + g2.h / 2); await drag(Math.round(g2.x + g2.w * 0.45), y2, Math.round(g2.x + g2.w * 0.8), y2, 10); }
@@ -343,45 +396,64 @@ await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the rang
   const A = await ev(`({ blurred: document.activeElement !== document.getElementById('find'), shut: (document.getElementById('opts') || document.querySelector('.opts')).hidden, card: !!document.getElementById('card') && !document.getElementById('card').hidden })`);
   ok('find on a phone: with “voice” typed the rows are 44 px or taller and the list ends above the bottom of the visible screen; a tap on the first row puts the keyboard down (the field blurs) and shows that place, phrase or work',
     L.focused && L.open && L.n >= 2 && L.minH >= 44 && L.list[3] <= L.vv && A.blurred && A.shut && ((a.focus !== '|' && a.stop >= 1 && a.title.length > 2) || A.card), { rows: L.n, minH: L.minH, list: L.list, vv: L.vv, chose: L.label, after: a, A }); }
-// the X in the find field backs out one step at a time, the latest thing first: what is typed together with its list
-// (one tap, as an X in a phone's field does; the field's own Esc keeps its order), a pinned work, the place; then the
-// filters, the later one first; then it is gone. The name stands beside the field through all of it but the typing.
+// what is applied stands as chips in one centred row under the top row: the place, the phrase, the time range and the
+// sources filter. One tap on a chip removes that one thing and nothing else. The X in the find field is only for what
+// is typed and its list; a pinned work keeps its card and the card's own X. The name stands beside the field through
+// all of it but the typing.
 { await P.send('Page.navigate', { url: BASE + Date.now() + '#pl=c3a' }); await ready();
-  const X = () => ev(`(() => { ${RR} const b = document.getElementById('f-x'), s = atlasState(), f = document.getElementById('find'), o = document.getElementById('opts');
-    return { shown: !b.hidden && b.getClientRects().length === 1, label: b.hidden ? '' : b.getAttribute('aria-label'), r: b.hidden ? null : R(b), top: !b.hidden && top(b), icon: b.querySelectorAll('svg').length, words: b.innerText.trim(), val: f.value, typing: document.activeElement === f, list: !o.hidden, picked: s.picked >= 0, focus: s.focus, src: s.src.join(','), range: document.getElementById('win-text').textContent,
-      chips: [...document.querySelectorAll('#f-chips .fchip, #f-filt .fq')].map((c) => c.textContent.trim().slice(0, 40)), name: document.querySelector('.topbar .name').getClientRects().length, fbar: R(document.getElementById('fbar')) }; })()`);
-  const place = (await X()).focus, placeName = await ev(`atlasState().title`);
-  // a time range first, then a sources filter (the later of the two), then a pinned work, then text in the field
+  const c0 = await chips(), place = c0.focus, placeName = c0.title;
+  // a time range, then a sources filter, then a pinned work, then text in the field
   await ev(`atlasDo.window(-6); 1`); await sleep(300);
   await tapOn('.tab[data-tab="sources"]');
   const row = async () => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => /^HACKER NEWS$/.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; })()`);
   await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
-  await tapOn('.tab[data-tab="focus"]'); await sleep(400);
+  await tapOn('.tab[data-tab="focus"]'); await sleep(400); await settled();
+  const half = await chips();   // the place, the range and the sources filter on, the sheet at half
   const wt = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(), z = document.getElementById('zoomctl').getBoundingClientRect(); const L = atlasDrawn().filter((q) => q.kind === 'wt' && q.y > 70 && q.y < p.top - 30 && !(q.x > z.left - 10 && q.y > z.top - 10 && q.y < z.bottom + 10))[0]; return L && { x: Math.round(L.x), y: Math.round(L.y), text: L.text }; })()`);
-  if (wt) { await tap(wt.x, wt.y); await sleep(500); }
+  if (wt) { await tap(wt.x, wt.y); await sleep(500); } await settled();
+  const pinned = await chips();
   await tapOn('#find'); await P.send('Input.insertText', { text: 'voice' }); await sleep(900);
-  const steps = [await X()];
-  for (let k = 0; k < 8 && steps[steps.length - 1].shown; k++) { const q = steps[steps.length - 1].r; await tap(Math.round((q[0] + q[2]) / 2), Math.round((q[1] + q[3]) / 2)); await sleep(500); steps.push(await X()); }
-  const s = steps, lab = (k) => (s[k] || {}).label || '', B = 'Back out one step: ';
-  ok('the X in the find field (an icon, 44 px, labelled with the step it takes) shows while anything is open or filtered: a place, a time range, a sources filter, a pinned work and typed text are all on', wt && s[0].shown && s[0].icon === 1 && s[0].words === '' && s.slice(0, -1).every((q) => f44(q.r) && q.top && q.r[2] <= 390 && q.r[0] >= q.fbar[0] && q.r[2] <= q.fbar[2] + 0.5)
-    && s[0].val === 'voice' && s[0].typing && s[0].list && s[0].picked && s[0].focus === place && /^c\d+\|$/.test(place) && s[0].src === 'news' && s[0].range !== 'All time', { wt, first: s[0] });
-  ok('one tap of the X backs out one step, the latest first: the typed text and its list together (the keyboard goes down), the pinned work, the place, then the filters, the later one first (sources, then the time range); then the X is gone; the name stands beside the field on every step but the typing',
-    s.length === 6
-    && lab(0) === B + 'clear what is typed and close the list' && s[1].val === '' && !s[1].typing && !s[1].list && s[1].picked && s[1].focus === place
-    && lab(1) === B + 'unpin the work' && !s[2].picked && s[2].focus === place && s[2].src === 'news' && s[2].range === s[0].range
-    && lab(2) === B + 'remove ' + placeName && s[3].focus === '|' && s[3].src === 'news' && s[3].range === s[0].range && s[3].chips.length === 2
-    && lab(3) === B + 'show all sources' && s[4].src === '' && s[4].range === s[0].range && s[4].focus === '|' && s[4].chips.length === 1
-    && lab(4) === B + 'show all time' && s[5].range === 'All time' && s[5].src === '' && s[5].focus === '|' && !s[5].picked
-    && !s[5].shown && s[5].label === '' && s[5].chips.length === 0 && s[0].name === 0 && s.slice(1).every((q) => q.name === 1 && q.fbar[0] >= 140),
-    s.map((q) => [q.label.replace(B, ''), q.val, q.typing, q.list, q.picked, q.focus, q.src, q.range, q.chips.join(' + ')]));
-  // the other order of the two filters: the sources first, the time range later, so the range goes first
+  const typed = await chips();
+  if (typed.fxr) { await tap(Math.round((typed.fxr[0] + typed.fxr[2]) / 2), Math.round((typed.fxr[1] + typed.fxr[3]) / 2)); await sleep(500); }
+  const cleared = await chips();
+  ok('the X in the find field (an icon, 44 px, labelled with what its tap does: “Clear what is typed and close the list”; the field’s row is named “Find a place or phrase”) is only for what is typed and its list: with a place, a time range, a sources filter and a pinned work all on it is away; it shows while “voice” is typed, when the field takes the whole row and the chips are away; one tap clears the text, closes the list, puts the keyboard down and hides the X, and touches nothing that is applied',
+    wt && pinned.fx === '' && pinned.picked && pinned.name === 1 && typed.fx === 'Clear what is typed and close the list' && typed.fbarLabel === 'Find a place or phrase' && pinned.fbarLabel === 'Find a place or phrase' && typed.fxIcon === 1 && typed.fxWords === '' && f44(typed.fxr) && typed.fxTop && typed.fxr[2] <= 390 && typed.fxr[0] >= typed.fbar[0] && typed.fxr[2] <= typed.fbar[2] + 0.5
+    && typed.val === 'voice' && typed.typing && typed.list && typed.row === null && typed.name === 0 && typed.picked && typed.focus === place && /^c\d+\|$/.test(place) && typed.src === 'news' && typed.range !== 'All time'
+    && cleared.val === '' && !cleared.typing && !cleared.list && cleared.fx === '' && cleared.name === 1 && cleared.picked && cleared.focus === place && cleared.src === 'news' && cleared.range === typed.range && kinds(cleared) === 'where,time,src',
+    { wt, pinned: [pinned.fx, pinned.picked], typed: [typed.fx, typed.fxr, typed.val, typed.typing, typed.list, typed.row, typed.name], cleared: [cleared.fx, cleared.val, cleared.typing, cleared.list, cleared.picked, cleared.focus, cleared.src, cleared.range, kinds(cleared)] });
+  ok('what is applied stands as chips in one row under the top row, on the map: each chip one button (the name, then a drawn x), 40 px tall or more with a 44 px finger band, 44 px wide or more, whole (nothing cut), labelled “Remove” with its name; each line of the row centred (its middle within 2 px of the screen’s), no chip nearer than 8 px to an edge, no sideways scroll; no map label under the row, and Lens, Fit and the time button under it; nothing of it in the find field. With the sheet at half, and with a work pinned from there: the sheet stays at half, the card stands whole between the row and the sheet, and the map’s buttons, which have no room over the card, give way to it',
+    kinds(half) === 'where,time,src' && half.sheet === 1 && rowOk(half, 390) && half.chips.every((c) => c.whole) && half.chips[0].text === placeName && half.chips[1].text === half.range && /^[A-Z][a-z]{2}( 20\d\d)? to [A-Z][a-z]{2} 20\d\d$/.test(half.range) && half.chips[2].text === 'Hacker News only'
+    && half.zoomOn && kinds(pinned) === 'where,time,src' && pinned.sheet === 1 && !!pinned.card && pinned.card[1] >= pinned.row[3] + 4 && pinned.card[3] <= pinned.panel[1] + 0.5 && !pinned.zoomOn && rowOk(pinned, 390) && rowOk(cleared, 390),
+    { half: [half.row, half.chips, half.zoom, half.under], pinned: [pinned.sheet, pinned.row, pinned.chips.map((c) => c.r), pinned.zoomOn, pinned.card, pinned.panel, pinned.under] });
+  // the place's name stands in its chip, so the map's tag for the open place carries the count alone
+  ok('with its chip in the row, the open place’s tag on the map carries only the count (“445 works”; with a time range and a sources filter on, “61 of 172”), not the name a second time',
+    !!c0.mapTag && c0.mapTag[0] === '' && /^[\d,]+ works?$/.test(c0.mapTag[1]) && !!half.mapTag && half.mapTag[0] === '' && /^[\d,]+ of [\d,]+$/.test(half.mapTag[1]) && c0.chips[0].text === placeName, { place: placeName, tag: c0.mapTag, filtered: half.mapTag });
+  await tapOn('#chips [data-chip="time"]'); const r1 = await chips();
+  await tapOn('#chips [data-chip="src"]'); const r2 = await chips();
+  await tapOn('#card-close'); await settled(); const r3 = await chips();
+  await tapOn('#chips [data-chip="where"]'); const r4 = await chips();
+  ok('one tap on a chip removes that one thing and nothing else: the range’s chip brings all time back (the place, the sources filter and the pinned work stay), the sources chip shows all sources again (the place and the pinned work stay), the pinned work goes by its card’s own X (there is no chip for it; the place stays), and the place’s chip clears the place and the row goes; the map’s buttons are back when the card closes; the sheet does not move through any of it (it stays at half), the find field shows no X, and the name stands beside the field',
+    r1.range === 'All time' && r1.src === 'news' && r1.focus === place && r1.picked && kinds(r1) === 'where,src' && rowOk(r1, 390)
+    && r2.src === '' && r2.range === 'All time' && r2.focus === place && r2.picked && kinds(r2) === 'where' && rowOk(r2, 390)
+    && !r3.picked && r3.focus === place && kinds(r3) === 'where' && r4.focus === '|' && r4.src === '' && r4.range === 'All time' && r4.row === null && r4.kids === 0
+    && !r1.zoomOn && !r2.zoomOn && r3.zoomOn && r4.zoomOn && cleared.sheet === 1 && [r1, r2, r3, r4].every((q) => q.sheet === cleared.sheet && q.name === 1 && q.by === (q.row ? 0 : 1) && q.fbar[0] >= 140 && q.fx === '' && q.inField === 0),
+    [cleared, r1, r2, r3, r4].map((q) => [kinds(q), q.focus, q.src, q.range, q.picked, q.sheet, q.name, q.zoomOn]));
+  // the other order of the two filters (the sources first, the range later), then a phrase beside a place
   await tapOn('.tab[data-tab="sources"]'); await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
-  await ev(`atlasDo.window(-6); 1`); await sleep(400);
-  const u = [await X()];
-  for (let k = 0; k < 4 && u[u.length - 1].shown; k++) { const q = u[u.length - 1].r; await tap(Math.round((q[0] + q[2]) / 2), Math.round((q[1] + q[3]) / 2)); await sleep(500); u.push(await X()); }
-  ok('with the sources filtered first and the time range set later, the X lifts the range first, then the sources, and hides; the filters that are on are named in the field, the one the X lifts next standing last',
-    u.length === 3 && u[0].src === 'news' && u[0].range !== 'All time' && u[0].chips.length === 2 && u[0].chips[1] === u[0].range && u[0].label === B + 'show all time' && u[1].range === 'All time' && u[1].src === 'news' && u[1].chips.length === 1 && u[1].label === B + 'show all sources' && u[2].src === '' && u[2].range === 'All time' && !u[2].shown && u[2].name === 1,
-    u.map((q) => [q.label.replace(B, ''), q.src, q.range, q.chips.join(' + ')]));
+  await ev(`atlasDo.window(-6); 1`); await sleep(400); const u0 = await chips();
+  await tapOn('#chips [data-chip="src"]'); const u1 = await chips();
+  await tapOn('#chips [data-chip="time"]'); const u2 = await chips();
+  await ev(`atlasDo.find('designers', 'p:designer')`); await sleep(700); const ph = (await chips()).focus, both = place.replace('|', '') + ph;
+  await ev(`atlasApi.setFocus(${JSON.stringify(both)}); 1`); await sleep(900); const v0 = await chips();
+  await tapOn('#chips [data-chip="what"]'); await sleep(300); const v1 = await chips();
+  await ev(`atlasApi.setFocus(${JSON.stringify(both)}); 1`); await sleep(900);
+  await tapOn('#chips [data-chip="where"]'); await sleep(300); const v2 = await chips();
+  await tapOn('#chips [data-chip="what"]'); await sleep(300); const v3 = await chips();
+  ok('the row keeps one order whatever was set last (the place, the phrase, the time range, the sources filter): with the sources filtered first and the range set later the range still stands before the sources, and each goes alone, the other staying; with a place and a phrase both on, each chip removes only its own: the phrase alone (the place stays), then the place alone (the phrase stays)',
+    kinds(u0) === 'time,src' && u0.src === 'news' && u0.range !== 'All time' && rowOk(u0, 390) && kinds(u1) === 'time' && u1.src === '' && u1.range === u0.range && u2.row === null && u2.range === 'All time' && u2.src === ''
+    && /^\|p\d+$/.test(ph) && v0.focus === both && kinds(v0) === 'where,what' && rowOk(v0, 390) && v0.chips[0].text === placeName && /^“.+”$/.test(v0.chips[1].text)
+    && v1.focus === place && kinds(v1) === 'where' && v2.focus === ph && kinds(v2) === 'what' && v3.focus === '|' && v3.row === null && [u0, u1, u2, v0, v1, v2, v3].every((q) => q.sheet === u0.sheet && q.name === 1 && q.fx === ''),
+    [u0, u1, u2, v0, v1, v2, v3].map((q) => [kinds(q), q.focus, q.src, q.range, q.sheet]));
   await tapOn('.tab[data-tab="focus"]'); }
 // ---- the ways back, and the short screens ----
 await P.close().catch(() => {}); P = await phoneTab();
@@ -397,13 +469,13 @@ const fx = () => ev(`(() => { const b = document.getElementById('f-x'); return b
   await ev(`history.back(); 1`); await sleep(1200); const a2 = await where();
   await ev(`history.forward(); 1`); await sleep(1200); const a3 = await where();
   await ev(`history.back(); 1`); await sleep(900);
-  // and the X that removes that place, the last thing open, returns there too
+  // and the chip that removes that place, the last thing open, returns there too
   if (door) { const d2 = await ev(`(() => { const l = document.querySelector('#entry .door .placelink'); if (!l) return null; const r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`); if (d2) await tap(Math.round(d2.x), Math.round(d2.y)); await sleep(1200); }
-  const a4 = await where(); await tapOn('#f-x'); await sleep(600); const a5 = await where();
-  ok('a place opened from the start’s own link: the browser’s Back returns to the start on the About tab (not to “The whole map” on Focus), Forward opens the place on Focus again; the X that removes the place returns to the start too',
+  const a4 = await where(); await tapOn('#chips [data-chip="where"]'); await sleep(600); const a5 = await where();
+  ok('a place opened from the start’s own link: the browser’s Back returns to the start on the About tab (not to “The whole map” on Focus), Forward opens the place on Focus again; the place’s chip, tapped, returns to the start too; the sheet stays where it was through all of it',
     a0.tab === 'about' && a0.entry === 'start' && a0.focus === '|' && !!door && /^[cr]\d+\|$/.test(a1.focus) && a1.tab === 'focus' && a1.stop >= 1
     && a2.focus === '|' && a2.tab === 'about' && a2.tabSel === 'about' && a2.entry === 'start' && a3.focus === a1.focus && a3.tab === 'focus' && a3.tabSel === 'focus' && a3.entry === ''
-    && a4.focus === a1.focus && a5.focus === '|' && a5.tab === 'about' && a5.entry === 'start',
+    && a4.focus === a1.focus && a5.focus === '|' && a5.tab === 'about' && a5.entry === 'start' && a2.stop === a1.stop && a3.stop === a1.stop && a4.stop === a1.stop && a5.stop === a1.stop,
     { door, start: [a0.tab, a0.entry], place: [a1.focus, a1.tab], back: [a2.focus, a2.tab, a2.entry], forward: [a3.focus, a3.tab, a3.entry], x: [a4.focus, a5.focus, a5.tab, a5.entry] });
   // each door's place link has a band of its own, 40 px or more, that no title link takes
   const D = await ev(`(() => { const out = []; for (const l of document.querySelectorAll('#entry .door .placelink')) { l.scrollIntoView({ block: 'center' }); const r = l.getClientRects()[0] /* a name that wraps: its first line */, x = r.left + r.width / 2; let n = 0, other = 0; for (let y = Math.round(r.top) - 30; y <= Math.round(r.bottom) + 30; y++) { const t = document.elementFromPoint(x, y); if (t === l || (t && l.contains(t))) n++; else if (t && t.closest('a.item-title') && y > r.top && y < r.bottom) other++; } const t = l.closest('.door').querySelector('a.item-title'), q = t.getBoundingClientRect(), tt = document.elementFromPoint(q.left + 8, q.top + q.height / 2); out.push({ band: n, other, title: !!tt && (tt === t || t.contains(tt)) }); } document.getElementById('scroll').scrollTop = 0; return out; })()`);
@@ -417,17 +489,54 @@ const fx = () => ev(`(() => { const b = document.getElementById('f-x'); return b
   ok('a tap on the name “Discourse Atlas” goes back to the start: the place is cleared, the About tab with the start at half, the map fitted as on a fresh visit; the page does not leave (the name never opens the byline’s link)',
     /^c\d+\|$/.test(n0.focus) && n0.name === 1 && n1.focus === '|' && n1.tab === 'about' && n1.entry === 'start' && n1.stop === 1 && near(n1.view, home) && n1.page === 'index.test.html' && n1.name === 1 && n2.page === 'index.test.html' && n2.focus === '|' && n2.tab === 'about',
     { before: [n0.focus, n0.tab], after: [n1.focus, n1.tab, n1.entry, n1.stop, n1.page], view: n1.view, home }); }
-// the Lens: the X closes it; a phrase: the X removes it
+// nothing raises the sheet by itself: at its lowest stop a chip's tap, the browser's Back and Forward and a find result all leave it there.
+// The Focus tab's mark is for what the visitor just chose (a find result here): a chip's tap, Back and Forward leave no mark
+{ await fresh('#pl=c3a'); const g0 = await chips();   // an address that carries a place, on its first load: the sheet at half
+  await tapOn('#grab'); await settled(); const g1 = await chips();
+  await tapOn('#chips [data-chip="where"]'); await sleep(600); const g2 = await chips();
+  await ev(`history.back(); 1`); await sleep(1200); const g3 = await chips();
+  await ev(`history.forward(); 1`); await sleep(1200); const g4 = await chips();
+  await tapOn('#find'); await P.send('Input.insertText', { text: 'voice' }); await sleep(900);
+  { const o = await rect('#opts .opt'); if (o) await tap(Math.round(o.x + o.w / 2), Math.round(o.y + o.h / 2)); } await sleep(900); const g5 = await chips();
+  // a place beside the phrase (set as an address would), then the phrase's chip tapped: a part taken away is nothing new
+  const both = g0.focus.replace('|', '') + g5.focus;
+  await ev(`atlasApi.setFocus(${JSON.stringify(both)}); 1`); await sleep(900); const g6 = await chips();
+  await tapOn('#chips [data-chip="what"]'); await sleep(600); const g7 = await chips();
+  const low = (q) => q.sheet === 0 && Math.abs(q.panel[3] - q.panel[1] - 48) < 1.5;
+  ok('with the sheet lowered to its lowest stop, nothing brings it up by itself: the place’s chip removes the place, the browser’s Back opens the place again (the address raises the sheet only on its first load), Forward clears it, and a find result opens what was chosen; the sheet stays one row, 48 px, through all of it',
+    g0.sheet === 1 && /^c\d+\|$/.test(g0.focus) && low(g1) && low(g2) && g2.focus === '|' && g2.row === null && low(g3) && g3.focus === g0.focus && kinds(g3) === 'where' && low(g4) && g4.focus === '|' && g4.row === null
+    && low(g5) && g5.focus !== '|' && !g5.typing && !g5.list && g5.chips.length === 1 && /^Focus [\d,]+$/.test(g5.tabText) && low(g6) && low(g7),
+    [g0, g1, g2, g3, g4, g5, g6, g7].map((q) => [q.focus, q.sheet, Math.round(q.panel[3] - q.panel[1]), kinds(q), q.tabText]));
+  ok('the Focus tab’s mark is only for something the visitor just chose while the sheet is down: a find result marks it, and so does a place added beside the phrase; a chip’s tap (the place removed, the phrase removed with the place left open), the browser’s Back (the place open again) and Forward leave it unmarked',
+    !g1.mark && !g2.mark && g3.focus === g0.focus && !g3.mark && !g4.mark && marked(g5) && g6.focus === both && kinds(g6) === 'where,what' && marked(g6) && g7.focus === g0.focus && kinds(g7) === 'where' && !g7.mark && /^Focus [\d,]+$/.test(g7.tabText),
+    [g1, g2, g3, g4, g5, g6, g7].map((q) => [q.focus, q.mark, q.markInk, q.markRule, q.markDot, q.tabText])); }
+// the row of chips at the sheet's full stop: away (the sheet covers the map the chips speak of), and back at half
+{ await fresh('#pl=c3a'); const h0 = await chips(), vis = () => ev(`(() => { const r = document.getElementById('chips'); return { kids: r.children.length, vis: getComputedStyle(r).visibility, hidden: r.hidden }; })()`);
+  await headDrag('#grab', 90, 200); await settled(); const h1 = await chips(), v1 = await vis();
+  await headDrag('#grab', 470, 200); await settled(); const h2 = await chips(), v2 = await vis();   // a slow drag down to near the half stop
+  ok('with the sheet drawn up to its full stop the row of chips is away (the place stays open and its chip is kept, not shown); drawn back to half, the row is back with the same chip in the same place',
+    h0.sheet === 1 && kinds(h0) === 'where' && rowOk(h0, 390) && h1.sheet === 2 && h1.row === null && v1.kids === 1 && !v1.hidden && v1.vis === 'hidden' && h1.focus === h0.focus
+    && h2.sheet === 1 && v2.vis === 'visible' && kinds(h2) === 'where' && rowOk(h2, 390) && h2.focus === h0.focus && h2.chips[0].text === h0.chips[0].text && JSON.stringify(h2.chips[0].r) === JSON.stringify(h0.chips[0].r),
+    { half: [h0.sheet, h0.row, h0.chips.map((c) => [c.text, c.r])], full: [h1.sheet, h1.row, v1], back: [h2.sheet, h2.row, h2.chips.map((c) => [c.text, c.r]), v2] }); }
+// the phone turned on its side and back: the wide layout has no chip row (it is the laptop's), and nothing that is applied is lost
+{ await fresh('#pl=c3a'); await ev(`atlasDo.window(-6); 1`); await sleep(500); await settled(); const t0 = await chips();
+  await P.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 3, mobile: true }); await sleep(1000);
+  const t1 = await ev(`(() => { const r = document.getElementById('chips'), s = atlasState(); return { focus: s.focus, title: s.title, tag: s.tag, range: document.getElementById('win-text').textContent, kids: r.children.length, shown: r.getClientRects().length, w: innerWidth, sw: document.documentElement.scrollWidth }; })()`);
+  await metrics(390, 844); await settled(); await sleep(300); const t2 = await chips();
+  ok('the phone turned on its side (844 x 390: the wide layout, which shows what is open in its own bar and has no chip row; the map’s tag carries the place’s name there) and back to 390 x 844: the same place and the same time range are open through it, and the same chips stand in the row again, in the same places',
+    kinds(t0) === 'where,time' && rowOk(t0, 390) && t0.range !== 'All time' && t1.w === 844 && t1.focus === t0.focus && t1.range !== 'All time' && t1.kids === 0 && t1.shown === 0 && t1.sw <= 844 && !!t1.tag && t1.tag[0] === t0.title
+    && t2.focus === t0.focus && t2.range === t0.range && t2.sheet === t0.sheet && kinds(t2) === 'where,time' && rowOk(t2, 390) && JSON.stringify(t2.chips.map((c) => [c.text, c.r])) === JSON.stringify(t0.chips.map((c) => [c.text, c.r])) && !!t2.mapTag && t2.mapTag[0] === '',
+    { before: [t0.focus, t0.range, t0.sheet, t0.chips.map((c) => [c.text, c.r])], side: t1, back: [t2.focus, t2.range, t2.sheet, t2.chips.map((c) => [c.text, c.r]), t2.mapTag] }); }
+// the Lens has its own button and a phrase its own chip: the find field shows no X for either
 { await fresh('#in=0');
-  await tapOn('#tool-lens'); await sleep(500); const l1 = await where(), lx = await fx();
-  await tapOn('#f-x'); await sleep(500); const l2 = await where(), lx2 = await fx();
-  await ev(`atlasDo.find('designers', 'p:designer')`); await sleep(900); const p1 = await where(), px = await fx();
-  const chip = await ev(`[...document.querySelectorAll('#f-chips .fchip')].map((c) => c.textContent.trim().slice(0, 40))`);
-  await tapOn('#f-x'); await sleep(600); const p2 = await where(), px2 = await fx();
-  ok('the Lens on: the X says “close the Lens” and one tap puts the tool back to moving the map; a phrase open: the X says “remove” with the phrase, and one tap clears it and the X goes',
-    l1.lens && l1.tool === 'lens' && lx === 'Back out one step: close the Lens' && !l2.lens && l2.tool === 'pan' && lx2 === ''
-    && /^\|p\d+$|^\|.+/.test(p1.focus) && /^Back out one step: remove /.test(px) && chip.length === 1 && p2.focus === '|' && px2 === '' && p2.name === 1,
-    { lens: [l1.tool, lx, l2.tool, lx2], phrase: [p1.focus, px, chip, p2.focus, px2] }); }
+  await tapOn('#tool-lens'); await sleep(500); const l1 = await where(), lc = await chips();
+  await tapOn('#tool-lens'); await sleep(500); const l2 = await where(), lc2 = await chips();
+  await ev(`atlasDo.find('designers', 'p:designer')`); await sleep(900); const p1 = await where(), pc = await chips();
+  if (pc.chips.length) await tapOn('#chips [data-chip="what"]'); await sleep(600); const p2 = await where(), pc2 = await chips();
+  ok('the Lens on: no chip stands for it and the find field shows no X; one tap on the Lens button itself puts the tool back to moving the map and the sheet stays down; a phrase open: it stands as a chip named by the phrase and labelled “Remove” with it, and one tap on the chip clears the phrase and the row goes',
+    l1.lens && l1.tool === 'lens' && lc.fx === '' && lc.row === null && lc.sheet === 0 && !l2.lens && l2.tool === 'pan' && lc2.sheet === 0 && lc2.fx === ''
+    && /^\|p\d+$|^\|.+/.test(p1.focus) && kinds(pc) === 'what' && rowOk(pc, 390) && /^“.+”$/.test(pc.chips[0].text) && pc.chips[0].label === 'Remove ' + pc.chips[0].text && pc.fx === '' && p2.focus === '|' && pc2.row === null && pc2.kids === 0 && pc2.fx === '' && p2.name === 1,
+    { lens: [l1.tool, lc.fx, lc.sheet, l2.tool, lc2.sheet], phrase: [p1.focus, pc.chips, p2.focus, pc2.row] }); }
 // Play turns into Pause and back; closing the strip stops the play
 { await fresh('#in=0'); await tapOn('.tab[data-tab="focus"]');
   const play = () => ev(`(() => { const p = document.getElementById('play'), d = (c) => getComputedStyle(p.querySelector(c)).display !== 'none'; return { label: p.getAttribute('aria-label'), pressed: p.getAttribute('aria-pressed'), icon: d('.ic-play') ? (d('.ic-pause') ? 'both' : 'play') : d('.ic-pause') ? 'pause' : 'none', strip: getComputedStyle(document.getElementById('time')).display, text: document.getElementById('win-text').textContent }; })()`);
@@ -442,32 +551,86 @@ const fx = () => ev(`(() => { const b = document.getElementById('f-x'); return b
     && q2.label === 'Play' && q2.icon === 'play' && q2.pressed === 'false' && q3.label === 'Pause' && q4.strip === 'none' && q4.label === 'Play' && q4.pressed === 'false' && q5.text === q4.text,
     { q0, q1, moved: q1b.text, q2, q3: q3.label, closed: [q4.strip, q4.label, q4.text], after: q5.text });
   await ev(`atlasDo.window(0, null); 1`); }
-// the filters named in the field use the room there is before they are cut, and the name stays beside them
+// the time range's chip says the range whole in the centred row, and the name stays beside the field
 { await fresh('#in=0'); const C = [];
   for (const w of [[2, 4], [8, 16], [1, 22]]) { await ev(`atlasDo.window(${w[0]}, ${w[1]}); 1`); await sleep(400);
-    C.push(await ev(`(() => { ${RR} const c = document.querySelector('#f-filt .fq'), n = document.querySelector('.topbar .name'), f = document.getElementById('fbar'), x = document.getElementById('f-x'); return { text: c ? c.textContent.trim() : '', range: document.getElementById('win-text').textContent, whole: !!c && c.scrollWidth <= c.clientWidth + 0.5, chip: R(c), x: R(x), name: n.getClientRects().length, gap: f.getBoundingClientRect().left - n.getBoundingClientRect().right, fbar: R(f) }; })()`)); }
+    const q = await chips(), c = q.chips[0]; C.push({ ok: rowOk(q, 390), n: q.chips.length, kind: c && c.kind, text: c ? c.text : '', range: q.range, whole: !!c && c.whole, chip: c ? c.r : [0, 0, 0, 0], name: q.name, by: q.by, gap: q.fbar[0] - q.nameR[2], fbar: q.fbar, inField: q.inField, fx: q.fx }); }
   await ev(`atlasDo.window(0, null); 1`); await sleep(300);
-  ok('a time range named in the find field stands whole beside the name (a range in one year, across two years, and the longest one): not cut, left of the X, the name and the byline still there',
-    C.length === 3 && C.every((c) => c.text === c.range && c.whole && c.name === 1 && c.gap >= 8 && c.chip[0] >= c.fbar[0] && c.chip[2] <= c.x[0] + 0.5) && /^[A-Z][a-z]{2} to [A-Z][a-z]{2} 20\d\d$/.test(C[0].text) && /^[A-Z][a-z]{2} 20\d\d to [A-Z][a-z]{2} 20\d\d$/.test(C[2].text), C);
+  ok('a time range stands whole as one chip in the centred row under the top row (a range in one year, across two years, and the longest one): not cut, its middle within 2 px of the screen’s, nothing of it in the find field and no X there, the name still beside the field and the byline away while the chip shows',
+    C.length === 3 && C.every((c) => c.ok && c.n === 1 && c.kind === 'time' && c.text === c.range && c.whole && c.name === 1 && c.by === 0 && c.gap >= 8 && c.chip[1] >= c.fbar[3] && Math.abs((c.chip[0] + c.chip[2]) / 2 - 195) <= 2 && c.inField === 0 && c.fx === '') && /^[A-Z][a-z]{2} to [A-Z][a-z]{2} 20\d\d$/.test(C[0].text) && /^[A-Z][a-z]{2} 20\d\d to [A-Z][a-z]{2} 20\d\d$/.test(C[2].text), C);
   // the field tapped with nothing typed: a short list (the regions), ending above the sheet; the X closes it
   await tapOn('#find'); await sleep(700);
   const L0 = await ev(`(() => { ${RR} const o = document.getElementById('opts'); return { open: !o.hidden, n: o.querySelectorAll('.opt').length, heads: [...o.querySelectorAll('.opt-h')].map((h) => h.firstElementChild.textContent.slice(0, 60)), list: R(o), panel: R(document.getElementById('panel')), typing: document.activeElement === document.getElementById('find'), name: document.querySelector('.topbar .name').getClientRects().length }; })()`), e0 = await fx();
   await tapOn('#f-x'); await sleep(500);
   const L1 = await ev(`({ open: !document.getElementById('opts').hidden, typing: document.activeElement === document.getElementById('find'), name: document.querySelector('.topbar .name').getClientRects().length })`);
   ok('the find field tapped with nothing typed opens a short list (12 rows at most, the regions), ending above the sheet, not over the whole screen; one tap of the X closes it and puts the keyboard down, and the name is back',
-    L0.open && L0.typing && L0.n >= 3 && L0.n <= 12 && L0.heads.length === 1 && /^Regions/.test(L0.heads[0]) && L0.list[3] <= L0.panel[1] + 6.5 && e0 === 'Back out one step: close the list' && !L1.open && !L1.typing && L1.name === 1, { L0, e0, L1 }); }
-// a work pinned on a short screen: the buttons on the map stay under the top row, on the screen and over the card
-{ const Z = [];
-  for (const [w, h] of [[390, 664], [360, 640]]) { await metrics(w, h); await fresh('#pl=c3a');
-    const wt = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(), z = document.getElementById('zoomctl').getBoundingClientRect(); const L = atlasDrawn().filter((q) => q.kind === 'wt' && q.y > 70 && q.y < p.top - 30 && !(q.x > z.left - 10 && q.y > z.top - 10 && q.y < z.bottom + 10))[0]; return L && { x: Math.round(L.x), y: Math.round(L.y), text: L.text }; })()`);
-    if (wt) { await tap(wt.x, wt.y); await sleep(700); } await settled();
-    const read = () => ev(`(() => { ${RR} const z = document.getElementById('zoomctl'), c = document.getElementById('card'), s = atlasState(); return { picked: s.picked >= 0, stop: s.sheet, zoom: R(z), fbar: R(document.getElementById('fbar')), card: c && !c.hidden && c.getClientRects().length ? R(c) : null, panel: R(document.getElementById('panel')), tops: [...z.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => top(b)), w: innerWidth, h: innerHeight }; })()`);
-    const z1 = await read(); await tapOn('#grab'); await settled(); const z2 = await read();
-    Z.push({ size: [w, h], wt: !!wt, pinned: z1, raised: z2 }); }
-  await metrics(390, 844);
-  const good = (q) => q.picked && q.zoom[1] >= q.fbar[3] + 4 && q.zoom[3] <= q.h && q.zoom[0] >= 0 && q.zoom[2] <= q.w && q.tops.length >= 3 && q.tops.every(Boolean) && q.zoom[3] <= (q.card ? q.card[1] : q.panel[1]);
-  ok('a work pinned at 390 x 664 and at 360 x 640: the Lens, Fit and time buttons stay under the top row, on the screen, over the card and reachable; the card is shown; with the sheet raised again the buttons still stand under the top row',
-    Z.length === 2 && Z.every((q) => q.wt && good(q.pinned) && !!q.pinned.card && q.pinned.card[3] <= q.pinned.panel[1] + 0.5 && good(q.raised)), Z); }
+    L0.open && L0.typing && L0.n >= 3 && L0.n <= 12 && L0.heads.length === 1 && /^Regions/.test(L0.heads[0]) && L0.list[3] <= L0.panel[1] + 6.5 && e0 === 'Close the list' && !L1.open && !L1.typing && L1.name === 1, { L0, e0, L1 }); }
+// a work pinned from the half stop. The sheet stays at half wherever the card has room between the chips and the sheet; the map's buttons,
+// where they have no room over the card, give way to it and are back when it closes. Only where the card itself cannot fit does the sheet go
+// down to its lowest stop, and it stays there when the work is unpinned. The room is counted here from the page's own boxes: the screen less
+// the half sheet (47% of the height, 300 px at least, 440 at most), 12 px over it, and 8 px under the row of chips
+await P.close().catch(() => {}); P = await phoneTab();   // a fresh tab for the last part: the test browser's memory is capped, and a tab that has loaded the page many times is killed
+{ const halfH = (h) => Math.max(300, Math.min(0.47 * h, 440)), R = [];
+  /* each case in a fresh tab, after asking the browser to drop what it can: the test browser's memory is capped and
+     frees a closed tab late, and these four cases come at the end of a long run */
+  const pinAt = async (w, h, hash, prep) => { await P.close().catch(() => {}); P = await phoneTab(); await P.send('Memory.simulatePressureNotification', { level: 'critical' }).catch(() => {}); await sleep(500);
+    await metrics(w, h); await fresh(hash); if (prep) { await ev(prep); await sleep(500); } await settled();
+    const q0 = await chips();
+    // a title on the strip of map between the chips and the sheet takes the tap; where that strip shows none, the place's first pick is pinned as its dot's tap would
+    const wt = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(), ze = document.getElementById('zoomctl'), z = ze.getBoundingClientRect(), zo = getComputedStyle(ze).visibility === 'visible', row = document.getElementById('chips').getBoundingClientRect(); const L = atlasDrawn().filter((q) => q.kind === 'wt' && q.y > row.bottom + 14 && q.y < p.top - 30 && !(zo && q.x + q.w / 2 > z.left - 10 && q.y > z.top - 10 && q.y < z.bottom + 10))[0]; return L && { x: Math.round(L.x), y: Math.round(L.y), text: L.text }; })()`);
+    let how = 'a tap on a title';
+    if (wt) { await tap(wt.x, wt.y); await sleep(700); }
+    if (!((await st()).picked >= 0)) { how = 'the first pick'; await ev(`(() => { const p = atlasApi.picks(atlasState().focus)[0]; if (p) atlasApi.pick(p.id); return 1; })()`); await sleep(900); }
+    await settled(); const q1 = await chips();
+    if (q1.picked) await tapOn('#card-close'); await settled(); const q2 = await chips();
+    const ch = q1.card ? q1.card[3] - q1.card[1] : 0, room = q0.row ? h - halfH(h) - 12 - (q0.row[3] + 8) : 0, zh = q1.zoom[3] - q1.zoom[1];
+    const r = { size: [w, h], how, lines: lines(q0).length, cardH: Math.round(ch * 10) / 10, room: Math.round(room * 10) / 10, q0, q1, q2 };
+    /* what must hold whatever the sheet did: the work pinned, its card whole between the row and the sheet and on the screen, the row still good;
+       the buttons either under the row and over the card, or away because they truly had no room there (and back, when they have room, after the card closes);
+       the sheet at half when the card has room there and at its lowest stop when it has none (within 1.5 px of the limit either is taken);
+       unpinned: the sheet where the pin left it, the place and its chips untouched */
+    const over = (q, card) => h - (q.sheet === 1 ? halfH(h) : 48) - 26 - zh - card - (q.row[3] + 8);   // the room left over the buttons: under 0, they cannot stand
+    r.ok = q0.sheet === 1 && !!q0.row && q1.picked && !!q1.card && q1.card[1] >= q1.row[3] + 4 && q1.card[3] <= q1.panel[1] + 0.5 && q1.card[0] >= 0 && q1.card[2] <= w && rowOk(q1, w)
+      && (ch <= room - 1.5 ? q1.sheet === 1 : ch >= room + 1.5 ? q1.sheet === 0 : q1.sheet <= 1)
+      && (q1.zoomOn ? q1.zoom[1] >= q1.row[3] + 4 && q1.zoom[3] <= q1.card[1] + 0.5 && over(q1, ch + 8) >= -1 : over(q1, ch + 8) < 1)
+      && !q2.picked && !q2.card && q2.sheet === q1.sheet && q2.focus === q0.focus && kinds(q2) === kinds(q0) && rowOk(q2, w)
+      && (q2.zoomOn ? q2.zoom[1] >= q2.row[3] + 4 && q2.zoom[3] <= q2.panel[1] : over(q2, 0) < 1);
+    r.says = (q1.sheet === 1 ? 'the sheet stays at half' : 'the sheet goes down to its lowest stop') + ' (the card ' + r.cardH + ' px tall, ' + r.room + ' px of room at half), the buttons ' + (q1.zoomOn ? 'stand over the card' : 'give way to the card') + ' and ' + (q2.zoomOn ? 'are there' : 'stay away') + ' after its X';
+    r.brief = { size: r.size, how, lines: r.lines, cardH: r.cardH, room: r.room, before: [q0.sheet, q0.row, q0.zoomOn], pinned: [q1.sheet, q1.card, q1.zoomOn, q1.zoom, q1.panel[1]], unpinned: [q2.sheet, q2.zoomOn, q2.zoom, q2.focus, kinds(q2)] };
+    R.push(r); return r; };
+  const a = await pinAt(390, 844, '#pl=c3a');
+  ok('a work pinned in a place from the half stop at 390 x 844, one line of chips: the sheet stays at half and the card stands whole between the place’s chip and the sheet; the Lens, Fit and time buttons, which have no room over the card, give way while the work is pinned; the card’s own X unpins it, the buttons are back, the sheet is still at half, the place and its chip untouched',
+    a.ok && a.lines === 1 && a.q1.sheet === 1 && !a.q1.zoomOn && a.q2.sheet === 1 && a.q2.zoomOn && /^c\d+\|$/.test(a.q2.focus) && kinds(a.q2) === 'where', a.brief);
+  const b = await pinAt(390, 664, '#pl=c3a');
+  ok('the same at 390 x 664, one line of chips: ' + b.says + '; the card whole under the chip, nothing of the buttons under the chip or off the screen', b.ok && b.lines === 1, b.brief);
+  const c = await pinAt(360, 640, '#pl=c3a');
+  ok('a pin from half at 360 x 640 with one chip: ' + c.says + '. The sheet stays at half only while the card fits its ' + c.room + ' px there; a taller card (a longer title) lowers the sheet', c.ok && c.lines === 1, c.brief);
+  const d = await pinAt(360, 640, '#pl=c14a', `atlasDo.window(14, 16); 1`);
+  ok('a pin from half at 360 x 640 with two lines of chips (a long place name over a time range), where no card has room at half: the sheet goes down to its lowest stop for the card and the buttons stand over it; unpinned by the card’s X, the sheet stays where the pin put it (one row, 48 px) with the place and the range untouched',
+    d.ok && d.lines === 2 && d.cardH > d.room + 1.5 && d.q1.sheet === 0 && d.q1.zoomOn && d.q2.sheet === 0 && Math.abs(d.q2.panel[3] - d.q2.panel[1] - 48) < 1.5 && kinds(d.q2) === 'where,time', d.brief);
+  await metrics(390, 844); }
+// 360 wide: a long place name takes two lines in its chip (never three), and beside two filters the row wraps to a second centred line
+{ await metrics(360, 640); await fresh('#pl=c14a'); await ev(`atlasDo.window(14, 16); 1`); await sleep(300);
+  const row = async () => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => /^HACKER NEWS$/.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; })()`);
+  await tapOn('.tab[data-tab="sources"]'); await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
+  await tapOn('.tab[data-tab="focus"]'); await sleep(500); await settled();
+  const q = await chips(), ln = lines(q), wh = q.chips[0] || { r: [0, 0, 0, 0] };
+  // a name too long even for two lines (the place's own, three times over, put into the chip for this reading only): two lines and no more
+  const cut = await ev(`(() => { const n = document.querySelector('#chips [data-chip="where"] .an'); if (!n) return null; const was = n.textContent, w = n.style.width; n.style.width = ''; n.textContent = (was + ' ').repeat(3); const cs = getComputedStyle(n), lh = parseFloat(cs.lineHeight), b = n.parentElement.getBoundingClientRect(); const o = { lines: Math.round(n.clientHeight / lh), more: n.scrollHeight > n.clientHeight + 1, clamp: cs.webkitLineClamp, l: b.left, r: b.right, h: Math.round(b.height) }; n.textContent = was; n.style.width = w; return o; })()`);
+  ok('at 360 wide, a long place name beside two filters: the name stands whole on two lines in its chip (the chip no wider than its longer line needs, its label the whole name), the chips wrap to a second line, each line centred (its middle within 2 px of the screen’s), every chip whole on the screen with 8 px or more to each edge, and the page does not scroll sideways; a name too long for two lines is cut after the second, never a third; the map’s buttons and labels stand under the row',
+    kinds(q) === 'where,time,src' && ln.length === 2 && rowOk(q, 360) && q.sw <= 360 && q.title.length > 50 && wh.text === q.title && wh.whole && wh.lines === 2 && wh.r[2] - wh.r[0] < 343.5 && wh.label === 'Remove ' + q.title && q.chips[1].whole && q.chips[1].lines === 1 && q.chips[2].whole && q.chips[2].lines === 1 && q.chips[1].text === q.range && q.chips[2].text === 'Hacker News only'
+    && !!cut && cut.lines === 2 && cut.more && cut.clamp === '2' && cut.l >= 7.95 && cut.r <= 352.05,
+    { title: q.title, lines: ln.map((l) => l.map((c) => [c.kind, c.text, c.r, c.whole, c.lines])), row: q.row, zoom: q.zoom, under: q.under, sw: q.sw, cut });
+  // all four kinds at once: a place, a phrase, a time range and a sources filter
+  const place = q.focus;
+  await ev(`atlasDo.find('designers', 'p:designer')`); await sleep(700); const ph = (await chips()).focus, both = place.replace('|', '') + ph;
+  await ev(`atlasApi.setFocus(${JSON.stringify(both)}); 1`); await sleep(900); await settled();
+  const q4 = await chips(), l4 = lines(q4);
+  ok('at 360 wide, a place, a phrase, a time range and a sources filter all on: four chips in that order on ' + l4.length + ' centred lines, each chip whole, 8 px or more from each edge, a button of its own; the row ends above the sheet, no map label stands under it, and the map’s buttons ' + (q4.zoomOn ? 'stand under it' : 'give way (at 360 x 640 with the sheet at half they have no room under three lines of chips)'),
+    q4.focus === both && /^\|p\d+$/.test(ph) && kinds(q4) === 'where,what,time,src' && (l4.length === 2 || l4.length === 3) && rowOk(q4, 360) && q4.sw <= 360 && q4.chips.every((c) => c.whole) && q4.row[3] + 8 <= q4.panel[1] && q4.src === 'news' && q4.range === q.range
+    && (q4.zoomOn || 640 - (q4.panel[3] - q4.panel[1]) - 26 - (q4.zoom[3] - q4.zoom[1]) < q4.row[3] + 8),
+    { lines: l4.map((l) => l.map((c) => [c.kind, c.text, c.r, c.lines])), row: q4.row, zoomOn: q4.zoomOn, zoom: q4.zoom, panel: q4.panel, under: q4.under });
+  await metrics(390, 844); }
 const res = { passed: out.filter((o) => o.pass).length, steps: out, errors: errs };
 fs.writeFileSync(path.join(here, 'phone.json'), JSON.stringify(res, null, 1));
 console.log(`phone: ${res.passed} of ${out.length} pass; page errors: ${errs.length}`);

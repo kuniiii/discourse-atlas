@@ -71,15 +71,10 @@ function whatName(wt, short) {
   return short ? CA.clip(t, short) : t;
 }
 /* the focus as one sentence: “designers” in Design, creativity… */
-/* the tag on the map asks for a short title. A phone's tag must also fit left of the map's buttons with its count, so
-   there the name is cut by its drawn width (the tag's own type: sprites.js), never by the screen's edge */
+/* the tag on the map asks for a short title. On a phone every part of the focus has its chip under the top row, with
+   its whole name: the tag there carries the count alone, so no name stands on the screen twice */
 function focusTitle(f, short) {
-  const t = focusName(f, short);
-  if (!short || !phone()) return t;
-  const room = Math.max(96, (st.ctl ? st.ctl.x0 : innerWidth - 54) - 14 - 26 - measure(tagCount(fStats()), '400 11px ' + MONO)), font = '600 12.5px ' + SANS;
-  if (measure(t, font) <= room) return t;
-  let n = t.length - 1; while (n > 4 && measure(t.slice(0, n).trimEnd() + '…', font) > room) n--;
-  return t.slice(0, n).trimEnd() + '…';
+  return short && phone() ? '' : focusName(f, short);
 }
 function focusName(f, short) {
   if (isEmpty(f)) return 'The whole map';
@@ -181,14 +176,17 @@ const ASK_KEY = 'atlas.v4.phraseRule';
 let askRule = (() => { try { return sessionStorage.getItem(ASK_KEY) || ''; } catch (e) { return ''; } })();
 function commit(nf, o) {
   o = o || {};
-  const before = focusKey(st.focus), what = nf.what || null;
+  const before = focusKey(st.focus), was = st.focus, what = nf.what || null;
   if (!(what && what.cmp) && cx.on) closeCompassQuiet();   // the compass's rings belong to a compass what
   st.focus = { where: nf.where || null, what };
   st.ask = o.ask || null; st.offer = o.offer || null; st.open = {};
   if (!o.fromHist && (focusKey(st.focus) !== before || o.replace)) histStep(!!o.replace);
   const how = (st.focus.what || st.focus.where || {}).how;
   trace('state', 'focus ' + (before === '|' ? 'none' : before) + ' to ' + (focusKey(st.focus) === '|' ? 'none' : focusKey(st.focus)), (HOW[how] || how || '') + (o.fromHist ? ', back in the trail' : ''), { title: focusTitle(st.focus), n: fStats().n });
-  focusChanged(o);
+  /* a part of the focus that is new or another one than before: what the Focus tab's mark is for. Not a part that was
+     only taken away (a chip's tap), and not a step in the trail (Back and Forward show what the visitor has seen) */
+  const grew = !o.fromHist && ((!!st.focus.where && whereKey(st.focus.where) !== whereKey(was.where)) || (!!what && whatKey(what) !== whatKey(was.what)));
+  focusChanged({ ...o, grew });
 }
 function focusChanged(o) {
   o = o || {};
@@ -201,9 +199,10 @@ function focusChanged(o) {
   if (none) st.fromAbout = false;
   if (o.tab !== false) setTab(back ? 'about' : o.tab || 'focus', true);
   if (!st.panel && o.open !== false && !phone()) setPanelOpen(true);
-  /* a phone: a new focus brings the sheet up from its peek, so the picks show without a second tap (and the flight
-     that follows uses the open area above the half stop) */
-  if (phone() && st.sheet === 0 && o.open !== false && !isEmpty(st.focus)) setSheet(1);
+  /* a phone: the sheet stays at the stop the visitor left it at, whatever was tapped. A focus that is opened or
+     changed while it stands at its lowest stop marks the Focus tab's count instead (page.html: .tab.is-new); the mark
+     goes when the sheet comes up (sheetMark), when a part is taken away and on a step in the trail */
+  { const t = $('tab-focus'); t.classList.remove('is-new'); if (phone() && st.sheet === 0 && !none && o.grew) { void t.offsetWidth; t.classList.add('is-new'); } }
   renderPanel(); const p = $('scroll'); if (p && !o.keepScroll) p.scrollTop = 0;
   redraw(); scheduleHash();
   $('live').textContent = 'Focus: ' + focusTitle(st.focus) + ', ' + fmtW(fStats().n) + ' works.';
@@ -274,7 +273,7 @@ function wordClick(j) {
 }
 function pick(i) {
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
-  renderPin(); if (i >= 0) pinRoom(); else pinBack(); paintX(); redraw(); scheduleHash();
+  renderPin(); if (i >= 0) pinRoom(); redraw(); scheduleHash();
   if (i >= 0) $('live').textContent = 'Pinned: ' + titleOf(i) + '.';   // the card opens beside the dot without moving the keyboard focus: say so
   if (i >= 0 && !KEYS) keysReady().then(() => { if (st.picked >= 0) scheduleHash(); }, () => { /* the id stays */ });
 }

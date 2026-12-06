@@ -80,7 +80,7 @@ data, the compass's two files or null when it is off, where the first paint's po
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set). Off in the default and launch builds: the module is still joined into the page, but `BUILD.compass` is null, so no tab shows and nothing of it loads; `build.py --compass` turns it on |
 | sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |
-| find.js | the find bar: the focus chips, the find field (⌘K), the time and sources chips |
+| find.js | the find bar: the focus chips, the find field (⌘K), the time and sources chips; on a phone, the row of chips under the top row for what is applied (one tap removes one) |
 | time.js | the time strip, play, quarters, decay |
 | jig.js | the jig, a tuning panel for the map's look (key `) |
 | lens.js | the lens (key L) |
@@ -124,7 +124,7 @@ data, the compass's two files or null when it is off, where the first paint's po
 | `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected); the sources per window and a CHI and UIST filter from the corpus's own fields |
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
 | `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 34 states, each with its trace, invariants and a picture |
-| `node checks/phone.mjs --cdp PORT --url ... [--no-shots]` | a Chrome with `--remote-debugging-port` (agent-browser's: `get cdp-url`) | 390 x 844, touch: pan, pinch, tap, lens, sheet |
+| `node checks/phone.mjs --cdp PORT --url ... [--no-shots]` | a Chrome with `--remote-debugging-port` (agent-browser's: `get cdp-url`) | 390 x 844, touch: pan, pinch, tap, lens, sheet, the chips for what is applied |
 | `node checks/j1.mjs --url ... [--entry e\|a\|b\|c] [--all]` | agent-browser | the J1 test: links on a cold open, picks after one click, a dot's card, word budgets, every place's picks |
 | `node checks/find.mjs --url ...` | agent-browser | finding yourself: 30 titles per source by their first three words, a venue and year, Enter pins |
 

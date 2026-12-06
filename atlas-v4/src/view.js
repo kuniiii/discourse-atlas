@@ -24,6 +24,10 @@ function sheetStops() {
 /* a finger is the pointer: a phone, or any touch screen with the laptop layout */
 const touchy = () => phone() || matchMedia('(pointer: coarse)').matches;
 const sheetH = () => phone() ? sheetStops()[Math.min(st.sheet, 1)] : 0;
+/* a phone: the row of chips for what is applied stands under the top row and takes room at the map's upper edge. The
+   map's names, the focus tag, a flight's frame and the map's buttons keep clear of it. The map's home position does
+   not count it, so the map never shifts or changes scale when a chip comes or goes */
+const chipRoom = () => { const r = $('chips'); return phone() && !r.hidden ? r.offsetHeight + 6 : 0; };
 /* the time strip takes room on the map: always on a laptop; on a phone only while its button has it open, over the peek */
 const stripUp = () => !phone() || (!!st.timeOpen && st.sheet === 0);
 function insets() {
@@ -31,13 +35,24 @@ function insets() {
   const l = P ? 0 : st.jig ? Math.min(W * 0.4, $('jig').offsetWidth || 256) : 0;
   const r = P ? 0 : st.panel ? Math.min(W * 0.5, ($('panel').offsetWidth || 372) + 12) : 0;
   const sheet = sheetH();
-  /* a phone: the open area starts 6 px under the floating row (labels, callouts and the lens list keep out from under
-     it; the map itself draws to the top of the screen). The time strip, when open, stands 26 px over the peek */
-  return { l, r, t: P ? topRow() + 6 : 44, b: P ? (stripUp() ? ($('time').offsetHeight || 80) + 40 : 22) + sheet : ($('time').offsetHeight || 64) + 22 + sheet };
+  /* a phone: the open area starts 6 px under the floating row, and under the chips when some stand there (labels,
+     callouts and the lens list keep out from under them; the map itself draws to the top of the screen). The time
+     strip, when open, stands 26 px over the peek */
+  const chip = chipRoom();
+  return { l, r, t: P ? topRow() + 6 + chip : 44, b: P ? (stripUp() ? ($('time').offsetHeight || 80) + 40 : 22) + sheet : ($('time').offsetHeight || 64) + 22 + sheet, chip };
 }
 function homeView(W, H) {
-  const ins = insets(), aw = Math.max(200, W - ins.l - ins.r), ah = Math.max(120, H - ins.t - ins.b);
-  return { W, H, s0: Math.min(aw - (phone() ? 16 : 110), ah - 16), k: 1, cx: 0.5, cy: 0.5, ox: ins.l + aw / 2, oy: ins.t + ah / 2, ins };
+  const ins = insets(), top = ins.t - ins.chip, aw = Math.max(200, W - ins.l - ins.r), ah = Math.max(120, H - top - ins.b);
+  return { W, H, s0: Math.min(aw - (phone() ? 16 : 110), ah - 16), k: 1, cx: 0.5, cy: 0.5, ox: ins.l + aw / 2, oy: top + ah / 2, ins };
+}
+/* the chip row came, went or wrapped to another line: the open area's upper edge moves with it. The map stays as it
+   is (also one in flight); the names, the pinned card and the map's buttons are laid out again */
+function chipsMoved() {
+  markCtl();
+  const v = st.view; if (!v) return;
+  const ins = insets();
+  if (ins.t !== v.ins.t) { st.view = { ...v, ins }; if (fly) fly.to.ins = ins; placePin(); }
+  dirty.place = true; redraw();
 }
 function clampV(v) {
   const k = Math.max(K_MIN, Math.min(K_MAX, v.k));
@@ -52,7 +67,8 @@ function visRect(v) { const i = v.ins; return [WX(v, i.l), WY(v, i.t), WX(v, v.W
 function fitTo(B, frac) {
   const v = st.view, i = v.ins, aw = v.W - i.l - i.r, ah = v.H - i.t - i.b, f = frac || 0.8;
   const k = Math.min(f * aw / Math.max(1e-6, (B[2] - B[0]) * v.s0), f * ah / Math.max(1e-6, (B[3] - B[1]) * v.s0));
-  return clampV({ ...v, k, cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2 });
+  /* the frame's middle goes to the middle of the open area: half the chip row's room under the view's own middle */
+  return clampV({ ...v, k, cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2 - (i.chip || 0) / 2 / (v.s0 * k) });
 }
 /* a short eased flight (log zoom, so it feels even); any gesture cancels it, and it cancels a glide */
 let fly = null;
@@ -111,12 +127,22 @@ function sizeCanvas() {
 const ATTRIB_BAND = 18;
 /* a phone: where the map's buttons stand, for the labels to keep out from under them (labels.js) */
 function markCtl() {
-  if (!phone()) { st.ctl = null; return; }
+  if (!phone()) { st.ctl = null; st.chipBoxes = []; return; }
   const r = $('zoomctl').getBoundingClientRect(), s = mapEl.getBoundingClientRect(), was = st.ctl;
   /* the maker's link under the name has a finger band that runs down over the map's corner: the map's names keep out of it too */
   const by = document.querySelector('.topbar .byline'), q = by && by.getClientRects().length ? by.getBoundingClientRect() : null;
   st.byBox = q ? [0, 0, q.right - s.left + 4, q.bottom - s.top + 4] : null;
-  const now = st.ctl = r.width ? { x0: r.left - s.left, y0: r.top - s.top, x1: r.right - s.left, y1: r.bottom - s.top } : null;
+  /* the chips for what is applied float on the map as the buttons do: each one's box, 3 px wider, for the map's words to keep out of */
+  { const row = $('chips'); st.chipBoxes = row.hidden ? [] : [...row.children].map((c) => { const b = c.getBoundingClientRect(); return [b.left - s.left - 3, b.top - s.top - 3, b.right - s.left + 3, b.bottom - s.top + 3]; }); }
+  /* the buttons need their own height between the chips and the sheet, above a docked card (cards.js sets --pin-h).
+     Where they have none (a pinned card, or three lines of chips, on a short screen with the sheet at half) they give
+     way: they never stand under the chips, under the find field or off the screen. The card has its own X and each
+     chip its own, and the buttons are back as soon as the room is. Buttons that gave way take no room: the map's
+     names may stand there */
+  { const z = $('zoomctl'), card = parseFloat(document.body.style.getPropertyValue('--pin-h')) || 0;
+    const zTop = innerHeight - (sheetH() + 26 + (stripUp() ? ($('time').offsetHeight || 80) + 10 : 0)) - z.offsetHeight - card;
+    document.body.classList.toggle('ctl-away', st.sheet < 2 && zTop < topRow() + 8 + chipRoom()); }
+  const now = st.ctl = r.width && !document.body.classList.contains('ctl-away') ? { x0: r.left - s.left, y0: r.top - s.top, x1: r.right - s.left, y1: r.bottom - s.top } : null;
   // the names and titles on the map keep clear of the buttons: when the buttons moved, they are laid out again
   if (st.view && (!was !== !now || (was && now && (Math.abs(was.y0 - now.y0) > 0.5 || Math.abs(was.x0 - now.x0) > 0.5 || Math.abs(was.y1 - now.y1) > 0.5)))) redraw();
 }

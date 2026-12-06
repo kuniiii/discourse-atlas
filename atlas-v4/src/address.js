@@ -103,7 +103,7 @@ function xHash() {
 }
 /* the current step keeps its state (Back and Forward read it), so the hash is rewritten in place */
 function writeHash() { const h = stateHash(); if (location.hash !== h) { try { history.replaceState(history.state && history.state.atlas ? history.state : histState(), '', h); } catch (e) { /* sandboxed frames */ } } }
-function applyHash(h) {
+function applyHash(h, first) {
   const o = CA.decodeHash(h);
   applying = true;
   try {
@@ -122,9 +122,10 @@ function applyHash(h) {
     document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', st.panel);
     $('jig-open').setAttribute('aria-pressed', String(st.jig));
     $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show';
-    /* a phone's sheet is never closed: an address with the panel closed opens at the peek, and any address with a
-       focus at half or higher, so a shared place lands with its picks on screen */
-    if (phone()) { st.sheet = x.pl || x.nb || o.b || o.l ? Math.max(1, st.sheet) : x.pn === '0' ? 0 : st.sheet; sheetMark(); $('panel').style.height = ''; }
+    /* a phone's sheet is never closed. The address a visit opens with (first) sets its stop: the peek when it has the
+       panel closed, half or higher when it names a focus, so a shared place lands with its picks on screen. A later
+       address (Back, Forward, one edited by hand) leaves the sheet at the stop the visitor put it at */
+    if (phone()) { if (first) st.sheet = x.pl || x.nb || o.b || o.l ? Math.max(1, st.sheet) : x.pn === '0' ? 0 : st.sheet; sheetMark(); $('panel').style.height = ''; }
     /* the time strip stands over the lowest stop only: an address that brings the sheet up closes it, as a drag does */
     if (st.timeOpen && (st.sheet > 0 || !phone())) { st.timeOpen = false; document.body.classList.remove('time-open'); stopPlay(); }
     sizeCanvas();

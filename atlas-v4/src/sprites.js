@@ -157,13 +157,13 @@ function tagSprite(slot, name, sub) {
 /* the tag: a white label with an ink rule, the name and the count in mono */
 function rasterTag(name, sub, into) {
   mctx.letterSpacing = '0px';
-  mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + 8 : 0;
+  mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width, gap = name ? 8 : 0; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + gap : 0;   // no name (a phone's tag): the count alone, with even margins
   const w = nw + sw + 18, h = 24;
   const s = makeSprite(w + 2, h + 2, 1, 1, 0, (c) => {
     c.fillStyle = COL.white; c.fillRect(0, 0, w, h);
     c.lineWidth = 1.5; c.strokeStyle = COL.ink; c.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
     c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = '600 12.5px ' + SANS; c.fillText(name, 9, h / 2 + 0.5);
-    if (sub) { c.font = '400 11px ' + MONO; c.fillStyle = COL.ink2; c.fillText(sub, 9 + nw + 8, h / 2 + 0.5); }
+    if (sub) { c.font = '400 11px ' + MONO; c.fillStyle = COL.ink2; c.fillText(sub, 9 + nw + gap, h / 2 + 0.5); }
   }, into);
   s.tw = w; s.th = h; return s;
 }
