@@ -125,9 +125,9 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const pc = (x) => Math.round(100 * x) + '%';
   const meet = by((p) => Math.abs(p.share - 0.5)), lb = by((p) => p.share), lr = by((p) => -p.share);
   const findings = [
-    F('meet', 'Where research and builders meet', 'Places where research papers are ' + pc(Math.min(...meet.map((p) => p.share))) + ' to ' + pc(Math.max(...meet.map((p) => p.share))) + ' of the works.', meet),
-    F('builders', 'Where builders lead', 'Places where research papers are ' + pc(Math.min(...lb.map((p) => p.share))) + ' to ' + pc(Math.max(...lb.map((p) => p.share))) + ' of the works.', lb),
-    F('research', 'Where research leads', 'Places where research papers are ' + pc(Math.min(...lr.map((p) => p.share))) + ' to ' + pc(Math.max(...lr.map((p) => p.share))) + ' of the works.', lr)];
+    F('meet', 'Where Research and Builders meet', 'Places where research papers are ' + pc(Math.min(...meet.map((p) => p.share))) + ' to ' + pc(Math.max(...meet.map((p) => p.share))) + ' of the works.', meet),
+    F('builders', 'Where Builders lead', 'Places where research papers are ' + pc(Math.min(...lb.map((p) => p.share))) + ' to ' + pc(Math.max(...lb.map((p) => p.share))) + ' of the works.', lb),
+    F('research', 'Where Research leads', 'Places where research papers are ' + pc(Math.min(...lr.map((p) => p.share))) + ' to ' + pc(Math.max(...lr.map((p) => p.share))) + ' of the works.', lr)];
   const counts = { clusters: D.clusters.length, regions: D.regions.length, big: big.length,
     mid: big.filter((p) => p.share >= 0.4 && p.share <= 0.6).length, research80: big.filter((p) => p.share >= 0.8).length, builders80: big.filter((p) => p.share <= 0.2).length,
     allMid: D.clusters.filter((c) => { const s = places['c:' + c.id].share; return s >= 0.4 && s <= 0.6; }).length,

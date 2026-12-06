@@ -111,7 +111,7 @@ function srcListEl(where) {
     E('input', { type: 'checkbox', onchange: () => toggleUnits(units, where) }),
     E('span', { class: 'lab' }, dot != null ? E('i', { class: 'srcl-dot', style: { background: COL.side[dot] }, title: SIDE_NAME[dot] }) : null, name), E('span', { class: 'n' }));
   const block = (K) => {
-    const rows = [box(K.units, 'srcl-h', K.name.toUpperCase(), K.kind === 1 ? 0 : 1)];
+    const rows = [box(K.units, 'srcl-h', K.name, K.kind === 1 ? 0 : 1)];
     if (K.units.length > 1) for (const d of K.dishes) {
       if (d.split && K.dishes.length > 1) { rows.push(box(d.units, 'srcl-d', d.label.replace(/\s+talks$/i, ''))); for (const k of d.units) rows.push(box([k], 'srcl-u srcl-in', rowName(k))); }
       else for (const k of d.units) rows.push(box([k], 'srcl-u', rowName(k)));

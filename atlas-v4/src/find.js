@@ -141,8 +141,11 @@ function openList() {
       const head = (again ? 'More ' + KPL[e.kind].charAt(0).toLowerCase() + KPL[e.kind].slice(1) : KPL[e.kind]) + (q || e.compass ? '' : e.kind === 'Phrase' ? ', the ' + many + ' most common of ' + int(total) + ' (type to find the rest)' : many < total ? ', the ' + many + ' biggest of ' + int(total) + ' (type to find the rest)' : ' (' + total + ')') + (lensOn() && e.kind !== 'Source' && !e.compass && !e.more ? ', from ' + srcWords() : '');
       rows.push(E('li', { class: 'opt-h', role: 'presentation' }, E('span', { text: head })));
     }
-    rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
-      E('span', { class: 'k', text: e.kind }), E('span', { class: 'lab', text: e.label() }), E('span', { class: 'n', text: e.compass || e.more ? '' : e.work != null ? e.group : int(filteredN(e)) })));
+    /* the heading above names the kind, so the row does not repeat it; a screen reader skips the headings
+       (role presentation) and hears the kind in the option's name */
+    const lab = e.label(), n = e.compass || e.more ? '' : e.work != null ? e.group : int(filteredN(e));
+    rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), 'aria-label': e.kind + ': ' + lab + (n ? ', ' + n : ''), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
+      E('span', { class: 'lab', text: lab }), E('span', { class: 'n', text: n })));
   });
   optsEl.replaceChildren(...rows, ...(shownRows.length ? [] : [E('li', { class: 'more', text: 'Nothing matches. Find looks in titles, places, phrases and sources, not in names of authors or speakers.' })]));
   optsEl.scrollTop = 0; optsEl.hidden = false; findEl.setAttribute('aria-expanded', 'true'); fitList();

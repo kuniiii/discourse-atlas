@@ -283,8 +283,8 @@ await shot('5-sheet');
 { const t = await rect('.tab[data-tab="sources"]');
   await tap(Math.round(t.x + t.w / 2), Math.round(t.y + t.h / 2)); await sleep(300);
   const rowAt = (re) => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => ${re}.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2, h: b.height, n: r.querySelector('.n').textContent }; })()`);
-  const hn = await rowAt('/^HACKER NEWS$/'); await sleep(150);
-  const hn2 = await rowAt('/^HACKER NEWS$/');
+  const hn = await rowAt('/^Hacker News$/'); await sleep(150);
+  const hn2 = await rowAt('/^Hacker News$/');
   if (hn2) await tap(Math.round(hn2.x), Math.round(hn2.y));
   const a = await ev(`({ src: atlasState().src.join(','), n: atlasState().n, tab: document.getElementById('tab-src-n').textContent, dot: getComputedStyle(document.getElementById('tab-src-n')).display !== 'none' && document.getElementById('tab-src-n').getBoundingClientRect().width >= 6, on: document.getElementById('tab-sources').dataset.on, label: document.getElementById('tab-sources').getAttribute('aria-label'), rows: document.querySelectorAll('#scroll .srcl-row').length, word: document.getElementById('tab-sources').textContent.replace(/\\s+/g, ' ').trim(), icon: document.getElementById('tab-sources').firstElementChild.tagName.toLowerCase(), sel: document.getElementById('tab-sources').getAttribute('aria-selected') })`);
   const all = await ev(`(() => { const b = document.querySelector('#scroll .srcp[data-preset="all"]'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
@@ -423,7 +423,7 @@ await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the rang
   // a time range, then a sources filter, then a pinned work, then text in the field
   await ev(`atlasDo.window(-6); 1`); await sleep(300);
   await tapOn('.tab[data-tab="sources"]');
-  const row = async () => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => /^HACKER NEWS$/.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; })()`);
+  const row = async () => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => /^Hacker News$/.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; })()`);
   await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
   await tapOn('.tab[data-tab="focus"]'); await sleep(400); await settled();
   const half = await chips();   // the place, the range and the sources filter on, the sheet at half
@@ -634,7 +634,7 @@ await P.close().catch(() => {}); P = await phoneTab();   // a fresh tab for the 
   await metrics(390, 844); }
 // 360 wide: a long place name takes two lines in its chip (never three), and beside two filters the row wraps to a second centred line
 { await metrics(360, 640); await fresh('#pl=c14a'); await ev(`atlasDo.window(14, 16); 1`); await sleep(300);
-  const row = async () => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => /^HACKER NEWS$/.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; })()`);
+  const row = async () => ev(`(() => { const r = [...document.querySelectorAll('#scroll .srcl-row')].find((x) => /^Hacker News$/.test(x.querySelector('.lab').textContent)); if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; })()`);
   await tapOn('.tab[data-tab="sources"]'); await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
   await tapOn('.tab[data-tab="focus"]'); await sleep(500); await settled();
   const q = await chips(), ln = lines(q), wh = q.chips[0] || { r: [0, 0, 0, 0] };

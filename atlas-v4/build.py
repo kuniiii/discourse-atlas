@@ -188,7 +188,7 @@ def static_entry(d, pk, start=True):
                     continue
                 i = idx[picks[0]["id"]]
                 g = (d["clusters"] if p["place"][0] == "c" else d["regions"])[int(p["place"][2:])]
-                doors.append(f'<li class="door" data-finding="{F["key"]}"><p class="eyebrow">{esc(F["title"].upper())}</p>'
+                doors.append(f'<li class="door" data-finding="{F["key"]}"><p class="eyebrow">{esc(F["title"])}</p>'
                              f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>'
                              f'<p class="door-why">{esc(why(i))}<span class="sep" aria-hidden="true"> · </span>'
                              f'<a class="placelink" href="#pl={p["place"][0]}{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a></p></li>')
