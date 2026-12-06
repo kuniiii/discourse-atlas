@@ -69,6 +69,7 @@ function inkWord(L, ops, underline, alpha) {   // a drawn word again, in ink, ab
 
 function buildScene(v, U, Lf) {
   const ops = [], drawn = Lf.drawn, f = st.focus, r = dotRad(v.k), rr = Math.max(2.2, r + 0.9);
+  rimLeaderOps(v, drawn, ops);   // explore/regions rl=c
   st.treat = []; st.tagRect = null; st.fscene = null; st.spotMarks = []; st.titles = []; st.titlesSkipped = []; st.focusDrawn = 0;
   // the quiet dots in view (what pass 0 draws), for atlasWhy and the checks
   { let nd = 0; const fade = dotFade(v.k);
@@ -140,6 +141,7 @@ function buildScene(v, U, Lf) {
   if (h && (h.kind === 't' || h.kind === 'r')) {
     const L = drawn.find((q) => q.kind === h.kind && q.id === h.id);
     if (L && h.kind === 't') inkWord(L, ops, 1, underPaper(L, v) ? 1 - DIM : 1);
+    else if (L && RL) regRingOps(v, h.id, ops);
     else if (L) ops.push({ t: 'l', x0: L.box.x + 6, y0: L.box.y + L.box.h - 2.5, x1: L.box.x + L.box.w - 6, y1: L.box.y + L.box.h - 2.5, hw: 0.5, col: inkA(1) });
   }
   return { ops };

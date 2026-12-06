@@ -77,10 +77,12 @@ function rasterWord(j, tier) {
 }
 /* a region name: uppercase, tracked; in a white box with an ink shadow (the jig's region boxes) or on a halo */
 function regionShape(r) {
+  if (RL) return regShapeV(r);
   const lines = CA.wrap(REG[r].name.toUpperCase(), 150, (t) => measure(t, 'reg'));
   return { lines, w: Math.max(...lines.map((t) => measure(t, 'reg'))), h: lines.length * LINE.reg };
 }
 function rasterRegion(r) {
+  if (RL) return rasterRegionV(r);
   const sh = regionShape(r), wc = sh.w + 12 + 3 + 8, hc = sh.h + 8 + 3 + 8, ax = 4 + sh.w / 2 + 6, ay = 4 + sh.h / 2 + 4;
   const s = makeSprite(wc, hc, ax, ay, 1, (c) => {
     const bx = { x: -sh.w / 2 - 6, y: -sh.h / 2 - 4, w: sh.w + 12, h: sh.h + 8 };

@@ -38,7 +38,8 @@ paintNav(); mountCompass();
 drawNow(1e9);
 { const pr = $('poster'); st.posterCheck = pr && !pr.hidden ? { r: pr.getBoundingClientRect(), m: mapEl.getBoundingClientRect(), v: { ...st.view } } : null; }   // for the self test
 document.body.classList.remove('loading'); errArmed = true; dropPoster();
-const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+const fontsReady = !(document.fonts && document.fonts.ready) ? Promise.resolve()
+  : RL === 'b' ? Promise.all([document.fonts.load('italic 500 14px "Source Serif 4"').catch(() => null), document.fonts.ready]) : document.fonts.ready;   // rl=b: the serif is used only on the canvas
 fontsReady.then(() => {
   mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;
   layoutOverlays(st.view.W);   // the maker line is fitted by its width, which the web font sets

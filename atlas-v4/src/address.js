@@ -99,6 +99,7 @@ function xHash() {
   if (!st.panel) x.pn = '0';
   if (!st.intro) x.in = '0';
   if (st.entry !== ENTRY_DEF) x.entry = st.entry;
+  if (RL) x.rl = RL;   // explore/regions: the region-name style
   return x;
 }
 /* the current step keeps its state (Back and Forward read it), so the hash is rewritten in place */
