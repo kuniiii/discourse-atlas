@@ -16,8 +16,9 @@ function placePoster() {
   const r = P ? 0 : panelOn ? Math.min(W * 0.5, (document.getElementById('panel').offsetWidth || 372) + 12) : 0;
   /* a phone: the sheet is up at half from the first paint, or at its peek when the address closes the panel and names no focus */
   if (P && (!panelOn || innerHeight < 480) && !/(^|[#&])(pl|nb|b|l)=/.test(h)) document.body.classList.add('sheet-min');
-  const th = document.getElementById('time').offsetHeight;   // a phone hides the strip at half: no height
-  const t = P ? 10 : 44, b = P ? (th ? th + 40 : 22) + document.getElementById('panel').offsetHeight : (th || 64) + 22;
+  const th = document.getElementById('time').offsetHeight;   // a phone's strip is closed at the start: no height
+  /* a phone: the open area starts 6 px under the row that floats over the map (the name and the find field) */
+  const t = P ? document.querySelector('.topbar').offsetHeight + 6 : 44, b = P ? (th ? th + 40 : 22) + document.getElementById('panel').offsetHeight : (th || 64) + 22;
   const aw = Math.max(200, W - l - r), ah = Math.max(120, H - t - b), s0 = Math.min(aw - (P ? 16 : 110), ah - 16);
   const x = l + aw / 2 - s0 / 2, y = t + ah / 2 - s0 / 2, a = POSTER.at;
   if (!placePoster.css) { const q = img.getBoundingClientRect(); placePoster.css = { left: q.left, top: q.top, width: q.width, height: q.height }; }   // where the CSS alone put it (the self test compares)

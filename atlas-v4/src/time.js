@@ -2,7 +2,8 @@
    recency decay (every month, weighted, half-life 3, 6 or 12 months) or quarters. A filter: it fades the dots outside
    and every count follows; the focus never changes. Bars per month: Research and Builders stacked in their colours,
    the focus's works as dark bars.
-   Exports: setWindow, shiftWindow, setTimeMode, setTM, togglePlay, stopPlay, renderTimeline, paintWindow. */
+   On a phone the strip waits behind a button on the map (setTimeOpen).
+   Exports: setWindow, shiftWindow, setTimeMode, setTM, togglePlay, stopPlay, renderTimeline, paintWindow, setTimeOpen, paintTimeBtn. */
 const tlEl = $('tl'), qsEl = $('qs'), preSeg = $('presets');
 const TL = { h: 40, top: 2, bot: 11 };   // h: the strip's height off a phone (30 on one, tlGeom.H)
 let tlGeom = null;
@@ -15,7 +16,7 @@ function setWindow(w, quiet) {
   const a = Math.max(0, Math.min(LASTM, Math.min(w[0], w[1]))), b = Math.max(0, Math.min(LASTM, Math.max(w[0], w[1])));
   const was = st.win.join('.');
   st.win = [a, b];
-  if (was !== st.win.join('.')) trace('state', 'window ' + winText(st.win), quiet ? 'play or strip' : 'time strip or lens');
+  if (was !== st.win.join('.')) { st.timeAt = performance.now(); trace('state', 'window ' + winText(st.win), quiet ? 'play or strip' : 'time strip or lens'); }
   if (quiet) return;
   paintWindow(); paintLegend(); paintTabs(); countsChanged(); scheduleHash();
   schedulePanel();
@@ -31,6 +32,7 @@ function shiftWindow(d) {
 }
 function setTimeMode(tm, hl) {
   stopPlay();
+  st.timeAt = performance.now();
   TM.tm = TM_OK.tm.includes(tm) ? tm : 'win';
   if (hl && TM_OK.hl.includes(String(hl))) TM.hl = String(hl);
   if (TM.tm === 'decay') st.win = [0, LASTM];
@@ -57,8 +59,32 @@ function startPlay() {
   const tick = () => { if (!st.playing) return; if (st.win[1] >= LASTM) { stopPlay(); return; } shiftWindow(1); st.playSteps = (st.playSteps || 0) + 1; playT = setTimeout(tick, PLAY_MS); };
   playT = setTimeout(tick, PLAY_MS);
 }
-function paintPlay() { const b = $('play'); b.textContent = st.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(st.playing)); }
+/* the button's word sits beside two icons; a phone shows the icon, so the word is also its label */
+function paintPlay() { const b = $('play'), t = st.playing ? 'Pause' : 'Play'; b.querySelector('.play-t').textContent = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', String(st.playing)); }
 $('play').addEventListener('click', togglePlay);
+paintPlay();   // the button's name from the start: on a phone it is an icon alone
+/* a phone: the strip is closed until its button on the map opens it. It opens over the sheet's peek (the sheet goes
+   down for it) and closes with its own X, with the button, or when the sheet comes up. Closing keeps the range: a dot
+   on the button says a range is on. A map nobody moved is fitted again to the room that is left. */
+function paintTimeBtn() {
+  const b = $('time-open'), open = phone() && stripUp(), on = timeOn();
+  b.setAttribute('aria-expanded', String(open));   // it opens and closes the strip: expanded says so (page.html draws the held look from it)
+  b.dataset.on = on && !open ? '1' : '0';
+  b.setAttribute('aria-label', open ? 'Close the time range' : on ? 'Time range, now ' + timeLabel() : 'Time range');
+}
+function setTimeOpen(on) {
+  on = !!on && phone();
+  if (on === !!st.timeOpen) { paintTimeBtn(); return; }
+  if (on && st.sheet > 0) setSheet(0);
+  if (!on) stopPlay();
+  const v = st.view, home = v && Math.abs(v.k - 1) < 1e-3 && Math.abs(v.cx - 0.5) < 1e-3 && Math.abs(v.cy - 0.5) < 1e-3;
+  st.timeOpen = on; document.body.classList.toggle('time-open', on);
+  relayout(); if (home) { st.view = homeView(st.view.W, st.view.H); redraw(); }
+  placePin(); paintTimeBtn();
+  $('live').textContent = on ? 'Time range open.' : 'Time range closed.';
+}
+$('time-open').addEventListener('click', () => setTimeOpen(!st.timeOpen));
+$('time-x').addEventListener('click', () => setTimeOpen(false));
 function renderQuarters() {
   const qt = MONTH_TOT.map((a) => MT.quarters.map((_, q) => a.slice(3 * q, 3 * q + 3).reduce((x, y) => x + y, 0))), qmax = qt.map((a) => Math.max(1, ...a));
   qsEl.replaceChildren(...MT.quarters.map((_, q) => {
@@ -75,9 +101,12 @@ function renderQuarters() {
   }));
 }
 function paintWindow() {
-  const mode = TM.tm, q = Math.floor(st.win[0] / 3);
-  $('win-lab').firstChild.textContent = mode === 'decay' ? 'Recency ' : mode === 'q' ? 'Quarter ' : 'Time range ';
-  $('win-text').textContent = mode === 'decay' ? 'every month, weighted, half-life ' + TM.hl + ' months' : mode === 'q' ? qName(q) + ' (' + winText(st.win) + (qShort && q === QLAST ? ', the data ends in ' + monthName(LASTM) : '') + ')' : winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
+  const mode = TM.tm, q = Math.floor(st.win[0] / 3), P = phone();
+  /* a phone: the range alone, in short words that are never cut ("Mar to May 2025"), and with no range a hint at how to set one */
+  $('win-lab').firstChild.textContent = P ? '' : mode === 'decay' ? 'Recency ' : mode === 'q' ? 'Quarter ' : 'Time range ';
+  $('win-hint').hidden = !(P && mode === 'win' && !timeOn());
+  paintTimeBtn();
+  $('win-text').textContent = P ? (mode === 'win' && timeOn() ? winShort(st.win) : timeLabel()) : mode === 'decay' ? 'every month, weighted, half-life ' + TM.hl + ' months' : mode === 'q' ? qName(q) + ' (' + winText(st.win) + (qShort && q === QLAST ? ', the data ends in ' + monthName(LASTM) : '') + ')' : winText(st.win) + ' (' + (st.win[1] - st.win[0] + 1) + (st.win[1] === st.win[0] ? ' month)' : ' months)');
   for (const b of preSeg.children) b.setAttribute('aria-pressed', String(b.dataset.w === st.win.join('.')));
   $('win-all').hidden = mode !== 'win' || (st.win[0] === 0 && st.win[1] === LASTM);   // a phone has no presets: this one button brings the whole span back
   for (const b of qsEl.children) b.setAttribute('aria-pressed', String(+b.dataset.q === q && mode === 'q'));
@@ -134,7 +163,9 @@ function renderTimeline() {
     g.append(S('rect', { class: 'lit', x: m * cw + cw * 0.3, y: y(0), width: cw * 0.4, height: 0, fill: COL.ink }));
     kids.push(g);
     const mo = +MONTHS[m].slice(5);
-    if (mo % 3 === 1) kids.push(S('text', { x: m * cw + cw / 2, y: H - 2, 'text-anchor': 'middle', class: mo === 1 ? 'yr' : null, text: mo === 1 ? MONTHS[m].slice(0, 4) : MSHORT[mo - 1] }));
+    /* a phone's months are narrower than the first year's label: it starts at the edge, not half outside it */
+    const edge = m === 0 && phone();
+    if (mo % 3 === 1) kids.push(S('text', { x: edge ? 0 : m * cw + cw / 2, y: H - 2, 'text-anchor': edge ? 'start' : 'middle', class: mo === 1 ? 'yr' : null, text: mo === 1 ? MONTHS[m].slice(0, 4) : MSHORT[mo - 1] }));
   }
   kids.push(S('line', { x1: 0, x2: W, y1: y(0) + 0.5, y2: y(0) + 0.5, stroke: COL.ink, 'stroke-width': 1 }));
   if (mw) kids.push(S('polyline', { points: Array.from(mw).map((v, m) => (m * cw + cw / 2) + ',' + (TL.top + ph - ph * v)).join(' '), fill: 'none', stroke: COL.ink, 'stroke-width': 1.5 }));

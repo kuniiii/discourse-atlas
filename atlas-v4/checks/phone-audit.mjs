@@ -10,8 +10,12 @@ const AUDIT = `(() => { const MIN = 44, bad = [], inputs = [], cover = [];
     return r; };
   const own = (el, x, y) => { if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true; const h = document.elementFromPoint(x, y); return !!h && (el === h || el.contains(h) || (h.closest && h.closest('label') && h.closest('label').contains(el))); };
   const els = [...document.querySelectorAll('a[href], button, input, select, summary, [role=button], [tabindex]:not([tabindex="-1"])')].filter((e) => !e.matches('canvas, .stage, #stage') && !e.closest('#jig, .dbg-log'));
-  let n = 0;
-  for (const el of els) { let r = vis(el); if (!r) continue; n++;
+  /* a list scrolled to measure one control is put back before the next one is read, and at the end: the audit leaves the page as it found it */
+  let n = 0, undo = null; const back = () => { if (undo) { undo[0].scrollTop = undo[1]; undo = null; } };
+  for (const el of els) { back(); let r = vis(el); if (!r) continue; n++;
+    /* a control cut by the top or bottom edge of the list it scrolls in is brought fully into view first: the cut is the list's edge, not the
+       control's size (the screen's own edge is treated the same way in own(), below) */
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { if (/(auto|scroll)/.test(getComputedStyle(a).overflowY)) { const q = a.getBoundingClientRect(); if ((r.top < q.top || r.bottom > q.bottom) && r.height <= q.height) { undo = [a, a.scrollTop]; el.scrollIntoView({ block: 'nearest' }); r = vis(el) || r; } break; } }
     if (getComputedStyle(el).display.startsWith('inline') && el.getClientRects().length > 1) r = el.getClientRects()[0];   // a link that wraps: its first line is the target
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (!own(el, cx, cy)) { cover.push((el.id || el.className || el.tagName) + ' @' + Math.round(cx) + ',' + Math.round(cy) + ' under ' + ((document.elementFromPoint(cx, cy) || {}).id || (document.elementFromPoint(cx, cy) || {}).className || '?')); continue; }
     // each side is walked on its own, so a box of exactly 44 px reads 44 (a mirrored walk reads it as 43)
@@ -20,6 +24,7 @@ const AUDIT = `(() => { const MIN = 44, bad = [], inputs = [], cover = [];
     const inText = el.tagName === 'A' && getComputedStyle(el).display.startsWith('inline') && !el.matches('.btn, .tab');   // a link inside running text: the line is its target
     if (Math.min(w, h) < MIN) bad.push({ el: (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '')).slice(0, 34), hit: [w, h], box: [Math.round(r.width), Math.round(r.height)], text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24), inText });
     if (el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea') && parseFloat(getComputedStyle(el).fontSize) < 16) inputs.push((el.id || el.name || el.tagName) + ' ' + getComputedStyle(el).fontSize); }
+  back();
   return { vw: innerWidth, vh: innerHeight, sideways: document.documentElement.scrollWidth > innerWidth, pageScroll: document.documentElement.scrollHeight > innerHeight, controls: n, small: bad.filter((b) => !b.inText), smallInText: bad.filter((b) => b.inText).length, inputs, cover }; })()`;
 const SIZES = [[390, 844], [360, 640], [430, 932], [844, 390]];
 const STATES = [['fresh', ''], ['place', '#pl=c3a']];

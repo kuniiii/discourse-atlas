@@ -134,9 +134,15 @@ def kfmt(n):
     return str(int(n))
 
 
-def static_entry(d, pk):
-    """The start (entry.js's entryParts: the echoes, entry e, else the findings, entry a) as plain HTML, so the first paint has its links
-    before the script and the data. The self test checks that the script renders the same words over it."""
+START_HOW = "Each dot is one work and links to its source. Works with similar text sit close together. Open a place on the map, or start with one of these."
+START_CLIP = 64
+
+
+def static_entry(d, pk, start=True):
+    """The start as plain HTML, so the first paint has its links before the script and the data. The self test checks
+    that the script renders the same words over it. The start is the first part of the About tab (entry.js's
+    startParts): what this is, how to use it, and one work to open per finding. With start=False it is one of the
+    older starts, kept to compare (entry.js's entryParts: the echoes, entry e, else the findings, entry a)."""
     if not pk:
         return ""
     it, ser, groups = d["items"], d["series"], [g["key"] for g in d["groups"]]
@@ -168,6 +174,28 @@ def static_entry(d, pk):
         return f"{kfmt(x)} views, {g}"
     esc = lambda t: (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
     url = lambda i: d["url_prefixes"][it["p"][i]] + it["u"][i]
+    if start:
+        out = [f'<section class="sec start" id="entry" data-entry="start"><p class="entry-line">{d["meta"]["works"]:,} works from HCI research and AI builders, on one map.</p>',
+               f'<p class="small start-how">{esc(START_HOW)}</p>']
+        doors = []
+        for F in pk["findings"]:
+            # as entry.js's FINDINGS: no grab-bag place, and the first place that has a pick in the data
+            for p in F["places"]:
+                P = pk["places"][p["place"]]
+                picks = [q for q in P["picks"] if q["id"] in idx]
+                if re.match(r"Mixed\b", P["name"], re.I) or not picks:
+                    continue
+                i = idx[picks[0]["id"]]
+                g = (d["clusters"] if p["place"][0] == "c" else d["regions"])[int(p["place"][2:])]
+                doors.append(f'<li class="door" data-finding="{F["key"]}"><p class="eyebrow">{esc(F["title"].upper())}</p>'
+                             f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>'
+                             f'<p class="door-why">{esc(why(i))}<span class="sep" aria-hidden="true"> · </span>'
+                             f'<a class="placelink" href="#pl={p["place"][0]}{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a></p></li>')
+                break
+        if doors:
+            out.append('<ul class="start-doors">' + "".join(doors) + '</ul><p class="sub start-foot">Places and picks are chosen by code.</p>')
+        out.append('</section>')
+        return "".join(out)
     fresh = pk.get("fresh") or {}
     pairs = [q for q in fresh.get("pairs", []) if q["now"]["id"] in idx and q["then"]["id"] in idx]
     if pairs:   # the echoes (entry.js's echoParts, entry e, the default); the first SHOW on screen, the rest hidden

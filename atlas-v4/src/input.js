@@ -236,8 +236,7 @@ const METHOD_PAGE = '';
 if (METHOD_PAGE) { $('attrib-lic').href = METHOD_PAGE + '#rights'; $('attrib-more').hidden = false; }
 for (const b of document.querySelectorAll('.topbar nav.about a[data-about]')) if (METHOD_PAGE) b.href = METHOD_PAGE;   // a plain link: a new tab and Copy link work on it
 else b.addEventListener('click', (e) => {
-  e.preventDefault(); setPanelOpen(true); setTab('about');
-  const t = $(b.dataset.about); if (t) scrollEl.scrollTop = t.closest('.sec').offsetTop;
+  e.preventDefault(); setPanelOpen(true); showAbout(b.dataset.about);
 });
 /* a synthetic pointer event at a point of the map (the self test's and the verify loop's hands) */
 function pointerOn(el, type, x, y, extra) {

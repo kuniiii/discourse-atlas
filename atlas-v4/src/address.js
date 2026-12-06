@@ -42,6 +42,9 @@ window.addEventListener('popstate', (e) => {
     if (!hist.list[s.n] || hist.list[s.n].fk !== s.fk) hist.list[s.n] = { fk: s.fk, f: focusFromKey(s.fk, 'hist') };
     hist.top = Math.max(hist.top, s.n);
     toHist(s.n, o.z || { k: 1, cx: 0.5, cy: 0.5 });
+    /* a step with no focus that was left on the About tab (the start) comes back on it; the step's address says so
+       when this visit no longer remembers (a page loaded again) */
+    if (isEmpty(st.focus) && o.t === 'about' && st.tab !== 'about') { setTab('about', true); renderPanel(); }
   } else if (location.hash.length > 2) applyHash(location.hash);
 });
 const scheduleHash = () => { if (applying) return; clearTimeout(hashT); hashT = setTimeout(() => { st.invDue = true; redraw(); writeHash(); }, 250); };
@@ -122,6 +125,8 @@ function applyHash(h) {
     /* a phone's sheet is never closed: an address with the panel closed opens at the peek, and any address with a
        focus at half or higher, so a shared place lands with its picks on screen */
     if (phone()) { st.sheet = x.pl || x.nb || o.b || o.l ? Math.max(1, st.sheet) : x.pn === '0' ? 0 : st.sheet; sheetMark(); $('panel').style.height = ''; }
+    /* the time strip stands over the lowest stop only: an address that brings the sheet up closes it, as a drag does */
+    if (st.timeOpen && (st.sheet > 0 || !phone())) { st.timeOpen = false; document.body.classList.remove('time-open'); stopPlay(); }
     sizeCanvas();
     st.view = o.z ? clampV({ ...st.view, k: o.z.k, cx: o.z.cx, cy: o.z.cy }) : homeView(st.view.W, st.view.H);
     const where = whereFromUrl(x.pl, 'address') || (o.b && o.b.length === 4 && o.b.every(Number.isFinite) ? { k: 'b', B: CA.normBox([clamp01(o.b[0]), clamp01(o.b[1])], [clamp01(o.b[2]), clamp01(o.b[3])]), how: 'address' } : null) || whereFromUrl(x.nb ? 'n' + x.nb : '', 'address');
@@ -131,10 +136,13 @@ function applyHash(h) {
     if (!st.intro) st.gestured = true;
     st.picked = x.it && ID_INDEX.has(x.it) ? ID_INDEX.get(x.it) : -1;
     if (x.it && st.picked < 0 && x.it.includes(':')) openWorkKey(x.it, !!o.z);   // a shared work: its stable key (share.js)
-    setTab(o.t, true);
+    /* an address without a tab (a shared place or work, a hand-made link): Focus when it names a focus, a work, a
+       filter or a start variant, else About, where a visit starts */
+    setTab(o.t || (where || what || x.it || timeOn() || lensOn() || (tools && x.entry) ? 'focus' : 'about'), true);
   } finally { applying = false; }
   dirty.dots = dirty.focus = dirty.ground = true;
-  paintTM(); renderTimeline(); paintBar(); paintWindow(); paintLegend(); renderPanel(); renderPin(); paintSrcList(); redraw();
+  st.fromAbout = false;
+  paintTM(); renderTimeline(); paintBar(); paintWindow(); paintLegend(); renderPanel(); renderPin(); pinRoom(); paintSrcList(); redraw();
   if (st.focus.what && st.focus.what.cmp && st.focus.what.k === 'p') openCompassOn(st.focus.what.t);
 }
 /* a hand-edited address (not a step of the trail: popstate handles those) */

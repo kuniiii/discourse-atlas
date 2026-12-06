@@ -1,5 +1,5 @@
 /* view.js: the view (Google Maps style), the canvas size, flights and the glide after a flick.
-   A view: W x H the stage under the bar; ins the insets of the open area (jig, panel, strip); (ox, oy) the open area's
+   A view: W x H the stage (under the bar on a laptop, the whole screen on a phone); ins the insets of the open area (jig, panel, strip); (ox, oy) the open area's
    centre and (cx, cy) the map point drawn there; s0 pixels per map unit at zoom 1; k the zoom.
    Exports: VX, VY, WX, WY, K_MIN, K_MAX, phone, insets, homeView, clampV, zoomAround, panPx, visRect, fitTo,
    flyTo, stopFly, fly, glide, stopInertia, sizeCanvas, layoutOverlays, dpr, zoomT, dotRad, dotAlpha, dotFade. */
@@ -11,23 +11,29 @@ const WX = (v, px) => v.cx + (px - v.ox) / (v.s0 * v.k);
 const WY = (v, py) => v.cy + (py - v.oy) / (v.s0 * v.k);
 const phone = () => innerWidth <= 700;
 const mapEl = $('map');
+/* what stands over the map's upper edge: the bar on a laptop (the stage starts under it); on a phone the stage runs
+   to the top of the screen and the name and the find field float over it, so this is that row's lower edge */
+const topRow = () => phone() ? document.querySelector('.topbar').offsetHeight : mapEl.offsetTop;
 /* a phone's sheet has three stops (st.sheet: 0 peek, 1 half, 2 full); their heights, as page.html's --peek, --half and
    --full have them. The map and the overlays are laid out for the peek or the half stop: at full the sheet covers them. */
 let safeB = 0;   // the bottom safe area, read from the sheet's scroll area at each layout
 function sheetStops() {
-  const H = innerHeight, full = Math.max(120, H - mapEl.offsetTop - 8);
-  return [Math.min(67 + safeB, full), Math.min(Math.max(300, Math.min(0.47 * H, 440)), full), full];
+  const H = innerHeight, full = Math.max(120, H - topRow() - 8);
+  return [Math.min(48 + safeB, full), Math.min(Math.max(300, Math.min(0.47 * H, 440)), full), full];
 }
 /* a finger is the pointer: a phone, or any touch screen with the laptop layout */
 const touchy = () => phone() || matchMedia('(pointer: coarse)').matches;
 const sheetH = () => phone() ? sheetStops()[Math.min(st.sheet, 1)] : 0;
+/* the time strip takes room on the map: always on a laptop; on a phone only while its button has it open, over the peek */
+const stripUp = () => !phone() || (!!st.timeOpen && st.sheet === 0);
 function insets() {
   const W = mapEl.clientWidth || 1280, P = phone();
   const l = P ? 0 : st.jig ? Math.min(W * 0.4, $('jig').offsetWidth || 256) : 0;
   const r = P ? 0 : st.panel ? Math.min(W * 0.5, ($('panel').offsetWidth || 372) + 12) : 0;
   const sheet = sheetH();
-  /* a phone: the time strip shows at the peek only, 26 px over the sheet (the handle's finger area); at half and full the map has that room */
-  return { l, r, t: P ? 10 : 44, b: P ? (st.sheet > 0 ? 22 : ($('time').offsetHeight || 64) + 40) + sheet : ($('time').offsetHeight || 64) + 22 + sheet };
+  /* a phone: the open area starts 6 px under the floating row (labels, callouts and the lens list keep out from under
+     it; the map itself draws to the top of the screen). The time strip, when open, stands 26 px over the peek */
+  return { l, r, t: P ? topRow() + 6 : 44, b: P ? (stripUp() ? ($('time').offsetHeight || 80) + 40 : 22) + sheet : ($('time').offsetHeight || 64) + 22 + sheet };
 }
 function homeView(W, H) {
   const ins = insets(), aw = Math.max(200, W - ins.l - ins.r), ah = Math.max(120, H - ins.t - ins.b);
@@ -103,19 +109,28 @@ function sizeCanvas() {
 /* the overlays sit in the open area: the intro top left, the legend top right, zoom bottom right, time bottom centre,
    and the maker line in the bottom right corner, under the zoom buttons (which stand ATTRIB_BAND higher for it) */
 const ATTRIB_BAND = 18;
+/* a phone: where the map's buttons stand, for the labels to keep out from under them (labels.js) */
+function markCtl() {
+  if (!phone()) { st.ctl = null; return; }
+  const r = $('zoomctl').getBoundingClientRect(), s = mapEl.getBoundingClientRect(), was = st.ctl;
+  /* the maker's link under the name has a finger band that runs down over the map's corner: the map's names keep out of it too */
+  const by = document.querySelector('.topbar .byline'), q = by && by.getClientRects().length ? by.getBoundingClientRect() : null;
+  st.byBox = q ? [0, 0, q.right - s.left + 4, q.bottom - s.top + 4] : null;
+  const now = st.ctl = r.width ? { x0: r.left - s.left, y0: r.top - s.top, x1: r.right - s.left, y1: r.bottom - s.top } : null;
+  // the names and titles on the map keep clear of the buttons: when the buttons moved, they are laid out again
+  if (st.view && (!was !== !now || (was && now && (Math.abs(was.y0 - now.y0) > 0.5 || Math.abs(was.x0 - now.x0) > 0.5 || Math.abs(was.y1 - now.y1) > 0.5)))) redraw();
+}
 function layoutOverlays(W) {
   const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = sheetH();
   $('intro').style.left = (i.l + 18) + 'px';
   $('legend').style.right = (i.r + 18) + 'px';
   const ts = $('time'), z = $('zoomctl'), at = $('attrib');
   if (P) {
-    const th = st.sheet > 0 ? 0 : (ts.offsetHeight || 60) + 10;
+    const th = stripUp() ? (ts.offsetHeight || 80) + 10 : 0;
     ts.style.left = '8px'; ts.style.width = (W - 16) + 'px'; ts.style.bottom = (sheet + 26) + 'px';
-    z.style.right = '10px'; z.style.bottom = (sheet + 26 + th) + 'px';
-    /* a phone: the name alone, left of the zoom buttons and level with the lowest one's label, above the strip (and so
-       above the sheet and its handle) */
-    at.hidden = false; at.dataset.fit = '0';
-    at.style.right = (10 + (z.offsetWidth || 56) + 8) + 'px'; at.style.bottom = (parseFloat(z.style.bottom) + 9) + 'px';
+    z.style.right = '10px'; z.style.bottom = (sheet + 26 + th) + 'px';   // 26: clear of the finger band over the sheet's handle
+    at.hidden = true;   // a phone: the maker is under the name top left, and in the sheet's foot
+    markCtl();
   } else {
     const tw = Math.max(260, Math.min(640, aw - 110));
     ts.style.left = (i.l + 16 + Math.max(0, (aw - 92 - tw) / 2)) + 'px'; ts.style.width = tw + 'px'; ts.style.bottom = '14px';

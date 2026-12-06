@@ -44,7 +44,7 @@ function setTool(t, at) {
   LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1;
   dropHover(t === 'lens' ? 'the lens opened' : 'the tool changed');   // a hover card (the map's or a lens title's) never outlives the tool it came from
   if (t === 'lens') hint(phone() ? 'Lens: tap to move it · tap a title to pin it · the Lens button closes it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes');
-  trace('state', 'tool ' + t, 'the Lens button, key L or a long press'); drawOverlayNow();
+  trace('state', 'tool ' + t, 'the Lens button, key L or a long press'); drawOverlayNow(); paintX();
 }
 /* a phone: the button first lowers the sheet to its peek, so the Lens opens in the middle of a map with room for it */
 $('tool-lens').addEventListener('click', () => { const on = st.tool === 'lens'; if (!on && phone() && st.sheet > 0) setSheet(0); setTool(on ? 'pan' : 'lens'); });

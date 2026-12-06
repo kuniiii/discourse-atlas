@@ -2,14 +2,15 @@
    The picks come from picks.js (scripts/launch/build_picks.mjs wrote them for every region and cluster into
    picks.v1.json; any other set, a box, a spot, a phrase, a work's neighbourhood, gets them live by the same rule).
    They are computed once per focus over all months (a sources filter picks again among its works), and then stay still.
-   The empty focus opens on one of four entries, picked by the address (#entry=e|a|b|c), kept to compare them:
-     e  echoes (the default since 5 Dec 2026): recent works, each with the nearest older work by text from the other
+   A visit starts on the About tab (startParts). The Focus tab with no focus shows one of four entries, b unless a
+   tools build's address picks another (#entry=e|a|b|c), kept to compare them:
+     e  echoes: recent works, each with the nearest older work by text from the other
         group (Research or Builders) (build_picks.mjs's buildFresh has the rule and the reader panel behind it)
      a  three findings by code, each one line with three place links and the top pick of the three
      b  the whole map as before: its count, its groups, its highest-signal works, the compass's examples
      c  six place links by signal, no findings: the six places whose best work stands highest in its own group
-   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, shortWhy, FINDINGS, SIX. */
-const ENTRY_OK = ['e', 'a', 'b', 'c'], ENTRY_DEF = 'e';
+   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, startParts, shortWhy, FINDINGS, SIX. */
+const ENTRY_OK = ['e', 'a', 'b', 'c'], ENTRY_DEF = 'b';   // b: the Focus tab with no focus is the whole map's panel; the others (the echoes among them) open by address in a tools build
 st.entry = ENTRY_DEF;
 /* a model's grab-bag clusters ("Mixed: ...") are never a door from the entry */
 const mixedPlace = (k) => /^Mixed\b/i.test((PK && PK.places[k] && PK.places[k].name) || '');
@@ -83,7 +84,7 @@ function picksSection(f) {
     let n = 0; const fm = fMask(f), lm = lensMask(); for (let v = 0; v < N; v++) if ((!fm || fm[v]) && lm[v]) n++;
     few = E('p', { class: 'small', id: 'fx-picks-few', text: !n ? 'No works here from ' + lw + '.' : (P.length ? 'Only ' + P.length + (P.length === 1 ? ' pick' : ' picks') : 'No picks') + ' here from ' + lw + '. A pick fills one job and passes the on-topic test, and of the ' + int(n) + (n === 1 ? ' work' : ' works') + ' here ' + (P.length ? 'no more do.' : n === 1 ? 'it does not.' : 'none does.') });
   }
-  return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, isEmpty(f) ? 'Picks' : 'Picks here', lw || allM ? E('span', { class: 'mono sub', text: (lw ? ' from ' + lw : '') + (allM ? ' over all months' : '') }) : null),
+  return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, isEmpty(f) ? 'Picks' : 'Picks here', lw || allM ? E('span', { class: 'mono sub', text: (lw ? ' from ' + lw : '') + (allM ? (lw ? ',' : '') + ' of any month' : '') }) : null),
     few, P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : few ? null : E('p', { class: 'empty', text: 'No work here fills a pick’s job and passes the on-topic test.' }));
 }
 /* the three findings (picks.v1.json, by the share of research among a place's works), without "Mixed:" places; each
@@ -134,6 +135,22 @@ function echoParts(head) {
   const out = !weighted() && timeOn() ? E('p', { class: 'small', id: 'entry-time', text: 'The time range is ' + timeLabel() + '. An echo pairs a recent work with an older one, so one of the two can lie outside it.' }) : null;
   head.append(...[E('p', { class: 'entry-line', text: int(MT.works) + ' works from HCI research and AI builders, on one map.' }), E('p', { class: 'eyebrow', text: ECHO_HEAD.kick }), E('p', { class: 'small entry-lede', text: ECHO_HEAD.lede }), out, list,
     E('p', { class: 'sub entry-foot' }, more > 0 ? E('button', { class: 'echo-more', type: 'button', text: 'Show ' + more + ' more', onclick: (e) => { for (const li of list.children) li.hidden = false; e.currentTarget.remove(); } }) : null, ECHO_HEAD.foot)].filter(Boolean));
+}
+/* the start, first on the About tab: what this is in one line, how to use it, then three works to open, one per
+   finding: the top pick of the finding's first place, why it stands there, and the link to that place. build.py's
+   static start prints the same words, so the first paint has the links before the data is in. */
+const START_HOW = 'Each dot is one work and links to its source. Works with similar text sit close together. Open a place on the map, or start with one of these.';
+const START_CLIP = 64;
+function startParts() {
+  const doors = FINDINGS.map((F) => ({ F, p: F.places.find((q) => q.top) })).filter((d) => d.p);
+  return E('section', { class: 'sec start', id: 'entry', dataset: { entry: 'start' } },
+    E('p', { class: 'entry-line', text: int(MT.works) + ' works from HCI research and AI builders, on one map.' }),
+    E('p', { class: 'small start-how', text: START_HOW }),
+    doors.length ? E('ul', { class: 'start-doors' }, doors.map(({ F, p }) => E('li', { class: 'door', dataset: { finding: F.key } },
+      E('p', { class: 'eyebrow', text: F.title.toUpperCase() }),
+      E('a', { class: 'item-title', href: urlOf(p.top.i), target: '_blank', rel: 'noopener', title: titleOf(p.top.i) + '\n' + p.top.reason, text: CA.clip(titleOf(p.top.i), START_CLIP) }),
+      E('p', { class: 'door-why' }, shortWhy(p.top.i), E('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }), placeLink(p))))) : null,
+    doors.length ? E('p', { class: 'sub start-foot', text: 'Places and picks are chosen by code.' }) : null);
 }
 function entryParts() {
   const head = E('section', { class: 'sec entry', id: 'entry', dataset: { entry: st.entry } });

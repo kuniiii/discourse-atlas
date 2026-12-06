@@ -62,9 +62,16 @@ function labelFrame(now, budgetMs) {
   const f = sizeK(v.k), tier = tierOf(f);
   for (const e of lst.values()) e.want = 0;
   const cand = [];
+  /* a phone: the name and the find field float over the map's upper edge and the buttons over its right side. A region
+     name stays under that row (as it stays inside the sides) and left of the buttons; a word the buttons would cut is left out */
+  const ctl = phone() ? st.ctl : null, top = phone() ? v.ins.t : -1e9, bot = phone() ? v.H - v.ins.b + 8 : 1e9;   // bot: just over the sheet, or over the time strip
+  const by = phone() ? st.byBox : null;   // the corner under the name where the maker's link takes the tap: no name or word of the map goes there
   if (regA > 0) for (const R of P.regs) {
-    const hw = R.sh.w / 2 + 6, x = Math.max(v.ins.l + hw + 6, Math.min(v.W - v.ins.r - hw - 6, VX(v, R.x))), y = VY(v, R.y);
-    cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, hw, hh: R.sh.h / 2 + 4, mul: regA });
+    const hw = R.sh.w / 2 + 6, hh = R.sh.h / 2 + 4;
+    let x = Math.max(v.ins.l + hw + 6, Math.min(v.W - v.ins.r - hw - 6, VX(v, R.x))), y = Math.max(top + hh + 2, Math.min(bot - hh, VY(v, R.y)));
+    if (by && x - hw < by[2] && y - hh < by[3]) y = Math.min(bot - hh, by[3] + hh);
+    if (ctl && y + hh > ctl.y0 - 4 && y - hh < ctl.y1 + 4 && x + hw > ctl.x0 - 6) x = Math.max(v.ins.l + hw + 6, ctl.x0 - 6 - hw);
+    cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, hw, hh, mul: regA });
   }
   if (J.marks && v.k < MARK_OFF) for (const j of P.marks) {
     const m = MARKS[j], x = VX(v, m.at[0]), y = VY(v, m.at[1]), w = 22 + measure(m.kind + ' ', 'markB') + measure(m.text(), 'mark');
@@ -75,11 +82,26 @@ function labelFrame(now, budgetMs) {
     if (x + hw < -200 || x - hw > v.W + 200 || y + hh < -120 || y - hh > v.H + 120) continue;   // a margin: a pan brings words in already shown
     cand.push({ key: 'w' + j, kind: 't', id: j, x, y, hw, hh, fs, mul: 1 });
   }
-  const CELL = 64, grid = new Map(), placed = [];
+  const CELL = 64, grid = new Map(), placed = [], onPhone = phone();
   let coll = 0;
+  if (by) for (let gx = 0; gx <= Math.floor(by[2] / CELL); gx++) for (let gy = 0; gy <= Math.floor(by[3] / CELL); gy++) grid.set(gx * 10007 + gy, [by]);
+  if (ctl) { const B = [ctl.x0 - 4, ctl.y0 - 4, ctl.x1 + 4, ctl.y1 + 4]; for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) grid.set(gx * 10007 + gy, [B]); }
   for (const c of cand) {
-    const B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
+    let B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;
+    /* a phone: the map is narrow and the names are pushed in from its edges, so two can end up touching. A name that
+       touches one already placed by a few px moves off it by that much, when the move costs it nothing else */
+    if (c.kind === 'r' && onPhone) for (const o of placed) if (o.kind === 'r') {
+      const ox = Math.min(B[2], o.x + o.hw) - Math.max(B[0], o.x - o.hw), oy = Math.min(B[3], o.y + o.hh) - Math.max(B[1], o.y - o.hh);
+      if (ox <= 0 || oy <= 0 || Math.min(ox, oy) > 8) continue;
+      const nx = oy <= ox ? c.x : c.x + (c.x >= o.x ? ox : -ox), ny = oy <= ox ? c.y + (c.y >= o.y ? oy : -oy) : c.y;
+      const N = [nx - c.hw, ny - c.hh, nx + c.hw, ny + c.hh];
+      const free = N[0] >= v.ins.l + 5.9 && N[2] <= v.W - v.ins.r - 5.9 && N[1] >= top + 1.9 && N[3] <= bot + 0.1 && !(by && N[0] < by[2] && N[1] < by[3])
+        && !(ctl && N[3] > ctl.y0 - 4 && N[1] < ctl.y1 + 4 && N[2] > ctl.x0 - 6)
+        && placed.every((p) => p.kind !== 'r' || Math.min(N[2], p.x + p.hw) - Math.max(N[0], p.x - p.hw) < 0.5 || Math.min(N[3], p.y + p.hh) - Math.max(N[1], p.y - p.hh) < 0.5);
+      if (free) { c.x = nx; c.y = ny; B = N; }
+      break;
+    }
     if (c.kind === 'r') {   // a region name gives way only to a bigger region's name it really covers (3 px of their boxes may touch)
       for (const o of placed) if (o.kind === 'r' && B[0] + 3 < o.x + o.hw - 3 && o.x - o.hw + 3 < B[2] - 3 && B[1] + 3 < o.y + o.hh - 3 && o.y - o.hh + 3 < B[3] - 3) { hit = true; break; }
     } else for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL) && !hit; gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL) && !hit; gy++) {

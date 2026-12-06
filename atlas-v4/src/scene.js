@@ -22,6 +22,9 @@ function tagOp(v, x, y, name, sub, anchor, ops, slot) {
   let x0 = anchor === 'c' ? x - w / 2 : x;
   x0 = Math.max(i0.l + 8, Math.min(v.W - i0.r - w - 8, x0));
   const y0 = Math.max(i0.t + 2, Math.min(v.H - i0.b - h - 6, y));
+  // a phone: the tag stays left of the map's buttons
+  const ctl = phone() ? st.ctl : null;
+  if (ctl && y0 + h > ctl.y0 - 4 && y0 < ctl.y1 + 4 && x0 + w > ctl.x0 - 6) x0 = Math.max(i0.l + 8, ctl.x0 - 6 - w);
   ops.push({ t: 's', S, x: Math.round(x0), y: Math.round(y0), a: 1 });
   return { x: Math.round(x0), y: Math.round(y0), w, h };
 }
@@ -147,6 +150,7 @@ function titleOps(v, r, ops, drawn) {
   if (!f.where || !fs || fs.drag) return;
   const s = v.s0 * v.k, i0 = v.ins, open = [i0.l + 4, i0.t + 4, v.W - i0.r - 4, v.H - i0.b - 4], rd = Math.max(2.2, r + 0.9) + 3.5, labs = [], fixed = [];
   if (st.tagRect) fixed.push({ x: st.tagRect.x - 3, y: st.tagRect.y - 3, w: st.tagRect.w + 6, h: st.tagRect.h + 6 });
+  if (phone() && st.ctl) fixed.push({ x: st.ctl.x0 - 4, y: st.ctl.y0 - 4, w: st.ctl.x1 - st.ctl.x0 + 8, h: st.ctl.y1 - st.ctl.y0 + 8 });   // a title never sits under the map's buttons
   for (const m of st.spotMarks) if (m.head) fixed.push(m.head);
   let word = null;
   if (f.where.k === 's') for (const L of drawn) if (L.kind === 't' && L.id === f.where.j) { word = L; fixed.push({ x: L.box.x - 2, y: L.box.y - 2, w: L.box.w + 4, h: L.box.h + 4 }); }

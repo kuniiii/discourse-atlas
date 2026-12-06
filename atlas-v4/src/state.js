@@ -16,6 +16,8 @@ const TM = { ...TM_DEF };
 const st = {
   view: null, picked: -1, pinAt: 0, tool: 'pan', drag: null, hover: null, win: [0, LASTM], playing: false, tab: 'focus',
   jig: false, panel: true, sheet: 1, sheetMin: false, intro: true, gestured: false,
+  byBox: null, fromAbout: false, pinLow: false,   // a phone: the box of the maker's link under the name (labels keep out); a focus that was opened from the About tab (leaving it comes back there); the sheet went down to make room for a pinned card
+  timeOpen: false, timeAt: 0, srcAt: 0, xOk: false, ctl: null,   // a phone: the time strip open; when each filter was last set (the X lifts the later one first); the X may paint (main.js); the box of the map buttons (labels keep out)
   focus: { where: null, what: null }, lens: { src: [] }, ask: null, offer: null, open: {},
   debug: !BUILD.public && /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),   // a launch build: Cmd+Shift+D only
   // what the last frame drew (for hit tests, atlasWhy and the invariants)

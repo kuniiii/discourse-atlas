@@ -114,7 +114,9 @@ function renderPin(force) {
   if (pinEl) pinEl.remove();
   const g = CL[M.C[i]];
   pinEl = E('div', { class: 'pin-card', id: 'card', role: 'dialog', 'aria-label': 'The pinned work' },
-    E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': touchy() ? 'Unpin' : 'Unpin (Esc)', title: touchy() ? 'Unpin' : 'Unpin (Esc)', text: '×', onclick: () => pick(-1) }),
+    /* the close mark: the letter on a laptop, and on a phone the same drawn X as the find field's (page.html shows one of the two) */
+    E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': touchy() ? 'Unpin' : 'Unpin (Esc)', title: touchy() ? 'Unpin' : 'Unpin (Esc)', onclick: () => pick(-1) },
+      E('span', { class: 'pin-xt', 'aria-hidden': 'true', text: '×' }), xIcon()),
     E('ul', { class: 'items' }, itemRow(i)),
     E('div', { class: 'pin-meta' },
       M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
@@ -133,6 +135,19 @@ function dotClear(i) {
   if (y < top - 16 || top < v.ins.t + 60) return;
   flyTo(clampV({ ...v, cy: v.cy + (y - (v.ins.t + (top - v.ins.t) / 2)) / (v.s0 * v.k) }), 260);
 }
+/* a phone: a work that was just pinned must show its card. When the card has no room over the half sheet (a short
+   screen, or a long card), the sheet goes down to its lowest stop, where the card and the map's buttons both fit.
+   Unpinning brings the sheet back up if it is still down (pinBack) */
+function pinRoom() {
+  if (!phone() || st.picked < 0 || st.sheet !== 1 || !pinEl || !pinEl.hidden || placePin.drag) return;
+  setSheet(0); st.pinLow = true; dotClear(st.picked);
+}
+function pinBack() {
+  const low = st.pinLow; st.pinLow = false;
+  if (low && phone() && st.sheet === 0 && !st.timeOpen) setSheet(1);
+}
+/* the drawn X of the find field, for the buttons a phone shows it on */
+function xIcon() { const s = S('svg', { class: 'ic', viewBox: '0 0 18 18', 'aria-hidden': 'true' }); s.append(S('path', { d: 'M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5' })); return s; }
 /* the keyboard follows a work pinned from find to its card: the card is the last element of the page, far behind Tab.
    The card is hidden while its dot is out of view (the frames of the flight there), so this waits for it, about a
    second at most, and gives up when the keyboard has moved on */
@@ -146,12 +161,20 @@ function focusPin(n, from) {
 function placePin() {
   if (!pinEl || st.picked < 0 || !st.view) return;
   if (phone()) {
-    /* a phone: the card is docked over the sheet (over the time strip at the peek), not beside its dot, and it stays
-       while the map moves; it is away while the sheet is dragged and at the full stop, where there is no map left */
-    const edge = st.sheet > 0 ? sheetH() : innerHeight - $('time').getBoundingClientRect().top;
+    /* a phone: the card is docked over the sheet (over the time strip while that is open), not beside its dot, and it
+       stays while the map moves; it is away while the sheet is dragged and at the full stop, where there is no map left */
+    const up = stripUp(), edge = up ? innerHeight - $('time').getBoundingClientRect().top : sheetH(), z = $('zoomctl');
     pinEl.hidden = st.sheet > 1 || !!placePin.drag;
-    Object.assign(pinEl.style, { left: '', top: 'auto', bottom: Math.round(edge + (st.sheet > 0 ? 26 : 8)) + 'px' });
+    Object.assign(pinEl.style, { left: '', top: 'auto', bottom: Math.round(edge + (up ? 8 : 12)) + 'px' });
+    /* the map's buttons stand above the card. On a short screen with the sheet at half there is no room for both under
+       the top row: the card then waits out of sight (the buttons never rise under the find field or off the screen), and a
+       new pin lowers the sheet so both fit (pinRoom) */
+    if (!pinEl.hidden) {
+      const zTop = innerHeight - (sheetH() + 26 + (up ? ($('time').offsetHeight || 80) + 10 : 0)) - z.offsetHeight - (pinEl.offsetHeight + 8);
+      if (zTop < topRow() + 8) pinEl.hidden = true;
+    }
     document.body.style.setProperty('--pin-h', pinEl.hidden ? '0px' : (pinEl.offsetHeight + 8) + 'px');
+    markCtl();
     return;
   }
   const v = st.view, cr = glc.getBoundingClientRect(), x = VX(v, M.X[st.picked]), y = VY(v, M.Y[st.picked]);

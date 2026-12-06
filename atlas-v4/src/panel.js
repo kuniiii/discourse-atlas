@@ -1,8 +1,8 @@
-/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus and About (Compass in a build that has it, Sources on a phone). The Focus tab is one template
+/* panel.js: the panel island (a bottom sheet on a phone): tabs Focus and About (Compass in a build that has it; on a phone the sources list too, as Filters). The Focus tab is one template
    for any focus: the trail with Back and Forward, how it was made, the sentence, the count, Research and Builders with a
    mark for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
-   Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, lensWords. */
+   Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, winShort, lensWords, showAbout. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
   t = ['focus', 'about'].concat(COMPASS ? ['compass'] : [], phone() ? ['sources'] : []).includes(t) ? t : 'focus';
@@ -20,17 +20,18 @@ function renderPanel(keepScroll) {
   else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('sheet')));   // a phone: the bar's list, in the sheet
   else parts.push(...renderFocus());
   if (phone()) {
-    /* a phone: a time range that is on is named first, with the button that lifts it (the strip is hidden at half);
-       and the sheet ends with the links the bar has no room for, and the maker line */
-    if (st.tab === 'focus' && timeOn() && TM.tm === 'win') parts.unshift(E('div', { class: 'sec range-line', id: 'range-line' }, E('span', { text: timeLabel() }), E('button', { class: 'btn', type: 'button', id: 'range-all', text: 'All time', onclick: () => { stopPlay(); setWindow([0, LASTM]); } })));
+    /* a phone: a time range that is on is named first, in the strip's short words, with the same quiet button that lifts
+       it (the strip is closed while the sheet is up); and the sheet ends with the links the bar has no room for, and the maker line */
+    if (st.tab === 'focus' && timeOn() && TM.tm === 'win') parts.unshift(E('div', { class: 'sec range-line', id: 'range-line' }, E('span', { text: winShort(st.win) }), E('button', { class: 'quiet', type: 'button', id: 'range-all', text: 'All time', onclick: () => { stopPlay(); setWindow([0, LASTM]); } })));
     parts.push(E('div', { class: 'sec sheet-foot', id: 'sheet-foot' },
       PLACE_PAGES ? E('a', { class: 'foot-link', id: 'foot-places', href: 'p/', text: 'Every place, as text' }) : null,
       METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Method' })
-        : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Method', onclick: (ev) => { ev.preventDefault(); setTab('about'); const h = $('how-h'); if (h) scrollEl.scrollTop += h.closest('.sec').getBoundingClientRect().top - scrollEl.getBoundingClientRect().top; } }),   // a build without the method page: the About tab's part on it
+        : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Method', onclick: (ev) => { ev.preventDefault(); showAbout('how-h'); } }),   // a build without the method page: the About tab's part on it
       E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies')));
   }
   scrollEl.replaceChildren(...parts);
   if (keepScroll) scrollEl.scrollTop = scroll;
+  paintX();
   const pc = $('fx-count');
   trace('panel', st.tab + (st.picked >= 0 ? ' + card ' + M.ID[st.picked] : '') + ': ' + ($('fx-title') ? $('fx-title').textContent + ', ' : '') + (pc ? pc.textContent.replace(/\s+/g, ' ').trim() : ''), 'renderPanel');
 }
@@ -50,6 +51,8 @@ function setSheet(n, fromPx) {
   n = Math.max(0, Math.min(2, n | 0));
   const el = $('panel'), from = fromPx != null ? fromPx : el.offsetHeight, was = st.sheet, v = st.view;
   const home = v && Math.abs(v.k - 1) < 1e-3 && Math.abs(v.cx - 0.5) < 1e-3 && Math.abs(v.cy - 0.5) < 1e-3;
+  /* a phone's time strip stands over the peek only: a sheet that comes up closes it (the range stays) */
+  if (n > 0 && st.timeOpen) { st.timeOpen = false; document.body.classList.remove('time-open'); stopPlay(); paintTimeBtn(); }
   st.sheet = n; sheetMark(); placePin();
   clearTimeout(setSheet.t); el.classList.remove('snap'); el.style.height = '';
   if (Math.min(was, 1) !== Math.min(n, 1)) { relayout(); if (home) { st.view = homeView(st.view.W, st.view.H); redraw(); } }
@@ -112,7 +115,8 @@ const winShort = (w) => { const a = monthName(w[0]), b = monthName(w[1]); return
 const tagCount = (S) => {
   const w = (n) => (n === 1 ? ' work' : ' works');
   if (!timeOn() || weighted() || !S.nAll || S.n === S.nAll) return fmtW(S.n) + w(S.n);
-  return (S.n ? fmtW(S.n) + ' of ' + int(S.nAll) : 'None of ' + int(S.nAll)) + w(S.nAll) + ' in ' + winShort(st.win);
+  /* a phone's tag is short ("630 of 1,982"): the range is named in the find field or at the head of the sheet */
+  return (S.n ? fmtW(S.n) + ' of ' + int(S.nAll) : 'None of ' + int(S.nAll)) + (phone() ? '' : w(S.nAll) + ' in ' + winShort(st.win));
 };
 const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
 const lensWords = () => (lensOn() ? srcWords() + ' only' : '');
@@ -124,7 +128,7 @@ const modelTag = () => E('span', { class: 'model-tag', text: 'named by a model' 
 function leanText(S) {
   const r = S.share, m = S.mapShare;
   if (!S.n) return '';
-  if (Math.abs(r - m) < 0.05) return 'Research and Builders are about as common here as on the whole map (Research ' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';
+  if (Math.abs(r - m) < 0.05) return 'About as much Research here as on the whole map (' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';   // kept short: a place's first screen has a word budget (checks/j1.mjs)
   const res = r > m, a = res ? r : 1 - r, b = res ? m : 1 - m;
   return (res ? 'Research leans' : 'Builders lean') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
 }
@@ -263,7 +267,7 @@ function renderFocus() {
   const F = findingParts(f, S);
   if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
   if (F.acts.length) stats.append(E('div', { class: 'fx-acts' }, F.acts));
-  if (isEmpty(f) && !lensOn()) stats.append(E('p', { class: 'small', text: touchy() ? 'Tap a place, a word or a dot, or find a phrase. The panel then shows that one focus, in this same layout.' : 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
+  if (isEmpty(f) && !lensOn()) stats.append(E('p', { class: 'small', text: touchy() ? 'Tap a place, a word or a dot to see it here.' : 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
   if (stats !== head) secs.push(stats);
   if (f.what && f.what.cmp && cx.on && cx.res) secs.push(ringsSection());
   if (!isEmpty(f)) {
@@ -286,16 +290,29 @@ function renderFocus() {
     E('div', { class: 'cmp-ex' }, CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => askCompass(q) })))));
   return secs;
 }
-/* the About tab: what the map is and what is on it, how it is made, what it cannot show, the Method page, the code,
-   the licences and the maker, then keys and the Lens credit. The history of the names stays on the Method page. */
+/* the About tab: the start (entry.js: what this is, how to use it, three works to open), then, each closed until it
+   is asked for so the start stays one screen: what is on the map, how it is made, what it cannot show, the Method
+   page, the code, the licences and the maker, then keys and the Lens credit. The history of the names stays on the
+   Method page. */
+const aboutOpen = {};   // the parts a visitor opened: the panel is built again on every change, and they stay open
+function showAbout(id) {   // a link to one part: the tab, that part open, its heading at the top
+  aboutOpen[id] = true; setTab('about');
+  const h = $(id), s = h && h.closest('.sec');
+  if (s) scrollEl.scrollTop += s.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top;
+}
 const CODE_PAGE = 'https://github.com/kuniiii/discourse-atlas';
 const FIND_KEY = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl+K';   // the same test as the find bar's key hint (main.js)
 function aboutParts() {
   const P = (...k) => E('p', null, ...k);
-  const sec = (id, h, ...kids) => E('section', { class: 'sec about' }, E('h3', { id, text: h }), ...kids);
+  const sec = (id, h, ...kids) => {
+    const d = E('details', { class: 'sec about', open: !!aboutOpen[id] }, E('summary', null, E('h3', { id, text: h })), E('div', { class: 'about-body' }, ...kids));
+    d.addEventListener('toggle', () => { aboutOpen[id] = d.open; });
+    return d;
+  };
   const phAvg = (j) => { let n = 0, k = 0; for (let i = 0; i < N; i++) if (M.STR[i] === j) { n++; k += M.off[i + 1] - M.off[i]; } return k / Math.max(1, n); };
   const out = (href, text, rel) => E('a', { href, target: '_blank', rel: rel || 'noopener', text });
   return [
+    PK ? startParts() : null,
     sec('onmap-h', 'What is on the map',
       P('Discourse Atlas is a map of what AI builders and HCI research say, ', monthName(0), ' to ', monthName(LASTM), '.'),
       P('Each dot is one work, placed by its text; near means similar text. ', int(SIDE_WORKS[0]), ' are HCI research (papers from venues such as CHI and UIST, and arXiv cs.HC preprints; a paper and its preprint are one dot) and ', int(SIDE_WORKS[1]), ' are from builders (talks, Hacker News stories, YC companies, podcast episodes).'),

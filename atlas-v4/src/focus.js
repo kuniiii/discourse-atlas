@@ -71,7 +71,17 @@ function whatName(wt, short) {
   return short ? CA.clip(t, short) : t;
 }
 /* the focus as one sentence: “designers” in Design, creativity… */
+/* the tag on the map asks for a short title. A phone's tag must also fit left of the map's buttons with its count, so
+   there the name is cut by its drawn width (the tag's own type: sprites.js), never by the screen's edge */
 function focusTitle(f, short) {
+  const t = focusName(f, short);
+  if (!short || !phone()) return t;
+  const room = Math.max(96, (st.ctl ? st.ctl.x0 : innerWidth - 54) - 14 - 26 - measure(tagCount(fStats()), '400 11px ' + MONO)), font = '600 12.5px ' + SANS;
+  if (measure(t, font) <= room) return t;
+  let n = t.length - 1; while (n > 4 && measure(t.slice(0, n).trimEnd() + '…', font) > room) n--;
+  return t.slice(0, n).trimEnd() + '…';
+}
+function focusName(f, short) {
   if (isEmpty(f)) return 'The whole map';
   const wh = f.where, wt = f.what;
   if (!wt) return wh.k === 'b' ? 'This box' : wh.k === 'n' ? 'A work and its ' + NEIGH_K + ' nearest' : whereName(wh, short);
@@ -184,7 +194,12 @@ function focusChanged(o) {
   o = o || {};
   dirty.dots = dirty.focus = true;
   paintBar(); paintWindow(); paintLegend();
-  if (o.tab !== false) setTab(o.tab || 'focus', true);
+  /* a focus opened from the About tab (the start) goes back there when it is left: Back in the browser, Esc or the X
+     show the start again, not the whole map's panel on Focus */
+  const none = isEmpty(st.focus), back = none && st.fromAbout && !o.tab;
+  if (!none && o.tab !== false) st.fromAbout = st.fromAbout || st.tab === 'about';
+  if (none) st.fromAbout = false;
+  if (o.tab !== false) setTab(back ? 'about' : o.tab || 'focus', true);
   if (!st.panel && o.open !== false && !phone()) setPanelOpen(true);
   /* a phone: a new focus brings the sheet up from its peek, so the picks show without a second tap (and the flight
      that follows uses the open area above the half stop) */
@@ -259,7 +274,7 @@ function wordClick(j) {
 }
 function pick(i) {
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
-  renderPin(); redraw(); scheduleHash();
+  renderPin(); if (i >= 0) pinRoom(); else pinBack(); paintX(); redraw(); scheduleHash();
   if (i >= 0) $('live').textContent = 'Pinned: ' + titleOf(i) + '.';   // the card opens beside the dot without moving the keyboard focus: say so
   if (i >= 0 && !KEYS) keysReady().then(() => { if (st.picked >= 0) scheduleHash(); }, () => { /* the id stays */ });
 }

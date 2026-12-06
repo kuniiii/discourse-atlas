@@ -178,6 +178,9 @@ window.atlasSelfTest = async function () {
   const de = document.documentElement, loadKey = st.loadKey;
   // visitor mode (board 43), before the test opens the jig: closed and debug off unless the address asks; the bar
   const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
+  // the start as the visit opened it, before the test changes the tab: the About tab, the start its first part
+  const tab0 = st.tab, start0 = $('entry'), startKind0 = start0 ? start0.dataset.entry : '', startText0 = start0 ? start0.textContent : '', echo0 = document.querySelectorAll('.echo, #entry[data-entry="e"]').length;
+  const fx0 = getComputedStyle($('f-x')).display, byline0 = getComputedStyle(document.querySelector('.topbar .byline')).display;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
   ok('visitor mode: the bar is the name, back and forward, find, one Sources chip and one Method link, at most 16 words', bar0.n <= 16 && $('method-link') && document.querySelectorAll('.topbar nav.about a').length === 1 && $('method-link').tagName === 'A' && document.querySelectorAll('#f-lenses .lchip').length === 1, bar0);
   ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
@@ -188,20 +191,49 @@ window.atlasSelfTest = async function () {
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
-  ok('opens on the whole map: no starting box, an empty bar, the start in the panel', loadKey === '|' && !$('f-chips').children.length && (PK ? !!$('entry') : $('fx-title') && $('fx-title').textContent === 'The whole map') && !st.treat.length, [loadKey, !!$('entry')]);
+  ok('opens on the whole map: no starting box, an empty bar, the About tab with the start in the panel; the Focus tab shows the whole map', loadKey === '|' && !$('f-chips').children.length && tab0 === 'about' && (PK ? startKind0 === 'start' : true) && !$('entry') && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, tab0, startKind0, !!$('entry')]);
+  ok('no echoes on the page a visit opens: they stay behind #entry=e', echo0 === 0 && st.entry === ENTRY_DEF && ENTRY_DEF === 'b', [echo0, st.entry]);
+  ok('a laptop: the find field has no back-out button and the top bar no byline (both are the phone\u2019s)', fx0 === 'none' && byline0 === 'none' && !document.body.classList.contains('has-filt') && !document.body.classList.contains('find-on'), [fx0, byline0]);
+  { // Esc on a laptop keeps its meaning: it never lifts the time range or the sources filter
+    setWindow([NM - 6, LASTM]); setSources([0], 'self test'); await frame2();
+    mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2();
+    const kept = timeOn() && st.win[0] === NM - 6 && st.lens.src.length === 1, shown = getComputedStyle($('f-x')).display;
+    setWindow([0, LASTM]); setSources([], 'self test'); await frame2();
+    ok('Esc on a laptop leaves the time range and the sources filter alone, and no back-out button shows for them', kept && shown === 'none', [kept, shown]); }
   // the start (entry.js): three findings, each three place links and one top pick with its link; no "Mixed:" door
   if (PK) {
-    ok('first paint: the start was in the page as plain HTML before the script, word for word what the script draws', !!st.staticEntry && st.staticEntry === $('entry').textContent && (!$('poster') || $('poster').dataset.off === '1'), (() => { const a = st.staticEntry, b = $('entry').textContent; let k = 0; while (k < a.length && a[k] === b[k]) k++; return [k, a.slice(k - 10, k + 40), b.slice(k - 10, k + 40), !$('poster')]; })());
+    ok('first paint: the start was in the page as plain HTML before the script, word for word what the script draws', !!st.staticEntry && st.staticEntry === startText0 && (!$('poster') || $('poster').dataset.off === '1'), (() => { const a = st.staticEntry || '', b = startText0; let k = 0; while (k < a.length && a[k] === b[k]) k++; return [k, a.slice(k - 10, k + 40), b.slice(k - 10, k + 40), !$('poster')]; })());
     { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v, want = c && a ? [c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, a.w * v.s0] : null;
       const css = placePoster.css;
       ok('first paint: the poster sat exactly where the map drew its first frame, by its CSS alone and after poster.js (within 1.5 px)', want && css && [c.r, css].every((r) => Math.abs(r.left - want[0]) < 1.5 && Math.abs(r.top - want[1]) < 1.5 && Math.abs(r.width - want[2]) < 1.5), c && [Math.round(c.r.left), Math.round(c.r.top), Math.round(c.r.width), css && [Math.round(css.left), Math.round(css.top), Math.round(css.width)], want && want.map(Math.round)]); }
-    // the default start: the echoes, each a recent work and an older one on the other side, both real links, months apart
+    // the start (the first part of the About tab): what this is in one line, how to use it, and one work to open per finding
+    { setTab('about', true); renderPanel(); await frame2();
+      const S = $('entry'), q = (s) => S && S.querySelector(s), doors = S ? [...S.querySelectorAll('.door')] : [], all = S ? S.textContent : '';
+      const want = FINDINGS.map((F) => ({ F, p: F.places.find((x) => x.top) })).filter((d) => d.p);
+      const sane = doors.length === want.length && doors.every((li, k) => { const a = li.querySelectorAll('a.item-title'), pl = li.querySelectorAll('.placelink'), w = want[k];
+        return li.dataset.finding === w.F.key && a.length === 1 && a[0].href === urlOf(w.p.top.i) && /^https?:/.test(a[0].href) && a[0].target === '_blank' && pl.length === 1 && pl[0].textContent === w.p.name && !/^Mixed/.test(w.p.name) && li.querySelector('.eyebrow').textContent === w.F.title.toUpperCase(); });
+      ok('the start: one line with the number of works from the data, one plain how-to, then one work per finding with its link and its place; the first part of the About tab',
+        S && S.dataset.entry === 'start' && S === $('scroll').querySelector('.sec') && (q('.entry-line') || {}).textContent === int(MT.works) + ' works from HCI research and AI builders, on one map.' && isEmpty(st.focus) && !timeOn() && MT.works === fStats().n   // the number in the line is the whole map's count
+        && (q('.start-how') || {}).textContent === START_HOW && doors.length >= 1 && doors.length <= 3 && sane, [doors.length, want.length, (q('.entry-line') || {}).textContent, sane, MT.works, fStats().n]);
+      ok('the start in plain words: Research and Builders, never \u201cside\u201d or \u201cIndustry\u201d, no long dash, at most 70 words before the first work', !/\bsides?\b/i.test(all) && !/\bindustry\b/i.test(all) && !/[\u2013\u2014]/.test(all)
+        && ((q('.entry-line') || {}).textContent + ' ' + (q('.start-how') || {}).textContent).split(/\s+/).length <= 70, all.slice(0, 160));
+      const parts = [...document.querySelectorAll('#scroll details.about')];
+      ok('About under the start: its parts are closed until asked for, each a heading that opens it', parts.length >= 4 && parts.every((d) => !d.open && d.querySelector('summary h3[id]') && d.querySelector('.about-body')), parts.map((d) => d.open));
+      $('method-link').click(); await frame2();
+      const how = $('how-h') && $('how-h').closest('details');
+      ok('the Method link opens the About tab with \u201cHow this map is made\u201d open', st.tab === 'about' && !!how && how.open && [...document.querySelectorAll('#scroll details.about')].filter((d) => d.open).length === 1, [st.tab, how && how.open]);
+      if (how) { how.open = false; aboutOpen['how-h'] = false; }
+      const pl = q('.placelink') && $('entry').querySelector('.placelink'), key = pl ? pl.dataset.place : ''; if (pl) pl.click(); await frame2();
+      ok('a place link in the start opens the place on the Focus tab', !!key && focusKey(st.focus) === key[0] + key.slice(2) + '|' && st.tab === 'focus' && !!$('fx-picks'), [key, focusKey(st.focus), st.tab]);
+      commit({ where: null, what: null }, {}); setTab('focus', true); await frame2(); }
+    // the echoes (#entry=e, kept to compare): each a recent work and an older one on the other side, both real links, months apart
+    st.entry = 'e'; commit({ where: null, what: null }, {}); await frame2();
     { const rows = [...document.querySelectorAll('#entry .echo')], shown = rows.filter((li) => !li.hidden), F = PK.fresh;
       const sane = rows.every((li, k) => { const p = ECHOES[k], a = li.querySelectorAll('a.item-title'); return a.length === 2 && a[0].href === p.now.url && a[1].href === p.then.url && /^https?:/.test(a[0].href) && /^https?:/.test(a[1].href)
         && M.MP[p.i] >= NM - F.rule.RECENT && M.MP[p.i] - M.MP[p.j] === p.gap && p.gap >= F.rule.GAP && (sideOf(p.i) === 0) !== (sideOf(p.j) === 0) && li.textContent.includes(p.gap + ' months earlier'); });
-      ok('the start: the echoes, ' + F.rule.SHOW + ' pairs on screen and the rest behind one button; each a recent work and the older work on the other side, both links, the gap in months as the data has it', st.entry === 'e' && shown.length === Math.min(F.rule.SHOW, ECHOES.length) && rows.length === ECHOES.length && sane, [shown.length, rows.length]);
+      ok('the echoes (#entry=e): ' + F.rule.SHOW + ' pairs on screen and the rest behind one button; each a recent work and the older work on the other side, both links, the gap in months as the data has it', st.entry === 'e' && shown.length === Math.min(F.rule.SHOW, ECHOES.length) && rows.length === ECHOES.length && sane, [shown.length, rows.length]);
       const ledeT = (document.querySelector('#entry .entry-lede') || {}).textContent || '';
-      ok('the start says what an echo is in plain words: Research or Builders, never “side”, and near in text is not called a cause', /Research or Builders/.test(ledeT) && !/\bsides?\b/i.test(ledeT) && /does not mean/.test(ledeT), ledeT);
+      ok('the echoes say what an echo is in plain words: Research or Builders, never “side”, and near in text is not called a cause', /Research or Builders/.test(ledeT) && !/\bsides?\b/i.test(ledeT) && /does not mean/.test(ledeT), ledeT);
       const more = document.querySelector('#entry .echo-more'), moreT = more ? more.textContent : ''; if (more) more.click();
       ok('“Show N more” shows every pair', [...document.querySelectorAll('#entry .echo')].every((li) => !li.hidden) && !document.querySelector('#entry .echo-more') && (!more || /^Show \d+ more$/.test(moreT)), moreT);
       document.querySelector('#entry .echo-map').click(); await frame2();
@@ -226,8 +258,29 @@ window.atlasSelfTest = async function () {
     ok('a box gets live picks by the same rule (picks.js), and they stay still when the window moves', b1.split(',').length >= 3 && b1 === b2, b1);
     st.entry = 'c'; commit({ where: null, what: null }, {}); await frame2();
     const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-items'); st.entry = 'a'; renderPanel(); const fa = document.querySelectorAll('#entry .finding').length; st.entry = ENTRY_DEF; renderPanel();
-    ok('the four starts for the comparison: e (echoes, the default), a (findings), b (the whole map as before), c (six places by signal)', ENTRY_DEF === 'e' && !!$('entry') && $('entry').dataset.entry === 'e' && fa === 3 && six === 6 && old, [six, old, fa]);
+    st.entry = 'e'; renderPanel(); const fe = !!$('entry') && $('entry').dataset.entry === 'e'; st.entry = ENTRY_DEF; renderPanel();
+    ok('the four entries of the Focus tab for the comparison: b (the whole map, the default), e (echoes), a (findings), c (six places by signal)', ENTRY_DEF === 'b' && !$('entry') && !!$('fx-items') && fe && fa === 3 && six === 6 && old, [six, old, fa, fe]);
     commit({ where: null, what: null }, { fromHist: true });
+    { // a place opened from the start on About: Back returns to the start there, not to an empty Focus tab
+      setTab('about', true); renderPanel(); await frame2();
+      const door = document.querySelector('#entry[data-entry="start"] .placelink'); let r = ['no place link on the start'];
+      if (door) {
+        door.click(); await frame2(); await histWait(); const k1 = focusKey(st.focus), t1 = st.tab;
+        goHist(-1); await histWait(); const t2 = st.tab, e2 = $('entry') ? $('entry').dataset.entry : '', none2 = isEmpty(st.focus);
+        goHist(1); await histWait(); const t3 = st.tab, k3 = focusKey(st.focus);
+        goHist(-1); await histWait(); r = [k1, t1, t2, e2, none2, t3, k3];
+      }
+      ok('a place opened from the start on About: Back returns to the start on About, Forward to the place on Focus', !!door && /^[cr]\d+\|$/.test(r[0]) && r[1] === 'focus' && r[2] === 'about' && r[3] === 'start' && r[4] === true && r[5] === 'focus' && r[6] === r[0], r);
+      setTab('focus', true); renderPanel(); await frame2();
+    }
+    { // the echoes stay reachable behind their address in a build with the tools; a public build ignores that part of an address
+      writeHash(); const h0 = location.hash;
+      applyHash('#in=0&entry=e'); await frame2(); const e1 = st.entry, t1 = st.tab, n1 = document.querySelectorAll('#entry[data-entry="e"] .echo').length;
+      const was = BUILD.public; BUILD.public = true; let e2, n2;
+      try { applyHash('#in=0&entry=e'); await frame2(); e2 = st.entry; n2 = document.querySelectorAll('.echo').length; } finally { BUILD.public = was; }
+      applyHash(h0); setTab('focus', true); renderPanel(); await frame2();
+      ok('an address with entry=e opens the echoes on the Focus tab; a public build ignores it', e1 === 'e' && t1 === 'focus' && n1 >= 3 && e2 === ENTRY_DEF && n2 === 0 && st.entry === ENTRY_DEF, [e1, t1, n1, e2, n2]);
+    }
   }
   ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About (Sources only on a phone)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about' : 'focus,about'));
   // the compass switch: off, nothing of it loads; on, nothing loads before the find field is used
@@ -878,7 +931,7 @@ window.atlasSelfTest = async function () {
     setTab('about', true); renderPanel(); look('about');
     { const q = (s) => document.querySelector('#scroll ' + s), mk = q('#about-maker a'), cd = q('#about-code a'), ln = q('#about-lens a'), lic = (q('#about-lic') || {}).textContent || '', all = $('scroll').textContent;
       ok('About: what the map is, the maker’s name linked to his site, the code, the two licences and the Lens credit; no dated build log',
-        /^Discourse Atlas is a map/.test((q('#onmap-h + p') || {}).textContent || '') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
+        /^Discourse Atlas is a map/.test((q('#onmap-h') && q('#onmap-h').closest('details').querySelector('.about-body > p:first-child') || {}).textContent || '') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
         && cd && /^https:\/\/github\.com\//.test(cd.getAttribute('href')) && /Apache 2\.0/.test(lic) && /CC BY-NC 4\.0/.test(lic) && ln && /cond\.org\/guess/.test(ln.getAttribute('href')) && ln.textContent === 'Eytan Adar'
         && !/\b\d{1,2} (?:Nov|Dec) 20\d\d\b/.test(all) && !/\bsides?\b/i.test(all), [lic, mk && mk.href]); }
     setTab('focus', true);
@@ -923,7 +976,7 @@ window.atlasLabelCounts = (centres) => {
 /* first paint: where the poster sat (by CSS alone, after poster.js) and where the map drew its square */
 window.atlasPoster = () => { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v; return { css: placePoster.css || null, js: c && { left: c.r.left, top: c.r.top, width: c.r.width }, want: c && a ? { left: c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, top: c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, width: a.w * v.s0 } : null }; };
 window.atlasViewAt = (k, x, y) => { stopFly(); st.view = clampV({ ...st.view, k: k || 1, cx: x == null ? 0.5 : x, cy: y == null ? 0.5 : y }); draw(); return { k: st.view.k, cx: st.view.cx, cy: st.view.cy }; };
-window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2 })); };
+window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2, w: L.box.w, h: L.box.h })); };
 window.atlasDot = (n) => { const v = st.view, out = [], c = glc.getBoundingClientRect(); for (const i of ORDER) { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x > v.ins.l + 40 && x < v.W - v.ins.r - 40 && y > 60 && y < v.H - v.ins.b - 20) { out.push({ i, id: M.ID[i], title: titleOf(i), x, y, pageX: x + c.left, pageY: y + c.top }); if (out.length >= (n || 1)) break; } } return out; };
 /* titles when zoomed in, for the checks: the threshold, and what one view at zoom k draws */
 window.atlasZT = {

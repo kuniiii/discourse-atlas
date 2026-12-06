@@ -82,7 +82,7 @@ function setSources(idx, how) {
   idx = normUnits(idx);
   const keys = idx.map((k) => SRC.units[k].key);
   if (keys.join(',') !== st.lens.src.join(',')) {
-    st.lens.src = keys;
+    st.lens.src = keys; st.srcAt = performance.now();
     trace('state', 'sources = ' + (keys.join(',') || 'all'), how || 'the sources list');
     paintWindow(); paintLegend(); paintTabs(); renderPanel(true); countsChanged(); scheduleHash();
     $('live').textContent = 'Sources: ' + (srcWords(idx) || 'all') + '. ' + fmtW(fStats().n) + ' works in the focus.';
@@ -128,5 +128,6 @@ function paintSrcList(only) {
     for (const b of el.querySelectorAll('.srcp')) b.setAttribute('aria-pressed', String(sameSet(normUnits(SRC_PRESETS.find((p) => p.key === b.dataset.preset).units), idx)));
     el.querySelector('.srcl-note').textContent = (weighted() ? 'Works, newer weigh more.' : 'Works in ' + winShort(st.win) + '.') + ' None checked: every source. A paper and its preprint count under both.';
   }
-  const tn = $('tab-src-n'); if (tn) tn.textContent = idx.length ? String(idx.length) : '';
+  /* the Filters tab: a plain dot while a sources filter is on (a number there reads as a count of filters) */
+  const tb = $('tab-sources'); if (tb) { tb.dataset.on = idx.length ? '1' : '0'; tb.setAttribute('aria-label', idx.length ? 'Filters, a sources filter is on' : 'Filters'); }
 }

@@ -24,6 +24,8 @@ if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('find-
 if (BUILD.public) $('jig-link').hidden = true;   // a public build reads no jig settings from an address, so it offers no link that carries them
 glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. ' + (touchy() ? 'Drag to pan, pinch to zoom, tap a dot to pin its work.' : 'Drag to pan, scroll to zoom, Shift and drag to draw a box.'));
 sizeCanvas();
+st.xOk = true;   // every module is in: the X may read them
+st.tab = 'about';   // a visit starts on About: what this is, how to use it, three works to open. An address that names a focus, a work or a filter opens Focus (applyHash)
 if (location.hash && location.hash.length > 2) applyHash(location.hash);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;
 st.staticEntry = $('entry') ? $('entry').textContent : '';   // build.py's start, for the self test to compare
@@ -40,6 +42,7 @@ const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready
 fontsReady.then(() => {
   mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;
   layoutOverlays(st.view.W);   // the maker line is fitted by its width, which the web font sets
+  paintBar();   // and the find field's hint by the room the font leaves it
   drawNow(1e9); booted = true; window.atlasReady = true;
 });
 /* the find bar's slow first use made ahead: the works' search index, after 3 s without input, when the page is idle.
@@ -55,7 +58,22 @@ fontsReady.then(() => {
   setTimeout(ahead, 3000);
 }
 let rt = 0;
-new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { sizeCanvas(); renderTimeline(); paintBar(); redraw(); }, 100); }).observe(mapEl);
+/* a window made narrow while the range plays: a phone's strip is closed until its button opens it, and a closed strip does not play */
+new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (phone() && !stripUp()) stopPlay(); sizeCanvas(); renderTimeline(); paintBar(); paintTimeBtn(); redraw(); }, 100); }).observe(mapEl);
+/* a phone: the name is the way back to the start. A tap on it closes what is open (the pinned work, the Lens, the
+   focus), shows the About tab at the half stop and fits the map. The filters stay on: they have their own marks.
+   On a laptop the name is a plain link to the page's own address. */
+document.querySelector('.topbar .name').addEventListener('click', (e) => {
+  if (!phone()) return;
+  e.preventDefault();
+  if (st.picked >= 0) pick(-1);
+  if (LP.on) setTool('pan');
+  if (!isEmpty(st.focus)) commit({ where: null, what: null }, { tab: 'about' });
+  if (st.tab !== 'about') setTab('about', true);
+  if (st.sheet !== 1) setSheet(1);
+  renderPanel(); $('scroll').scrollTop = 0; scheduleHash();
+  fitHome();
+});
 /* the window moved to a screen of another pixel ratio: the size is the same, so only this tells */
 const watchDpr = () => { try { matchMedia('(resolution: ' + devicePixelRatio + 'dppx)').addEventListener('change', () => { sizeCanvas(); renderTimeline(); redraw(); watchDpr(); }, { once: true }); } catch (e) { /* old engines */ } };
 watchDpr();

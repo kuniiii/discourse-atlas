@@ -63,6 +63,11 @@ button { font-family: inherit; color: var(--ink); }
 /* ---------- the top bar ---------- */
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); display: flex; align-items: center; gap: 16px; padding: 0 14px 0 18px; background: var(--ground); border-bottom: 1.5px solid var(--ink); font-size: 14px; }
 .topbar .name { font-weight: 600; white-space: nowrap; color: inherit; text-decoration: none; }
+/* a phone's own parts (the maker under the name, the X in the find field, the time button, the icons): away here, the phone block shows them */
+.brand { display: contents; }
+.byline, .fx, .ffilt, .ts-hint, .ts-x, #time-open { display: none; }
+.ic { display: none; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ic-play { fill: currentColor; }
 .topbar nav.about { display: flex; gap: 16px; margin-left: auto; flex: none; }
 .topbar nav.about a { font-size: 13.5px; color: inherit; text-decoration: none; cursor: pointer; }
 .topbar nav.about a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -303,6 +308,18 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .pick .pick-why { grid-column: 2; font-size: 12.5px; line-height: 1.45; color: var(--muted-2); }
 .sec.picks h3 { font-size: 13px; }
 .about p { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+/* the About tab is where a visit starts: what this is, how to use it and three works to open; the long sections wait closed under it */
+.start .entry-line { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.start-doors { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.door { display: grid; gap: 2px; }
+.door .item-title { font-size: 14px; }
+.door-why { font-size: 12.5px; line-height: 1.4; color: var(--muted-2); }
+details.about { display: block; padding-top: 0; padding-bottom: 0; }
+details.about > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; }
+details.about > summary::-webkit-details-marker { display: none; }
+details.about > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px 3px 0; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-135deg); }
+.about-body { display: grid; gap: 8px; padding-bottom: 14px; }
 .about code { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 11.5px; }
 .guide-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; font-size: 13px; line-height: 1.45; }
 .fx-trail { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); min-width: 0; }
@@ -352,58 +369,66 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 /* ---------- a phone (5 Dec 2026): the name and the find field in the bar, the panel a bottom sheet with three stops
    (peek, half, full) that opens at half with the start's links in it, the strip compact, the jig closed ---------- */
 @media (max-width: 700px) {
-  /* the sheet's heights, as view.js's sheetStops has them: the peek is the handle row (20), the tab row (44) and two
-     1.5 px rules; vh first for engines without dvh (the bar of a phone browser comes and goes) */
-  :root { --bar: calc(52px + env(safe-area-inset-top, 0px)); --peek: calc(67px + env(safe-area-inset-bottom, 0px));
+  /* the sheet's heights, as view.js's sheetStops has them: the peek is the tab row (45) and two 1.5 px rules; vh
+     first for engines without dvh (the bar of a phone browser comes and goes). There is no bar on a phone: --bar is
+     the lower edge of the row that floats over the map (8 px, then the 46 px find field), and what has to stay clear
+     of that row starts under it */
+  :root { --bar: calc(54px + env(safe-area-inset-top, 0px)); --peek: calc(48px + env(safe-area-inset-bottom, 0px));
+    --hair: color-mix(in oklab, var(--ink) 24%, transparent); --soft: 0 1px 2px rgba(30, 30, 46, .10), 0 4px 14px rgba(30, 30, 46, .12);
+    --halo: 0 0 1px var(--mapbg), 0 0 2px var(--mapbg), 0 0 3px var(--mapbg), 0 0 5px var(--mapbg), 0 0 7px var(--mapbg);
     --full: calc(100vh - var(--bar) - 8px); --half: min(clamp(300px, 47vh, 440px), var(--full)); }
   @supports (height: 1dvh) { :root { --full: calc(100dvh - var(--bar) - 8px); --half: min(clamp(300px, 47dvh, 440px), var(--full)); } }
   body { --sheet: var(--half); }
   body.sheet-min { --sheet: var(--peek); }
-  .topbar { gap: 8px; padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); }
   .topbar nav.about, .fnav, .fbar .kbd, .frule, .lchips, .jigbtn { display: none; }   /* the browser's own Back does what the two arrows do */
-  .topbar .name { flex: none; display: flex; align-items: center; height: 44px; font-size: 15px; }
-  body.has-focus .topbar .name { display: none; }   /* a focus chip needs the room */
   .fbar input { font-size: 16px; text-overflow: ellipsis; }   /* under 16 px Safari zooms the page when the field takes focus */
-  .fchip { max-width: 150px; }
+  .fchip { max-width: none; padding-right: 8px; }   /* a chip is cut only by the field's own width (the hint gives way first) */
+  .fchip button { display: none; }   /* one X, at the field's right end, backs out of what a chip names */
   .jig { width: min(86vw, 300px); box-shadow: 4px 0 0 var(--ink); }
   .dock-tab, .side-x { display: none; }   /* the sheet can be lowered, never lost: no close and no tab to bring it back */
   .side { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: none; height: var(--sheet); border-width: 1.5px 0 0; box-shadow: 0 -3px 0 var(--ink); }
   body:not(.panel-on) .side { display: flex; }   /* also while the data loads: the start's links are plain HTML */
-  body.sheet-min .side { clip-path: inset(-26px 0 0 0); }   /* cut below the peek, not above it: the handle's finger area stands over the sheet's edge */
-  /* the time strip shows at the peek only: at half and full the room is the map's, and the sheet names the range */
-  body:not(.sheet-min) #time { display: none; }
-  #win-lab { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  body.sheet-min .side { clip-path: inset(-6px 0 0 0); }   /* cut below the peek, not above it: the sheet's upper edge stays whole */
+  /* the time strip waits behind its button on the map, and opens over the peek only: at half and full the room is
+     the map's, and the sheet names the range */
+  #time { display: none; }
+  body.time-open.sheet-min #time { display: grid; }
   .ts-row #win-all:not([hidden]) { display: inline-flex; align-items: center; }
   .pin-card { left: 8px; right: 8px; width: auto; max-width: none; padding: 6px 50px 8px 12px; }
   .pin-card .item-title { font-size: 15px; }
   .pin-card .pin-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 0; }   /* the place and Copy link on one row: the card stays low */
-  .pin-card .pin-x { top: 0; right: 0; width: 44px; height: 44px; border-width: 0 0 1.5px 1.5px; }
-  .zoomctl, .attrib { transform: translateY(calc(-1 * var(--pin-h, 0px))); }   /* Fit and Lens stand above a docked card */
+  .pin-card .pin-x { top: 0; right: 0; width: 44px; height: 44px; border-width: 0 0 1.5px 1.5px; display: grid; place-items: center; padding: 0; }
+  .pin-card .pin-x .ic { display: block; }   /* the same drawn X as the find field's */
+  .pin-card .pin-xt { display: none; }
+  .zoomctl { transform: translateY(calc(-1 * var(--pin-h, 0px))); }   /* the map's buttons stand above a docked card */
   .sheet-foot { gap: 0; }
   .foot-link { display: flex; align-items: center; min-height: 44px; font-size: 14.5px; color: var(--ink); text-underline-offset: 3px; }
   .foot-maker { font-size: 13px; color: var(--ink-2); }
   .foot-maker a { display: inline-block; line-height: 44px; color: var(--ink); text-underline-offset: 3px; }
   .range-line { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
-  .range-line .btn { flex: none; margin-left: auto; }
+  /* All time here is the same quiet underlined words as in the time strip, not a raised button */
+  .range-line .quiet { flex: none; margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 0 0 10px; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent); }
   body.sheet-full .side { height: var(--full); }
   .side.snap { transition: height .2s ease-out; }
-  .side-head { flex-wrap: wrap; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  /* the handle row is 20 px of the sheet; the button itself is 44 px tall for a finger, its upper 24 px standing over the sheet's edge (the overlays keep clear of that band) */
-  .grab { display: block; flex: 0 0 100%; height: 44px; margin-top: -24px; padding: 0; border: 0; background: none; cursor: grab; position: relative; }
-  .grab::before { content: ""; position: absolute; left: 50%; top: 32px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); }
-  /* at full the sheet stands 8 px under the bar: the handle keeps its 44 px but only 8 of them over the edge, so it never covers the find field */
-  body.sheet-full .grab { margin-top: -8px; }
-  body.sheet-full .grab::before { top: 16px; }
-  .tabs { height: 44px; touch-action: none; }   /* a scroll area of its own: without this the browser takes a drag that starts on a tab */
-  .tab { padding: 0 10px; align-items: center; font-size: 14px; }
+  /* the sheet's head is one row, 45 px: the tabs, and at its right end the handle, a button with an arrow that
+     raises or lowers the sheet (the whole row drags it too) */
+  .side-head { height: 45px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .grab { display: grid; place-items: center; order: 2; flex: none; width: 52px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: grab; }
+  .grab .ic { display: block; transition: transform .15s ease-out; }
+  body:not(.sheet-min) .grab .ic { transform: rotate(180deg); }
+  .tabs { touch-action: none; }   /* a scroll area of its own: without this the browser takes a drag that starts on a tab */
+  .tab { padding: 0 12px; align-items: center; gap: 6px; font-size: 14px; }
+  .tab .ic { display: block; width: 15px; height: 15px; }
   .scroll { padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
   .intro, .legend, .where { display: none; }
-  .attrib .at-pre, .attrib .at-more { display: none; }
-  .tstrip { padding: 4px 8px 3px; }
-  .tstrip #presets { display: none; }
+  .attrib { display: none; }   /* the maker is under the name top left, and in the sheet's foot */
   .tl { height: 30px; }
-  .opts { position: fixed; left: 8px; right: 8px; top: calc(var(--bar) + 4px); width: auto; max-height: 60dvh; touch-action: pan-y; overscroll-behavior: contain; }
+  .opts { position: fixed; top: calc(var(--bar) + 4px); width: auto; max-height: 60dvh; touch-action: pan-y; overscroll-behavior: contain; }
   .tab[data-tab="sources"] { display: inline-flex; }
+  /* a sources filter is on: a plain dot beside the word (a number there reads as a count of filters) */
+  .tab[data-tab="sources"] .num { display: none; }
+  .tab[data-tab="sources"][data-on="1"] .num { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
   .srcl-cols { grid-template-columns: minmax(0, 1fr); }
   .srcl-row { min-height: 34px; font-size: 14.5px; grid-template-columns: 18px minmax(0, 1fr) auto; }
   .srcl input { width: 18px; height: 18px; }
@@ -451,11 +476,11 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .intro button::after { content: ""; position: absolute; inset: -15px -10px; }
   .sq { width: 44px; height: 44px; }
   .sq.wide { min-width: 44px; }
-  .tstrip .btn, .tstrip .seg button, .range-line .btn { min-height: 44px; min-width: 44px; }
+  .tstrip .btn, .tstrip .seg button { min-height: 44px; min-width: 44px; }
   .tab { min-height: 44px; align-items: center; }
   .side-x { width: 44px; }
   .opt { min-height: 44px; align-items: center; }
-  .side .item > .item-title, .pin-card .item-title, .echo-now .item-title { display: block; padding-block: 13px; margin-block: -6px; position: relative; z-index: 1; }
+  .side .item > .item-title, .pin-card .item-title, .echo-now .item-title, .door .item-title { display: block; padding-block: 13px; margin-block: -6px; position: relative; z-index: 1; }
   .lv { min-height: 44px; }
   .side .item > .side-dot { margin-top: 13px; }
   .side .chip, .srcp { min-height: 44px; padding: 0 14px; border-radius: 22px; }
@@ -478,6 +503,81 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   .intro { margin-left: env(safe-area-inset-left, 0px); }   /* the notch on the left, the home bar below */
   .tstrip, .zoomctl, .attrib { margin-bottom: env(safe-area-inset-bottom, 0px); }
 }
+/* a phone has no header row. The name is written on the map top left with the maker under it, the find field floats
+   beside it, and the map runs under both to the top of the screen. What floats on the map (the field, the buttons, the
+   time strip) shares one look: the surface colour, a hairline and a soft shadow. After the finger sizes above, so
+   these win. */
+@media (max-width: 700px) {
+  .stage { top: 0; }
+  .topbar { height: var(--bar); align-items: flex-start; gap: 10px; background: none; border: 0; pointer-events: none;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); }
+  /* no box behind the name: a thin halo in the map's ground colour keeps it legible over dots and lines */
+  .brand { display: flex; flex-direction: column; align-items: flex-start; flex: none; padding-top: 4px; text-shadow: var(--halo); }
+  /* the name is the button back to the start (main.js) and the maker's link stands under it. Each has a finger's height
+     of its own: the name's band runs up to the screen's edge, the link's runs down and right only, so a tap on the name
+     never opens the link. The map's names keep out from under the link's band (labels.js) */
+  .topbar .name { display: block; position: relative; z-index: 1; height: auto; font-size: 16px; line-height: 20px; pointer-events: auto; }
+  .topbar .name::after { content: ""; position: absolute; inset: -20px -6px -4px -12px; }
+  .byline { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); text-decoration: none; pointer-events: auto; padding: 0 12px 30px 0; margin: 0 -12px -30px 0; }
+  body.find-on .brand { display: none; }   /* the field takes the whole row only while it is typed in; beside a chip the name stays */
+  .combo { pointer-events: auto; }
+  .topbar .fbar { height: 46px; gap: 6px; padding: 0 0 0 13px; border: 1px solid var(--hair); border-radius: 23px; box-shadow: var(--soft); }
+  .topbar .fbar:focus-within { outline: none; border-color: var(--ink); }
+  .f-ic { display: block; color: var(--muted-2); }
+  .fchips:empty, .ffilt:empty { margin-left: -6px; }   /* an empty holder takes no gap */
+  body.has-focus .f-ic, body.has-filt .f-ic { display: none; }
+  .fbar input { min-width: 40px; padding-right: 12px; }
+  /* a chip takes the field's free width before it is cut: the hint gives way first ("Find", then no hint at all), and
+     the field keeps 10 px of the row beside the chip. Its own box is a finger wide all the same (the X's box covers
+     6 px of it): it reaches 40 px back over the chip's end, where a tap opens the field like anywhere else on the chip */
+  body.has-focus .fbar input, body.has-filt .fbar input { flex-basis: 50px; min-width: 50px; margin-left: -40px; padding: 0 0 0 40px; position: relative; z-index: 1; }
+  body.has-focus .topbar .fbar, body.has-filt .topbar .fbar { padding-left: 10px; }
+  .fx:not([hidden]) { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; position: relative; z-index: 2; }
+  .fx .ic, .ts-x .ic, #time-open .ic { display: block; }
+  /* a filter that is on and that the X would lift: named in the field, quieter than a focus chip */
+  .ffilt { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; }
+  .fq { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 28px; line-height: 26px; padding: 0 8px; border: 1px solid var(--hair); border-radius: 14px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }   /* sized so the longest range ("Sep 2025 to May 2026") is whole beside the name at 390 px */
+  .fq[data-filt="src"] { flex-shrink: 200; }   /* a long list of sources gives way first; a time range is cut only when it cannot fit alone */
+  /* the map's buttons: one stack, a hairline between them */
+  .zoomctl { gap: 0; justify-items: stretch; background: var(--white); border: 1px solid var(--hair); border-radius: 12px; box-shadow: var(--soft); overflow: hidden; }
+  .zoomctl .sq { width: 46px; height: 46px; border: 0; box-shadow: none; background: none; position: relative; }
+  .zoomctl .sq.wide { padding: 0; }
+  .zoomctl .sq + .sq { border-top: 1px solid var(--rule); }
+  .zoomctl .sq:active, .zoomctl .sq[aria-pressed="true"], #time-open[aria-expanded="true"] { background: var(--sel); transform: none; }
+  #time-open { display: block; }
+  #time-open .ic { margin: auto; }
+  /* a range is on and the strip is closed: a dot on the button says so */
+  #time-open[data-on="1"]::after { content: ""; position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--white); }
+  /* the time strip: the range in short words that wrap and are never cut, All time as quiet words while a range is on, play and close as icons */
+  .tstrip { gap: 0; padding: 0 2px 6px 12px; border: 1px solid var(--hair); border-radius: 12px; box-shadow: var(--soft); }
+  .tstrip .ts-row { min-height: 44px; gap: 0; white-space: normal; }
+  #win-lab { flex: 0 1 auto; min-width: 0; font-size: 14px; line-height: 1.25; }
+  .tstrip .ts-row strong { overflow: visible; text-overflow: clip; }
+  .ts-hint:not([hidden]) { display: block; flex: 1 1 0; min-width: 0; margin-left: 10px; font-size: 13px; line-height: 1.25; color: var(--muted-2); }
+  .ts-hint:not([hidden]) + .grow { display: none; }
+  .tstrip .btn, .ts-x { border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ink); cursor: pointer; }
+  .tstrip .btn:active, .tstrip .btn[aria-pressed="true"] { background: none; transform: none; }
+  .tstrip #win-all { padding: 0 10px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent); }
+  .tstrip #play:not([hidden]), .ts-x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; }
+  #play .play-t { display: none; }
+  #play[aria-pressed="false"] .ic-play, #play[aria-pressed="true"] .ic-pause { display: block; }
+  .tstrip .tl { width: calc(100% - 10px); }
+  .tstrip #presets { display: none; }
+  details.about > summary { min-height: 44px; }
+  /* the results list always scrolls: a list that switches its scroller on and off under the field repaints badly in Chrome.
+     Its box and its shadow end where the find field's ends (12 px from each edge), with no width cap from the laptop.
+     The background is a hair under opaque: Chrome treats a tall opaque scrolling list as a cover and can leave a
+     strip of the map above it unpainted; a list that is not fully opaque is never taken for a cover */
+  .opts { overflow-y: scroll; left: 12px; right: 12px; max-width: none; background: color-mix(in srgb, var(--white) 99.9%, transparent); }
+  /* the start's three works: the whole title takes the tap */
+  /* a door has two things to tap, each with a finger's height of its own that the other does not reach into: the
+     title's band grows up over the door's own small heading, the place's band down into the gap under the door */
+  .start-doors { gap: 26px; }
+  .door { gap: 0; }
+  .door .item-title { display: block; padding-block: 20px 4px; margin-block: -15px 0; font-size: 15.5px; line-height: 1.3; position: relative; z-index: 1; }
+  .door-why { font-size: 13px; }
+  .door .placelink { padding-block: 1px 23px; position: relative; z-index: 1; }
+}
 /* while the data loads: the intro and a loading line; no controls that cannot work yet (on a phone the sheet is up
    with the start in it, its handle and tabs come with the script) */
 body.loading .combo, body.loading .fnav, body.loading #jig-open, body.loading #legend, body.loading #zoomctl, body.loading #attrib, body.loading #time,
@@ -492,14 +592,15 @@ noscript:has(.nogl) + .loading-note { display: none; }
 /* the first paint: the poster sits where the map will draw, under the canvas, and fades once the map is up */
 .poster { position: absolute; z-index: 0; pointer-events: none; user-select: none; transition: opacity .35s ease-out; }
 /* placed by CSS alone before any script, by view.js's homeView with the jig closed and the panel open (insets: right
-   384, top 44, bottom 100 on a laptop; top 10, bottom 22 plus the sheet on a phone, where the time strip is hidden at half); poster.js then sets the same numbers exactly */
+   384, top 44, bottom 100 on a laptop; on a phone, where the stage runs to the top of the screen, top 6 under the
+   floating row and bottom 22 plus the sheet, the time strip closed); poster.js then sets the same numbers exactly */
 .stage { container-type: size; }
 {{POSTER_CSS}}
 .poster { --s0: min(100cqw - 494px, 100cqh - 160px);
   left: calc((100cqw - 384px) / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(44px + (100cqh - 144px) / 2 - var(--s0) / 2 + var(--py) * var(--s0));
   width: calc(var(--pw) * var(--s0)); height: calc(var(--ph) * var(--s0)); }
-@media (max-width: 700px) { .poster { --s0: min(100cqw - 16px, 100cqh - 48px - var(--sheet));
-  left: calc(100cqw / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(10px + (100cqh - 32px - var(--sheet)) / 2 - var(--s0) / 2 + var(--py) * var(--s0)); } }
+@media (max-width: 700px) { .poster { --s0: min(100cqw - 16px, 100cqh - var(--bar) - 44px - var(--sheet));
+  left: calc(100cqw / 2 - var(--s0) / 2 + var(--px) * var(--s0)); top: calc(var(--bar) + 6px + (100cqh - var(--bar) - 28px - var(--sheet)) / 2 - var(--s0) / 2 + var(--py) * var(--s0)); } }
 .poster[data-off] { opacity: 0; }
 body.loading #gl { opacity: 0; }
 #gl { transition: opacity .35s ease-out; }
@@ -519,12 +620,14 @@ body:not(.loading) .loading-note { display: none; }
 </head>
 <body class="loading">
 <header class="topbar">
-  <a class="name" href="./">Discourse Atlas</a>
+  <div class="brand"><a class="name" href="./">Discourse Atlas</a><a class="byline" href="https://peterkun.com" target="_blank" rel="author noopener">by Peter Kun</a></div>
   <nav class="fnav" aria-label="Back and forward"><button type="button" id="f-back" aria-label="Back" title="Back (key [)" disabled>‹</button><button type="button" id="f-fwd" aria-label="Forward" title="Forward (key ])" disabled>›</button></nav>
   <div class="combo" id="combo">
     <div class="fbar" id="fbar" role="group" aria-label="What is open, then the filters">
-      <span class="fchips" id="f-chips" aria-live="polite"></span>
+      <svg class="ic f-ic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.25"/><path d="M12 12l3.75 3.75"/></svg>
+      <span class="fchips" id="f-chips" aria-live="polite"></span><span class="ffilt" id="f-filt"></span>
       <input id="find" type="text" role="combobox" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="search" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" aria-label="Find a place, phrase or work" placeholder="Find a place, phrase or work">
+      <button class="fx" type="button" id="f-x" aria-label="Back out one step" hidden><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5"/></svg></button>
       <span class="kbd" id="find-kbd" aria-hidden="true">⌘K</span>
       <span class="frule" aria-hidden="true"></span>
       <span class="lchips" id="f-lenses" role="group" aria-label="Filters: they change the map and every count, not what is open"></span>
@@ -555,16 +658,18 @@ body:not(.loading) .loading-note { display: none; }
     <button class="sq" type="button" data-z="in" aria-label="Zoom in">+</button>
     <button class="sq" type="button" data-z="out" aria-label="Zoom out">&minus;</button>
     <button class="sq wide" type="button" data-z="fit" title="Show the whole map (key 0)">Fit</button>
+    <button class="sq" type="button" id="time-open" aria-label="Time range" aria-controls="time" aria-expanded="false"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.75"/><path d="M9 5.25V9l2.6 1.7"/></svg></button>
   </div>
   <p class="ov attrib" id="attrib" data-fit="1"><span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a><span class="at-more" id="attrib-more" hidden> · <a id="attrib-lic">Licences</a></span></p>
   <p class="ov hint" id="hint" hidden></p>
   <div class="ov tstrip" id="time" role="group" aria-label="Time range">
     <div class="ts-row">
-      <span id="win-lab">Time range <strong id="win-text"></strong></span><span class="grow"></span>
+      <span id="win-lab">Time range <strong id="win-text"></strong></span><span class="ts-hint" id="win-hint" hidden>Drag to pick months</span><span class="grow"></span>
       <span class="seg" id="presets" role="group" aria-label="Time range presets"></span>
       <span class="seg" id="hl" role="group" aria-label="Half-life" hidden><button type="button" data-v="3">3 mo</button><button type="button" data-v="6">6 mo</button><button type="button" data-v="12">12 mo</button></span>
       <button class="btn" type="button" id="win-all" hidden>All time</button>
-      <button class="btn" type="button" id="play" aria-pressed="false">Play</button>
+      <button class="btn" type="button" id="play" aria-pressed="false"><svg class="ic ic-play" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.25 4.5v9L13.5 9z"/></svg><svg class="ic ic-pause" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 4.75v8.5M11.5 4.75v8.5"/></svg><span class="play-t">Play</span></button>
+      <button class="ts-x" type="button" id="time-x" aria-label="Close the time range"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5"/></svg></button>
     </div>
     <svg class="tl" id="tl" role="img" aria-label="Works per month, Research and Builders"></svg>
     <div class="qs" id="qs" role="group" aria-label="Quarters" hidden></div>
@@ -586,12 +691,12 @@ body:not(.loading) .loading-note { display: none; }
 <button class="dock-tab left" type="button" id="jig-tab" aria-label="Open the jig">JIG</button>
 <aside class="side" id="panel" aria-label="The focus, the compass and about the map">
   <div class="side-head">
-    <button class="grab" type="button" id="grab" aria-label="Raise or lower the panel" aria-expanded="true"></button>
+    <button class="grab" type="button" id="grab" aria-label="Raise or lower the panel" aria-expanded="true"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.25L9 6.75l4.5 4.5"/></svg></button>
     <div class="tabs" role="tablist" aria-label="Panel">
-      <button class="tab" type="button" role="tab" id="tab-focus" aria-controls="scroll" data-tab="focus" aria-selected="true">Focus <span class="num" id="tab-focus-n"></span></button>
+      <button class="tab" type="button" role="tab" id="tab-focus" aria-controls="scroll" data-tab="focus" aria-selected="false">Focus <span class="num" id="tab-focus-n"></span></button>
       <button class="tab" type="button" role="tab" id="tab-compass" aria-controls="scroll" data-tab="compass" aria-selected="false">Compass</button>
-      <button class="tab" type="button" role="tab" id="tab-about" aria-controls="scroll" data-tab="about" aria-selected="false">About</button>
-      <button class="tab" type="button" role="tab" id="tab-sources" aria-controls="scroll" data-tab="sources" aria-selected="false">Sources <span class="num" id="tab-src-n"></span></button>
+      <button class="tab" type="button" role="tab" id="tab-about" aria-controls="scroll" data-tab="about" aria-selected="true">About</button>
+      <button class="tab" type="button" role="tab" id="tab-sources" aria-controls="scroll" data-tab="sources" aria-selected="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.25 3.25h11.5L9.5 8.4v4.35l-3 1.25V8.4z"/></svg>Filters <span class="num" id="tab-src-n"></span></button>
     </div>
     <button class="side-x" type="button" id="panel-close" aria-label="Close the panel">×</button>
   </div>
