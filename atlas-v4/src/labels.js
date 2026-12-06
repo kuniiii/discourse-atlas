@@ -1,12 +1,20 @@
 /* labels.js: which words, region names and reading marks show, and where. Placement is v3's, per zoom band: greedy,
    biggest first; a band keeps every word of the band before (they cannot collide: words grow as k^0.162 while the map
-   grows as k) and adds what now fits. Region names first while they show (they fade out from zoom 1.9 to 2.6), then
-   reading marks, then words. Each frame a screen-space test keeps any label that would overlap one placed before it
-   out (it fades); words that join or leave fade over FADE ms, during a gesture too.
-   Exports: placement, labelFrame, prefetchLabels, LFADE. */
+   grows as k) and adds what now fits. Phrases first: the biggest phrases (BIG_N() by works) are placed before the region
+   names, and a name takes the first spot round its region's anchor that hides none of them and no bigger region's name,
+   or is left out (they fade out from zoom 1.4 to 1.8, where places and phrases take over). Then the other words; the
+   reading marks (a jig switch) come before all of them. Each frame a screen-space test keeps any label that would overlap one placed before it out (it fades);
+   a region name there also keeps out of the map's chrome (intro, legend, wayfinding line, time strip, buttons, chips),
+   moving to another spot or leaving. Words that join or leave fade over FADE ms, during a gesture too.
+   Exports: placement, labelFrame, prefetchLabels, LFADE, BIG_N, bigTerm. */
 let tplace = { key: '', bands: [] };
+/* the phrases that come before the region names: the biggest of the whole map's level, 24 (a phone, where the words
+   take more of the map: 14, which still holds "students", "LLMs", "mental health", "designers" and "claude code") */
+const BIG_N = () => (phone() ? 14 : 24);
+const REG_GAP = 6;
+const bigTerm = (j) => TLV[j] === 0 && TRANK[j] * LV_N[0] < BIG_N();
 function placement(b) {
-  const v = st.view, key = [v.s0.toFixed(2), J.ld, J.marks ? 1 : 0, J.rbox ? 1 : 0].join('|');
+  const v = st.view, key = [v.s0.toFixed(2), J.ld, J.marks ? 1 : 0, phone() ? 1 : 0].join('|');
   if (tplace.key !== key || dirty.place) { tplace = { key, bands: [] }; dirty.place = false; }
   if (tplace.bands[b]) return tplace.bands[b];
   const prev = b > 0 ? placement(b - 1) : null, k = BANDS[b], s = v.s0 * k, CELL = 0.03, hash = new Map();
@@ -20,25 +28,29 @@ function placement(b) {
   };
   const add = (B) => { for (let i = Math.floor(B[0] / CELL); i <= Math.floor(B[2] / CELL); i++) for (let j = Math.floor(B[1] / CELL); j <= Math.floor(B[3] / CELL); j++) { const h = hk(i, j); if (!hash.has(h)) hash.set(h, []); hash.get(h).push(B); } };
   const out = { regs: [], marks: [], terms: [] };
-  if (k < REG_OFF[1]) for (const r of REG.map((g) => g.id).sort((p, q) => REG[q].n - REG[p].n || p - q)) {
-    const sh = regionShape(r), pad = J.rbox ? 8 : 3, w = (sh.w + 2 * pad) / s, h = (sh.h + 2 * pad) / s, a = REG[r].anchor;
-    let at = null;
-    for (const [dx, dy] of [[0, 0], [0, -1.1], [0, 1.1], [-0.6, 0], [0.6, 0], [0, -2.2], [0, 2.2]]) { const x = a[0] + dx * w, y = a[1] + dy * h, B = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; if (fits(B)) { at = [x, y, B]; break; } }
-    if (!at) at = [a[0], a[1], [a[0] - w / 2, a[1] - h / 2, a[0] + w / 2, a[1] + h / 2]];
-    add(at[2]); out.regs.push({ id: r, x: at[0], y: at[1], sh });
-  }
+  const termBox = (j, x, y) => { const fs = termFS(j, k), w = (termW10(j) * fs / 10 + 3) / s, h = (fs * 0.95) / s; return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+  const kept = new Set(), later = [];
+  const want = (j) => !kept.has(j) && LV_BAND[TLV[j]] <= b && !(j && TRANK[j] >= J.ld);
+  const keep = (j) => { add(termBox(j, TERMS[j][1], TERMS[j][2])); kept.add(j); out.terms.push(j); };
+  // the reading marks (a jig switch, off by default) first: they are few and small
   if (J.marks && k < MARK_OFF) MARKS.forEach((m, j) => {
     const wpx = 18 + measure(m.kind + ' ', 'markB') + measure(m.text(), 'mark'), x = m.at[0], y = m.at[1];
     const B = [x - 9 / s, y - 9 / s, x + (wpx + 4) / s, y + 9 / s];
     if (fits(B)) { add(B); out.marks.push(j); }
   });
-  const termBox = (j, x, y) => { const fs = termFS(j, k), w = (termW10(j) * fs / 10 + 3) / s, h = (fs * 0.95) / s; return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
-  const kept = new Set();
-  if (prev) for (const j of prev.terms) { add(termBox(j, TERMS[j][1], TERMS[j][2])); kept.add(j); out.terms.push(j); }
+  // the band before's words stay; its biggest phrases, and this band's, come before the region names
+  if (prev) for (const j of prev.terms) if (bigTerm(j)) keep(j); else later.push(j);
+  if (k < REG_OFF[1]) for (let j = 0; j < TN; j++) if (bigTerm(j) && want(j) && fits(termBox(j, TERMS[j][1], TERMS[j][2]))) keep(j);
+  if (k < REG_OFF[1]) for (const r of REG.map((g) => g.id).sort((p, q) => REG[q].n - REG[p].n || p - q)) {
+    const sh = regionShape(r), pad = 4, w = (sh.w + 2 * pad) / s, h = (sh.h + 2 * pad) / s, a = REG[r].anchor;
+    const was = prev && prev.regs.find((R) => R.id === r), tries = (was ? [[was.x, was.y]] : []).concat(REG_SPOTS.map(([dx, dy]) => [a[0] + dx * w, a[1] + dy * h]));
+    for (const [x, y] of tries) { const B = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; if (fits(B)) { add(B); out.regs.push({ id: r, x, y, sh }); break; } }
+  }
+  for (const j of later) keep(j);
   for (let j = 0; j < TN; j++) {
-    if (kept.has(j) || LV_BAND[TLV[j]] > b || (j && TRANK[j] >= J.ld)) continue;
+    if (!want(j)) continue;
     const B = termBox(j, TERMS[j][1], TERMS[j][2]);
-    if (fits(B)) { add(B); out.terms.push(j); }
+    if (fits(B)) { add(B); kept.add(j); out.terms.push(j); }
   }
   tplace.bands[b] = out;
   return out;
@@ -50,7 +62,6 @@ const lstats = { frames: 0, collideFrames: 0, collisions: 0, fadingFrames: 0, ra
 let lastLabelT = 0, lastTerms = null, lastRegs = false, lastGen = -1;
 const rgbF = (c) => rgbOf(c).map((x) => x / 255);
 const TCOLF = TCOL.map(rgbF);
-const regSprite = (r) => getSprite('r' + r + ':' + (J.rbox ? 1 : 0), () => rasterRegion(r));
 const wordKey = (j, tier) => 'w' + j + ':' + tier;
 /* one frame of labels. Returns the sprite instances (css px anchors, a scale, an alpha, a fill colour), whether a fade
    is running, how many sprites were rastered; fills st.drawn with the labels' screen boxes for the hit test */
@@ -62,35 +73,41 @@ function labelFrame(now, budgetMs) {
   const f = sizeK(v.k), tier = tierOf(f);
   for (const e of lst.values()) e.want = 0;
   const cand = [];
-  /* a phone: the name and the find field float over the map's upper edge and the buttons over its right side. A region
-     name stays under that row (as it stays inside the sides) and left of the buttons; a word the buttons would cut is left out */
-  const ctl = phone() ? st.ctl : null, top = phone() ? v.ins.t : -1e9, bot = phone() ? v.H - v.ins.b + 8 : 1e9;   // bot: just over the sheet, or over the time strip
-  const by = phone() ? st.byBox : null;   // the corner under the name where the maker's link takes the tap: no name or word of the map goes there
+  /* the open map: under the top row (a phone: the name and the find field; a wider screen: the bar and the intro's
+     line), inside the sides, over the sheet or the time strip. A region name stays inside it and keeps out of the
+     chrome that floats on the map (regObstacles); a word the buttons or a chip would cut is left out */
+  const onPhone = phone(), ctl = onPhone ? st.ctl : null, top = v.ins.t, bot = v.H - v.ins.b + (onPhone ? 8 : 0);   // bot: just over the sheet, or over the time strip
+  const by = onPhone ? st.byBox : null;   // the corner under the name where the maker's link takes the tap: no name or word of the map goes there
   const hid = []; st.lensHid = hid;   // the region names the lens hides this frame (lens.js asks whether it still covers them)
-  if (regA > 0) for (const R of P.regs) {
-    const hw = R.sh.w / 2 + 6, hh = R.sh.h / 2 + 4;
-    let x = Math.max(v.ins.l + hw + 6, Math.min(v.W - v.ins.r - hw - 6, VX(v, R.x))), y = Math.max(top + hh + 2, Math.min(bot - hh, VY(v, R.y)));
-    if (by && x - hw < by[2] && y - hh < by[3]) y = Math.min(bot - hh, by[3] + hh);
-    /* a wider screen: a region name the row of chips would cover stands just under it (a phone keeps all of them under
-       the row by its top edge) */
-    if (!phone()) for (const B of st.chipBoxes) if (x + hw > B[0] && x - hw < B[2] && y + hh > B[1] && y - hh < B[3]) y = B[3] + hh + 2;
-    { const B = st.introBox; if (B && x + hw > B[0] && x - hw < B[2] && y + hh > B[1] && y - hh < B[3]) x = B[2] + hw + 2; }   // right of the intro, where the map goes on
-    if (ctl && y + hh > ctl.y0 - 4 && y - hh < ctl.y1 + 4 && x + hw > ctl.x0 - 6) x = Math.max(v.ins.l + hw + 6, ctl.x0 - 6 - hw);
-    // the lens's circle, labels and card cover the map: a region name under them is left out while the lens is there
-    if (LP.on && st.lensObs && st.lensObs.some((B) => x - hw < B[2] && B[0] < x + hw && y - hh < B[3] && B[1] < y + hh)) { hid.push([x - hw, y - hh, x + hw, y + hh]); continue; }
-    cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, hw, hh, mul: regA });
-  }
+  const termC = (j) => {
+    const q = TERMS[j], x = VX(v, q[1]), y = VY(v, q[2]), fs = termFS(j, v.k), hw = termW10(j) * fs / 20 + 1.5, hh = fs * 0.475;
+    if (x + hw < -200 || x - hw > v.W + 200 || y + hh < -120 || y - hh > v.H + 120) return;   // a margin: a pan brings words in already shown
+    cand.push({ key: 'w' + j, kind: 't', id: j, x, y, hw, hh, fs, mul: 1 });
+  };
   if (J.marks && v.k < MARK_OFF) for (const j of P.marks) {
     const m = MARKS[j], x = VX(v, m.at[0]), y = VY(v, m.at[1]), w = 22 + measure(m.kind + ' ', 'markB') + measure(m.text(), 'mark');
     cand.push({ key: 'm' + j, kind: 'm', id: j, x, y, hw: 0, hh: 9, box: { x: x - 9, y: y - 9, w, h: 18 }, mul: 1 });
   }
-  for (const j of P.terms) {
-    const q = TERMS[j], x = VX(v, q[1]), y = VY(v, q[2]), fs = termFS(j, v.k), hw = termW10(j) * fs / 20 + 1.5, hh = fs * 0.475;
-    if (x + hw < -200 || x - hw > v.W + 200 || y + hh < -120 || y - hh > v.H + 120) continue;   // a margin: a pan brings words in already shown
-    cand.push({ key: 'w' + j, kind: 't', id: j, x, y, hw, hh, fs, mul: 1 });
+  for (const j of P.terms) if (bigTerm(j)) termC(j);   // phrases first: the biggest come before the region names
+  const obs = regA > 0 ? regObstacles(ctl).concat(LP.on && st.lensObs ? st.lensObs : []) : [];   // the lens's circle, labels and card too
+  if (regA > 0) for (const R of P.regs) {
+    const hw = R.sh.w / 2 + 3, hh = R.sh.h / 2 + 2, a = REG[R.id].anchor, ax = VX(v, a[0]), ay = VY(v, a[1]);
+    const at = (sx, sy) => [Math.max(v.ins.l + hw + 6, Math.min(v.W - v.ins.r - hw - 6, sx)), Math.max(top + hh + 2, Math.min(bot - hh, sy))];
+    const tries = [at(VX(v, R.x), VY(v, R.y))].concat(REG_SPOTS.map(([dx, dy]) => at(ax + dx * 2 * hw, ay + dy * 2 * hh)));
+    const [x, y] = tries[0];
+    // the lens's circle, labels and card cover the map: a region name under them is left out while the lens is there
+    if (LP.on && st.lensObs && st.lensObs.some((B) => x - hw < B[2] && B[0] < x + hw && y - hh < B[3] && B[1] < y + hh)) { hid.push([x - hw, y - hh, x + hw, y + hh]); continue; }
+    cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, hw, hh, tries, mul: regA });
   }
-  const CELL = 64, grid = new Map(), placed = [], onPhone = phone();
+  for (const j of P.terms) if (!bigTerm(j)) termC(j);
+  const CELL = 64, grid = new Map(), placed = [];
   let coll = 0;
+  const onGrid = (B, inset) => {
+    for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) {
+      const l = grid.get(gx * 10007 + gy); if (l) for (const o of l) { const d = o.r ? inset : 0; if (B[0] + d < o[2] && o[0] < B[2] - d && B[1] + d < o[3] && o[1] < B[3] - d) return true; }
+    }
+    return false;
+  };
   if (by) for (let gx = 0; gx <= Math.floor(by[2] / CELL); gx++) for (let gy = 0; gy <= Math.floor(by[3] / CELL); gy++) grid.set(gx * 10007 + gy, [by]);
   if (ctl) { const B = [ctl.x0 - 4, ctl.y0 - 4, ctl.x1 + 4, ctl.y1 + 4]; for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) grid.set(gx * 10007 + gy, [B]); }
   /* a chip for what is applied floats on the map too; a word a chip would cover or cut is left out */
@@ -98,25 +115,15 @@ function labelFrame(now, budgetMs) {
   for (const c of cand) {
     let B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;
-    /* a phone: the map is narrow and the names are pushed in from its edges, so two can end up touching. A name that
-       touches one already placed by a few px moves off it by that much, when the move costs it nothing else */
-    if (c.kind === 'r' && onPhone) for (const o of placed) if (o.kind === 'r') {
-      const ox = Math.min(B[2], o.x + o.hw) - Math.max(B[0], o.x - o.hw), oy = Math.min(B[3], o.y + o.hh) - Math.max(B[1], o.y - o.hh);
-      if (ox <= 0 || oy <= 0 || Math.min(ox, oy) > 8) continue;
-      const nx = oy <= ox ? c.x : c.x + (c.x >= o.x ? ox : -ox), ny = oy <= ox ? c.y + (c.y >= o.y ? oy : -oy) : c.y;
-      const N = [nx - c.hw, ny - c.hh, nx + c.hw, ny + c.hh];
-      const free = N[0] >= v.ins.l + 5.9 && N[2] <= v.W - v.ins.r - 5.9 && N[1] >= top + 1.9 && N[3] <= bot + 0.1 && !(by && N[0] < by[2] && N[1] < by[3])
-        && !(ctl && N[3] > ctl.y0 - 4 && N[1] < ctl.y1 + 4 && N[2] > ctl.x0 - 6)
-        && placed.every((p) => p.kind !== 'r' || Math.min(N[2], p.x + p.hw) - Math.max(N[0], p.x - p.hw) < 0.5 || Math.min(N[3], p.y + p.hh) - Math.max(N[1], p.y - p.hh) < 0.5);
-      if (free) { c.x = nx; c.y = ny; B = N; }
-      break;
-    }
-    if (c.kind === 'r') {   // a region name gives way only to a bigger region's name it really covers (3 px of their boxes may touch)
-      for (const o of placed) if (o.kind === 'r' && B[0] + 3 < o.x + o.hw - 3 && o.x - o.hw + 3 < B[2] - 3 && B[1] + 3 < o.y + o.hh - 3 && o.y - o.hh + 3 < B[3] - 3) { hit = true; break; }
-    } else for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL) && !hit; gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL) && !hit; gy++) {
-      const l = grid.get(gx * 10007 + gy); if (l) for (const o of l) if (B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) { hit = true; break; }
-    }
+    /* a region name: its spot, else the first other spot round its anchor that is clear of the chrome, the phrases and
+       the names placed before it (REG_GAP px apart, so two never read as one), else it is left out */
+    if (c.kind === 'r') {
+      const free = (x, y) => { const N = [x - c.hw, y - c.hh, x + c.hw, y + c.hh]; return !obs.some((o) => N[0] < o[2] && o[0] < N[2] && N[1] < o[3] && o[1] < N[3]) && !onGrid(N, -REG_GAP) ? N : null; };
+      hit = true;
+      for (const [x, y] of c.tries) { const N = free(x, y); if (N) { c.x = x; c.y = y; B = N; hit = false; break; } }
+    } else hit = onGrid(B, 0);
     if (hit) { coll++; continue; }
+    if (c.kind === 'r') B.r = 1;   // two region names keep REG_GAP px apart
     for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
     let e = lst.get(c.key);
     // a word the band already had (it came in by a pan) shows at once; one the band adds fades in
@@ -129,7 +136,7 @@ function labelFrame(now, budgetMs) {
   const t0 = performance.now();
   let rast = 0;
   for (const c of placed) {
-    const e = lst.get(c.key), key = c.kind === 't' ? wordKey(c.id, tier) : c.kind === 'r' ? 'r' + c.id + ':' + (J.rbox ? 1 : 0) : 'm' + c.id;
+    const e = lst.get(c.key), key = c.kind === 't' ? wordKey(c.id, tier) : c.kind === 'r' ? regKey(c.id) : 'm' + c.id;
     let S = sprites.get(key);
     if (!S && (!rast || performance.now() - t0 < budgetMs)) { S = getSprite(key, () => (c.kind === 't' ? rasterWord(c.id, tier) : c.kind === 'r' ? rasterRegion(c.id) : rasterMark(c.id))); rast++; }
     if (S) e.S = S;
@@ -145,11 +152,13 @@ function labelFrame(now, budgetMs) {
     const c = e.c;
     if (!e.want && c.kind === 't') { c.x = VX(v, TERMS[c.id][1]); c.y = VY(v, TERMS[c.id][2]); c.fs = termFS(c.id, v.k); }   // fading out, it keeps moving with the map
     const scale = c.kind === 't' ? f / e.S.tier : 1;   // its size now against the step its sprite was rastered at
-    const inst = { S: e.S, x: c.x, y: c.y, scale, a: e.a * c.mul, col: c.kind === 't' ? TCOLF[c.id] : c.kind === 'r' && !J.rbox ? REGF : INKF, kind: c.kind, id: c.id };
+    const inst = { S: e.S, x: c.x, y: c.y, scale, a: e.a * c.mul, col: c.kind === 't' ? TCOLF[c.id] : c.kind === 'r' ? regCol(!!(st.hover && st.hover.kind === 'r' && st.hover.id === c.id)) : INKF, kind: c.kind, id: c.id };
     out.push(inst);
     if (e.want) {
       if (c.kind === 't') { const tw = termW10(c.id) * c.fs / 10; drawn.push({ kind: 't', id: c.id, a: e.a, inst, box: { x: c.x - tw / 2 - 2, y: c.y - c.fs * 0.55, w: tw + 4, h: c.fs * 1.1 } }); }
-      else if (c.kind === 'r') { if (c.mul > 0.4) drawn.push({ kind: 'r', id: c.id, inst, box: { x: c.x - c.hw, y: c.y - c.hh, w: 2 * c.hw, h: 2 * c.hh } }); }
+      else if (c.kind === 'r') {   // a finger's hit box: at least REG_TAP each way, round the name (input.js tries the names' own boxes first)
+        if (c.mul > 0.4) { const tw = touchy() ? Math.max(c.hw, REG_TAP / 2) : c.hw, th = touchy() ? Math.max(c.hh, REG_TAP / 2) : c.hh;
+          drawn.push({ kind: 'r', id: c.id, inst, box: { x: c.x - c.hw, y: c.y - c.hh, w: 2 * c.hw, h: 2 * c.hh }, hit: { x: c.x - tw, y: c.y - th, w: 2 * tw, h: 2 * th } }); } }
       else drawn.push({ kind: 'm', id: c.id, inst, box: c.box });
     }
   }
@@ -158,7 +167,16 @@ function labelFrame(now, budgetMs) {
   lstats.shown = out.length;
   return { list: out, drawn, fading, rast, coll, band, P };
 }
-const INKF = rgbF('#1E1E2E'), REGF = rgbF('#3B372F');
+const INKF = rgbF('#1E1E2E');
+/* the chrome a region name keeps out of, in the stage's px and 4 px wider: the intro (its line, and its card while
+   open), the legend, the wayfinding line, the time strip, the map's buttons and the maker line (a phone: the buttons
+   are st.ctl, the strip is under the open map's bottom edge) */
+function regObstacles(ctl) {
+  const ids = phone() ? ['intro', 'legend', 'crumb'] : ['intro', 'legend', 'crumb', 'time', 'zoomctl', 'attrib'], out = [];
+  for (const id of ids) { const b = chromeBox(id); if (b) out.push([b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 4]); }
+  if (ctl) out.push([ctl.x0 - 6, ctl.y0 - 4, ctl.x1 + 4, ctl.y1 + 4]);
+  return out;
+}
 /* in idle time, at rest: placements for every band, and the sprites the next bands in and out would add near the view */
 let preT = 0;
 function prefetchLabels() {

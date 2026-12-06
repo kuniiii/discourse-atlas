@@ -109,14 +109,13 @@ const COL = { ink: '#1E1E2E', ink2: '#3B372F', muted2: '#4C4F69', white: '#FFFFF
 
 /* type */
 const SANS = '"Schibsted Grotesk", system-ui, sans-serif', MONO = '"Spline Sans Mono", ui-monospace, monospace';
-const FONTS = { reg: '600 10px ' + SANS, mark: '400 12px ' + SANS, markB: '600 12px ' + SANS, markN: '400 10.5px ' + MONO };
-const LINE = { reg: 13 }, REG_TRACK = 0.9;
+const FONTS = { mark: '400 12px ' + SANS, markB: '600 12px ' + SANS, markN: '400 10.5px ' + MONO };
 const mctx = document.createElement('canvas').getContext('2d');
 const mcache = new Map();
 function measure(text, font) {
   const key = font + '|' + text;
   let w = mcache.get(key);
-  if (w == null) { mctx.font = FONTS[font] || font; mctx.letterSpacing = font === 'reg' ? REG_TRACK + 'px' : '0px'; w = Math.ceil(mctx.measureText(text).width) + 1; mcache.set(key, w); }
+  if (w == null) { mctx.font = FONTS[font] || font; mctx.letterSpacing = '0px'; w = Math.ceil(mctx.measureText(text).width) + 1; mcache.set(key, w); }
   return w;
 }
 
@@ -149,7 +148,7 @@ function termW10(j) {   // the word's width at 10 px in its own weight
 }
 const TERM_OF = new Map(); TERMS.forEach((q, j) => { if (!TERM_OF.has(q[0])) TERM_OF.set(q[0], j); });   // a phrase's first (biggest) place
 const BANDS = [1, 1.5, 2.25, 3.4, 5, 7.6, 11.4, 17, 26, 40];
-const REG_OFF = [1.9, 2.6], MARK_OFF = 2.6;
+const REG_OFF = [1.4, 1.8], MARK_OFF = 2.6;   // region names fade out from zoom 1.4 and are gone at 1.8: places and phrases take over
 const bandOf = (k) => { let b = 0; while (b + 1 < BANDS.length && BANDS[b + 1] <= k + 1e-9) b++; return b; };
 /* reading marks, found by code in build.py (a jig switch, off by default) */
 const MK = D.marks;

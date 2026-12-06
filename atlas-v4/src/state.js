@@ -3,7 +3,7 @@
    J: the jig (the look). FJ: the focus switches. TM: the time mode. A change goes through the modules that own it
    (focus.js, time.js, jig.js), which mark what is dirty and ask for a frame (render.js: redraw).
    Exports: st, J, JDEF, FJ, FDEF, FOK, TM, TM_DEF, TM_OK, remember, forget, MW, wkey, weighted, lensKey, lensOn, lensMask, dirty. */
-const JDEF = { pal: 'mauve', r: 0.85, emph: 1, smooth: 'none', lean: true, leanS: 0.5, fog: true, lev: 10, ld: 0.45, rbox: true, marks: false, ti: true };   // the default look
+const JDEF = { pal: 'mauve', r: 0.85, emph: 1, smooth: 'none', lean: true, leanS: 0.5, fog: true, lev: 10, ld: 0.45, marks: false, ti: true };   // the default look
 const J = { ...JDEF };
 /* the focus switches: clicking a word (spot or place), a phrase while a place is open (narrow, replace, ask once),
    clicking a work (a card, or it becomes the focus), how the map draws the focus (dim, outline, halo) */

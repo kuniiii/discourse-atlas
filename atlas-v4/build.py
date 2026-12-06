@@ -32,7 +32,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
 PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
-MODULES = ["model", "picks", "slug", "ui", "poster", "data", "state", "view", "geom", "sprites", "labels", "render", "focus", "scene", "cards", "panel",
+MODULES = ["model", "picks", "slug", "ui", "poster", "data", "state", "view", "geom", "sprites", "regstyle", "labels", "render", "focus", "scene", "cards", "panel",
            "entry", "share", "jev", "sources", "find", "time", "jig", "lens", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
@@ -55,9 +55,10 @@ _FACES = [  # family, style, weights, file stem, range
     ("Schibsted Grotesk", "italic", "400 900", "schibsted-grotesk-latin-ext-wght-italic", "latin-ext"),
     ("Spline Sans Mono", "normal", "300 700", "spline-sans-mono-latin-wght-normal", "latin"),
     ("Spline Sans Mono", "normal", "300 700", "spline-sans-mono-latin-ext-wght-normal", "latin-ext"),
+    ("Source Serif 4", "italic", "200 900", "source-serif-4-latin-opsz-italic", "latin"),   # the region names, on the canvas only
 ]
 FONTS = ("".join(f'<link rel="preload" href="fonts/{stem}.woff2" as="font" type="font/woff2" crossorigin>'
-                 for fam, sty, w, stem, rng in _FACES if sty == "normal" and rng == "latin")
+                 for fam, sty, w, stem, rng in _FACES if (sty == "normal" or fam == "Source Serif 4") and rng == "latin")
          + "<style>" + "".join(f'@font-face{{font-family:"{fam}";font-style:{sty};font-weight:{w};font-display:swap;'
                                f'src:url(fonts/{stem}.woff2) format("woff2");unicode-range:{_RANGES[rng]}}}'
                                for fam, sty, w, stem, rng in _FACES) + "</style>")

@@ -372,7 +372,7 @@ function drawFrame(budget) {
   if (dirty.focus) { const Gm = focusGeomNow(); uploadFocusRings(Gm && Gm.stroke ? Gm.rings : null); dirty.focus = false; }
   Lnow = labelFrame(t0, budget == null ? 2.5 : budget);
   st.drawn = Lnow.drawn;
-  const sc = buildScene(v, U, Lnow);   // the focus, its marks, titles, compass, tools: an op list (focus.js scene)
+  const sc = buildScene(v, U, Lnow); st.sceneOps = sc.ops;   // the focus, its marks, titles, compass, tools: an op list (focus.js scene); the self test reads it
   const Zt = titleFrame(t0, full);      // works' titles when zoomed in, clear of all the above (labels.js)
   // draw
   gl.viewport(0, 0, glc.width, glc.height); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);

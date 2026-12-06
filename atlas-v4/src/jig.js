@@ -7,13 +7,13 @@ const JSPEC = [
   ['COLOUR: RESEARCH AGAINST INDUSTRY', [['pal', 'pal', 'palette'], ['lean', 'bool', 'lean tint'], ['leanS', 'range', 'tint strength', 0, 1, 0.05]]],
   ['DOTS', [['r', 'range', 'dot size', 0.5, 3, 0.05], ['emph', 'range', 'grow on zoom', 0, 1, 0.05]]],
   ['GROUND', [['smooth', 'seg', 'smoothing', [['none', 'none'], ['soft', 'soft'], ['strong', 'strong']]], ['fog', 'bool', 'fog'], ['lev', 'range', 'contour lines', 0, 40, 1]]],
-  ['LABELS', [['ld', 'range', 'word density', 0.1, 1, 0.05], ['rbox', 'bool', 'region boxes'], ['marks', 'bool', 'reading marks'], ['ti', 'bool', 'titles when zoomed in']]],
+  ['LABELS', [['ld', 'range', 'word density', 0.1, 1, 0.05], ['marks', 'bool', 'reading marks'], ['ti', 'bool', 'titles when zoomed in']]],
   ['TIME', [['tm', 'time', 'time', [['win', 'window'], ['decay', 'decay'], ['q', 'quarters']]]]],
 ];
 const JNOTE = { lean: 'a soft tint where a place leans 2 times or more to one side, with enough works', leanS: 'how strong the tint is', r: 'dot radius in px at the whole map',
   emph: 'how much dots grow and darken as you zoom in', smooth: 'extra blur on the fog, the contours and the tint', ld: 'share of the words of each level that may show',
-  rbox: 'white boxes behind the region names', marks: 'the five reading marks (middle, knot, edge, bridge, gap)', ti: 'works’ titles beside their dots once the dots stand a line apart', tm: 'a window of months, recency decay, or quarters' };
-const PRESETS_J = { 'Open map': {}, 'Lean': { lean: true, leanS: 0.7, r: 0.9, emph: 0.5 }, 'Dots': { fog: false, lev: 0, r: 1.7, emph: 1, ld: 0.45 }, 'Ink': { pal: 'ink', fog: false, lev: 34, rbox: true, marks: true } };
+  marks: 'the five reading marks (middle, knot, edge, bridge, gap)', ti: 'works’ titles beside their dots once the dots stand a line apart', tm: 'a window of months, recency decay, or quarters' };
+const PRESETS_J = { 'Open map': {}, 'Lean': { lean: true, leanS: 0.7, r: 0.9, emph: 0.5 }, 'Dots': { fog: false, lev: 0, r: 1.7, emph: 1, ld: 0.45 }, 'Ink': { pal: 'ink', fog: false, lev: 34, marks: true } };
 const GROUND_KEYS = new Set(['pal', 'smooth', 'fog', 'lev', 'lean', 'leanS']);
 function readColours() {
   const p = PALETTES[J.pal] || PALETTES.mauve;
@@ -26,7 +26,7 @@ function jigChanged(k) {
   trace('state', 'jig ' + k + ' = ' + J[k], 'jig control');
   if (k === 'pal') { readColours(); renderTimeline(); renderPanel(true); renderPin(true); }
   if (GROUND_KEYS.has(k)) dirty.ground = true;
-  if (k === 'ld' || k === 'marks' || k === 'rbox') dirty.place = true;
+  if (k === 'ld' || k === 'marks') dirty.place = true;
   paintLegend(); paintJig(); redraw();
   clearTimeout(jT); jT = setTimeout(scheduleHash, 200);
 }
