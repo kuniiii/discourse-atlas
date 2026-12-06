@@ -188,7 +188,12 @@ function placePin() {
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */
 function paintLegend() {
   const key = $('legend'), sw = (col, text, n) => E('span', { class: 'sw' }, E('span', { text }), n != null ? E('span', { class: 'num', text: int(n) }) : null, E('span', { class: 'dt', style: { background: col } }));
-  const parts = [];   // the two groups, their colours and counts stand in the intro under the title (main.js)
+  /* the key of the three marks (the two groups, their colours and counts stand in the intro under the title, main.js) */
+  const mk = (glyph, text) => E('span', { class: 'sw' }, E('span', { text }), E('span', { class: 'gl' }, glyph));
+  const parts = [E('div', { class: 'lg lg-key', id: 'legend-key' },
+    mk(E('span', { class: 'g-dots' }, E('i', { class: 'g-b' }), E('i', { class: 'g-r' }), E('i', { class: 'g-r' })), 'One work each. Near means similar text.'),
+    mk(E('span', { class: 'g-ph', text: 'agents' }), 'A phrase, set where its works crowd'),
+    mk(E('span', { class: 'g-reg', text: 'REGION' }), 'A region of related works'))];
   const extra = [];
   if (J.lean) extra.push('Tint: a place where Research or Builders is 2 times or more as common as the other, each against its own total');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');

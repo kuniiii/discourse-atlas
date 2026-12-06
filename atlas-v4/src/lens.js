@@ -58,6 +58,7 @@ function loupeMove(px, py, cx0, cy0) {
 const drawOverlayNow = () => { if (!st.view) return; if (LP.on && ztl.size) redraw(); else drawOverlay(st.view); };   // titles when zoomed in make way for the lens: a whole frame
 function setTool(t, at) {
   st.tool = t; mapEl.dataset.tool = t; $('tool-lens').setAttribute('aria-pressed', String(t === 'lens'));
+  if (t === 'lens') firstGesture();   // the lens is a first move too: the intro folds and gives the map's names its room
   if (t === 'lens' && !LP.on) { LP.at = performance.now(); const v = st.view, c = at || focusMid(v) || [v.ox, v.oy]; LP.x = c[0]; LP.y = c[1]; LP.R = phone() ? 70 : LP.R; }
   if ((t === 'lens') !== LP.on && st.focus.where) redraw();   // the open place's titles in place make way for the lens's own (scene.js titleOps), and come back
   LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1;

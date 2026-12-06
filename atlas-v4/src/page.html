@@ -153,9 +153,6 @@ body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .intro .sides i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; transform: translateY(-1px); }
 .intro .sides b { font: 500 11.5px/1 var(--font-mono); text-align: right; }
 .intro .sides .what { color: var(--muted-2); font-size: 11.5px; }
-.intro .key { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px 10px; align-items: center; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-2); }
-.intro .key dt { display: flex; justify-content: center; }
-.intro .key dd { margin: 0; line-height: 1.3; }
 .g-dots { display: inline-flex; gap: 4px; align-items: center; }
 .g-dots i { width: 6px; height: 6px; border-radius: 50%; opacity: .8; }
 .g-b { background: var(--side-b); } .g-r { background: var(--side-r); }
@@ -170,7 +167,8 @@ kbd + kbd { margin-left: -1px; }
 /* folded (after the first move, or Hide): the title, the time span and the two groups stay; the key and the keys go */
 .intro[data-open="0"] { background: rgba(238, 234, 224, .7); box-shadow: 0 0 14px 10px rgba(238, 234, 224, .7); }
 .intro[data-open="0"] h1 { font-size: 17px; }
-.intro[data-open="0"] .key, .intro[data-open="0"] .ctl { display: none; }
+.intro[data-open="0"] .ctl, .intro[data-open="0"] .when { display: none; }
+@media (max-height: 520px) { .intro[data-open="0"] .sides { display: none; } }   /* a short window (a phone on its side): the folded intro is its title alone */
 .intro[data-open="0"] .sides { margin-top: 6px; }
 .intro[data-open="0"] .row { margin-top: 4px; }
 .legend { top: 16px; display: grid; gap: 8px; justify-items: end; font-size: 12px; color: var(--ink-2); text-align: right; pointer-events: none; }
@@ -179,6 +177,8 @@ kbd + kbd { margin-left: -1px; }
 .legend .sw { display: inline-flex; align-items: center; gap: 6px; text-shadow: 0 0 4px var(--mapbg), 0 0 2px var(--mapbg); }
 .legend .dt { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .legend .num { font-size: 10.5px; color: var(--muted-2); }
+.legend .lg-key .sw { gap: 8px; }
+.legend .lg-key .gl { display: inline-flex; justify-content: center; min-width: 52px; }
 .legend .sizes { display: inline-flex; align-items: baseline; gap: 10px; }
 .legend[data-fold="1"] .lg + .lg { display: none; }   /* folded: the key of dots alone (view.js fitLegend) */
 .legend[data-fold="2"] { visibility: hidden; }
@@ -714,11 +714,6 @@ body:not(.loading) .loading-note { display: none; }
     <h1 id="map-title">AI building <span class="x">&times;</span> Human&#8209;Computer Interaction</h1>
     <p class="when" id="map-when">{{SPAN}}</p>
     <div class="sides" id="intro-sides"></div>
-    <dl class="key" id="intro-key">
-      <dt><span class="g-dots"><i class="g-b"></i><i class="g-r"></i><i class="g-r"></i></span></dt><dd>One work each. Near means similar text.</dd>
-      <dt><span class="g-ph">agents</span></dt><dd>A phrase, set where its works crowd</dd>
-      <dt><span class="g-reg">REGION</span></dt><dd>A region of related works</dd>
-    </dl>
     <p class="ctl" id="how-to"></p>
     <div class="row"><button type="button" id="intro-x" aria-expanded="true">Hide</button></div>
   </div>

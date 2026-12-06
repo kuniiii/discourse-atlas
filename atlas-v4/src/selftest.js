@@ -1174,7 +1174,7 @@ window.atlasSelfTest = async function () {
     { const it = $('intro'), sd = [...it.querySelectorAll('#intro-sides .sd b')].map((e) => e.textContent), lg = $('legend').textContent;
       ok('the intro: the map’s title, its time span under it, the two groups with their colour and count from the data, the marks, the controls as keys; nothing says “by a model”, in it or in the legend',
         /^AI building × Human.Computer Interaction$/.test($('map-title').textContent) && $('map-when').textContent === monthName(0) + ' to ' + monthName(LASTM)
-        && sd.join() === [int(SIDE_WORKS[1]), int(SIDE_WORKS[0])].join() && it.querySelectorAll('#intro-key dd').length === 3 && it.querySelectorAll('#how-to kbd').length >= 4
+        && sd.join() === [int(SIDE_WORKS[1]), int(SIDE_WORKS[0])].join() && document.querySelectorAll('#legend-key .sw').length === 3 && it.querySelectorAll('#how-to kbd').length >= 4
         && !/by a model|MAP 01/i.test(it.textContent + ' ' + lg), [$('map-title').textContent, $('map-when').textContent, sd, lg]); }
     setTab('focus', true);
     findEl.value = 'agent'; openList(); look('find list'); closeList(); findEl.value = '';
