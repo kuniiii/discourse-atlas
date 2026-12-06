@@ -75,31 +75,7 @@ function rasterWord(j, tier) {
   });
   s.tier = tier; return s;
 }
-/* a region name: uppercase, tracked; in a white box with an ink shadow (the jig's region boxes) or on a halo */
-function regionShape(r) {
-  if (RL) return regShapeV(r);
-  const lines = CA.wrap(REG[r].name.toUpperCase(), 150, (t) => measure(t, 'reg'));
-  return { lines, w: Math.max(...lines.map((t) => measure(t, 'reg'))), h: lines.length * LINE.reg };
-}
-function rasterRegion(r) {
-  if (RL) return rasterRegionV(r);
-  const sh = regionShape(r), wc = sh.w + 12 + 3 + 8, hc = sh.h + 8 + 3 + 8, ax = 4 + sh.w / 2 + 6, ay = 4 + sh.h / 2 + 4;
-  const s = makeSprite(wc, hc, ax, ay, 1, (c) => {
-    const bx = { x: -sh.w / 2 - 6, y: -sh.h / 2 - 4, w: sh.w + 12, h: sh.h + 8 };
-    if (J.rbox) {
-      c.fillStyle = RED; c.fillRect(bx.x + 3, bx.y + 3, bx.w, bx.h);
-      c.fillStyle = BLUE; c.fillRect(bx.x, bx.y, bx.w, bx.h);
-      c.lineWidth = 1.5; c.strokeStyle = RED; c.strokeRect(bx.x + 0.75, bx.y + 0.75, bx.w - 1.5, bx.h - 1.5);
-    }
-    c.font = FONTS.reg; c.letterSpacing = REG_TRACK + 'px'; c.textAlign = 'center';
-    sh.lines.forEach((t, k) => {
-      const yy = -sh.h / 2 + LINE.reg * (k + 0.5);
-      if (!J.rbox) { c.lineWidth = HALO; c.strokeStyle = GREEN; c.strokeText(t, 0, yy); }
-      c.fillStyle = RED; c.fillText(t, 0, yy);
-    });
-  });
-  s.sh = sh; return s;
-}
+/* a region name: regstyle.js */
 /* a reading mark: its icon and its name */
 function rasterMark(j) {
   const m = MARKS[j], head = m.kind + ' ', t = m.text(), hw = measure(head, 'markB'), tw = measure(t, 'mark'), wc = 22 + hw + tw + HALO + 4, hc = 24;

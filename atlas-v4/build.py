@@ -55,10 +55,10 @@ _FACES = [  # family, style, weights, file stem, range
     ("Schibsted Grotesk", "italic", "400 900", "schibsted-grotesk-latin-ext-wght-italic", "latin-ext"),
     ("Spline Sans Mono", "normal", "300 700", "spline-sans-mono-latin-wght-normal", "latin"),
     ("Spline Sans Mono", "normal", "300 700", "spline-sans-mono-latin-ext-wght-normal", "latin-ext"),
-    ("Source Serif 4", "italic", "200 900", "source-serif-4-latin-opsz-italic", "latin"),   # explore/regions: rl=b only
+    ("Source Serif 4", "italic", "200 900", "source-serif-4-latin-opsz-italic", "latin"),   # the region names, on the canvas only
 ]
 FONTS = ("".join(f'<link rel="preload" href="fonts/{stem}.woff2" as="font" type="font/woff2" crossorigin>'
-                 for fam, sty, w, stem, rng in _FACES if sty == "normal" and rng == "latin")
+                 for fam, sty, w, stem, rng in _FACES if (sty == "normal" or fam == "Source Serif 4") and rng == "latin")
          + "<style>" + "".join(f'@font-face{{font-family:"{fam}";font-style:{sty};font-weight:{w};font-display:swap;'
                                f'src:url(fonts/{stem}.woff2) format("woff2");unicode-range:{_RANGES[rng]}}}'
                                for fam, sty, w, stem, rng in _FACES) + "</style>")

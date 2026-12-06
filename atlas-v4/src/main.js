@@ -35,13 +35,16 @@ if (history.state && history.state.atlas && history.state.n > 0) { hist.at = his
 hist.list[hist.at] = { fk: focusKey(st.focus), f: { ...st.focus } };
 try { history.replaceState(histState(), '', location.hash || stateHash()); } catch (e) { hist.native = false; }
 paintNav(); mountCompass();
+/* the region names' serif is drawn only on the canvas: the first frame waits for it, at most SERIF_WAIT ms (then the
+   names start in the system's serif italic and are drawn again when it comes) */
+const serifIn = document.fonts && document.fonts.load ? document.fonts.load(SERIF_FACE).catch(() => null) : Promise.resolve();
+await Promise.race([serifIn, new Promise((ok) => setTimeout(ok, SERIF_WAIT))]);
 drawNow(1e9);
 { const pr = $('poster'); st.posterCheck = pr && !pr.hidden ? { r: pr.getBoundingClientRect(), m: mapEl.getBoundingClientRect(), v: { ...st.view } } : null; }   // for the self test
 document.body.classList.remove('loading'); errArmed = true; dropPoster();
-const fontsReady = !(document.fonts && document.fonts.ready) ? Promise.resolve()
-  : RL === 'b' ? Promise.all([document.fonts.load('italic 500 14px "Source Serif 4"').catch(() => null), document.fonts.ready]) : document.fonts.ready;   // rl=b: the serif is used only on the canvas
+const fontsReady = document.fonts && document.fonts.ready ? Promise.all([serifIn, document.fonts.ready]) : Promise.resolve();
 fontsReady.then(() => {
-  mcache.clear(); tw10.clear(); resetSprites(); dirty.place = true;
+  mcache.clear(); tw10.clear(); regFontsIn(); resetSprites(); dirty.place = true;
   layoutOverlays(st.view.W);   // the maker line is fitted by its width, which the web font sets
   paintBar();   // and the find field's hint by the room the font leaves it
   drawNow(1e9); booted = true; window.atlasReady = true;

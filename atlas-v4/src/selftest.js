@@ -710,7 +710,7 @@ window.atlasSelfTest = async function () {
   ok('at the deepest zoom without a place, titles come only beside their dots (the jig\u2019s titles when zoomed in), never as words; none with the switch off', st.drawn.every((L) => ['t', 'r', 'm', 'zt'].includes(L.kind)) && !drawnTexts.some((t) => t.length > 30 && titles.has(t)) && ztN > 0 && ztOff === 0, { drawn: st.drawn.length, ztN, ztOff });
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
   // 13. every jig control changes the picture
-  const ALT = { pal: 'blue', r: 2.4, emph: 0.1, smooth: 'strong', lean: true, leanS: 0.2, fog: false, lev: 8, ld: 0.3, rbox: true, marks: true, ti: false };
+  const ALT = { pal: 'blue', r: 2.4, emph: 0.1, smooth: 'strong', lean: true, leanS: 0.2, fog: false, lev: 8, ld: 0.3, marks: true, ti: false };
   for (const k of Object.keys(JDEF)) {
     st.view = ['emph', 'r', 'pal'].includes(k) ? clampV({ ...homeView(st.view.W, st.view.H), k: 4 }) : k === 'ti' ? clampV({ ...homeView(st.view.W, st.view.H), k: 16, cx: 0.62, cy: 0.45 }) : homeView(st.view.W, st.view.H);
     applyJ(k === 'leanS' ? { ...JDEF, lean: true } : JDEF); draw(); const a = pixSig();
@@ -902,6 +902,46 @@ window.atlasSelfTest = async function () {
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); setJigOpen(true); commit({ where: null, what: null }, {});
   st.view = homeView(st.view.W, st.view.H); draw(); writeHash();
   ok('at most one focus treatment was drawn at any time', st.treatMax <= 1, st.treatMax);
+  // the region names, set as atlases set area names (italic serif capitals, no box): phrases first, never in the
+  // chrome, gone by zoom 1.8, hover draws the outline, a click opens the region
+  { const jig0 = st.jig, intro0 = st.intro; setJigOpen(false); setHover(null); await frame2();
+    const regs = () => st.drawn.filter((L) => L.kind === 'r'), words = () => new Set(st.drawn.filter((L) => L.kind === 't').map((L) => termText(L.id)));
+    const meets = (b, o) => b.x < o.x1 && o.x0 < b.x + b.w && b.y < o.y1 && o.y0 < b.y + b.h;
+    const chrome = () => ['intro', 'legend', 'crumb', 'time', 'zoomctl', 'attrib'].map((id) => [id, chromeBox(id)]).filter(([, b]) => b).concat(st.chipBoxes.map((B) => ['chip', { x0: B[0], y0: B[1], x1: B[2], y1: B[3] }]));
+    const clash = [], missing = [], counts = [];
+    for (const open of [true, false]) for (const k of [1, 1.3, 1.5]) {
+      if (st.intro !== open) $('intro-x').click();
+      st.view = clampV({ ...homeView(st.view.W, st.view.H), k }); draw(); await frame2(); draw();
+      const at = (open ? 'intro open' : 'intro folded') + ', k ' + k, W = st.drawn.filter((L) => L.kind === 't'), R = regs();
+      counts.push(at + ': ' + R.length);
+      for (const L of R) {
+        for (const [id, b] of chrome()) if (meets(L.box, b)) clash.push(at + ': ' + REG[L.id].name + ' x ' + id);
+        for (const T of W) if (bigTerm(T.id) && meets(L.box, { x0: T.box.x + 2, y0: T.box.y + 2, x1: T.box.x + T.box.w - 2, y1: T.box.y + T.box.h - 2 })) clash.push(at + ': ' + REG[L.id].name + ' x ' + termText(T.id));
+        for (const M2 of R) if (M2 !== L && meets(L.box, { x0: M2.box.x, y0: M2.box.y, x1: M2.box.x + M2.box.w, y1: M2.box.y + M2.box.h })) clash.push(at + ': ' + REG[L.id].name + ' x ' + REG[M2.id].name);
+      }
+      if (k === 1) { const w = words(); for (const t of ['claude code', 'LLMs', 'mental health', 'designers']) if (!w.has(t)) missing.push(at + ': ' + t); if (!w.has('students') && !w.has('children')) missing.push(at + ': students or children'); if (R.length < 9) missing.push(at + ': only ' + R.length + ' region names'); }
+    }
+    ok('region names: in a laptop window at the whole map and at zoom 1.3 and 1.5, intro open or folded, none over the intro, the legend, the wayfinding line, the time strip, the buttons, the maker line or a chip, none over one of the biggest phrases or another name', !clash.length && counts.every((c) => +c.split(': ')[1] > 0), { clash: clash.slice(0, 8), counts });
+    ok('phrases first: at the whole map in a laptop window, “claude code”, “LLMs”, “mental health”, “designers” and “students” or “children” all show, with 9 or more region names', !missing.length, missing);
+    const regInst = () => Lnow.list.filter((I) => I.kind === 'r' && I.a > 0.001);
+    st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 1.4 }); draw(); const a14 = regInst().map((I) => I.a);
+    st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 1.6 }); draw(); const a16 = regInst().map((I) => I.a);
+    st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 1.8 }); draw(); await frame2(); draw(); const n18 = regInst().length + regs().length;
+    ok('region names hand over on zoom: full at 1.4, fading at 1.6, gone at 1.8', a14.length > 0 && a14.every((a) => a > 0.99) && a16.length > 0 && a16.every((a) => a > 0.2 && a < 0.8) && n18 === 0, { a14: a14.length, a16: a16.map((a) => +a.toFixed(2)).slice(0, 3), n18 });
+    st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
+    const L0 = regs().sort((p, q) => REG[q.id].n - REG[p.id].n)[0], nm = L0 ? REG[L0.id].name : '';
+    let hov = null, clicked = '';
+    if (L0) {
+      window.atlasDo.hoverLabel('r', nm); draw();
+      const I = Lnow.list.find((q) => q.kind === 'r' && q.id === L0.id), rings = (REG[L0.id].rings || []).reduce((n, R) => n + R.length / 2, 0);
+      const lines = st.sceneOps ? st.sceneOps.filter((o) => o.t === 'l' && o.hw === 0.65).length : -1;
+      hov = { kind: st.hover && st.hover.kind, hot: mapEl.classList.contains('is-hot'), cursor: getComputedStyle(glc).cursor, ink: !!I && I.col === regCol(true), lines, rings, hit: L0.hit && [L0.hit.w, L0.hit.h, L0.box.w, L0.box.h] };
+      setHover(null); draw();
+      clicked = window.atlasDo.clickLabel('r', nm); stopFly(); await frame2();
+    }
+    ok('a region name: the pointer is a hand over it, hovered it turns ink and its region’s outline is drawn as thin ink lines; a click opens the region', hov && hov.kind === 'r' && hov.hot && hov.cursor === 'pointer' && hov.ink && hov.lines > 0 && hov.lines === hov.rings && st.focus.where && st.focus.where.k === 'r' && st.focus.where.id === L0.id, { nm, hov, clicked });
+    ok('the region names’ serif is in: Source Serif 4 Italic loaded, the names measured in it', document.fonts.check(SERIF_FACE) && !!L0 && regionShape(L0.id).S.font.includes('Source Serif 4'), document.fonts.check(SERIF_FACE));
+    commit({ where: null, what: null }, {}); stopFly(); if (st.intro !== intro0) $('intro-x').click(); setJigOpen(jig0); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw(); }
   // 20. speed: frames are uniforms and positions
   commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: { k: 'p', t: T, how: 'find' } }, {}); draw();
   const t0 = performance.now(); for (let k = 0; k < 20; k++) { st.view = panPx(st.view, 3, 0); drawNow(2.5); } const ms = (performance.now() - t0) / 20;
@@ -1172,7 +1212,7 @@ window.atlasLabelCounts = (centres) => {
 /* first paint: where the poster sat (by CSS alone, after poster.js) and where the map drew its square */
 window.atlasPoster = () => { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v; return { css: placePoster.css || null, js: c && { left: c.r.left, top: c.r.top, width: c.r.width }, want: c && a ? { left: c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, top: c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, width: a.w * v.s0 } : null }; };
 window.atlasViewAt = (k, x, y) => { stopFly(); st.view = clampV({ ...st.view, k: k || 1, cx: x == null ? 0.5 : x, cy: y == null ? 0.5 : y }); draw(); return { k: st.view.k, cx: st.view.cx, cy: st.view.cy }; };
-window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2, w: L.box.w, h: L.box.h })); };
+window.atlasDrawn = () => { const c = glc.getBoundingClientRect(); return st.drawn.map((L) => ({ kind: L.kind, id: L.id, text: L.kind === 't' ? termText(L.id) : L.kind === 'r' ? REG[L.id].name : '', x: c.left + L.box.x + L.box.w / 2, y: c.top + L.box.y + L.box.h / 2, w: L.box.w, h: L.box.h, tw: (L.hit || L.box).w, th: (L.hit || L.box).h })); };
 window.atlasDot = (n) => { const v = st.view, out = [], c = glc.getBoundingClientRect(); for (const i of ORDER) { const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x > v.ins.l + 40 && x < v.W - v.ins.r - 40 && y > 60 && y < v.H - v.ins.b - 20) { out.push({ i, id: M.ID[i], title: titleOf(i), x, y, pageX: x + c.left, pageY: y + c.top }); if (out.length >= (n || 1)) break; } } return out; };
 /* titles when zoomed in, for the checks: the threshold, and what one view at zoom k draws */
 window.atlasZT = {

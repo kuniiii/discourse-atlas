@@ -372,7 +372,7 @@ function drawFrame(budget) {
   if (dirty.focus) { const Gm = focusGeomNow(); uploadFocusRings(Gm && Gm.stroke ? Gm.rings : null); dirty.focus = false; }
   Lnow = labelFrame(t0, budget == null ? 2.5 : budget);
   st.drawn = Lnow.drawn;
-  const sc = buildScene(v, U, Lnow);   // the focus, its marks, titles, compass, tools: an op list (focus.js scene)
+  const sc = buildScene(v, U, Lnow); st.sceneOps = sc.ops;   // the focus, its marks, titles, compass, tools: an op list (focus.js scene); the self test reads it
   const Zt = titleFrame(t0, full);      // works' titles when zoomed in, clear of all the above (labels.js)
   // draw
   gl.viewport(0, 0, glc.width, glc.height); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
@@ -383,10 +383,8 @@ function drawFrame(budget) {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.densTex); gl.uniform1i(u.uDens, 1); gl.activeTexture(gl.TEXTURE0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const lUnder = Lnow.list.filter((L) => L.under);   // explore/regions rl=d: the region names lie on the ground, under the dots
-  if (lUnder.length) drawSprites(lUnder, U);
   drawDots(U, 0, 0.001, 0.3); drawDots(U, 0, 0.3, 9);
-  drawSprites(lUnder.length ? Lnow.list.filter((L) => !L.under) : Lnow.list, U); drawSprites(Zt.under, U);
+  drawSprites(Lnow.list, U); drawSprites(Zt.under, U);
   runOps(sc.ops, U);
   drawSprites(Zt.over, U);
   gl.disable(gl.STENCIL_TEST); gl.bindVertexArray(null);

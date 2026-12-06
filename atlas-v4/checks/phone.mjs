@@ -253,6 +253,20 @@ const rowOk = (q, W) => !!q.row && q.chips.length > 0 && q.row[1] >= q.fbar[3] &
   ok('one tap on a region name, the sheet at its lowest stop: the sheet stays there and the region stands as a chip; the Focus tab is marked by its count in ink at a medium weight and a rule drawn under it once in 0.3 s (no loop, no dot), and nothing moves where motion is reduced',
     r && /^r\d+\|$/.test(b.focus) && b.stop === 0 && Math.abs(b.h - 48) < 1.5 && marked(bc) && /^Focus [\d,]+$/.test(bc.tabText) && bc.markAnim === 'tab-new 0.3s 1' && marked(still) && /^none /.test(still.markAnim) && kinds(bc) === 'where' && bc.chips[0].text === r.text && rowOk(bc, 390),
     { r, b, mark: [bc.mark, bc.markInk, bc.markRule, bc.markDot, bc.markAnim, still.markAnim, bc.tabText], chips: bc.chips }); }
+// a region name on a touch screen: no box, so a finger box of 44 x 44 px or more round the letters (the name is drawn no
+// bigger); a tap in it just off the letters opens the region. At the whole map no name stands under the top row, the
+// buttons, a chip or the sheet
+{ await toPeek(); await ev(`atlasDo.view(1, 0.5, 0.5); 1`); await sleep(600);
+  const g = await ev(`(() => { const R = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, D = atlasDrawn().filter((q) => q.kind === 'r');
+    const ob = [document.querySelector('.topbar .name'), document.getElementById('fbar'), document.getElementById('zoomctl'), document.getElementById('panel'), ...document.querySelectorAll('#chips > *')].filter((el) => el && el.getClientRects().length).map(R);
+    const under = D.filter((q) => ob.some((o) => q.x - q.w / 2 < o[2] && o[0] < q.x + q.w / 2 && q.y - q.h / 2 < o[3] && o[1] < q.y + q.h / 2)).map((q) => q.text);
+    const L = D.find((q) => q.th >= q.h + 8) || D[0];
+    return { all: D.map((q) => [q.text.slice(0, 12), Math.round(q.tw), Math.round(q.th), Math.round(q.h)]), under, L: L && { x: L.x, y: L.y, h: L.h, th: L.th, text: L.text } }; })()`);
+  let f = '';
+  if (g.L) { const y = g.L.th >= g.L.h + 8 ? g.L.y + (g.L.h + g.L.th) / 4 : g.L.y; await tap(Math.round(g.L.x), Math.round(y)); await sleep(700); f = await ev(`atlasState().focus`); }
+  ok('a region name on a touch screen: a finger box of 44 x 44 px or more round its letters, and a tap in it just off the letters opens the region; at the whole map no name under the name, the find field, the buttons, a chip or the sheet',
+    g.all.length > 0 && g.all.every((q) => q[1] >= 44 && q[2] >= 44) && /^r\d+\|$/.test(f) && !g.under.length, { g, f });
+}
 // a word tap opens its spot, again from the peek
 await toPeek(); await ev(`atlasDo.view(1, 0.5, 0.5); 1`); await sleep(500);
 const w = await ev(`(() => { const r = document.getElementById('gl').getBoundingClientRect(); const L = atlasDrawn().filter((q) => q.kind === 't' && q.x > 40 && q.x < 350 && q.y > 120 && q.y < 600)[0]; return L && { x: L.x, y: L.y, text: L.text }; })()`);

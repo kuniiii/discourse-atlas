@@ -42,10 +42,10 @@ function labelNear(px, py, d) {
   }
   return best && { kind: best.kind, id: best.id, label: best };
 }
-function labelUnder(px, py) {
-  for (let i = st.drawn.length - 1; i >= 0; i--) {
-    const L = st.drawn[i], b = L.box;
-    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L.kind === 'zt' ? { kind: 'i', id: L.id, label: L } : { kind: L.kind, id: L.id, label: L };   // a title when zoomed in is its dot
+function labelUnder(px, py) {   // a label's own box first, then a region name's finger box (labels.js: at least REG_TAP each way)
+  for (const k of ['box', 'hit']) for (let i = st.drawn.length - 1; i >= 0; i--) {
+    const L = st.drawn[i], b = L[k];
+    if (b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L.kind === 'zt' ? { kind: 'i', id: L.id, label: L } : { kind: L.kind, id: L.id, label: L };   // a title when zoomed in is its dot
   }
   return null;
 }
