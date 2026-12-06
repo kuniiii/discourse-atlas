@@ -13,7 +13,7 @@
 <style>
 :root {
   color-scheme: light;
-  --ground: #E6E1D2; --paper: #F6F3EA; --white: #FFFFFF; --ink: #1E1E2E; --ink-soft: #33354A; --muted: #65687E; --muted-2: #4C4F69;
+  --ground: #E6E1D2; --paper: #EEEAE0; --white: #FFFFFF; --ink: #1E1E2E; --ink-soft: #33354A; --muted: #65687E; --muted-2: #4C4F69;
   --rule: #DCD5C3; --edge: #1E1E2E; --focus: #1E66F5; --focus-ink: #1B5FE5; --grp-r: #8839EF; --grp-b: #E2580A; --sel: #F9E2AF; --tan: #8F8263; --dot: #C4BCA8;
   --font-body: "Schibsted Grotesk", system-ui, sans-serif; --font-mono: "Spline Sans Mono", ui-monospace, monospace;
 }
@@ -24,17 +24,12 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.62 v
 a { color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 2px; }
 a:hover { text-decoration-color: var(--ink); }
 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 500 12px/1 var(--font-mono);
-  letter-spacing: .06em; text-transform: uppercase; color: var(--muted); max-width: 640px; }
-.top a { color: var(--ink); }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 400 14px/1.4 var(--font-body);
+  color: var(--muted); max-width: 640px; }
+.top a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--muted); }
 h1 { font-size: clamp(32px, 6vw, 46px); line-height: 1.05; letter-spacing: -.02em; margin: 26px 0 12px; font-weight: 700; max-width: 640px; }
 .lede { font-size: 20px; line-height: 1.45; color: var(--ink-soft); margin: 0 0 22px; max-width: 640px; }
-.glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1.5px solid var(--edge); background: var(--white);
-  border-radius: 6px; margin: 0 0 14px; max-width: 640px; }
-.glance div { padding: 10px 12px; border-left: 1px solid var(--rule); min-width: 0; }
-.glance div:first-child { border-left: 0; }
-.glance dt { font: 500 11px/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.glance dd { margin: 4px 0 0; font-weight: 600; font-size: 15px; line-height: 1.25; }
+.lede2 { font-size: 15px; line-height: 1.5; color: var(--muted-2); margin: 0 0 14px; max-width: 640px; }
 nav.toc { font-size: 15px; margin: 18px 0 8px; max-width: 640px; }
 nav.toc ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 28px; }
 nav.toc li { break-inside: avoid; padding: 2px 0; }
@@ -44,16 +39,17 @@ section { margin-top: 46px; }
 section::after { content: ""; display: block; clear: both; }
 section > * { max-width: 640px; }
 h2 { font-size: 27px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -.015em; border-top: 1.5px solid var(--edge); padding-top: 14px; }
-h2 .no { display: block; font: 500 12px/1 var(--font-mono); letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+/* the chapter numbers stay in the markup (and in the contents list), not above every heading */
+h2 .no { display: none; }
 h3 { font-size: 19px; line-height: 1.25; margin: 26px 0 8px; }
 p { margin: 0 0 14px; }
 .mono, code { font-family: var(--font-mono); font-size: .86em; }
 code { background: var(--white); border: 1px solid var(--rule); border-radius: 3px; padding: 0 3px; }
 /* margin notes: in the right margin on a wide screen, folded into the text on a narrow one */
 aside.mn { font-size: 13.5px; line-height: 1.48; color: var(--muted-2); margin: 0 0 14px; padding: 8px 0 8px 12px; border-left: 2px solid var(--rule); }
-aside.mn .k { display: block; font: 500 10.5px/1.3 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
-aside.mn.try { border-left-color: var(--focus); }
-aside.mn.try .k { color: var(--focus-ink); }
+aside.mn .k { display: block; font: 600 13px/1.3 var(--font-body); color: var(--ink-soft); margin-bottom: 3px; }
+aside.mn.try { border-left-color: var(--ink); }
+aside.mn.try .k { color: var(--ink); }
 aside.mn.warn { border-left-color: var(--grp-b); }
 aside.mn a { color: var(--ink); }
 aside.mn p { margin: 0 0 6px; }
@@ -65,17 +61,17 @@ figure { margin: 20px 0 24px; }
 figure.wide { max-width: none; clear: right; }
 .fig-svg { display: block; width: 100%; height: auto; overflow: visible; }
 figcaption { font-size: 14px; line-height: 1.45; color: var(--muted-2); margin-top: 8px; max-width: 640px; }
-figcaption .k { font: 500 10.5px/1 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+figcaption .k { font: 600 13px/1 var(--font-body); color: var(--ink-soft); margin-right: 6px; }
 .pair-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 640px; }
 .pair-panels .ph { font: 600 13px/1.3 var(--font-body); margin: 0 0 6px; }
 .pair-panels .ph span { font-weight: 400; color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted-2); margin: 8px 0 0; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .legend i.bg { background: var(--dot); } .legend i.nb { background: var(--focus); } .legend i.me { border: 2.5px solid var(--grp-b); width: 12px; height: 12px; }
-.readas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--edge); border-radius: 6px; background: var(--white); margin: 20px 0 24px; }
+.readas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--edge); background: var(--white); margin: 20px 0 24px; }
 .readas div { padding: 10px 12px 12px; border-left: 1px solid var(--rule); min-width: 0; }
 .readas div:first-child { border-left: 0; }
-.readas b { display: block; font: 500 11px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.readas b { display: block; font: 600 13px/1.3 var(--font-body); color: var(--muted); margin-bottom: 4px; }
 .readas p { font-size: 14.5px; line-height: 1.42; margin: 0; }
 /* the pictures: every look from a class, no style attributes */
 .fig-svg .panel { fill: var(--white); stroke: var(--rule); }
@@ -120,9 +116,9 @@ figcaption .k { font: 500 10.5px/1 var(--font-mono); letter-spacing: .07em; text
 .fig-svg .sub { font: 11px var(--font-mono); fill: var(--muted); }
 .fig-svg circle[class~="pt"]:hover, .fig-svg rect:hover { opacity: .75; }
 .fig-svg.strand { border-radius: 4px; }
-table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 6px 0 16px; background: var(--white); border: 1.5px solid var(--edge); border-radius: 6px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 6px 0 16px; background: var(--white); border: 1.5px solid var(--edge); }
 th, td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--rule); vertical-align: top; }
-thead th { border-top: 0; font: 500 11px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--paper); }
+thead th { border-top: 0; font: 600 13px/1.3 var(--font-body); color: var(--muted); background: var(--paper); }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .grp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
 .grp.r { background: var(--grp-r); } .grp.b { background: var(--grp-b); }
@@ -134,24 +130,20 @@ ul.plain li:first-child { border-top: 0; }
 ol.steps { counter-reset: s; }
 ol.steps li { counter-increment: s; padding: 4px 0 4px 30px; position: relative; }
 ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 6px; font: 500 12px/1 var(--font-mono); color: var(--muted); border: 1px solid var(--rule); border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; }
-ol.picks { list-style: none; margin: 12px 0 8px; padding: 0; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--white); }
+ol.picks { list-style: none; margin: 12px 0 8px; padding: 0; border: 1.5px solid var(--edge); background: var(--white); }
 ol.picks li { padding: 9px 12px; border-top: 1px solid var(--rule); }
 ol.picks li:first-child { border-top: 0; }
 ol.picks a { font-weight: 600; }
-ol.picks .src { display: inline-block; margin-left: 8px; font: 500 10.5px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+ol.picks .src { display: inline-block; margin-left: 8px; font: 600 13px/1 var(--font-body); color: var(--muted); }
 ol.picks .why { display: block; font-size: 14px; color: var(--muted-2); }
-.tag { font: 500 10.5px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; padding: 2px 4px; white-space: nowrap; }
 .todo { background: var(--sel); border: 1px dashed var(--ink); border-radius: 3px; padding: 0 4px; font-family: var(--font-mono); font-size: .85em; }
 .draft { background: var(--sel); border: 1px dashed var(--ink); border-radius: 4px; padding: 6px 10px; font-size: 14px; }
-.maker { border: 1.5px solid var(--edge); border-radius: 6px; background: var(--white); padding: 14px 16px; margin: 8px 0 16px; }
+.maker { border: 1.5px solid var(--edge); background: var(--white); padding: 14px 16px; margin: 8px 0 16px; }
 .maker p { margin: 0 0 6px; }
 footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge); font-size: 14px; color: var(--muted); max-width: 640px; }
 @media (max-width: 640px) {
   body { font-size: 16px; }
   .lede { font-size: 18px; }
-  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .glance div:nth-child(3) { border-left: 0; }
-  .glance div:nth-child(n+3) { border-top: 1px solid var(--rule); }
   nav.toc ol { columns: 1; }
   .pair-panels { grid-template-columns: minmax(0, 1fr); }
   .readas { grid-template-columns: minmax(0, 1fr); }
@@ -174,7 +166,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
   .wrap { max-width: none; padding: 0; }
   .top a, nav.toc, aside.mn.try { display: none; }
   aside.mn { float: none; width: auto; }
-  figure, table, aside.mn, .readas, .glance, .maker, ol.picks li, ul.plain li { break-inside: avoid; }
+  figure, table, aside.mn, .readas, .maker, ol.picks li, ul.plain li { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
   section { margin-top: 28pt; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; word-break: break-all; }
@@ -186,12 +178,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <div class="top"><span>Discourse Atlas · Method</span><a href="../">Back to the map</a></div>
 <h1>How the map is made</h1>
 <p class="lede">A short illustrated chapter on how 16,338 works became dots on a map, what the map keeps true, what it bends, and what it cannot tell you. Code computed every number on this page from the data the map is built from.</p>
-<dl class="glance">
-  <div><dt>Works</dt><dd>16,338</dd></div>
-  <div><dt>Window</dt><dd>January 2025 to November 2026</dd></div>
-  <div><dt>Fetched</dt><dd>1 to 5 December 2026</dd></div>
-  <div><dt>Made by</dt><dd><a href="https://peterkun.com" rel="author">Peter Kun</a> and his agent buddies</dd></div>
-</dl>
+<p class="lede2">The works run from January 2025 to November 2026 and were fetched 1 to 5 December 2026. Made by <a href="https://peterkun.com" rel="author">Peter Kun</a> and his agent buddies.</p>
 <nav class="toc" aria-label="Chapters"><ol>
   <li><span class="no">01</span><a href="#what">What is on the map</a></li>
   <li><span class="no">02</span><a href="#text">From text to numbers</a></li>
@@ -200,7 +187,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
   <li><span class="no">05</span><a href="#stable">Regions and places</a></li>
   <li><span class="no">06</span><a href="#names">Who named what</a></li>
   <li><span class="no">07</span><a href="#picks">How picks are chosen</a></li>
-  <li><span class="no">08</span><a href="#echoes">The first screen: Echoes</a></li>
+  <li><span class="no">08</span><a href="#start">The first screen</a></li>
   <li><span class="no">09</span><a href="#time">The time range and the sources filter</a></li>
   <li><span class="no">10</span><a href="#limits">What the map cannot tell you</a></li>
   <li><span class="no">11</span><a href="#rights">Licences and credits</a></li>
@@ -332,9 +319,9 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 
 <section id="names">
 <h2><span class="no">06</span>Who named what</h2>
-<p><b>Code</b> made every dot, group and count, and the phrases on the map: noun phrases found by spaCy and kept by fixed rules (4,105 of them). A model sorted them into topics, products and methods. Code also found the 49 currents, phrases that travel together.</p>
-<aside class="mn warn"><span class="k">On the map</span>Every model-written name carries the tag <span class="tag">named by a model</span>. Read it as a model's summary of the works, not as a finding.</aside>
-<p><b>A model</b> wrote the names and one-line summaries of the regions, places and currents: Claude, by Anthropic. On 3 December 2026, Claude (Opus 5.5) named 77 regions and places afresh from each group's central works, its phrases and a seeded sample of its works; 1 kept an earlier name.</p>
+<p><b>Code</b> made every dot, group and count, and the phrases on the map: noun phrases found by spaCy and kept by fixed rules (4,105 of them). A model sorted them into topics, products and methods. Code also found the 49 themes, phrases that travel together.</p>
+<aside class="mn warn"><span class="k">Caveat</span>Read a region's or place's name as a model's summary of its works, not as a finding.</aside>
+<p><b>A model</b> wrote the names and one-line summaries of the regions, places and themes: Claude, by Anthropic. On 3 December 2026, Claude (Opus 5.5) named 77 regions and places afresh from each group's central works, its phrases and a seeded sample of its works; 1 kept an earlier name.</p>
 <p>On 5 December 2026 a checker pass by code measured how well each name fits its place: the share of the central third of its works by text, of its picks and of its top 14 phrases that carry a word of the name. 17 names scored under a third. The model read their top phrases and central works again, renamed 10 and kept 7 whose names say what those works are about; it also renamed 1 more that began "Mixed:". A new name replaced an old one only if it scored at least as high, and an old address leads to the new one.</p>
 </section>
 
@@ -356,15 +343,14 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <p>Signal is attention, not quality. It exists for 1,235 of 1,539 talks (views), 2,356 of 8,316 research works (citations above zero, from Semantic Scholar), 4,696 of 4,696 Hacker News stories (points) and 172 of 465 podcast episodes (views, where on YouTube). YC companies have none. A work with no signal can still be a pick: the closest and the new jobs need no count.</p>
 </section>
 
-<section id="echoes">
-<h2><span class="no">08</span>The first screen: Echoes</h2>
-<p><a href="../">The map</a> opens on Echoes: a few recent works, each next to the nearest earlier work from the other group. A recent Builders work gets a research paper, a recent research work gets a Builders work. Code pairs them by one fixed rule. No model and no person chooses them.</p>
-<aside class="mn warn"><span class="k">Caveat</span>Nearest by text is not influence. A pair says two texts are about the same thing, months apart. It does not say the later work knew the earlier one, or who got there first.</aside>
-<p><b>Recent and earlier.</b> Recent means the last 3 months of the data, September 2026 to November 2026, by a work's first public month. Earlier means 6 months or more before it.</p>
-<p><b>Where a pair starts.</b> Either from a recent Builders work in the top 10% of its kind by <a href="#picks">signal</a> (points among Hacker News stories, views within a talk's event or a podcast show): its partner is the nearest earlier paper at an HCI venue. Or from a recent research work, a venue paper or an arXiv preprint: its partner is the nearest earlier Builders work in the top 25% of its kind.</p>
-<p><b>How near is near enough.</b> Two measures must agree. The two texts, as the map reads them, need a cosine similarity of 0.5 or more. The two titles need 0.35 or more in a second text model, bge-base-en-v1.5. One measure alone also pairs works that only share a topic.</p>
-<p><b>The order.</b> Pairs are ranked by how close their texts are, their texts and their titles together. At least one of the first 3 starts from a recent Builders work: when the ranking alone gives none, the best-ranked such pair moves up to number 3. Each work is in one pair only. Today 17 pairs pass, the best 8 are kept, and the first 3 show before a button brings the rest. Of those first 3, 2 start from a recent research work and 1 from a recent Builders work. Today that step moved one pair up.</p>
-<p>The first pair today: <a href="https://doi.org/10.1145/3830398.3830681">SplatXR: A Toolkit for Multi-Layered Extended Reality via On-Headset 3D Gaussian Splatting</a> (UIST 2026, Oct 2026), next to <a href="https://news.ycombinator.com/item?id=43120582">Show HN: Immersive Gaussian Splat experience of Sutro Tower, San Francisco</a> (825 points on Hacker News, Feb 2025), 20 months earlier. Their texts score 0.55, their titles 0.55.</p>
+<section id="start">
+<h2><span class="no">08</span>The first screen</h2>
+<p><a href="../">The map</a> opens on its About panel. Under one line on what the map holds, it offers three works to open, one for each of three findings: where Research and Builders meet, where Builders lead and where Research leads. Code finds them by one fixed rule. No model and no person chooses them.</p>
+<p><b>The places.</b> Only places with 100 works or more take part, 55 of the 64. Code sorts them by the share of Research among their works. Where the two meet: the 3 places nearest half and half, today 49% to 51% Research. Where Builders lead: the 3 with the least Research, today 1% to 4%. Where Research leads: the 3 with the most, today 92% to 94%. Ties go to the larger place.</p>
+<p><b>The work.</b> Each finding shows the first pick of its first place that has one, the place that fits the finding best. It is the same work that leads <a href="#picks">that place's picks</a>. A place whose name begins "Mixed:" is passed over.</p>
+<aside class="mn warn"><span class="k">Caveat</span>A share counts works from the sources this map chose. Other sources would give other shares, so read it as where this map's works lean, not where a field leads.</aside>
+<p>Today's three, as the map shows them:</p>
+<ol class="picks"><li><a href="https://doi.org/10.1145/3706598.3714155">LogoMotion: Visually-Grounded Code Synthesis for Creating and Editing Animation</a><span class="why">In <i>Video and animation</i>, where Research and Builders meet. Joint most cited venue paper in this place: 37 citations.</span></li><li><a href="https://news.ycombinator.com/item?id=48463808">Claude Fable 5</a><span class="why">In <i>Claude Code, Codex and agent products</i>, where Builders lead. Most upvoted Hacker News story in this place: 2,626 points.</span></li><li><a href="https://doi.org/10.1145/3772318.3790523">Anticipation Before Action: EEG-Based Implicit Intent Detection for Adaptive Gaze Interaction in Mixed Reality</a><span class="why">In <i>EEG, brain-computer interfaces and emotion</i>, where Research leads. Most cited of the 6 venue papers with citations in the third of this place nearest its middle by text: 8 citations.</span></li></ol>
 </section>
 
 <section id="time">
@@ -407,7 +393,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <li>Talks by AI Engineer, Figma (Config) and Hatch on YouTube, and episodes of the podcasts on the map. Each title links to its source. Descriptions and notes belong to their makers.</li>
 <li>Models: google/embeddinggemma-300m by Google (placement), Jev by TypeSafe (the about-AI flag, the sorting in the separate study), Claude by Anthropic (names, phrase types, the written regions of that study).</li>
 <li>The lens follows the excentric lens in <a href="https://www.cond.org/guess/">GUESS</a> by Eytan Adar, after Fekete and Plaisant, <a href="https://doi.org/10.1145/302979.303148">Excentric Labeling</a>, CHI 1999: a circle over the map whose works are listed next to it, each joined to its dot by a line, with a short summary under it.</li>
-<li>Fonts: Schibsted Grotesk (<a href="../licences/schibsted-grotesk-OFL.txt">licence</a>) and Spline Sans Mono (<a href="../licences/spline-sans-mono-OFL.txt">licence</a>), both under the SIL Open Font License 1.1.</li>
+<li>Fonts: Schibsted Grotesk (<a href="../licences/schibsted-grotesk-OFL.txt">licence</a>), Spline Sans Mono (<a href="../licences/spline-sans-mono-OFL.txt">licence</a>) and Source Serif 4 (<a href="../licences/source-serif-4-OFL.txt">licence</a>), all three under the SIL Open Font License 1.1.</li>
 </ul>
 </section>
 
@@ -424,7 +410,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <li>Corpus and the about-AI flag: <code>build_corpus.py</code></li>
 <li>Text and numbers: <code>rich_text.py</code>, <code>embed_rich.py</code>, <code>make_space.py</code></li>
 <li>Map and groups: <code>build_map.py --space</code>, <code>fix_stranded.py</code></li>
-<li>Phrases and currents: <code>build_phrases.py</code>, <code>build_currents.py</code></li>
+<li>Phrases and themes: <code>build_phrases.py</code>, <code>build_currents.py</code></li>
 <li>The map's data: <code>atlas-v4/build.py --data</code>. This page: <code>method_figures.py</code>, then <code>build_method.py</code></li>
 </ol>
 </section>

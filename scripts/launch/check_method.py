@@ -39,8 +39,8 @@ def visible(page):
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))
 
 
-# names that hold a digit (a licence, a conference year in a credit), not numbers
-NAMES = re.compile(r"\bCC0\b|\bCC BY(?:-NC)? 4\.0\b|\bApache 2\.0\b|\bSIL Open Font License 1\.1\b|\bCHI 1999\b")
+# names that hold a digit (a licence, a font, a conference year in a credit), not numbers
+NAMES = re.compile(r"\bCC0\b|\bSource Serif 4\b|\bCC BY(?:-NC)? 4\.0\b|\bApache 2\.0\b|\bSIL Open Font License 1\.1\b|\bCHI 1999\b")
 TICKS = re.compile(r"<text\b[^>]*\bclass=\"tick\"[^>]*>.*?</text>", re.S)  # axis tick labels: a scale, not a finding
 
 
@@ -288,6 +288,33 @@ def recompute(work, raw):
         if p["cos"] < C["PAIR_COS"] or p["tcos"] < C["TITLE_COS"] or gap_m < C["GAP"] or gap_m != p["gap"] \
                 or p["now"]["month"] not in recent or p["now"]["side"] == p["then"]["side"]:
             fail(f"the pair starting from {p['now']['id']} breaks the rule the page states")
+    # the first screen: the three findings again from the places' own counts, by the rule chapter 08 states (places
+    # with meta.few works or more; nearest half, least, most Research; ties to the larger place, then the lower id)
+    PJ = json.load(open(os.path.join(ROOT, "atlas-v4", "picks.v1.json")))
+    few = A["meta"]["few"]
+    pl = {f"c:{c['id']}": PJ["places"][f"c:{c['id']}"] for c in A["clusters"]}
+    big = [(k, v) for k, v in pl.items() if v["works"] >= few]
+    R["start_few"], R["start_big"] = B.n(few), B.n(len(big))
+    rank = lambda key: [k for k, v in sorted(big, key=lambda kv: (key(kv[1]), -kv[1]["works"], int(kv[0][2:])))]
+    want = {"meet": rank(lambda v: abs(v["share"] - 0.5)), "builders": rank(lambda v: v["share"]), "research": rank(lambda v: -v["share"])}
+    finds = {f["key"]: f for f in PJ["findings"]}
+    if sorted(finds) != sorted(want):
+        fail(f"the picks file has the findings {sorted(finds)}; chapter 08 names meet, builders and research")
+    else:
+        k3 = len(finds["meet"]["places"])
+        R["start_n"] = B.n(k3)
+        for key, order in want.items():
+            got = [p["place"] for p in finds[key]["places"]]
+            if got != order[:k3]:
+                fail(f"finding {key} lists {got}; by the rule chapter 08 states it is {order[:k3]}")
+            shown = [k for k in got if not re.match(r"Mixed\b", pl[k]["name"], re.I)]
+            pct = sorted(int(100 * pl[k]["share"] + 0.5) for k in shown)   # shares are positive: this is Math.round
+            R[f"start_{key}"] = f"{pct[0]}%" if pct[0] == pct[-1] else f"{pct[0]}% to {pct[-1]}%"
+            door = next((k for k in shown if pl[k]["picks"]), None)
+            if door:
+                q = pl[door]["picks"][0]
+                R[f"start_{key}_title"], R[f"start_{key}_url"], R[f"start_{key}_reason"] = q["title"], q["url"], q["reason"]
+                R[f"start_{key}_place"] = pl[door]["name"]
     # the cap check: the figure again, and only from a file that compares this map's works. The build stops on a
     # stale file; without this a page built earlier would still pass here after the map changed.
     cc = json.load(open(os.path.join(work, "map_cap_check.json")))
