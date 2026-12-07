@@ -161,8 +161,9 @@ function drawLens(c, v) {
     lensObstacles(cx0, cy0, Rd);
     return;
   }
-  /* a wide screen's card: the phone's line (the count, the Research share, how many are listed) and how to resize it */
-  const l1 = cardTexts(n, nr, K)[0], lines = [l1, 'Shift + scroll resizes'];
+  /* a wide screen's card: the phone's line (the count, the Research share, how many are listed). How to resize it is in
+     the Lens button's title and the first-use hint, not on every lens */
+  const l1 = cardTexts(n, nr, K)[0], lines = [l1];
   const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; return c.measureText(t).width; })) + 16), lh = 16 * lines.length + 14;   // each line measured in the font it is drawn in (the first is bold)
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
   const sx = Math.max(i0.l + LOUPE_EDGE, Math.min(v.W - i0.r - LOUPE_EDGE - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
@@ -170,7 +171,7 @@ function drawLens(c, v) {
   c.fillStyle = COL.ink; c.fillRect(sx + 3, sy + 3, lw, lh);   // the hard 3 px shadow of what floats over the map (page.html --lift)
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
   if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
-  lines.forEach((t, k) => { c.fillStyle = k === lines.length - 1 ? COL.ink2 : COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
+  lines.forEach((t, k) => { c.fillStyle = COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
   LP.stats = { n, research: nr, shown: K, clusters: clus, R, reach: R, held: LP.held, line: l1, lines: lines.slice(), card: { ...LP.box } };
   lensObstacles(cx0, cy0, R);
 }

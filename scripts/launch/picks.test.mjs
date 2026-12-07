@@ -52,14 +52,14 @@ function fixture() {
 const NEW_H3 = 'New and strong (Jan 2026): 700 points, more than 88% of the 34 Hacker News stories on this map.';
 const lines = (p) => Object.fromEntries(p.map((x) => [x.id, x.reason]));
 
-test('fixture: a "most" pick passes the on-topic test, and its line says what stood above it', () => {
+test('fixture: a "most" pick passes the on-topic test, and its line gives its rank, not the rule', () => {
   const { M, PICKS, centre, near, all } = fixture();
   const p = PICKS.picksFor(M, all, 5, { centre, near }), r = lines(p);
   assert.deepEqual(p.map((x) => x.id), ['H1', 'T1', 'H3']);
   assert.deepEqual(p.map((x) => x.job), ['most', 'most', 'new and strong']);
-  // H4 has more points and T4 more views: neither passes the test, and each line says so
-  assert.equal(r.H1, '900 points, 2nd of the 34 Hacker News stories here. The one above it did not pass the on-topic test.');
-  assert.equal(r.T1, '100 views, 2nd of the 4 talks here. The one above it did not pass the on-topic test.');
+  // H4 has more points and T4 more views: neither passes the test, and the lines give the rank only
+  assert.equal(r.H1, '900 points, 2nd of the 34 Hacker News stories here.');
+  assert.equal(r.T1, '100 views, 2nd of the 4 talks here.');
   // H2 stands higher on the map than H3, and has the title of a pick: one story once
   assert.equal(r.H3, NEW_H3);
   assert.deepEqual([p[0].rank, p[0].of, p[0].signal], [2, 34, 900]);
@@ -87,17 +87,17 @@ test('fixture: the smaller group with no count gives its closest work; a job on 
   const ids = set('A1', 'T1', 'T2', 'T3');
   const r = lines(PICKS.picksFor(M, ids, 5, { centre, near }));
   assert.deepEqual(Object.keys(r), ['T1', 'A1']);
-  assert.equal(r.A1, 'This place\'s only arXiv preprint. No count in this data for arXiv preprints. Also new here (Jan 2026).');
+  assert.equal(r.A1, 'This place\'s only arXiv preprint. No count for arXiv preprints. Also new here (Jan 2026).');
   const live = lines(PICKS.picksFor(M, ids, 5, { centre, near, here: 'among these works', own: true }));
   assert.equal(live.T1, 'Most viewed talk among these works: 100 views.');
-  assert.equal(live.A1, 'The only arXiv preprint among these works. No count in this data for arXiv preprints. Also new here (Jan 2026).');
+  assert.equal(live.A1, 'The only arXiv preprint among these works. No count for arXiv preprints. Also new here (Jan 2026).');
   // a count of zero shows on the work's row ("0 citations"), so its line does not say it has no count
   const z = lines(PICKS.picksFor(M, set('V3', 'T1', 'T2', 'T3'), 5, { centre, near }));
   assert.equal(z.V3, 'This place\'s only venue paper. Also new here (Jan 2026).');
   // a place cut down by a filter: a pick is the closest of those works, not of the whole place
   const cut = lines(PICKS.picksFor(M, set('T1', 'T2', 'T3'), 5, { centre, near, phrases: PHRASES, here: 'among these works' }));
   assert.equal(cut.T1, 'Most viewed talk among these works: 100 views. Also the closest of these works to what this place is about.');
-  assert.equal(cut.T2, 'New here (Jan 2026): nearest this place\'s middle of the 2 of these works out since November.');
+  assert.equal(cut.T2, 'New here (Jan 2026): one of 2 of these works out since November.');
 });
 
 test('fixture: closest to what the place is about; a top phrase or the neighbours pass the test; one story once', () => {
@@ -133,7 +133,7 @@ test('fixture: when none of a kind\'s top TOP_N passes, its most counted work in
   const p = PICKS.picksFor(M, all, 5, { centre: centre2, near: near1 }), r = lines(p);
   assert.deepEqual(p.map((x) => x.id), ['H4', 'T1']);
   assert.equal(p[0].rank, PICKS.TOP_N + 1);
-  assert.equal(r.H4, 'Most upvoted of the 4 Hacker News stories in the third of this place nearest its middle by text: 950 points. Also new and strong (Jan 2026).');
+  assert.equal(r.H4, 'Most upvoted of the 4 Hacker News stories near this place\'s middle: 950 points. Also new and strong (Jan 2026).');
 });
 
 test('fixture: a preprint given in place of its paper, one citation, the cap, empty sets', () => {
@@ -173,15 +173,15 @@ const onTopic = (c, v) => fitOf(v) < 1 - A.PICKS.MIN_FIT && !!A.PICKS.normTitle(
 const num = (s) => { const m = /^([\d,.]+)([kM]?)/.exec(s); return parseFloat(m[1].replace(/,/g, '')) * (m[2] === 'k' ? 1e3 : m[2] === 'M' ? 1e6 : 1); };
 // every form a reason line may take
 const COUNT = '[\\d,.]+[kM]? (?:views|points|citations?)', N_ = '[\\d,]+', ORD = '\\d+(?:st|nd|rd|th)', MON = '[A-Z][a-z]{2} \\d{4}', PL = '(?:place|region)';
-const K1 = '(?:' + KIND.join('|') + ')', KS = '(?:' + KINDS.join('|') + ')', NOC = '(?: No count in this data for (?:this one|' + KS + ')\\.)?';
+const K1 = '(?:' + KIND.join('|') + ')', KS = '(?:' + KINDS.join('|') + ')', NOC = '(?: No count for (?:this one|' + KS + ')\\.)?';
 const FORMS = {
   most: '(Joint m|M)ost (?:viewed|cited|upvoted) ' + K1 + ' in this ' + PL + ': ' + COUNT + '\\.',
-  rank: COUNT + ', (' + ORD + ') of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? here\\.(?: (The one above it|The \\d+ above it|\\d+ of those above it) did not pass the on-topic test\\.)?(?: (\\d+) above it tells? the same story as another pick\\.)?',
-  third: '(Joint m|M)ost (?:viewed|cited|upvoted) of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? in the third of this ' + PL + ' nearest its middle by text: ' + COUNT + '\\.',
-  kind: '(?:This ' + PL + '\'s only ' + K1 + '|The closest to this ' + PL + '\'s middle by text of its (' + N_ + ') ' + KS + ')\\.' + NOC,
+  rank: COUNT + ', (' + ORD + ') of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? here\\.',
+  third: '(Joint m|M)ost (?:viewed|cited|upvoted) of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? near this ' + PL + '\'s middle: ' + COUNT + '\\.',
+  kind: '(?:This ' + PL + '\'s only ' + K1 + '|The closest to this ' + PL + '\'s middle of its (' + N_ + ') ' + KS + ')\\.' + NOC,
   closest: '(?:C|(' + ORD + ') c)losest to (?:what this ' + PL + ' is about: the only work here that carries|this ' + PL + '\'s middle of the (' + N_ + ') works here with) (two|one) or more (?:of its )?top phrases \\((?:among them )?"[^"]+"(?:, "[^"]+")?\\)\\.',
   strong: 'New and strong \\(' + MON + '\\): (' + COUNT + '), more than (\\d+)% of the (' + N_ + ') ' + KS + '( with (?:citations|points|views))? on this map\\.',
-  fresh: 'New here \\(' + MON + '\\): (?:this ' + PL + '\'s only work|(?:(' + ORD + ') )?nearest this ' + PL + '\'s middle of its (' + N_ + ') works) out since [A-Z][a-z]+\\.' + NOC,
+  fresh: 'New here \\(' + MON + '\\): (?:this ' + PL + '\'s only work|one of its (' + N_ + ') works) out since [A-Z][a-z]+\\.' + NOC,
 };
 const TAILS = '( Also the closest to what this ' + PL + ' is about\\.)?( Also new and strong \\(' + MON + '\\)\\.)?( Also new here \\(' + MON + '\\)\\.)?';
 const formOf = (reason) => { for (const [name, re] of Object.entries(FORMS)) { const m = new RegExp('^' + re + TAILS + '$').exec(reason); if (m) return { name, m }; } return null; };
@@ -230,7 +230,9 @@ test('picks.v1.json: every reason line has a known form and speaks of its own pl
     // a region is called a region and a place a place
     assert.ok(!new RegExp('this ' + (p.kind === 'region' ? 'place' : 'region') + '\\b').test(x.reason), key + ': ' + x.reason);
     assert.equal(/^(Joint m|M)ost /.test(x.reason) || f.name === 'rank', ['most', 'smaller group'].includes(x.job) && f.name !== 'kind', key + ' ' + x.id + ' [' + x.job + ']: ' + x.reason);
-    if (/No count in this data/.test(x.reason)) assert.ok(x.signal == null, key + ' ' + x.id + ' shows a count on its row');
+    if (/No count for/.test(x.reason)) assert.ok(x.signal == null, key + ' ' + x.id + ' shows a count on its row');
+    // a line says the fact, not the rule that chose it: the test, the middle by text and the story count are the Method page's
+    assert.ok(!/on-topic|did not pass|by text|own place|same story|in this data/.test(x.reason), key + ' ' + x.id + ' speaks of the rule: ' + x.reason);
   }
   for (const name of ['most', 'rank', 'closest', 'strong', 'fresh']) assert.ok(seen[name] > 0, 'no line of the form ' + name);
 });
@@ -257,16 +259,10 @@ test('picks.v1.json: no "most" line is outdone by a work of its own kind in the 
         assert.ok(r >= 2 && r <= A.PICKS.TOP_N && r === above.length + 1, msg);
         assert.equal(num(f.m[2]), kc.length, msg);
         assert.equal(!!f.m[3], kc.length < kind.length, msg);
-        // every work above it is a pick, or the line says why it is none: it did not pass the test, or a pick tells its story
+        // every work above it is a pick, did not pass the test, or tells the story of a pick (the line gives the rank only;
+        // the Method page says why a work above it is no pick). In a cluster, by the shipped values
         const open = above.filter((w) => !pickIdx.includes(w));
-        const saidOff = !f.m[4] ? 0 : f.m[4] === 'The one above it' ? 1 : parseInt(/\d+/.exec(f.m[4])[0], 10), saidDup = f.m[5] ? +f.m[5] : 0;
-        assert.equal(saidOff + saidDup, open.length, msg + ' <- ' + open.length + ' above it are not picks');
-        if (f.m[4] && /^The /.test(f.m[4])) assert.equal(saidOff, above.length, msg);
-        if (c) {
-          const off = open.filter((w) => !onTopic(c, w));
-          assert.equal(saidOff, off.length, msg + ' <- ' + off.length + ' above it do not pass the test');
-          for (const w of open) if (onTopic(c, w)) assert.ok(told(w), msg + ' <- passed over without a word: ' + A.D.items.t[w]);
-        }
+        if (c) for (const w of open) assert.ok(!onTopic(c, w) || told(w), msg + ' <- passed over though it passes the test and tells its own story: ' + A.D.items.t[w]);
       } else if (f.name === 'third') {
         third++;
         assert.ok(above.length >= A.PICKS.TOP_N, msg + ' <- it ranks in the top ' + A.PICKS.TOP_N + ' of its kind');
@@ -286,6 +282,8 @@ test('picks.v1.json: the closest and the new lines count what the place holds', 
   const NM = A.M.NM, from = NM - A.PICKS.RECENT, P = A.PICKS.prepare(A.M);
   for (const [key, p] of Object.entries(PJ.places)) {
     const works = worksIn(key), c = p.kind === 'cluster' ? A.D.clusters[p.id] : null, recent = works.filter((w) => A.M.MP[w] >= from);
+    const pickIdx = p.picks.map((x) => IDX.get(x.id));
+    const told = (w) => pickIdx.some((q) => SAMESET.has(q + ':' + w) || A.PICKS.normTitle(A.D.items.t[q]) === A.PICKS.normTitle(A.D.items.t[w]));
     for (const x of p.picks) {
       const v = IDX.get(x.id), f = formOf(x.reason), msg = key + ' ' + x.id + ': ' + x.reason;
       // the month a line names is the month the work's row shows
@@ -299,8 +297,11 @@ test('picks.v1.json: the closest and the new lines count what the place holds', 
       }
       if (f.name === 'fresh' || / Also new here /.test(x.reason)) {
         assert.ok(A.M.MP[v] >= from, msg + ' <- not recent');
-        if (f.name === 'fresh' && f.m[2]) assert.equal(num(f.m[2]), recent.length, msg);
-        if (c) assert.equal(recent.filter((w) => fitOf(w) < fitOf(v)).length + 1, f.name === 'fresh' ? parseInt(f.m[1] || '1', 10) : 1, msg);
+        if (f.name === 'fresh') assert.equal(f.m[1] ? num(f.m[1]) : 1, recent.length, msg);
+        // the recent work nearest the middle: a line "New here" names the first of the recent works that is free, and a
+        // tail "Also new here" goes only to the nearest one
+        if (c && f.name === 'fresh') for (const w of recent.filter((u) => fitOf(u) < fitOf(v))) assert.ok(pickIdx.includes(w) || !onTopic(c, w) || told(w), msg + ' <- a nearer recent work was passed over: ' + A.D.items.t[w]);
+        if (c && f.name !== 'fresh') assert.equal(recent.filter((w) => fitOf(w) < fitOf(v)).length + 1, 1, msg);
       }
       if (c && (f.name === 'closest' || / Also the closest /.test(x.reason))) {
         let min = 2, set = works.filter((w) => carried(c, w) >= 2);

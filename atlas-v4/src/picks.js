@@ -21,9 +21,10 @@
       smaller group holds less, its turn goes to the next counted kind. A third kind gives one when it has THIRD_KIND
       or more counted works.
       A "most" pick must be among the top TOP_N of its kind in the set by count. Rank 1 reads "Most cited ...". A
-      lower rank gives the rank and says how many above it did not pass the test. When the first that passes ranks
-      lower than TOP_N, the pick is the kind's most counted work in the third (MIDDLE) nearest the middle, said so, if
-      that one passes; else the next kind takes the turn.
+      lower rank gives the rank, no more: why the works above it are no picks (the test, one story once) is the
+      Method page's to say, not each line's. When the first that passes ranks lower than TOP_N, the pick is the
+      kind's most counted work in the third (MIDDLE) nearest the middle, said as "near this place's middle", if that
+      one passes; else the next kind takes the turn.
    2. Closest to what the place is about (needs opts.phrases, so one place): of the works that carry two or more of
       the top phrases (one or more when fewer than TWO_MIN works carry two), the one nearest the middle by text.
    3. New and strong: of the works of the last RECENT months that pass the test and whose count beats at least STRONG
@@ -32,7 +33,8 @@
       with an earlier preprint counts from the preprint's month.
    4. A job that lands on a work that is already a pick adds words to that pick ("Also ..."), no second pick. A set
       with a closest job and fewer than MIN picks takes its 2nd or 3rd closest (DEEP). "Most ..." lines come first.
-   Every number in a line is counted here from the works handed in, so a line is true of the list a reader sees. */
+   Every number in a line is counted here from the works handed in, so a line is true of the list a reader sees. A
+   line says the fact a reader can check (a count, a rank, a month), not the rule that chose it. */
 const PICKS = (() => {
   const SRC = ['talk', 'venue paper', 'arXiv preprint', 'Hacker News story', 'YC company', 'podcast episode'];
   const KINDS = ['talks', 'venue papers', 'arXiv preprints', 'Hacker News stories', 'YC companies', 'podcast episodes'];
@@ -43,12 +45,12 @@ const PICKS = (() => {
   const PART = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth' };
   const part = (x) => PART[Math.round(1 / x)] || Math.round(100 * x) + '%';
   const RULE = [
-    'Each place shows ' + WORD[MIN] + ' to ' + WORD[MAX] + ' picks, and each pick has one job that its line names.',
+    'Each place shows ' + WORD[MIN] + ' to ' + WORD[MAX] + ' picks, and each pick has one reason that its line names.',
     'A work can be a pick only if it passes the on-topic test: it is not in the ' + part(MIN_FIT) + ' of the place’s works farthest from its middle by text, and it carries one of the place’s ' + TOPIC + ' top phrases or ' + Math.round(NEAR_WIDE * NN) + ' of its ' + NN + ' nearest works by text are in the place.',
     'In a region a pick must also be out of the farthest ' + part(MIN_FIT) + ' of its own place.',
     'One story once: a work whose text is almost the same as a pick already taken (cosine ' + SAME + ' or more), or that has the same title, is passed over.',
     'The most counted: the larger group of the place (Research or Builders) gives its most cited, most viewed or most upvoted work that passes the test; the smaller group gives one too when it holds a ' + part(SMALL_SHARE) + ' or more of the place; a third kind of source gives one when it has ' + THIRD_KIND + ' or more counted works.',
-    'A “most” pick must be among the top ' + TOP_N + ' of its kind in the place by count, and its line gives its rank and says how many above it did not pass the test; if none of the top ' + TOP_N + ' passes, the pick is the kind’s most counted work in the ' + part(MIDDLE) + ' of the place nearest its middle, or the next kind takes the turn.',
+    'A “most” pick must be among the top ' + TOP_N + ' of its kind in the place by count, and its line gives its rank; if none of the top ' + TOP_N + ' passes, the pick is the work of that kind with the highest count in the ' + part(MIDDLE) + ' of the place nearest its middle, or the next kind takes the turn.',
     'Closest to what the place is about: of the works that carry two or more top phrases, the one nearest the place’s middle by text.',
     'New and strong: of the works from the last ' + WORD[RECENT] + ' months that pass the test and whose count beats at least ' + part(STRONG) + ' of their kind on the whole map, the one that stands highest on the map.',
     'Where no recent work is that strong, the pick is the recent work nearest the middle; a place that still has fewer than ' + WORD[MIN] + ' picks takes the 2nd or 3rd closest.'];
@@ -130,7 +132,7 @@ const PICKS = (() => {
      opts.here -> for a set that is not a whole place (a box, a phrase, works under a sources filter): the words for
      it, as in "Most upvoted Hacker News story in this box". Words only.
      opts.own -> true when centre, near and topic speak of each work's own place, as the page's shipped values do for
-     a set across places: the lines then say "the middle of its own place". Words only.
+     a set across places: the lines then say "its place's middle". Words only.
      Returns [{ i, id, source, side, signal, job, reason, rank, of, centre, near, topic }] in display order; job is
      'most', 'smaller group', 'closest', 'new and strong', 'new here' or 'fill'; rank and of are the work's place
      among the counted works of its kind in the set. */
@@ -163,15 +165,16 @@ const PICKS = (() => {
     // the words for the set and for its middle
     const NOUN = opts.noun || 'place', here = opts.here || '', own = !!opts.own;
     const IN = here || 'in this ' + NOUN, HERE = here || 'here';
-    const MID = own ? 'the middle of its own place' : 'this ' + NOUN + '\'s middle';
+    const MID = own ? 'its place\'s middle' : 'this ' + NOUN + '\'s middle';
     const these = / these works$/.test(here);
     const worksOf = (m) => (!here ? null : 'the ' + (these ? intS(m) + ' of these works' : intS(m) + ' works ' + here));   // "the 15 works in this box", "the 15 of these works"
     const onlyWork = !here ? null : 'the only ' + (these ? 'one of these works' : 'work ' + here);
+    const oneOf = (m) => (!here ? 'one of its ' + intS(m) + ' works' : these ? 'one of ' + intS(m) + ' of these works' : 'one of the ' + intS(m) + ' works ' + here);   // "one of its 39 works", "one of 39 of these works"
     // the month a line names is the work's own month, the one its row shows. A paper with an earlier preprint is new by
     // the preprint's month (M.MP, never later than its own), so a line counts works "first out since" a month.
     const monthOf = (v) => { const [y, m] = M.D.meta.months[M.MO[v]].split('-'); return MONTHS[+m - 1].slice(0, 3) + ' ' + y; };
     // said only of a work with no count at all: a count of zero shows on its row ("0 citations"), so the line adds nothing
-    const noCount = (v) => (M.SG[v] != null ? '' : ' No count in this data for ' + (P.KC[P.SRCI[v]].length ? 'this one' : KINDS[P.SRCI[v]]) + '.');
+    const noCount = (v) => (M.SG[v] != null ? '' : ' No count for ' + (P.KC[P.SRCI[v]].length ? 'this one' : KINDS[P.SRCI[v]]) + '.');
 
     const picks = [], used = new Set();
     const picked = (v) => picks.find((q) => q.i === v);
@@ -182,15 +185,11 @@ const PICKS = (() => {
     const free = (v) => passes(v) && !clash(v);
 
     /* "Most upvoted Hacker News story in this place: 1,044 points." or, lower in its kind, "1,033 points, 4th of the
-       131 Hacker News stories here. The 3 above it did not pass the on-topic test." Written last, against all picks. */
+       131 Hacker News stories here." Written last, against all picks. */
     const countLine = (k, v) => {
       const s = k.s, x = M.SG[v], r = rank(v);
       if (r === 1) return (k.cnt.filter((w) => M.SG[w] === x).length > 1 ? 'Joint most ' : 'Most ') + VERB[s] + ' ' + SRC[s] + ' ' + IN + ': ' + countWords(s, x) + '.';
-      let out = countWords(s, x) + ', ' + ord(r) + ' of the ' + intS(k.cnt.length) + ' ' + KINDS[s] + (k.cnt.length < k.all.length ? WITH(s) : '') + ' ' + HERE + '.';
-      const above = k.cnt.filter((w) => M.SG[w] > x && !picked(w)), off = above.filter((w) => !passes(w)).length, dup = above.length - off;
-      if (off) out += (off === r - 1 ? (off === 1 ? ' The one above it' : ' The ' + off + ' above it') : ' ' + off + ' of those above it') + ' did not pass the on-topic test.';
-      if (dup) out += ' ' + dup + ' above it ' + (dup === 1 ? 'tells' : 'tell') + ' the same story as another pick.';
-      return out;
+      return countWords(s, x) + ', ' + ord(r) + ' of the ' + intS(k.cnt.length) + ' ' + KINDS[s] + (k.cnt.length < k.all.length ? WITH(s) : '') + ' ' + HERE + '.';
     };
     /* one "most" pick from the first kind of the list that can give one */
     const most = (ks, job) => {
@@ -200,12 +199,12 @@ const PICKS = (() => {
         const v = k.cnt.find(free);
         if (v == null) continue;
         if (rank(v) <= TOP_N) { take(v, job, () => countLine(k, v)); return true; }
-        // none of the kind's top TOP_N can be a pick: its most counted work in the third nearest the middle, said so
+        // none of the kind's top TOP_N can be a pick: its most counted work in the third nearest the middle, "near the middle"
         const third = k.cnt.filter((w) => fit(w) <= MIDDLE), w = third[0];
         if (w != null && third.length >= 2 && free(w)) {
           const s = k.s, some = third.length < k.all.filter((u) => fit(u) <= MIDDLE).length;
           take(w, job, () => (third.filter((u) => M.SG[u] === M.SG[w]).length > 1 ? 'Joint most ' : 'Most ') + VERB[s] + ' of the ' + intS(third.length) + ' ' + KINDS[s] + (some ? WITH(s) : '') + (here ? ' ' + here : '')
-            + ' in the third of ' + (own ? 'their own place' : 'this ' + NOUN) + ' nearest its middle by text: ' + countWords(s, M.SG[w]) + '.');
+            + ' near ' + (own ? 'the middle of their places' : 'this ' + NOUN + '\'s middle') + ': ' + countWords(s, M.SG[w]) + '.');
           return true;
         }
       }
@@ -219,7 +218,7 @@ const PICKS = (() => {
         const k = order.find((x) => sideOfSrc(x.s) === small), v = k && k.byFit[0];
         if (v != null && free(v)) {
           take(v, 'smaller group', () => (k.all.length === 1 ? (here ? 'The only ' + SRC[k.s] + ' ' + here : 'This ' + NOUN + '\'s only ' + SRC[k.s])
-            : 'The closest to ' + MID + ' by text of ' + (here ? 'the ' : 'its ') + intS(k.all.length) + ' ' + KINDS[k.s] + (here ? ' ' + here : '')) + '.' + noCount(v));
+            : 'The closest to ' + MID + ' of ' + (here ? 'the ' : 'its ') + intS(k.all.length) + ' ' + KINDS[k.s] + (here ? ' ' + here : '')) + '.' + noCount(v));
           used.add(k.s);
         }
       }
@@ -272,9 +271,9 @@ const PICKS = (() => {
           else if (!full()) {
             const w = cand.find(free);
             if (w != null) {
-              const pos = cand.indexOf(w) + 1, since = MONTHS[+M.D.meta.months[Math.max(0, from)].split('-')[1] - 1];
-              take(w, 'new here', () => 'New here (' + monthOf(w) + '): ' + (cand.length === 1 ? onlyWork || 'this ' + NOUN + '\'s only work'
-                : (pos > 1 ? ord(pos) + ' ' : '') + 'nearest ' + MID + ' of ' + (worksOf(cand.length) || 'its ' + intS(cand.length) + ' works')) + ' out since ' + since + '.' + noCount(w));
+              // the recent work nearest the middle that is free; its line says it is new, and of how many
+              const since = MONTHS[+M.D.meta.months[Math.max(0, from)].split('-')[1] - 1];
+              take(w, 'new here', () => 'New here (' + monthOf(w) + '): ' + (cand.length === 1 ? onlyWork || 'this ' + NOUN + '\'s only work' : oneOf(cand.length)) + ' out since ' + since + '.' + noCount(w));
             }
           }
         }

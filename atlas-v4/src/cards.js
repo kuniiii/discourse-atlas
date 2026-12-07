@@ -203,29 +203,41 @@ function paintLegend() {
   key.replaceChildren(...parts);
   if (st.view) fitLegend();   // what it says changed: as long as it was, it may fit again
 }
-/* where you are, bottom centre once zoomed in: the region and cluster at the middle, the works in view (at most every 100 ms) */
-let crumbKey = '', crumbAt = 0, crumbT = 0;
+/* where you are, bottom centre once zoomed in: the region and cluster at the middle, the works in view (at most every 100 ms).
+   With a place open, the crumb does not say its name again (the chip and the panel do): the view that frames the place
+   shows only its region, and the count of works in view comes back once the view no longer frames it, so it never
+   stands next to the place's own count as a second, different number */
+let crumbKey = '', crumbAt = 0, crumbT = 0, frameKey = '', frameB = null;
 function crumbSoon() {
   const now = performance.now();
   if (now - crumbAt >= 100) { crumbAt = now; clearTimeout(crumbT); crumbT = 0; paintCrumb(); return; }
   if (!crumbT) crumbT = setTimeout(() => { crumbT = 0; crumbAt = performance.now(); paintCrumb(); }, 100 - (now - crumbAt));
 }
+/* the view frames the open place: its frame (as a fly to it fits it) lies in the open area, give or take 4%, and
+   spans half of it or more across or down */
+function framesPlace(v, wh) {
+  const fk = wh.k + ':' + wh.id;
+  if (fk !== frameKey) { frameKey = fk; frameB = whereFrame(wh); }
+  const B = frameB, r = visRect(v), aw = r[2] - r[0], ah = r[3] - r[1], sx = 0.04 * aw, sy = 0.04 * ah;
+  return B[0] >= r[0] - sx && B[2] <= r[2] + sx && B[1] >= r[1] - sy && B[3] <= r[3] + sy && (B[2] - B[0] >= 0.5 * aw || B[3] - B[1] >= 0.5 * ah);
+}
 function paintCrumb() {
   const el = $('crumb'), v = st.view;
   if (!el || !v) return;
   if (v.k < 1.8) { if (!el.hidden) { el.hidden = true; crumbKey = ''; } return; }
-  const o = ownerAtWorld(v.cx, v.cy), r = visRect(v);
+  const wh = st.focus.where, open = wh && wh.k === 'c' ? wh.id : -1, framed = open >= 0 && framesPlace(v, wh);
+  const o = framed ? open : ownerAtWorld(v.cx, v.cy), r = visRect(v);
   let n = 0;
-  for (const i of ORDER) if (M.X[i] >= r[0] && M.X[i] <= r[2] && M.Y[i] >= r[1] && M.Y[i] <= r[3]) n++;
-  const k = o + '|' + n;
+  if (!framed) for (const i of ORDER) if (M.X[i] >= r[0] && M.X[i] <= r[2] && M.Y[i] >= r[1] && M.Y[i] <= r[3]) n++;
+  const k = o + '|' + n + '|' + open + '|' + framed;
   if (k === crumbKey && !el.hidden) return;
   crumbKey = k; el.hidden = false;
   const kids = [];
   if (o >= 0) {
     const g = CL[o];
-    kids.push(E('button', { type: 'button', title: 'Open the region: ' + REG[g.region].name, text: CA.clip(REG[g.region].name, 26), onclick: () => openPlace('r', g.region, 'wayfinding') }), E('span', { 'aria-hidden': 'true', text: '›' }),
-      E('button', { type: 'button', title: 'Open the place: ' + g.name, text: CA.clip(g.name, 36), onclick: () => openPlace('c', o, 'wayfinding') }));
+    kids.push(E('button', { type: 'button', title: 'Open the region: ' + REG[g.region].name, text: CA.clip(REG[g.region].name, 26), onclick: () => openPlace('r', g.region, 'wayfinding') }));
+    if (o !== open) kids.push(E('span', { 'aria-hidden': 'true', text: '›' }), E('button', { type: 'button', title: 'Open the place: ' + g.name, text: CA.clip(g.name, 36), onclick: () => openPlace('c', o, 'wayfinding') }));
   } else kids.push(E('span', { text: 'Open sea' }));
-  kids.push(E('span', { class: 'wv' }, E('span', { class: 'mono', text: int(n) }), ' works in view'));   // the number in mono, the words in the body face
+  if (!framed) kids.push(E('span', { class: 'wv' }, E('span', { class: 'mono', text: int(n) }), ' works in view'));   // the number in mono, the words in the body face
   el.replaceChildren(...kids);
 }

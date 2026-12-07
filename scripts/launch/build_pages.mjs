@@ -97,7 +97,7 @@ ${tags({ title, desc, url, image, alt: 'A map of ' + D.meta.works.toLocaleString
 <p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% Research</p>
 ${g.line ? `<p class="line">${esc(g.line)}</p>` : ''}
 <h2>Picks here</h2>
-${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No work here fills a pick’s job and passes the on-topic test.</p>'}
+${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No picks here.</p>'}
 <p class="open"><a id="open" href="${esc(open)}">Open ${esc(g.name)} on the map</a></p>
 <p class="sub">Each pick says why it is here. <a href="../../method/#picks">How picks are chosen</a>.</p>
 ${foot('../../', true)}

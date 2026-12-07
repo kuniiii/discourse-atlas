@@ -250,7 +250,7 @@ const ID_OF_VOICE = () => CL.findIndex((c) => c.name === 'Voice agents, speech a
 const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
 /* what a visitor reads: the visible text of the bar, the panel, the cards, the legend and the intro, without the
    works' own titles (a title may say anything) */
-const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/, /\bAI Discourse Atlas\b/]);
+const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/, /\bAI Discourse Atlas\b/, /on-topic test|No count in this data|middle of its own place/]);
 function visibleWords() {
   const parts = [];
   for (const el of [document.querySelector('.topbar'), $('scroll'), $('card'), tip.el(), $('legend'), $('intro'), $('crumb'), optsEl]) {
@@ -671,7 +671,7 @@ window.atlasSelfTest = async function () {
     const headOk = /from CHI and UIST/.test(($('fx-picks') || {}).textContent || '');
     commit({ where: { k: 'c', id: few, how: 'map' }, what: null }, {}); await frame2();
     const fewEl = $('fx-picks-few'), fewN = document.querySelectorAll('#fx-picks-list .pick').length;
-    ok('sources: a place picks again among CHI and UIST (3 to 5, all from them); one with fewer than 3 says so plainly', rows.length >= 3 && rows.length <= 5 && rows.every((i) => lm[i] && lit.has(i)) && headOk && few != null && !!fewEl && fewN < 3 && /here from CHI and UIST/.test(fewEl.textContent),
+    ok('sources: a place picks again among CHI and UIST (3 to 5, all from them); one with fewer than 3 says so plainly, in one sentence that counts its picks', rows.length >= 3 && rows.length <= 5 && rows.every((i) => lm[i] && lit.has(i)) && headOk && few != null && !!fewEl && fewN < 3 && /^(Only \d+ picks?|No picks|No works) here from CHI and UIST\.$/.test(fewEl.textContent) && (fewN ? /^Only \d+/.test(fewEl.textContent) && +/\d+/.exec(fewEl.textContent)[0] === fewN : !/^Only/.test(fewEl.textContent)),
       [rows.length, headOk, few, fewEl && fewEl.textContent, fewN]);
     // one source alone: one pick per job, all from that source (the most upvoted first, then the closest and a new one)
     const hnC = new Float64Array(CL.length); for (const v of ORDER) if (M.STR[v] === 3) hnC[M.C[v]]++;
@@ -1142,8 +1142,10 @@ window.atlasSelfTest = async function () {
       A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' listed'),
       { one: [A1.n, A1.named, A1.nearer], wide: [A2.n, A2.named, A2.nearer, A2.Rd, A2.stats.line] });
     const SL = LP.stats;
-    ok('the wide lens card is two short lines: the count, the Research share and how many are listed, then how to resize it; nothing else',
-      SL.lines.length === 2 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(SL.lines[0]) && SL.lines[1] === 'Shift + scroll resizes' && SL.card.h <= 48, { lines: SL.lines, h: SL.card.h });
+    // how to resize the lens is in the Lens button's title (and the first-use hint), not on the card of every lens
+    ok('the wide lens card is one short line: the count, the Research share and how many are listed; nothing else. The Lens button’s title says Shift + scroll resizes it',
+      SL.lines.length === 1 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(SL.lines[0]) && SL.card.h <= 30
+      && / Shift \+ scroll resizes it$/.test($('tool-lens').title), { lines: SL.lines, h: SL.card.h, title: $('tool-lens').title });
     setTool('pan'); draw();
     ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
     // titles in place: a place's picks beside their dots in up to 2 lines
@@ -1151,6 +1153,20 @@ window.atlasSelfTest = async function () {
     const tl = st.titles.filter((t) => t.grp === 'focus'), tcut = tl.filter((t) => fitsIn(titleOf(t.i), TITLE_W, 2, mm, measure(t.head + ' ', 'markB')) && /…/.test(t.text) && !/…/.test(titleOf(t.i))).length;
     ok('titles in place wrap to 2 lines before an ellipsis', tl.length >= 1 && !tcut, { titles: tl.length, earlyCut: tcut, texts: tl.map((t) => t.text.slice(0, 50)) });
     commit({ where: null, what: null }, {}); draw(); }
+  // the crumb with a place open (a wide screen: a phone has no crumb): while the view frames the place, only its region
+  // and no count of works in view (the place's own count stands in the panel and on its tag); zoomed in past it, the
+  // count again and never the open place's name; with no place open, as before
+  if (!phone()) {
+    const c = CL.find((g) => fitTo(whereFrame({ k: 'c', id: g.id })).k >= 2.2), crumb = $('crumb');
+    const read = () => { paintCrumb(); return { hidden: crumb.hidden, buttons: [...crumb.querySelectorAll('button')].map((b) => b.textContent), wv: !!crumb.querySelector('.wv') }; };
+    commit({ where: { k: 'c', id: c.id, how: 'map' }, what: null }, {}); st.view = fitTo(whereFrame(st.focus.where)); draw(); const framed = read();
+    st.view = clampV({ ...st.view, k: st.view.k * 3 }); draw(); const closer = read();
+    commit({ where: null, what: null }, {}); st.view = fitTo(whereFrame({ k: 'c', id: c.id })); draw(); const own = ownerAtWorld(st.view.cx, st.view.cy), none = read();
+    ok('the crumb with a place open: framed, only the place’s region and no count of works in view; zoomed in, the count again and never the open place’s name; with no place open, region, place and count as before',
+      !framed.hidden && framed.buttons.length === 1 && framed.buttons[0] === CA.clip(REG[c.region].name, 26) && !framed.wv
+      && !closer.hidden && closer.wv && !closer.buttons.includes(CA.clip(c.name, 36)) && none.wv && none.buttons.length === (own >= 0 ? 2 : 0),
+      { place: c.name, framed, closer, none });
+    st.view = homeView(st.view.W, st.view.H); draw(); }
   // visitor mode: no internal word in what a visitor reads, over every kind of focus, the About tab, a card and a hover card
   { const seen = [], bad = [];
     const look = (label) => { const t = visibleWords(); seen.push(label); for (const re of VISITOR_BAD) { const m = t.match(re); if (m) bad.push(label + ': …' + t.slice(Math.max(0, m.index - 40), m.index + 20).replace(/\s+/g, ' ') + '…'); } };
