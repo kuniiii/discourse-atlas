@@ -1,5 +1,5 @@
 # written by build.py: the inline script's hash changes with every build
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-tw/uDnhqcUXzc8IwP4uRhKcGc1C+f2kB05TZApXHaDM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ZcdKlYsD93js2LPo9zlKB1C3za2qgfbpx+xtv7HdQNk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
