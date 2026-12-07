@@ -239,5 +239,9 @@ function paintCrumb() {
     if (o !== open) kids.push(E('span', { 'aria-hidden': 'true', text: '›' }), E('button', { type: 'button', title: 'Open the place: ' + g.name, text: CA.clip(g.name, 36), onclick: () => openPlace('c', o, 'wayfinding') }));
   } else kids.push(E('span', { text: 'Open sea' }));
   if (!framed) kids.push(E('span', { class: 'wv' }, E('span', { class: 'mono', text: int(n) }), ' works in view'));   // the number in mono, the words in the body face
+  const b0 = chromeBox('crumb');
   el.replaceChildren(...kids);
+  // a new box over a word the last frame drew: one more frame, so the map's words keep out of it (labels.js)
+  const b1 = chromeBox('crumb'), moved = !b0 || b0.x0 !== b1.x0 || b0.y0 !== b1.y0 || b0.x1 !== b1.x1 || b0.y1 !== b1.y1;
+  if (b1 && moved && st.drawn.some((L) => L.kind !== 'r' && L.box.x < b1.x1 + 4 && b1.x0 - 4 < L.box.x + L.box.w && L.box.y < b1.y1 + 4 && b1.y0 - 4 < L.box.y + L.box.h)) redraw();
 }

@@ -727,9 +727,18 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
   const W = await ev(`atlasDo.wordTaps()`), tg = await ev(`JSON.stringify(atlasState().tag)`);
   ok('a finger at the whole map with a phrase open: the words and names win (in the middle of a word, and a little outside its box), a dot only right on it; the phrase, its word not on the map, has no tag floating over the map',
     W.hidden && W.words >= 10 && W.wordWins === W.words && W.near >= 5 && W.nearWins === W.near && W.dots >= 3 && W.dotWins === W.dots && tg === 'null', { ...W, tag: tg }); }
+// the region names stand on their own land: at 390 x 844 and 360 x 640, on a fresh visit (the sheet as it opens) and with
+// the sheet at its lowest stop, at the whole map and at zoom 1.3, intro open and folded, every name drawn has the middle
+// of its box inside its own region's outline and over the land, never in the empty paper round the map
+{ const L = [];
+  for (const [w, h] of [[390, 844], [360, 640]]) { await metrics(w, h); await fresh(); const a = await ev(`atlasDo.regLand()`); await toPeek(); const b = await ev(`atlasDo.regLand()`); L.push({ at: w + ' x ' + h, a, b }); }
+  ok('on a phone the region names stand on their own land: at 390 x 844 and 360 x 640, the sheet as it opens and at its lowest stop, at the whole map and at zoom 1.3, intro open and folded, every name drawn has the middle of its box inside its own region’s outline and over the land',
+    L.every((q) => !q.a.bad.length && !q.b.bad.length && q.b.n >= 8 && q.b.views === 4), L.map((q) => ({ at: q.at, first: q.a.n, lowest: q.b.n, bad: q.a.bad.concat(q.b.bad).slice(0, 6), rows: q.b.rows.slice(0, 4) }))); }
 // the first lens a visitor sees: a fresh visit, the Lens button, the whole map. The map's region names keep out from
 // under its circle, its labels and its card (a name it covers is left out while it is there, at its own place: the names
-// are fixed to the map and never move to dodge), and its own rules hold
+// are fixed to the map and never move to dodge), and its own rules hold. The names stand on their own land, which the
+// first lens and its labels cover in the map's middle, so none need stay beside it; 3 or more must be at the whole map
+// once it closes, and it must have covered one or more
 for (const [w, h] of [[390, 844], [360, 640]]) {
   await metrics(w, h); await fresh(); await tapOn('#tool-lens'); await sleep(2000);
   const A = await ev(`atlasDo.lensAudit()`), ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -737,8 +746,8 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
   await tapOn('#tool-lens'); await sleep(1200); const B = (await ev(`atlasDo.lensAudit()`)).regions, back = B.length;
   const same = (a, b) => a.every((x, k) => Math.abs(x - b[k]) <= 0.5), stayed = A.regions.every((a) => B.some((b) => same(a, b)));
   const gone = B.filter((b) => !A.regions.some((a) => same(a, b))), goneUncovered = gone.filter((b) => !covers(b)).length;
-  ok(`the first lens at ${w} x ${h} (a fresh visit, the Lens button, the whole map): no region name under its circle, its labels or its card; the names it does not cover stay where they were and every name it leaves out is one it covers; its labels, leaders and card keep the phone lens’s rules; closing it brings the names it covered back at the same places`,
-    A.regions.length >= 1 && under === 0 && stayed && goneUncovered === 0 && lensOk(A) && A.named >= 3 && back > A.regions.length, { regions: A.regions.length, under, back, stayed, goneUncovered, lens: lensBrief(A) });
+  ok(`the first lens at ${w} x ${h} (a fresh visit, the Lens button, the whole map): no region name under its circle, its labels or its card; the names it does not cover stay where they were and every name it leaves out (one or more) is one it covers; its labels, leaders and card keep the phone lens’s rules; closing it brings the names it covered back at the same places, 3 or more at the whole map`,
+    back >= 3 && under === 0 && stayed && goneUncovered === 0 && lensOk(A) && A.named >= 3 && back > A.regions.length, { regions: A.regions.length, under, back, stayed, goneUncovered, lens: lensBrief(A) });
 }
 await metrics(390, 844);
 // the Lens button with a place open: the lens opens on the densest part of the place as it shows (not the map's

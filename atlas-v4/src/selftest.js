@@ -36,6 +36,27 @@ window.atlasDo = {
     st.view = v0; draw(); await frame2(); draw();
     return { cases, bad, compared };
   },
+  /* every region name drawn sits on its own region's land: at the whole map and at zoom 1.3, intro open and folded, the
+     middle of each name's box, read back to the map, inside its region's outline and over the land (the fog's density
+     above REG_LAND of its top: the paper has none). Returns each name with where it stands and the ones that fail */
+  async regLand() {
+    const v0 = st.view, intro0 = st.intro, rows = [], bad = [], fogAt = (x, y) => bspline(terrain().fogA, TG, 1, 0, (x + TPAD) / TSPAN, (y + TPAD) / TSPAN);
+    for (const open of [true, false]) for (const k of [1, 1.3]) {
+      if (st.intro !== open && $('intro-x')) { $('intro-x').click(); await frame2(); }
+      st.view = clampV({ ...homeView(v0.W, v0.H), k }); draw(); await frame2(); draw();
+      const v = st.view, at = (open ? 'intro open' : 'intro folded') + ', k ' + k;
+      for (const L of st.drawn.filter((q) => q.kind === 'r')) {
+        const px = L.box.x + L.box.w / 2, py = L.box.y + L.box.h / 2, x = WX(v, px), y = WY(v, py), g = REG[L.id];
+        const inside = insideRings(g.rings || [], x * 1e4, y * 1e4), fog = fogAt(x, y), land = fog > 255 * 0.24 * REG_LAND;
+        const over = REG.filter((q) => q.id !== L.id && insideRings(q.rings || [], x * 1e4, y * 1e4)).map((q) => q.name.slice(0, 14));
+        const row = [at, g.name.slice(0, 24), inside ? 'in' : 'OUT', +fog.toFixed(1), Math.round(Math.hypot(VX(v, g.anchor[0]) - px, VY(v, g.anchor[1]) - py)) + ' px off anchor', over.join(',')];
+        rows.push(row); if (!inside || !land) bad.push(row);
+      }
+    }
+    if (st.intro !== intro0 && $('intro-x')) $('intro-x').click();
+    st.view = v0; draw(); await frame2(); draw();
+    return { n: rows.length, views: new Set(rows.map((r) => r[0])).size, bad, rows };
+  },
   regWhy() {   // each region name: shown, placed but left out (and what covers it), or not placed in this band
     const v = st.view, P = placement(bandOf(v.k)), on = new Set(st.drawn.filter((L) => L.kind === 'r').map((L) => L.id)), meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     const named = regObstacles(phone() ? st.ctl : null).map((B) => ['chrome', B]).concat(st.introBox ? [['intro', st.introBox]] : [], st.chipBoxes.map((B) => ['chip', B]), st.drawn.filter((L) => L.kind !== 'r').map((L) => [L.kind === 't' ? termText(L.id) : L.kind, [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]]), st.drawn.filter((L) => L.kind === 'r').map((L) => ['name ' + REG[L.id].name.slice(0, 10), [L.box.x - 6, L.box.y - 6, L.box.x + L.box.w + 6, L.box.y + L.box.h + 6]]));
@@ -546,7 +567,7 @@ window.atlasSelfTest = async function () {
       const was = BUILD.public; BUILD.public = true; let e2, n2;
       try { applyHash('#in=0&entry=e'); await frame2(); e2 = st.entry; n2 = document.querySelectorAll('.echo').length; } finally { BUILD.public = was; }
       applyHash(h0); setTab('focus', true); renderPanel(); await frame2();
-      ok('an address with entry=e opens the echoes on the Focus tab; a public build ignores it', e1 === 'e' && t1 === 'focus' && n1 >= 3 && e2 === ENTRY_DEF && n2 === 0 && st.entry === ENTRY_DEF, [e1, t1, n1, e2, n2]);
+      ok('an address with entry=e opens the echoes on the Focus tab; a public build ignores it', e1 === 'e' && t1 === 'focus' && n1 >= 3 && e2 === ENTRY_DEF && n2 === 0 && st.entry === ENTRY_DEF, [e1, t1, n1, e2, n2, st.entry, h0]);
     }
   }
   ok('the panel has no Box, Place or Found tab: Focus, ' + (COMPASS ? 'Compass, ' : '') + 'About and Filters (the sources list, at every width)', [...document.querySelectorAll('.tab')].filter((b) => getComputedStyle(b).display !== 'none').map((b) => b.dataset.tab).join() === (COMPASS ? 'focus,compass,about,sources' : 'focus,about,sources'));
@@ -1011,12 +1032,14 @@ window.atlasSelfTest = async function () {
     }
     ok('region names: in a laptop window at the whole map and at zoom 1.3 and 1.5, intro open or folded, none over the intro, the legend, the wayfinding line, the time strip, the buttons, the maker line or a chip, none over one of the biggest phrases or another name', !clash.length && counts.every((c) => +c.split(': ')[1] > 0), { clash: clash.slice(0, 8), counts });
     for (const k of [3, 5]) for (const [fx, fy] of [[0.5, 0.5], [0.7, 0.3], [0.3, 0.7]]) {   // closer in, where the words are many, the map centred on a few spots
-      st.view = clampV({ ...homeView(st.view.W, st.view.H), k }); st.view = clampV({ ...st.view, cx: WX(st.view, st.view.W * fx), cy: WY(st.view, st.view.H * fy) }); draw(); await frame2(); draw();
+      st.view = clampV({ ...homeView(st.view.W, st.view.H), k }); st.view = clampV({ ...st.view, cx: WX(st.view, st.view.W * fx), cy: WY(st.view, st.view.H * fy) }); draw(); await frame2(); await wait(120); draw();   // the wayfinding line is painted at most every 100 ms
       const lg = $('legend').dataset.fold !== '2' && chromeBox('legend'), cr = chromeBox('crumb'); if (lg) lgSeen++;
       for (const [nm, b] of [['legend', lg], ['crumb', cr]]) if (b) for (const T of st.drawn.filter((L) => L.kind === 't')) if (meets(T.box, b)) lgClash.push('k ' + k + ' at ' + fx + ',' + fy + ': ' + termText(T.id) + ' x ' + nm);
     }
     ok('the map’s words keep out of the legend’s text and the wayfinding line: at the whole map and at zoom 1.3, 1.5, 3 and 5, intro open or folded, no word stands on either', !lgClash.length && lgSeen >= 6, { seen: lgSeen, clash: lgClash.slice(0, 8) });
     ok('phrases first: at the whole map in a laptop window, “claude code”, “LLMs”, “mental health”, “designers” and “students” or “children” all show, with 9 or more region names', !missing.length, missing);
+    { const P = await window.atlasDo.regLand();
+      ok('region names on their own land: at the whole map and at zoom 1.3 in a laptop window, intro open and folded, every name drawn has the middle of its box inside its own region’s outline and over the land, never in the empty paper', !P.bad.length && P.n >= 24 && P.views === 4, P.bad.length ? P.bad : P.rows.slice(0, 6)); }
     { const P = await window.atlasDo.regPan();
       ok('region names ride with the land: panned 200 px each way at zoom 1 and 1.3 (as far as the margin lets the map go), every name drawn before and after moved by exactly the map’s move (±0.5 px), none slid or jumped', !P.bad.length && P.compared >= 30 && P.cases.every((c) => !/map 0,0 /.test(c)), P); }
     const regInst = () => Lnow.list.filter((I) => I.kind === 'r' && I.a > 0.001);

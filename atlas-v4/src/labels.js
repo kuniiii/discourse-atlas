@@ -9,7 +9,7 @@
    line, time strip, buttons, chips, panel, sheet) would cover it, it is left out and comes back at the same spot; at
    the screen's edge it is cut like the land, and left out once more than REG_LOOK.edge of it is outside.
    Words that join or leave fade over FADE ms, during a gesture too.
-   Exports: placement, labelFrame, prefetchLabels, LFADE, BIG_N, bigTerm. */
+   Exports: placement, labelFrame, prefetchLabels, LFADE, BIG_N, bigTerm, regOnLand. */
 let tplace = { key: '', bands: [] };
 /* the phrases that come before the region names: the biggest of the whole map's level, 24 (a phone, where the words
    take more of the map: 14, which still holds "students", "LLMs", "mental health", "designers" and "claude code") */
@@ -55,6 +55,7 @@ function placement(b) {
     const sh = regionShape(r), w = (sh.w + 6) / s, h = (sh.h + 4) / s, gw = (sh.w + 6 + 2 * REG_GAP + 1) / s, gh = (sh.h + 4 + 2 * REG_GAP + 1) / s, a = REG[r].anchor;
     const was = prev && prev.regs.find((R) => R.id === r), tries = (was ? [[was.x, was.y]] : []).concat(REG_SPOTS.map(([dx, dy]) => [a[0] + dx * w, a[1] + dy * h]), regFar(r, w, h));
     for (const [x, y] of tries) {
+      if (!regOnLand(r, x, y)) continue;   // on its own land, or not at all (it comes back closer in)
       const B = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
       if (B[0] >= fr[0] && B[1] >= fr[1] && B[2] <= fr[2] && B[3] <= fr[3] && !chrome.some((o) => B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) && fits(B)) { add([x - gw / 2, y - gh / 2, x + gw / 2, y + gh / 2]); out.regs.push({ id: r, x, y, sh }); break; }
     }
@@ -69,16 +70,25 @@ function placement(b) {
   return out;
 }
 
-/* the farther spots for a region's name, nearest first: a grid round the anchor (a quarter of the name's width, half its
-   height apart) out to a width and three heights, each with its middle inside the region's outline */
+/* the farther spots for a region's name, nearest its anchor first: a grid over its outline's box (an eighth of the name's
+   width and a quarter of its height apart, finer on a small region), so a name wider than its region still finds a free
+   spot on it (placement keeps those on the region's own land) */
 function regFar(r, w, h) {
-  const a = REG[r].anchor, rings = REG[r].rings || [], out = [];
-  for (let i = -4; i <= 4; i++) for (let j = -6; j <= 6; j++) {
-    if (Math.abs(i) <= 2 && Math.abs(j) <= 2) continue;   // REG_SPOTS has these
-    const x = a[0] + i * w / 4, y = a[1] + j * h / 2;
-    if (insideRings(rings, x * 1e4, y * 1e4)) out.push([x, y, Math.hypot(i * w / 4, j * h / 2)]);
-  }
+  const a = REG[r].anchor, b = [1e9, 1e9, -1e9, -1e9], out = [];
+  for (const R of REG[r].rings || []) { const q = ringBox(R); b[0] = Math.min(b[0], q[0] / 1e4); b[1] = Math.min(b[1], q[1] / 1e4); b[2] = Math.max(b[2], q[2] / 1e4); b[3] = Math.max(b[3], q[3] / 1e4); }
+  const sx = Math.min(w / 8, (b[2] - b[0]) / 16), sy = Math.min(h / 4, (b[3] - b[1]) / 16);
+  if (!(sx > 0 && sy > 0)) return out;
+  for (let x = b[0] + sx / 2; x < b[2]; x += sx) for (let y = b[1] + sy / 2; y < b[3]; y += sy) out.push([x, y, Math.hypot(x - a[0], y - a[1])]);
   return out.sort((p, q) => p[2] - q[2]);
+}
+/* a region name sits on its own region's land: the middle of its box (x, y in map units) inside the region's outline and
+   over the land, where the fog's density is above REG_LAND of its top (the paper round the map has none). Every spot
+   tried is held to it, the band before's too; the self test and the phone walk check the drawn names against it */
+const REG_LAND = 0.04;
+function regOnLand(r, x, y) {
+  if (!insideRings(REG[r].rings || [], x * 1e4, y * 1e4)) return false;
+  const u = (x + TPAD) / TSPAN, w = (y + TPAD) / TSPAN;   // the fog there as the GPU draws it (geom.js bspline)
+  return u >= 0 && w >= 0 && u <= 1 && w <= 1 && bspline(terrain().fogA, TG, 1, 0, u, w) > 255 * 0.24 * REG_LAND;
 }
 const LFADE = 200;
 const lst = new Map();   // a label's state: its alpha now, whether it should show, its last sprite

@@ -14,7 +14,7 @@ const REG_FONT = '"Source Serif 4", Georgia, "Times New Roman", serif';
 const REG_HOV = '#1E1E2E', REG_PAPER = '#EEEAE0';   // hovered, ink
 /* size in px (a phone: sizePh), letter spacing in em, the share of ink over the paper, and how much of a name may be off
    the screen's edge (cut like the land) before it is left out */
-const REG_LOOK = { size: 16, sizePh: 15, track: 0.22, ink: 0.9, edge: 1 / 3, maxL: 3 };
+const REG_LOOK = { size: 16, sizePh: 15, track: 0.22, ink: 0.9, edge: 1 / 4, maxL: 3 };
 let regColF = null;
 /* a test build tries other settings side by side: the names are measured, rastered and placed again */
 function regLook(o) { Object.assign(REG_LOOK, o || {}); regColF = null; regFontsIn(); resetSprites(); dirty.place = true; return { ...REG_LOOK }; }
