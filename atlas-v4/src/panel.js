@@ -170,13 +170,14 @@ function trail() {
   if (!(f.where && f.what)) return null;
   return E('div', { class: 'fx-trail' }, E('nav', { class: 'fx-crumbs', 'aria-label': 'The focus' }, crumbs));
 }
-const KIND = { r: 'REGION', c: 'PLACE', b: 'BOX', n: 'A WORK AND ITS ' + NEIGH_K + ' NEAREST', s: 'WORKS AROUND A PHRASE' };
+const KIND = { r: 'Region', c: 'Place', b: 'Box', n: 'A work and its ' + NEIGH_K + ' nearest', s: 'Works around a phrase' };
+/* what kind of focus this is, in sentence case; a time range is not repeated here (its chip and the count line say it) */
 function kicker(f) {
-  const wh = f.where, wt = f.what, win = timeOn() ? ' · ' + (TM.tm === 'decay' ? 'NEWER WEIGHS MORE' : winShort(st.win).toUpperCase()) : '';
-  if (isEmpty(f)) return 'THE WHOLE MAP' + win;
-  const whatK = wt ? (wt.k === 'k' ? 'THEME' : wt.k === 'x' ? (wt.cmp ? 'ASKED' : 'SET') : wt.cmp ? 'COMPASS TERM' : 'PHRASE') : '';
-  if (wh && wt) return (wh.k === 'b' ? 'BOX' : wh.k === 'n' ? 'NEAR A WORK' : wh.k === 'r' ? 'REGION' : 'PLACE') + ' AND ' + (whatK === 'PHRASE' || whatK === 'COMPASS TERM' ? 'PHRASE' : whatK) + win;
-  return (wh ? KIND[wh.k] : whatK) + win;   // how the focus was made stays in the trace (atlasWhy), not on the page
+  const wh = f.where, wt = f.what;
+  if (isEmpty(f)) return 'The whole map';
+  const whatK = wt ? (wt.k === 'k' ? 'Theme' : wt.k === 'x' ? (wt.cmp ? 'Asked' : 'Set') : wt.cmp ? 'Compass term' : 'Phrase') : '';
+  if (wh && wt) return (wh.k === 'b' ? 'Box' : wh.k === 'n' ? 'Near a work' : wh.k === 'r' ? 'Region' : 'Place') + ' and ' + (whatK === 'Phrase' || whatK === 'Compass term' ? 'phrase' : whatK.toLowerCase());
+  return wh ? KIND[wh.k] : whatK;   // how the focus was made stays in the trace (atlasWhy), not on the page
 }
 function countLine(f, S) {
   const wh = f.where, wt = f.what, win = timeOn(), lw = lensWords(), b = (x) => E('b', { text: fmtW(x) });
@@ -287,7 +288,7 @@ function renderFocus() {
     E('p', { class: 'small', text: 'Ranked within their own group (views within a talk event, citations within a venue and year, points on Hacker News); arXiv, YC and podcasts newest first. ' + (timeOn() ? winText(st.win) + '.' : 'All months.') }),
     E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))),
     works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: works.length - shown <= 12 ? 'Show the last ' + int(works.length - shown) : 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
-  if (isEmpty(f) && COMPASS) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'OR ASK THE JEV COMPASS' }),
+  if (isEmpty(f) && COMPASS) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'Or ask the Jev compass' }),
     E('p', { class: 'small', text: 'Type in the find field (' + FIND_KEY + '): a phrase opens the compass on it, its rings show here and on the map. ' + liveLine() }),
     E('div', { class: 'cmp-ex' }, CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => askCompass(q) })))));
   return secs;
@@ -361,27 +362,27 @@ function aboutParts() {
       lensCredit())
     : sec('keys-h', 'Keys and gestures',
       E('div', { class: 'keys2' },
-        E('span', { class: 'h', text: 'MOVE' }),
+        E('span', { class: 'h', text: 'Move' }),
         E('span', { text: 'Pan' }), E('span', { class: 'k' }, ...kbd('Drag', 'or', '←', '→')),
         E('span', { text: 'Zoom' }), E('span', { class: 'k' }, ...kbd('Scroll', 'or', '+', '−')),
         E('span', { text: 'Fit the map' }), E('span', { class: 'k' }, ...kbd('0')),
-        E('span', { class: 'h', text: 'LOOK' }),
+        E('span', { class: 'h', text: 'Look' }),
         E('span', { text: 'Pin a work' }), E('span', { class: 'k' }, ...kbd('Click')),
         E('span', { text: 'Lens' }), E('span', { class: 'k' }, ...kbd('L')),
         E('span', { text: 'A box' }), E('span', { class: 'k' }, ...kbd('Shift', 'Drag', 'or', 'B')),
         E('span', { text: 'Find' }), E('span', { class: 'k' }, ...kbd(...FIND_KEY.split('+').map((k) => (k === 'Ctrl' ? 'Ctrl' : k)))),
         E('span', { text: 'Back out one step' }), E('span', { class: 'k' }, ...kbd('Esc')),
-        E('span', { class: 'h', text: 'TIME' }),
+        E('span', { class: 'h', text: 'Time' }),
         E('span', { text: 'Step the range' }), E('span', { class: 'k' }, ...kbd(',', '.')),
         E('span', { text: 'Play' }), E('span', { class: 'k' }, ...kbd('P'))),
       lensCredit()),
     sec('method-h', 'Code, data and contact',
       E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
       E('dl', { class: 'kv' },
-        E('dt', { text: 'CODE' }), E('dd', { id: 'about-code' }, 'Apache 2.0, ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas')),
-        E('dt', { text: 'DATA' }), E('dd', { id: 'about-lic' }, 'CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null),
-        METHOD_PAGE && PLACE_PAGES ? [E('dt', { text: 'AS TEXT' }), E('dd', null, E('a', { href: 'p/', text: 'Every place, as plain pages of links' }))] : null,   // only a public build with p/ has both (build_site.py)
-        E('dt', { text: 'CONTACT' }), E('dd', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' })))),
+        E('dt', { text: 'Code' }), E('dd', { id: 'about-code' }, 'Apache 2.0, ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas')),
+        E('dt', { text: 'Data' }), E('dd', { id: 'about-lic' }, 'CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null),
+        METHOD_PAGE && PLACE_PAGES ? [E('dt', { text: 'As text' }), E('dd', null, E('a', { href: 'p/', text: 'Every place, as plain pages of links' }))] : null,   // only a public build with p/ has both (build_site.py)
+        E('dt', { text: 'Contact' }), E('dd', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' })))),
   ].filter(Boolean);
 }
 /* the Lens's sources, under the keys that open it */

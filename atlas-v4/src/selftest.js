@@ -392,7 +392,7 @@ window.atlasSelfTest = async function () {
       const S = $('entry'), q = (s) => S && S.querySelector(s), doors = S ? [...S.querySelectorAll('.door')] : [], all = S ? S.textContent : '';
       const want = FINDINGS.map((F) => ({ F, p: F.places.find((x) => x.top) })).filter((d) => d.p);
       const sane = doors.length === want.length && doors.every((li, k) => { const a = li.querySelectorAll('a.item-title'), pl = li.querySelectorAll('.placelink'), w = want[k];
-        return li.dataset.finding === w.F.key && a.length === 1 && a[0].href === urlOf(w.p.top.i) && /^https?:/.test(a[0].href) && a[0].target === '_blank' && pl.length === 1 && pl[0].textContent === w.p.name && !/^Mixed/.test(w.p.name) && li.querySelector('.eyebrow').textContent === w.F.title.toUpperCase(); });
+        return li.dataset.finding === w.F.key && a.length === 1 && a[0].href === urlOf(w.p.top.i) && /^https?:/.test(a[0].href) && a[0].target === '_blank' && pl.length === 1 && pl[0].textContent === w.p.name && !/^Mixed/.test(w.p.name) && li.querySelector('.eyebrow').textContent === w.F.title && /Research|Builders/.test(w.F.title); });
       ok('the start: one line with the number of works from the data, one plain how-to, then one work per finding with its link and its place; the first part of the About tab',
         S && S.dataset.entry === 'start' && S === $('scroll').querySelector('.sec') && (q('.entry-line') || {}).textContent === int(MT.works) + ' works from HCI research and AI builders, on one map.' && isEmpty(st.focus) && !timeOn() && MT.works === fStats().n   // the number in the line is the whole map's count
         && (q('.start-how') || {}).textContent === START_HOW && doors.length >= 1 && doors.length <= 3 && sane, [doors.length, want.length, (q('.entry-line') || {}).textContent, sane, MT.works, fStats().n]);
@@ -575,7 +575,7 @@ window.atlasSelfTest = async function () {
   const hB = hitAt(d[1] + 1, d[2] + 1), hidB = hB && hB.kind === 'i' ? hB.id : -2;
   pointerOn(glc, 'pointerdown', d[1] + 1, d[2] + 1); pointerOn(glc, 'pointerup', d[1] + 1, d[2] + 1); await frame2();
   const wn = st.focus.where;
-  ok('click a work (becomes the focus): the work and its ' + NEIGH_K + ' nearest are the where', wn && wn.k === 'n' && wn.i === CA.workOf(M, hidB) && wn.ids.length === NEIGH_K + 1 && fStats().n === NEIGH_K + 1 && st.picked === -1 && /A WORK AND ITS/.test($('fx-kick').textContent) && st.treat.length === 1, wn && [M.ID[wn.i], fStats().n, hB && hB.kind, wn.i === CA.workOf(M, hidB), wn.ids.length, st.picked, $('fx-kick').textContent, st.treat.length]);
+  ok('click a work (becomes the focus): the work and its ' + NEIGH_K + ' nearest are the where', wn && wn.k === 'n' && wn.i === CA.workOf(M, hidB) && wn.ids.length === NEIGH_K + 1 && fStats().n === NEIGH_K + 1 && st.picked === -1 && /^A work and its \d+ nearest$/.test($('fx-kick').textContent) && st.treat.length === 1, wn && [M.ID[wn.i], fStats().n, hB && hB.kind, wn.i === CA.workOf(M, hidB), wn.ids.length, st.picked, $('fx-kick').textContent, st.treat.length]);
   setF('work', 'card'); commit({ where: null, what: null }, {});
   // 5. Shift-drag draws a box
   pointerOn(glc, 'pointerdown', st.view.ox - 60, st.view.oy - 50, { shiftKey: true }); pointerOn(glc, 'pointermove', st.view.ox + 40, st.view.oy + 30, { shiftKey: true });

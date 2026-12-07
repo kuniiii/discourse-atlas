@@ -186,16 +186,16 @@ const compassSlot = E('div', { class: 'compass-slot', id: 'jev-compass-slot', da
 function renderCompass() {
   const kids = [], r = cx.res, loading = cx.status === 'loading' || (!core && corePromise);
   if (!cx.on) {
-    kids.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'JEV COMPASS' }), E('h2', { class: 'ph-big', text: 'Find a topic' }),
+    kids.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'Jev compass' }), E('h2', { class: 'ph-big', text: 'Find a topic' }),
       E('p', { class: 'small', text: 'Type in the find field above (⌘K). Rows appear as you type. Pause, and the compass pins the best phrase on the map and shows the phrases around it, as a model (Jev) reads them. Click one to hop. ' + liveLine() }),
       E('p', { class: 'small', text: 'A source, venue, show or year named in your words becomes a fixed filter. Code reads it, and it wins over the model.' }),
       cx.error ? E('p', { class: 'cmp-note', text: cx.error }) : null, loading ? E('p', { class: 'cmp-asking', text: 'Loading the compass' }) : null,
-      E('div', { class: 'cmp-ex' }, E('span', { class: 'eyebrow', text: 'TRY' }), CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => { findEl.value = q; askCompass(q); } })))));
+      E('div', { class: 'cmp-ex' }, E('span', { class: 'eyebrow', text: 'Try' }), CMP_EX.map((q) => E('button', { type: 'button', class: 'cmp-link', text: q, onclick: () => { findEl.value = q; askCompass(q); } })))));
     compassSlot.replaceChildren(...kids);
     return compassSlot;
   }
   const trailC = core ? core.trail : [];
-  const head = E('section', { class: 'sec' }, E('div', { class: 'head-row' }, E('p', { class: 'eyebrow', text: 'JEV COMPASS' }), E('button', { class: 'btn', type: 'button', text: 'Close', onclick: closeCompass })),
+  const head = E('section', { class: 'sec' }, E('div', { class: 'head-row' }, E('p', { class: 'eyebrow', text: 'Jev compass' }), E('button', { class: 'btn', type: 'button', text: 'Close', onclick: closeCompass })),
     trailC.length > 1 ? E('nav', { class: 'cmp-trail', 'aria-label': 'Trail' }, trailC.flatMap((cr, n) => (n === trailC.length - 1 ? [E('span', { class: 'now', text: cr.label })] : [E('button', { type: 'button', title: 'Back to ' + cr.label, text: cr.label, onclick: () => backTo(n) }), E('span', { 'aria-hidden': 'true', text: '›' })]))) : null,
     E('h2', { class: 'ph-big', id: 'cmp-term', text: r ? cx.label : cx.q }));
   const status = [];

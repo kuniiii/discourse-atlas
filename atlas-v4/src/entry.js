@@ -113,7 +113,7 @@ const ECHOES = !(PK && PK.fresh) ? [] : PK.fresh.pairs.filter((p) => ID_INDEX.ha
   .map((p) => ({ ...p, i: ID_INDEX.get(p.now.id), j: ID_INDEX.get(p.then.id) }));
 const ECHO_SHOW = PK && PK.fresh ? PK.fresh.rule.SHOW : 0;
 const monthLong = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5) - 1] + ' ' + m.slice(0, 4);
-const ECHO_HEAD = !(PK && PK.fresh) ? null : { kick: 'ECHOES, ' + monthLong(PK.fresh.from).slice(0, 3).toUpperCase() + ' TO ' + monthLong(PK.fresh.to).toUpperCase(),
+const ECHO_HEAD = !(PK && PK.fresh) ? null : { kick: 'Echoes, ' + monthLong(PK.fresh.from).slice(0, 3) + ' to ' + monthLong(PK.fresh.to),
   lede: 'An echo pairs a recent work with the older work nearest to it in text from the other group, Research or Builders. Near in text does not mean one led to the other.', foot: 'Pairs are found by code, not picked by hand. The data starts in ' + monthLong(PK.fresh.start) + '.' };
 /* the box around a pair, padded, at least a few percent of the map wide */
 function pairBox(p) {
@@ -147,7 +147,7 @@ function startParts() {
     E('p', { class: 'entry-line', text: int(MT.works) + ' works from HCI research and AI builders, on one map.' }),
     E('p', { class: 'small start-how', text: START_HOW }),
     doors.length ? E('ul', { class: 'start-doors' }, doors.map(({ F, p }) => E('li', { class: 'door', dataset: { finding: F.key } },
-      E('p', { class: 'eyebrow', text: F.title.toUpperCase() }),
+      E('p', { class: 'eyebrow', text: F.title }),
       E('a', { class: 'item-title', href: urlOf(p.top.i), target: '_blank', rel: 'noopener', title: titleOf(p.top.i) + '\n' + p.top.reason, text: CA.clip(titleOf(p.top.i), START_CLIP) }),
       E('p', { class: 'door-why' }, shortWhy(p.top.i), E('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }), placeLink(p))))) : null);
 }
@@ -155,7 +155,7 @@ function entryParts() {
   const head = E('section', { class: 'sec entry', id: 'entry', dataset: { entry: st.entry } });
   if (st.entry === 'e' && ECHOES.length) { echoParts(head); return [head]; }
   if (st.entry === 'c') {
-    head.append(E('p', { class: 'eyebrow', text: 'SIX PLACES TO START' }),
+    head.append(E('p', { class: 'eyebrow', text: 'Six places to start' }),
       E('p', { class: 'small', text: 'The places whose best work stands highest in its own group.' }),
       E('ul', { class: 'entry-six' }, SIX.map((p) => E('li', null, placeLink(p), topLink(p.top)))));
   } else {

@@ -226,6 +226,6 @@ function paintCrumb() {
     kids.push(E('button', { type: 'button', title: 'Open the region: ' + REG[g.region].name, text: CA.clip(REG[g.region].name, 26), onclick: () => openPlace('r', g.region, 'wayfinding') }), E('span', { 'aria-hidden': 'true', text: '›' }),
       E('button', { type: 'button', title: 'Open the place: ' + g.name, text: CA.clip(g.name, 36), onclick: () => openPlace('c', o, 'wayfinding') }));
   } else kids.push(E('span', { text: 'Open sea' }));
-  kids.push(E('span', { class: 'mono', text: int(n) + ' works in view' }));
+  kids.push(E('span', { class: 'wv' }, E('span', { class: 'mono', text: int(n) }), ' works in view'));   // the number in mono, the words in the body face
   el.replaceChildren(...kids);
 }
