@@ -743,7 +743,7 @@ await metrics(390, 844);
 // a tap whose work's card docks under the finger: the tap's own click lands on the card and is dropped, so the place
 // link or button under the finger does nothing (the focus stays, the work stays pinned)
 { await fresh(); await ev(`atlasDo.view(6); 1`); await sleep(1200);
-  const cands = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(); return atlasDot(400).filter((d) => d.pageY > p.top - 150 && d.pageY < p.top - 40).slice(0, 10); })()`);
+  const cands = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(); return atlasDot(400).filter((d) => d.pageY > p.top - 150 && d.pageY < p.top - 40).slice(0, 40); })()`);
   let res = null;
   for (const d of cands) {
     const f0 = (await st()).focus; await tap(Math.round(d.pageX), Math.round(d.pageY)); await sleep(500);
