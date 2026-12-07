@@ -10,7 +10,7 @@ const JSPEC = [
   ['LABELS', [['ld', 'range', 'word density', 0.1, 1, 0.05], ['marks', 'bool', 'reading marks'], ['ti', 'bool', 'titles when zoomed in']]],
   ['TIME', [['tm', 'time', 'time', [['win', 'window'], ['decay', 'decay'], ['q', 'quarters']]]]],
 ];
-const JNOTE = { lean: 'a soft tint where a place leans 2 times or more to one side, with enough works', leanS: 'how strong the tint is', r: 'dot radius in px at the whole map',
+const JNOTE = { lean: 'a soft tint where a place leans ' + LEAN_X + ' times or more to one side, with enough works', leanS: 'how strong the tint is', r: 'dot radius in px at the whole map',
   emph: 'how much dots grow and darken as you zoom in', smooth: 'extra blur on the fog, the contours and the tint', ld: 'share of the words of each level that may show',
   marks: 'the five reading marks (middle, knot, edge, bridge, gap)', ti: 'works’ titles beside their dots once the dots stand a line apart', tm: 'a window of months, recency decay, or quarters' };
 const PRESETS_J = { 'Open map': {}, 'Lean': { lean: true, leanS: 0.7, r: 0.9, emph: 0.5 }, 'Dots': { fog: false, lev: 0, r: 1.7, emph: 1, ld: 0.45 }, 'Ink': { pal: 'ink', fog: false, lev: 34, marks: true } };

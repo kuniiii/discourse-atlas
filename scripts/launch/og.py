@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Share images, 1200 x 630, one per place and one for the whole map. Drawn by code from the data, no browser: every
-dot grey, the place's dots in the two group colours (Research, Builders), its name in Schibsted Grotesk, one count.
+"""Share images, 1200 x 630, one per place and one for the whole map. A place's card is drawn by code from the data, no
+browser: every dot grey, the place's dots in the two group colours (Research, Builders), its name in Schibsted Grotesk,
+one count. The home card is the map's first frame as the page draws it (paper, contours, phrases, region names), which
+scripts/launch/poster.mjs took from the page into atlas-v4/og-map.webp, with the map's title beside it.
 
   .venv/bin/python scripts/launch/og.py [--out DIR] [--only c:11,home]
 
-Reads atlas-v4/atlas.v1.json (positions, clusters, groups) and atlas-v4/picks.v1.json (each place's works and research
-share, as the page counts them). Writes DIR/<key>.<hash>.png (key: home, r<id>, c<id>; hash: 10 hex of the image, so a
+Reads atlas-v4/atlas.v1.json (positions, clusters, groups), atlas-v4/picks.v1.json (each place's works and research
+share, as the page counts them) and atlas-v4/og-map.webp (scripts/launch/check_poster.mjs says when it is out of date). Writes DIR/<key>.<hash>.png (key: home, r<id>, c<id>; hash: 10 hex of the image, so a
 changed image gets a new address and no network shows an old card) and DIR/index.json {place key: file name}, plus
 "data": the first 16 hex of atlas.v1.json's sha256, so build_site.py can tell cards drawn from other data.
 Default DIR: public-pages/og (git ignored; scripts/launch/build_site.py --plugins public-pages plugs it in).
@@ -109,6 +111,39 @@ def card(D, pts, lit, title, lines, eyebrow="Discourse Atlas", tag=None):
     return buf.getvalue()
 
 
+def home_card(D, mname):
+    """the map as the page first draws it, on the right; the title, its months and the site's name on the left"""
+    im = Image.new("RGB", (W * SS, H * SS), GROUND)
+    dr = ImageDraw.Draw(im)
+    m = Image.open(V4 / "og-map.webp").convert("RGB")
+    mh = (H - 30) * SS                                   # the map's height on the card, 15 px of paper above and below
+    mw = round(m.width * mh / m.height)
+    m = m.resize((mw, mh), Image.LANCZOS)
+    mx = W * SS - mw - 12 * SS
+    im.paste(m, (mx, 15 * SS))
+    tx, tw = TEXT_X * SS, mx - TEXT_X * SS - 8 * SS       # the title's column ends where the map's paper begins
+    size = 52
+    while True:
+        ft = font(SANS, size, 640)
+        tl = wrap(dr, "AI building × Human-Computer Interaction", ft, tw)
+        if (len(tl) <= 3 and all(dr.textlength(t, font=ft) <= tw for t in tl)) or size <= 34:
+            break
+        size -= 2
+    months = D["meta"]["months"]
+    fs, fn = font(MONO, 21, 400), font(SANS, 22, 560)
+    lh = int(size * 1.12 * SS)
+    y = (H * SS - (len(tl) * lh + 50 * SS)) // 2 - 20 * SS
+    for ln in tl:
+        dr.text((tx, y), ln, font=ft, fill=INK)
+        y += lh
+    dr.text((tx, y + 18 * SS), f"{mname(months[0])} to {mname(months[-1])}", font=fs, fill=MUTED)
+    dr.text((tx, (H - 72) * SS), "Discourse Atlas", font=fn, fill=INK)
+    out = im.resize((W, H), Image.LANCZOS).quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+    buf = io.BytesIO()
+    out.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=pathlib.Path, default=ROOT / "public-pages" / "og")
@@ -140,9 +175,7 @@ def main():
         if only and key not in only:
             continue
         if key == "home":
-            png = card(D, pts, list(range(len(pts))), "AI building × Human-Computer Interaction",
-                       [f"{D['meta']['works']:,} papers, talks, Hacker News stories, YC companies and podcast episodes, "
-                        f"{mname(months[0])} to {mname(months[-1])}, placed by what they say."])
+            png = home_card(D, mname)
         else:
             kind = key[0]
             lit = [pos[i] for i in keep if (region_of[it["c"][i]] if kind == "r" else it["c"][i]) == g["id"]]

@@ -1,7 +1,7 @@
 /* geom.js: shapes and grids in map units. The terrain (the density grid, smoothed by the jig, its contour levels and
    fog alpha), the lean tint (a 128 x 128 RGBA grid), the ground colour at a point (for halos and checks), rings and
    their pieces, and the outline of a set of works (ownShape).
-   Exports: blur3, terrain, leanLayer, groundRGB, inRing, insideRings, ringBox, pieceStats, ownShape, circleRing. */
+   Exports: blur3, terrain, LEAN_X, leanLayer, groundRGB, inRing, insideRings, ringBox, pieceStats, ownShape, circleRing. */
 function boxBlur(a, W, H, r, tmp) {   // one horizontal and one vertical pass of a box of half-width r
   const n = 2 * r + 1;
   for (let y = 0; y < H; y++) { let s = 0; const o = y * W; for (let x = -r; x <= r; x++) s += a[o + Math.min(W - 1, Math.max(0, x))]; for (let x = 0; x < W; x++) { tmp[o + x] = s / n; s += a[o + Math.min(W - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
@@ -44,6 +44,9 @@ function onePeak(r) {
   a[(n >> 1) * n + (n >> 1)] = 1; blur3(a, n, n, r, t);
   const v = a[(n >> 1) * n + (n >> 1)]; peakMemo.set(r, v); return v;
 }
+/* the lean tint starts where one group is LEAN_X times as common as the other, each against its own total; below
+   that the paper shows (a 2x start tinted most of the map, so the tint stopped marking anything) */
+const LEAN_X = 3;
 function leanLayer() {
   if (!J.lean || !(J.leanS > 0)) return null;
   const key = [J.pal, J.smooth, J.leanS, wkey()].join('|');
@@ -65,7 +68,7 @@ function leanLayer() {
   let tinted = 0;
   for (let c = 0; c < LG * LG; c++) {
     const tot = R[c] + B[c]; if (tot <= 1e-9 || !sr || !sb) continue;
-    const lr = Math.log2((R[c] / sr + 1e-9) / (B[c] / sb + 1e-9)), s = Math.max(0, Math.min(1, (Math.abs(lr) - 1) / 1.5)) * Math.min(1, tot / sup);
+    const lr = Math.log2((R[c] / sr + 1e-9) / (B[c] / sb + 1e-9)), s = Math.max(0, Math.min(1, (Math.abs(lr) - Math.log2(LEAN_X)) / 1.5)) * Math.min(1, tot / sup);
     if (s <= 0) continue;
     const tdx = Math.min(TG - 1, Math.floor(((c % LG) + 0.5) / LG * TG)), tdy = Math.min(TG - 1, Math.floor((Math.floor(c / LG) + 0.5) / LG * TG)), dn = Math.min(1, T.grid[tdy * TG + tdx] / T.med);
     if (dn <= 0.02) continue;

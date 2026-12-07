@@ -17,14 +17,17 @@
 #                   Needs a finished build (corpus/work/)
 #   make page       the page data and its checks (the same as check). Needs the built corpus (corpus/items.jsonl and
 #                   corpus/work/), which a fresh clone does not have
-#   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards. Needs the built corpus
+#   make check      atlas-v3/build.py (with names_guard), recompute.py, the label hashes and guards, and poster-check.
+#                   Needs the built corpus
+#   make poster-check   fails when the map's poster or the home card's map (atlas-v4/poster.webp, og-map.webp) is older
+#                   than the data or code that draws the first frame (scripts/launch/check_poster.mjs). Needs Node
 #   make parity     check, then data.json against the maintainer's golden copy (a regression check for his data).
 #                   Needs the built corpus; without the golden copy it compares with pipeline/golden-hashes.json
 #   make browser-check   the browser checks of the atlas-v3 page (Node 22; npm ci, then verify.mjs on its own local server).
 #                   Needs the built atlas-v3 page; the checks of the atlas-v4 page are in atlas-v4/README.md
 #   make export DEST=../atlas-public   a narrow copy of the tree from the allowlist in scripts/export_public.py, with a
 #                   leak scan (pipeline/PUBLISHED.md). Needs git; publishing anything needs the maintainer's OK
-#   make launch-check   the step before a deploy: the picks tests, recompute.py, the launch unit tests, the Method page's
+#   make launch-check   the step before a deploy: poster-check, the picks tests, recompute.py, the launch unit tests, the Method page's
 #                   check and, when public-site/ is built, its page check; stops at the first failure. Needs Node,
 #                   the built corpus and `uv sync --frozen`
 #   make paid ALLOW_PAID=1   the Jev steps (costs cents; needs JEV_API_KEY): about-AI answers and paper labels
@@ -52,7 +55,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
+.PHONY: poster-check segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -111,7 +114,13 @@ segments:
 page: check
 
 check:   # atlas-v3/build.py (with names_guard), recompute.py, the label hashes; no golden comparison
+	node scripts/launch/check_poster.mjs
 	$(CAP) $(PY) pipeline/parity.py --check
+
+# the poster and the home card's map are pictures of the first frame (scripts/launch/poster.mjs takes them in a browser):
+# a hash of each input, kept in atlas-v4/poster.json, must still match
+poster-check:
+	node scripts/launch/check_poster.mjs
 
 parity:  # check, then atlas-v3/data.json against the golden copy (or pipeline/golden-hashes.json)
 	$(CAP) $(PY) pipeline/parity.py
@@ -132,6 +141,7 @@ browser-check:
 # the step before a deploy: each line must pass before the next runs. recompute.py reads the built corpus; the page
 # check reads the built site (scripts/launch/build_site.py) and is skipped, with a line that says so, when it is missing
 launch-check:
+	node scripts/launch/check_poster.mjs
 	node --test scripts/launch/picks.test.mjs
 	$(CAP) $(PY) atlas-v4/checks/recompute.py
 	$(CAP) $(PY) -m pytest scripts/launch/test_public_build.py scripts/launch/test_release.py scripts/launch/test_data_checks.py
