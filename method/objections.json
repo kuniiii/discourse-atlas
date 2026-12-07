@@ -84,8 +84,8 @@
    "reader": "academic",
    "says": "Can I reproduce it? Where are the seeds, the code and the data?",
    "section": "rerun",
-   "answer": "The pipeline is a chain of scripts, each writing a file the next one reads.",
-   "limit": "A rerun fetches the sources again, so its counts will differ from this page's."
+   "answer": "with fixed seeds, and its README gives the steps in order.",
+   "limit": "a rerun fetches the sources again and its counts will differ from this page's"
   },
   {
    "reader": "startup",

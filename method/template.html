@@ -192,7 +192,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
   <li><span class="no">10</span><a href="#limits">What the map cannot tell you</a></li>
   <li><span class="no">11</span><a href="#rights">Licences and credits</a></li>
   <li><span class="no">12</span><a href="#visitors">What is counted about you</a></li>
-  <li><span class="no">13</span><a href="#rerun">How to run it again</a></li>
+  <li><span class="no">13</span><a href="#rerun">Code and data</a></li>
   <li><span class="no">14</span><a href="#contact">Who made this</a></li>
 </ol></nav>
 <main>
@@ -328,19 +328,19 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <section id="picks">
 <h2><span class="no">07</span>How picks are chosen</h2>
 {{PICKS_NOTE}}
-<p>A pick is a work worth opening in a place. Code chooses picks by one fixed rule, the same for every place. No model and no person picks them. A place shows {{picks_min}} to {{picks_max}} picks. Each pick has one job, and its line names the job.</p>
+<p>A pick is a work worth opening in a place. Code chooses picks by one fixed rule, the same for every place. No model and no person picks them. A place shows {{picks_min}} to {{picks_max}} picks. Each pick has one reason, and its line names it.</p>
 <figure>{{SCH_CORE}}<figcaption><span class="k">Schematic</span>Every pick passes the on-topic test: it is not at the rim of the place by text, and a top phrase or its nearest works tie it to the place.</figcaption></figure>
 <p><b>First, the on-topic test.</b> Every pick must pass it. The work is not in the {{picks_far}} of the place's works whose text sits farthest from the place's middle. And it carries one of the place's {{picks_topic}} top phrases, the phrases its name was written from, or {{picks_near}} of its {{picks_nn}} nearest works by text are in the same place. In a region, a pick must also be out of the farthest {{picks_far}} of its own place. The test was tuned on works that a model had labelled on topic or off topic: those labels are a model's judgement, and no separate set of works was held back to check the test on.</p>
 <aside class="mn"><span class="k">Definition</span><b>Signal</b> is a public count of attention: views for a talk or an episode, citations for a paper, points for a Hacker News story. It says how many people looked, not how good a work is.</aside>
 <p><b>The most counted.</b> Works are counted within their kind of source: talks, venue papers, arXiv preprints, Hacker News stories, YC companies, podcast episodes. The larger group of the place, Research or Builders, gives one pick from its kind with the most counted works: the most cited, most viewed or most upvoted one that passes the test. The smaller group gives one too when it holds a {{picks_small}} or more of the place's works. Where none of its counted works can be a pick, it gives the work of its largest kind closest to the place's middle, if that work passes the test. When the smaller group holds less, its turn goes to the next kind with counted works. A third kind of source gives one when it has {{picks_third_kind}} or more counted works.</p>
-<p><b>What a "most" line may claim.</b> A "most" pick must be among the top {{picks_top_n}} of its kind in the place by count. The first of its kind reads "Most cited venue paper in this place". A lower one gives its rank and says how many works above it did not pass the test. When none of the top {{picks_top_n}} passes, the pick is the kind's most counted work in the {{picks_middle}} of the place nearest its middle, and its line says so. Where that fails too, the next kind takes the turn.</p>
+<p><b>What a "most" line may claim.</b> A "most" pick must be among the top {{picks_top_n}} of its kind in the place by count. The first of its kind reads "Most cited venue paper in this place". A lower one gives its rank: each work above it failed the test or tells the same story as another pick. When none of the top {{picks_top_n}} passes, the pick is the work of that kind with the highest count in the {{picks_middle}} of the place nearest its middle, and its line says it is near the place's middle. Where that fails too, the next kind takes the turn.</p>
 <p><b>Closest to what the place is about.</b> Of the works that carry two or more of the place's top phrases, the pick is the one nearest the place's middle by text. Where fewer than {{picks_two_min}} works carry two, one phrase is enough.</p>
 <p><b>New and strong.</b> Of the works from the last {{picks_recent}} months that pass the test and whose count beats at least {{picks_strong}} of their kind's counted works on the whole map, the pick is the one that stands highest on the map. Where a place has none, the pick is the recent work nearest its middle, and its line starts "New here".</p>
-<p><b>The small print.</b> One story once: a work whose text is almost the same as a pick already taken (cosine {{picks_same}} or more), or that has its title, is passed over, and a paper and its preprint are one work. A work is recent by the month it first came out: a paper with an earlier preprint counts from the preprint's month, so a "New here" line counts works "first out since" a month. A count of zero is treated as no count. A job that lands on a work that is already a pick adds words to that pick and gives no second pick. A place that still has fewer than {{picks_min}} picks takes its second or third closest work. Lines that start with "Most" come first.</p>
+<p><b>The small print.</b> One story once: a work whose text is almost the same as a pick already taken (cosine {{picks_same}} or more), or that has its title, is passed over, and a paper and its preprint are one work. A work is recent by the month it first came out: a paper with an earlier preprint counts from the preprint's month, so a "New here" line counts works "first out since" a month. A count of zero is treated as no count. A second reason that lands on a work already picked adds words to its line and gives no second pick. A place that still has fewer than {{picks_min}} picks takes its second or third closest work. Lines that start with "Most" come first.</p>
 <p>Here are the {{ex_picks}} picks for <i>{{ex_name}}</i>, a place of {{ex_works}} works, as the map shows them. Each says why it is there.</p>
 {{PICKS_LIST}}
 <aside class="mn try"><span class="k">Try it on the map</span><a href="{{map}}#pl=c{{ex_code}}">Open {{ex_name}}</a> and compare the picks with the dots around them.</aside>
-<p>Signal is attention, not quality. It exists for {{sig_talks}} of {{talks}} talks (views), {{sig_research}} of {{research_works}} research works (citations above zero, from Semantic Scholar), {{sig_news}} of {{news_n}} Hacker News stories (points) and {{sig_pods}} of {{podcasts}} podcast episodes (views, where on YouTube). YC companies have none. A work with no signal can still be a pick: the closest and the new jobs need no count.</p>
+<p>Signal is attention, not quality. It exists for {{sig_talks}} of {{talks}} talks (views), {{sig_research}} of {{research_works}} research works (citations above zero, from Semantic Scholar), {{sig_news}} of {{news_n}} Hacker News stories (points) and {{sig_pods}} of {{podcasts}} podcast episodes (views, where on YouTube). YC companies have none. A work with no signal can still be a pick: being closest or new needs no count.</p>
 </section>
 
 <section id="start">
@@ -359,7 +359,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 <figure>{{FIG_MONTHS}}<figcaption>Items per month, by stream, {{month_first}} to {{month_last}}. Each row has its own scale. Hover a bar for its month and count.</figcaption></figure>
 <aside class="mn try"><span class="k">Try it on the map</span><a href="{{map}}#src=podcasts">Keep only podcasts</a> and watch the picks change to podcast episodes alone.</aside>
 <p>Time is uneven. arXiv and Hacker News arrive every month. Venue papers arrive when a conference publishes, talks when an event happens. A month full of talks is a month with an event, not a month when builders talked more. And {{last_q}} holds {{last_q_months}} months, so it is not a full quarter.</p>
-<p>The sources filter fades every source but the ones you choose, such as arXiv preprints or podcasts. The picks follow it: they are chosen again, by the same rule, from the works the filter keeps, and their lines then count among those works. With one kind of source left, a place shows one pick per job: the most counted, the closest and a new one.</p>
+<p>The sources filter fades every source but the ones you choose, such as arXiv preprints or podcasts. The picks follow it: they are chosen again, by the same rule, from the works the filter keeps, and their lines then count among those works. With one kind of source left, a place shows one pick per reason: the most counted, the closest and a new one.</p>
 </section>
 
 <section id="limits">
@@ -403,16 +403,8 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1.5px solid var(--edge
 </section>
 
 <section id="rerun">
-<h2><span class="no">13</span>How to run it again</h2>
-<p>The pipeline is a chain of scripts, each writing a file the next one reads. The code is at <a href="{{repo}}">{{repo_name}}</a>: the scripts below sit in <code>scripts/corpus</code> and <code>scripts/launch</code>, and the README gives the run order. Seeds are fixed. The repository holds the code, the labels and the map's data, not the fetched text. A rerun fetches the sources again, so its counts will differ from this page's. The about-AI flag cost ${{jev_cost}} in model calls in all. The separate study of written regions is not a step of this chain. Its counts are in <code>method/data/codebook-study.json</code>, written by <code>codebook_study.py</code>, and its model calls cost ${{cb_cost}}.</p>
-<ol class="steps">
-<li>Fetch: <code>fetch_history.py</code>, <code>fetch_venues.py</code>, <code>fetch_spoken.py</code>, <code>fetch_podcasts.py</code>, <code>fetch.py</code></li>
-<li>Corpus and the about-AI flag: <code>build_corpus.py</code></li>
-<li>Text and numbers: <code>rich_text.py</code>, <code>embed_rich.py</code>, <code>make_space.py</code></li>
-<li>Map and groups: <code>build_map.py --space</code>, <code>fix_stranded.py</code></li>
-<li>Phrases and themes: <code>build_phrases.py</code>, <code>build_currents.py</code></li>
-<li>The map's data: <code>atlas-v4/build.py --data</code>. This page: <code>method_figures.py</code>, then <code>build_method.py</code></li>
-</ol>
+<h2><span class="no">13</span>Code and data</h2>
+<p>The code, the labels and the map's data are at <a href="{{repo}}">{{repo_name}}</a>, with fixed seeds, and its <a href="{{repo}}#readme">README</a> gives the steps in order. The fetched text is not there, so a rerun fetches the sources again and its counts will differ from this page's; the model calls cost ${{jev_cost}} for the about-AI flag and ${{cb_cost}} for the separate study of written regions.</p>
 </section>
 
 <section id="contact">
