@@ -105,7 +105,7 @@ const PALETTES = {
   green: { name: 'Latte green and mauve', r: '#2F8A1F', b: '#8839EF' },
   ink: { name: 'Ink, no colour', r: '#1E1E2E', b: '#9C968A' },
 };
-const COL = { ink: '#1E1E2E', ink2: '#3B372F', muted2: '#4C4F69', white: '#FFFFFF', mapbg: '#EEEAE0', sel: '#F9E2AF', band: 'rgba(249,226,175,0.7)', cont: '#A89F8A', fog: [112, 110, 104], region: '#3B372F', side: ['#8839EF', '#E2580A'] };
+const COL = { ink: '#1E1E2E', ink2: '#3B372F', muted2: '#4D483F', white: '#FFFFFF', mapbg: '#EEEAE0', sel: '#F9E2AF', band: 'rgba(249,226,175,0.7)', cont: '#A89F8A', fog: [112, 110, 104], region: '#3B372F', side: ['#8839EF', '#E2580A'] };
 
 /* type */
 const SANS = '"Schibsted Grotesk", system-ui, sans-serif', MONO = '"Spline Sans Mono", ui-monospace, monospace';

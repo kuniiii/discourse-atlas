@@ -114,9 +114,9 @@ function renderPin(force) {
   if (pinEl) pinEl.remove();
   const g = CL[M.C[i]];
   pinEl = E('div', { class: 'pin-card', id: 'card', role: 'dialog', 'aria-label': 'The pinned work' },
-    /* the close mark: the letter on a laptop, and on a phone the same drawn X as the find field's (page.html shows one of the two) */
+    /* the close mark: the same drawn X as every other close, at every width */
     E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': touchy() ? 'Unpin' : 'Unpin (Esc)', title: touchy() ? 'Unpin' : 'Unpin (Esc)', onclick: () => pick(-1) },
-      E('span', { class: 'pin-xt', 'aria-hidden': 'true', text: '×' }), xIcon()),
+      xIcon()),
     E('ul', { class: 'items' }, itemRow(i)),
     E('div', { class: 'pin-meta' },
       M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,

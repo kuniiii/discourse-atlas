@@ -170,7 +170,7 @@ fs.writeFileSync(path.join(OUT, 'p', 'go.js'), `/* a browser that can draw the m
 `);
 fs.writeFileSync(path.join(OUT, 'p', 'p.css'), `@font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 900;font-display:swap;src:url(../assets/fonts/schibsted.woff2) format("woff2")}
 @font-face{font-family:"Spline Sans Mono";font-style:normal;font-weight:300 700;font-display:swap;src:url(../assets/fonts/spline-mono.woff2) format("woff2")}
-:root { color-scheme: light; --ground: #EEEAE0; --ink: #1E1E2E; --muted: #5C5F77; --rule: #DCD5C3; }
+:root { color-scheme: light; --ground: #EEEAE0; --ink: #1E1E2E; --muted: #67625A; --rule: #DCD5C3; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
 main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }

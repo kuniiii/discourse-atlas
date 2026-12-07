@@ -1,9 +1,9 @@
 /* sprites.js: every text on the map is rastered once into a sprite atlas (GPU pages of at most 2048 x 2048 device pixels)
    and drawn by the GPU as a quad on whole device pixels. Two kinds:
-   - channel sprites (words, region names, reading marks, spot names, compass names): red is the fill, green the halo,
+   - channel sprites (words, region names, reading marks, spot names, compass names, the tag): red is the fill, green the halo,
      blue white. The shader colours the fill per word and paints the halo with the ground under each pixel (paper, fog,
      lean tint), so a halo never needs a new raster when the palette, the window or the tint changes.
-   - plain sprites (the tag, the titles on their paper plates): premultiplied colour, drawn as they are.
+   - plain sprites (the titles on their paper plates): premultiplied colour, drawn as they are.
    Up to 6 pages (3 on a phone). When they are full the atlas starts over, never inside a frame: the next frame resets
    it before it places the labels and rasters what it shows without a time budget, so no label blinks out. A tag whose
    count changes (a box being drawn, a play) is rastered again in one fixed slot, not cached once per count.
@@ -137,16 +137,20 @@ function tagWidth(name, sub) {
   mctx.letterSpacing = '0px'; mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width; mctx.font = '400 11px ' + MONO;
   return nw + (sub ? mctx.measureText(sub).width + (name ? 8 : 0) : 0) + 20;
 }
-/* the tag: a white label with an ink rule, the name and the count in mono */
+/* the tag: the name in ink and the count in mono, a softer ink, on a halo of the ground under them, like the region
+   names: no box and no rule. The halo is wider than a word's, so the tag reads over the focus's dense dots. Its box
+   (tw x th, the text with 9 px either side) is what the labels, the lens and the cards keep clear of */
+const TAG_HALO = 7, TAG_SUB = 'rgb(196,59,0)';   // the count: about three quarters ink, a quarter the ground under it
 function rasterTag(name, sub, into) {
   mctx.letterSpacing = '0px';
   mctx.font = '600 12.5px ' + SANS; const nw = mctx.measureText(name).width, gap = name ? 8 : 0; mctx.font = '400 11px ' + MONO; const sw = sub ? mctx.measureText(sub).width + gap : 0;   // no name (a phone's tag): the count alone, with even margins
   const w = nw + sw + 18, h = 24;
-  const s = makeSprite(w + 2, h + 2, 1, 1, 0, (c) => {
-    c.fillStyle = COL.white; c.fillRect(0, 0, w, h);
-    c.lineWidth = 1.5; c.strokeStyle = COL.ink; c.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
-    c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = '600 12.5px ' + SANS; c.fillText(name, 9, h / 2 + 0.5);
-    if (sub) { c.font = '400 11px ' + MONO; c.fillStyle = COL.ink2; c.fillText(sub, 9 + nw + gap, h / 2 + 0.5); }
+  const s = makeSprite(w + 2, h + 2, 1, 1, 1, (c) => {
+    c.textAlign = 'left'; c.lineWidth = TAG_HALO; c.strokeStyle = GREEN;
+    c.font = '600 12.5px ' + SANS; if (name) c.strokeText(name, 9, h / 2 + 0.5);
+    c.font = '400 11px ' + MONO; if (sub) c.strokeText(sub, 9 + nw + gap, h / 2 + 0.5);
+    c.fillStyle = RED; c.font = '600 12.5px ' + SANS; if (name) c.fillText(name, 9, h / 2 + 0.5);
+    if (sub) { c.font = '400 11px ' + MONO; c.fillStyle = TAG_SUB; c.fillText(sub, 9 + nw + gap, h / 2 + 0.5); }
   }, into);
   s.tw = w; s.th = h; return s;
 }
