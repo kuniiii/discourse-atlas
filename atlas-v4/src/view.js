@@ -127,6 +127,12 @@ function sizeCanvas() {
 /* the overlays sit in the open area: the intro top left, the legend top right, zoom bottom right, time bottom centre,
    and the maker line in the bottom right corner, under the zoom buttons (which stand ATTRIB_BAND higher for it) */
 const ATTRIB_BAND = 18;
+/* an element's box with whatever of it runs past its edges (a phone's line of keys is one line, wider than the intro) */
+function inkRect(el) {
+  const b = el.getBoundingClientRect(), o = [b.left, b.top, b.right, b.bottom];
+  for (const e of el.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && r.height) { o[0] = Math.min(o[0], r.left); o[1] = Math.min(o[1], r.top); o[2] = Math.max(o[2], r.right); o[3] = Math.max(o[3], r.bottom); } }
+  return { left: o[0], top: o[1], right: o[2], bottom: o[3] };
+}
 /* a phone: where the map's buttons stand, for the labels to keep out from under them (labels.js) */
 function markCtl() {
   const s = mapEl.getBoundingClientRect();
@@ -134,14 +140,14 @@ function markCtl() {
   { const row = $('chips'); st.chipBoxes = row.hidden ? [] : [...row.children].map((c) => { const b = c.getBoundingClientRect(); return [b.left - s.left - 3, b.top - s.top - 3, b.right - s.left + 3, b.bottom - s.top + 3]; }); }
   /* a wider screen: the open intro (title, groups, key and keys) is a block of text on the map's upper left; the map's
      names and words keep out of it as they keep out of the chips */
-  { const it = $('intro'), b = !phone() && it.getClientRects().length && getComputedStyle(it).display !== 'none' ? it.getBoundingClientRect() : null;
+  { const it = $('intro'), b = !phone() && it.getClientRects().length && getComputedStyle(it).display !== 'none' ? inkRect(it) : null;
     const was = st.introBox; st.introBox = b ? [b.left - s.left - 8, b.top - s.top - 8, b.right - s.left + 10, b.bottom - s.top + 8] : null;
     if (st.view && String(was) !== String(st.introBox)) redraw(); }   // it opened, folded or grew: the names are laid out again
   if (!phone()) { st.ctl = null; return; }
   const r = $('zoomctl').getBoundingClientRect(), was = st.ctl;
   /* the intro under the name, while it shows (until the first move), is text on the map's upper left: the map's names
      keep out of its corner. The name itself stands in the top row, which the open map starts under */
-  { const it = $('intro'), b = it.getClientRects().length && getComputedStyle(it).display !== 'none' ? it.getBoundingClientRect() : null;
+  { const it = $('intro'), b = it.getClientRects().length && getComputedStyle(it).display !== 'none' ? inkRect(it) : null;
     st.cornerBox = b ? [0, 0, b.right - s.left + 6, b.bottom - s.top + 6] : null; }
   /* the buttons need their own height between the chips and the sheet, above a docked card (cards.js sets --pin-h).
      Where they have none (a pinned card, or three lines of chips, on a short screen with the sheet at half) they give

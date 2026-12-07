@@ -77,8 +77,16 @@ await P.send('Page.navigate', { url: BASE + Date.now() }); await ready();
   await P.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true }); await sleep(600); }
 // the start's picks apart from one another (a pick's label reads with its own title, not with the pick above), and the
 // Filters list in three depths with each kind clear of the kind above, as a finger sees them at 390 x 844
-{ const S1 = await ev(`atlasDo.sepAudit()`);
-  await ev(`document.getElementById('tab-sources').click(); 1`); await sleep(700); const S2 = await ev(`atlasDo.sepAudit()`);
+/* the intro's corner as drawn: its own box and whatever of it runs past it (the line of keys), and the map's names and
+   words that stand on it */
+const CORNER = `(() => { const it = document.getElementById('intro'); if (!it.getClientRects().length || getComputedStyle(it).display === 'none') return { shown: false };
+  const q = [1e9, 1e9, -1e9, -1e9];   // page px, as atlasDrawn gives the labels
+  for (const e of [it, ...it.querySelectorAll('*')]) { const r = e.getBoundingClientRect(); if (r.width && r.height) { q[0] = Math.min(q[0], r.left); q[1] = Math.min(q[1], r.top); q[2] = Math.max(q[2], r.right); q[3] = Math.max(q[3], r.bottom); } }
+  return { shown: true, box: q.map(Math.round), on: atlasDrawn().filter((L) => (L.kind === 'r' || L.kind === 't') && L.x - L.w / 2 < q[2] && L.x + L.w / 2 > q[0] && L.y - L.h / 2 < q[3] && L.y + L.h / 2 > q[1]).map((L) => L.text) }; })()`;
+{ const S1 = await ev(`atlasDo.sepAudit()`), C1 = await ev(CORNER);
+  await ev(`document.getElementById('tab-sources').click(); 1`); await sleep(700); const S2 = await ev(`atlasDo.sepAudit()`), C2 = await ev(CORNER);
+  ok('the intro’s corner on a phone, the About tab and the Filters tab open: no region name or word of the map on the intro, its line of keys included',
+    C1.shown && C2.shown && !C1.on.length && !C2.on.length, { about: C1, filters: C2 });
   await ev(`document.getElementById('tab-about').click(); 1`); await sleep(500);
   ok('the start’s picks on a phone: the picks stand apart (each gap between two picks over 8 px more than any gap inside a pick), so each label sits with its own title',
     !!S1.doors && S1.doors.ok && S1.doors.between.length >= 1, S1.doors);

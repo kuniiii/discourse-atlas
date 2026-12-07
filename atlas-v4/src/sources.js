@@ -1,7 +1,7 @@
 /* sources.js: the Sources filter: any set of sources, not only Research against Builders. Any set of the data's sources (model.js: sourceUnits reads them from the data): CHI and UIST, Hacker
    News, the AI Engineer talks, two podcasts. The list is the panel's Filters tab at every width (on a phone, the
-   sheet's); while a filter is on, its chip in the row of chips over the map takes it off. The list: presets (Research
-   and Builders among them), then each kind with its sources, every one with its works in the time range and a
+   sheet's); while a filter is on, its chip in the row of chips over the map takes it off. The list: three presets (All,
+   Research and Builders), then each kind with its sources, every one with its works in the time range and a
    checkbox. Nothing checked is every source. The filter fades the dots outside it, and every count, the panel, the
    picks, find and the address (#src=chi,uist) follow it.
    Exports: SRC_KINDS, SRC_PRESETS, srcIdx, setSources, toggleUnits, srcWords, srcChip, srcFromAddr, srcToAddr, srcListEl,
@@ -12,11 +12,12 @@ const SRC_KINDS = KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAME[k], dishes: 
   .filter((K) => K.dishes.length).map((K) => ({ ...K, units: K.dishes.flatMap((d) => d.units) }));
 const SRC_ORDER = SRC_KINDS.flatMap((K) => K.units);   // units in the list's order
 const unitsWhere = (f) => SRC.units.map((u, k) => k).filter((k) => f(SRC.units[k], k));
-/* presets: every source, Research and Builders, then the kinds a visitor asked for by name; a preset no data fills is left out */
+/* named sets: every source, Research and Builders (the buttons over the list: top), then sets the list holds as rows
+   (venue papers, arXiv, talks, ...), named here so a filter says them in words; a set no data fills is left out */
 const SRC_PRESETS = [
-  { key: 'all', name: 'All', words: '', units: [] },
-  { key: 'research', name: 'Research', words: 'Research', units: unitsWhere((u) => u.kind === 1), title: 'HCI research: venue papers and arXiv cs.HC preprints' },
-  { key: 'builders', name: 'Builders', words: 'Builders', units: unitsWhere((u) => u.kind !== 1), title: 'Builders: talks, Hacker News stories, YC companies, podcast episodes' },
+  { key: 'all', name: 'All', words: '', units: [], top: true },
+  { key: 'research', name: 'Research', words: 'Research', units: unitsWhere((u) => u.kind === 1), title: 'HCI research: venue papers and arXiv cs.HC preprints', top: true },
+  { key: 'builders', name: 'Builders', words: 'Builders', units: unitsWhere((u) => u.kind !== 1), title: 'Builders: talks, Hacker News stories, YC companies, podcast episodes', top: true },
   { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, without arXiv preprints' },
   { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
   { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
@@ -111,10 +112,18 @@ function srcListEl(where) {
     E('input', { type: 'checkbox', onchange: () => toggleUnits(units, where) }),
     E('span', { class: 'lab' }, dot != null ? E('i', { class: 'srcl-dot', style: { background: COL.side[dot] }, title: SIDE_NAME[dot] }) : null, name), E('span', { class: 'n' }));
   /* three depths: the kind (level 1, its group's colour dot); its sources (level 2); the events of a source that is
-     split by event, such as AI Engineer's (level 3). A kind of one source (Hacker News, YC) is its one row */
+     split by event, such as AI Engineer's (level 3). A kind of one source (Hacker News, YC) is its one row. A kind
+     whose sources come in more than one stream (papers: the venues and arXiv) has a named set of a stream as a source
+     of its own (Venues), with its venues under it */
+  const streamSets = (K) => { const by = new Map(); for (const k of K.units) { const s = SRC_STREAM[k]; if (!by.has(s)) by.set(s, []); by.get(s).push(k); }
+    return by.size < 2 || K.dishes.some((d) => d.split) ? null : [...by.values()].map((us) => ({ us, p: us.length > 1 ? SRC_PRESETS.find((q) => !q.top && sameSet(normUnits(q.units), normUnits(us))) : null })); };
   const block = (K) => {
-    const rows = [box(K.units, 'srcl-h srcl-l1', K.name, K.kind === 1 ? 0 : 1)];
-    if (K.units.length > 1) for (const d of K.dishes) {
+    const rows = [box(K.units, 'srcl-h srcl-l1', K.name, K.kind === 1 ? 0 : 1)], ss = K.units.length > 1 ? streamSets(K) : null;
+    if (ss) for (const { us, p } of ss) {
+      if (p) { rows.push(box(us, 'srcl-d srcl-l2', p.name)); for (const k of us) rows.push(box([k], 'srcl-u srcl-l3', rowName(k))); }
+      else for (const k of us) rows.push(box([k], 'srcl-u srcl-l2', rowName(k)));
+    }
+    else if (K.units.length > 1) for (const d of K.dishes) {
       if (d.split && K.dishes.length > 1) { rows.push(box(d.units, 'srcl-d srcl-l2', d.label.replace(/\s+talks$/i, ''))); for (const k of d.units) rows.push(box([k], 'srcl-u srcl-l3', rowName(k))); }
       else for (const k of d.units) rows.push(box([k], 'srcl-u srcl-l2', rowName(k)));
     }
@@ -122,7 +131,7 @@ function srcListEl(where) {
   };
   const cols = [SRC_KINDS.filter((K) => K.kind === 1), SRC_KINDS.filter((K) => K.kind !== 1)].filter((c) => c.length);
   const el = E('div', { class: 'srcl', dataset: { where } },
-    E('div', { class: 'srcl-pre', role: 'group', 'aria-label': 'Presets' }, SRC_PRESETS.map((p) => E('button', { type: 'button', class: 'srcp', dataset: { preset: p.key }, title: p.title || null, text: p.name, onclick: (e) => { e.stopPropagation(); setSources(p.units, 'preset ' + p.key); } }))),
+    E('div', { class: 'srcl-pre', role: 'group', 'aria-label': 'Presets' }, SRC_PRESETS.filter((p) => p.top).map((p) => E('button', { type: 'button', class: 'srcp', dataset: { preset: p.key }, title: p.title || null, text: p.name, onclick: (e) => { e.stopPropagation(); setSources(p.units, 'preset ' + p.key); } }))),
     E('div', { class: 'srcl-cols' }, cols.map((c) => E('div', { class: 'srcl-col' }, c.map(block)))),
     E('p', { class: 'srcl-note' }));
   paintSrcList(el);

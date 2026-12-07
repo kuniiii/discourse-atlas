@@ -110,8 +110,11 @@ function labelFrame(now, budgetMs) {
   };
   if (by) for (let gx = 0; gx <= Math.floor(by[2] / CELL); gx++) for (let gy = 0; gy <= Math.floor(by[3] / CELL); gy++) grid.set(gx * 10007 + gy, [by]);
   if (ctl) { const B = [ctl.x0 - 4, ctl.y0 - 4, ctl.x1 + 4, ctl.y1 + 4]; for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) grid.set(gx * 10007 + gy, [B]); }
-  /* a chip for what is applied floats on the map too; a word a chip would cover or cut is left out */
-  for (const B of st.introBox ? st.chipBoxes.concat([st.introBox]) : st.chipBoxes) for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
+  /* a chip for what is applied floats on the map too, and so do the legend's text and the wayfinding line: a word any of
+     them would cover or cut is left out */
+  const lg = $('legend').dataset.fold !== '2' ? chromeBox('legend') : null, cr = chromeBox('crumb'), pad = (b) => [b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 4];
+  const keep = st.chipBoxes.concat(st.introBox ? [st.introBox] : [], lg ? [pad(lg)] : [], cr ? [pad(cr)] : []);
+  for (const B of keep) for (let gx = Math.floor(B[0] / CELL); gx <= Math.floor(B[2] / CELL); gx++) for (let gy = Math.floor(B[1] / CELL); gy <= Math.floor(B[3] / CELL); gy++) { const k2 = gx * 10007 + gy; if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(B); }
   for (const c of cand) {
     let B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;

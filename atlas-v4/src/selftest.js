@@ -707,16 +707,17 @@ window.atlasSelfTest = async function () {
     ok('sources: CHI and UIST only, ' + int(win.size) + ' works in the last six months, counted the long way; the chip, the count line, the list and the faded dots agree',
       fStats().n === win.size && fStats().mapN === win.size && chipText('src') === 'CHI and UIST only' && /CHI and UIST/.test($('legend').textContent) && new RegExp(int(win.size).replace(',', '\\,') + ' works').test(fxCount) &&
       rowN('[data-units="' + chi + '"]') === longN([chi]) && rowN('[data-units="' + uist + '"]') === longN([uist]) && rowN('[data-units="' + papers.join(',') + '"]') === longN(papers) &&
-      checked === [String(chi), String(uist)].sort().join(' ') && half.length === 1 && half[0] === papers.join(',') && faded === outside,
+      checked === [String(chi), String(uist)].sort().join(' ') && half.slice().sort().join(' ') === [papers.join(','), normUnits(SRC_PRESETS.find((q) => q.key === 'venues').units).join(',')].sort().join(' ') && faded === outside,   // half checked: Papers and Venues, the two rows that hold CHI and UIST
       { n: fStats().n, long: win.size, chip: chipText('src'), chiRow: rowN('[data-units="' + chi + '"]'), papers: [rowN('[data-units="' + papers.join(',') + '"]'), longN(papers)], checked, half, faded, outside });
     // a checkbox adds a source; a kind's box takes all of it in, then out; a preset sets the list
     const hn = SRC.byKey.get('news'), cb = (units) => pop.querySelector('.srcl-row[data-units="' + units + '"] input');
     cb(String(hn)).click(); const three = srcWords(), n3 = fStats().n;
     cb(papers.join(',')).click(); const allPapers = srcIdx().filter((k) => papers.includes(k)).length;
     cb(papers.join(',')).click(); const noPapers = srcIdx().join(',');
-    pop.querySelector('.srcp[data-preset="podcasts"]').click(); const pods = srcWords(), podOn = pop.querySelector('.srcp[data-preset="podcasts"]').getAttribute('aria-pressed');
-    ok('sources: a checkbox adds Hacker News, a kind takes all its sources in and out, a preset sets the list', three === 'CHI, UIST and Hacker News' && n3 === win.size + longN([hn]) && allPapers === papers.length && noPapers === String(hn) && pods === 'podcasts' && podOn === 'true',
-      [three, n3, win.size + longN([hn]), allPapers, noPapers, pods, podOn]);
+    pop.querySelector('.srcp[data-preset="builders"]').click(); const pods = srcWords(), podOn = pop.querySelector('.srcp[data-preset="builders"]').getAttribute('aria-pressed');
+    const pres = [...pop.querySelectorAll('.srcp')].map((x) => x.dataset.preset).join(',');
+    ok('sources: a checkbox adds Hacker News, a kind takes all its sources in and out, a preset sets the list; the presets are one level (All, Research, Builders)', three === 'CHI, UIST and Hacker News' && n3 === win.size + longN([hn]) && allPapers === papers.length && noPapers === String(hn) && pods === 'Builders' && podOn === 'true' && pres === 'all,research,builders',
+      [three, n3, win.size + longN([hn]), allPapers, noPapers, pods, podOn, pres]);
     /* the list was painted in place through all of it (the tab is not drawn again under the visitor's pointer) */
     ok('sources: the Filters tab kept the same list through the clicks, its boxes painted in place', $('scroll').querySelector('.srcl') === pop && st.tab === 'sources', st.tab);
     setTab('focus', true); renderPanel(); setWindow([0, LASTM]);
@@ -965,12 +966,13 @@ window.atlasSelfTest = async function () {
     const regs = () => st.drawn.filter((L) => L.kind === 'r'), words = () => new Set(st.drawn.filter((L) => L.kind === 't').map((L) => termText(L.id)));
     const meets = (b, o) => b.x < o.x1 && o.x0 < b.x + b.w && b.y < o.y1 && o.y0 < b.y + b.h;
     const chrome = () => ['intro', 'legend', 'crumb', 'time', 'zoomctl', 'attrib'].map((id) => [id, chromeBox(id)]).filter(([, b]) => b).concat(st.chipBoxes.map((B) => ['chip', { x0: B[0], y0: B[1], x1: B[2], y1: B[3] }]));
-    const clash = [], missing = [], counts = [];
+    const clash = [], missing = [], counts = [], lgClash = []; let lgSeen = 0;
     for (const open of [true, false]) for (const k of [1, 1.3, 1.5]) {
       if (st.intro !== open) $('intro-x').click();
       st.view = clampV({ ...homeView(st.view.W, st.view.H), k }); draw(); await frame2(); draw();
       const at = (open ? 'intro open' : 'intro folded') + ', k ' + k, W = st.drawn.filter((L) => L.kind === 't'), R = regs();
       counts.push(at + ': ' + R.length);
+      { const lg = $('legend').dataset.fold !== '2' && chromeBox('legend'), cr = chromeBox('crumb'); if (lg) lgSeen++; for (const [nm, b] of [['legend', lg], ['crumb', cr]]) if (b) for (const T of W) if (meets(T.box, b)) lgClash.push(at + ': ' + termText(T.id) + ' x ' + nm); }
       for (const L of R) {
         for (const [id, b] of chrome()) if (meets(L.box, b)) clash.push(at + ': ' + REG[L.id].name + ' x ' + id);
         for (const T of W) if (bigTerm(T.id) && meets(L.box, { x0: T.box.x + 2, y0: T.box.y + 2, x1: T.box.x + T.box.w - 2, y1: T.box.y + T.box.h - 2 })) clash.push(at + ': ' + REG[L.id].name + ' x ' + termText(T.id));
@@ -979,6 +981,12 @@ window.atlasSelfTest = async function () {
       if (k === 1) { const w = words(); for (const t of ['claude code', 'LLMs', 'mental health', 'designers']) if (!w.has(t)) missing.push(at + ': ' + t); if (!w.has('students') && !w.has('children')) missing.push(at + ': students or children'); if (R.length < 9) missing.push(at + ': only ' + R.length + ' region names'); }
     }
     ok('region names: in a laptop window at the whole map and at zoom 1.3 and 1.5, intro open or folded, none over the intro, the legend, the wayfinding line, the time strip, the buttons, the maker line or a chip, none over one of the biggest phrases or another name', !clash.length && counts.every((c) => +c.split(': ')[1] > 0), { clash: clash.slice(0, 8), counts });
+    for (const k of [3, 5]) for (const [fx, fy] of [[0.5, 0.5], [0.7, 0.3], [0.3, 0.7]]) {   // closer in, where the words are many, the map centred on a few spots
+      st.view = clampV({ ...homeView(st.view.W, st.view.H), k }); st.view = clampV({ ...st.view, cx: WX(st.view, st.view.W * fx), cy: WY(st.view, st.view.H * fy) }); draw(); await frame2(); draw();
+      const lg = $('legend').dataset.fold !== '2' && chromeBox('legend'), cr = chromeBox('crumb'); if (lg) lgSeen++;
+      for (const [nm, b] of [['legend', lg], ['crumb', cr]]) if (b) for (const T of st.drawn.filter((L) => L.kind === 't')) if (meets(T.box, b)) lgClash.push('k ' + k + ' at ' + fx + ',' + fy + ': ' + termText(T.id) + ' x ' + nm);
+    }
+    ok('the map’s words keep out of the legend’s text and the wayfinding line: at the whole map and at zoom 1.3, 1.5, 3 and 5, intro open or folded, no word stands on either', !lgClash.length && lgSeen >= 6, { seen: lgSeen, clash: lgClash.slice(0, 8) });
     ok('phrases first: at the whole map in a laptop window, “claude code”, “LLMs”, “mental health”, “designers” and “students” or “children” all show, with 9 or more region names', !missing.length, missing);
     const regInst = () => Lnow.list.filter((I) => I.kind === 'r' && I.a > 0.001);
     st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 1.4 }); draw(); const a14 = regInst().map((I) => I.a);
@@ -1201,6 +1209,15 @@ window.atlasSelfTest = async function () {
     // the listed works are the ringed ones: every listed work's dot has a ring centred on it, and no other dot has one
     ok('the lens rings exactly the works it lists: one ring per listed work, on that work’s dot, none on a work it does not list (a narrow lens and a wide one)',
       A1.named >= 4 && A1.ringsMatch && A1.ringed === A1.named && A2.ringsMatch && A2.ringed === A2.named, { one: [A1.named, A1.ringed, A1.ringsMatch], wide: [A2.named, A2.ringed, A2.ringsMatch] });
+    // the lens's titles end over the wayfinding line (the crumb over the time strip): lenses low on the map, a narrow and a wide one
+    { const cr = [], seen = []; LP.held = true;
+      for (const R0 of [110, 220]) for (const fy of [0.55, 0.7, 0.85]) for (const fx of [0.35, 0.5]) {
+        LP.R = R0; LP.x = st.view.W * fx; LP.y = st.view.H * fy; draw(); drawOverlay(st.view); const c = chromeBox('crumb');
+        if (!c) continue; seen.push(LP.hits.length);
+        for (const h of LP.hits) if (h.box.x < c.x1 && c.x0 < h.box.x + h.box.w && h.box.y < c.y1 && c.y0 < h.box.y + h.box.h) cr.push([R0, fx, fy, h.head + ' ' + h.lines[0]].join(' '));
+      }
+      LP.R = 220; st.view = clampV({ ...st.view, k: 2.5 }); draw(); drawOverlay(st.view);
+      ok('the lens’s titles keep clear of the wayfinding line over the time strip (lenses of 110 and 220 px low on the map)', seen.length >= 6 && seen.every((n) => n > 0) && !cr.length, { lenses: seen, clash: cr.slice(0, 6) }); }
     const SL = LP.stats;
     // how to resize the lens is in the Lens button's title (and the first-use hint), not on the card of every lens.
     // The card: the count and the share in one bold line, and, only when it lists fewer than it holds, a second line
@@ -1257,7 +1274,12 @@ window.atlasSelfTest = async function () {
     // the Filters list in three depths, built from the data's kinds and sources
     { setTab('sources', true); renderPanel(); const S = atlasDo.sepAudit(); setTab('about', true); renderPanel();
       ok('the Filters list in three depths: each kind of the data a head with its sources one step in and AI Engineer’s events a step further (each step 12 px or more), every checkbox of a depth in one column, children right under their parent and inside it, a kind of one source alone; the counts in one column; each kind well clear of the kind above it',
-        !!S.list && S.list.ok && S.list.sepOk && S.list.levels[2] > 0, S.list); }
+        !!S.list && S.list.ok && S.list.sepOk && S.list.levels[2] > 0, S.list);
+      const L = document.querySelector('#scroll .srcl') || srcListEl('test'), rows = [...L.querySelectorAll('.srcl-kind[data-kind="1"] .srcl-row')], ven = normUnits(SRC_PRESETS.find((q) => q.key === 'venues').units).join(','), arx = normUnits(SRC_PRESETS.find((q) => q.key === 'arxiv').units).join(',');
+      const lv = (r) => (r.classList.contains('srcl-l1') ? 1 : r.classList.contains('srcl-l2') ? 2 : 3), vi = rows.findIndex((r) => r.dataset.units === ven), vk = ven.split(',');
+      ok('papers in the Filters list: Venues a source of its own under Papers, its venues a step in under it, arXiv beside Venues; the presets over the list are All, Research and Builders alone',
+        vi === 1 && lv(rows[1]) === 2 && rows[1].textContent.startsWith('Venues') && rows.slice(2, 2 + vk.length).every((r) => lv(r) === 3) && rows.slice(2, 2 + vk.length).map((r) => r.dataset.units).sort().join() === vk.slice().sort().join() && rows.length === 3 + vk.length && lv(rows[2 + vk.length]) === 2 && rows[2 + vk.length].dataset.units === arx
+        && [...L.querySelectorAll('.srcp')].map((b) => b.dataset.preset).join() === 'all,research,builders', rows.map((r) => lv(r) + ' ' + r.querySelector('.lab').textContent)); }
     { const it = $('intro'), sd = [...it.querySelectorAll('#intro-sides .sd b')].map((e) => e.textContent), lg = $('legend').textContent;
       ok('the intro: the map’s title, its time span under it, the two groups with their colour and count from the data, the marks, the controls as keys; nothing says “by a model”, in it or in the legend',
         /^AI building × Human.Computer Interaction$/.test($('map-title').textContent) && $('map-when').textContent === monthName(0) + ' to ' + monthName(LASTM)

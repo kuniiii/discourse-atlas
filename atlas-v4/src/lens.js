@@ -213,6 +213,7 @@ function lensLayout(c, v, cx0, cy0) {
     const tw = Math.max(hw + mwT(r.lines[0]), ...r.lines.slice(1).map(mwT)) + LOUPE_LABEL.padW; return { head, hw, lines: r.lines, tw, h: r.lines.length * LOUPE_LH + LOUPE_LABEL.padH }; };
   const left = i0.l + LOUPE_EDGE, right = v.W - i0.r - LOUPE_EDGE;
   /* a wide screen: the first K names in two columns, each label on its dot's side unless that side has no room for them */
+  const crumb = P ? null : chromeBox('crumb');
   function layDesk(K) {
     const shown = order.slice(0, K), labs = [];
     const room = { '-1': cx0 - R - LOUPE_GAP - left, '1': right - (cx0 + R + LOUPE_GAP) };
@@ -225,11 +226,13 @@ function lensLayout(c, v, cx0, cy0) {
       const fit = Math.max(LOUPE_ROOM.min, room[String(side)] - LOUPE_ROOM.pad);
       const col = shown.filter((i) => sideOfL(i) === side).map((i) => ({ i, x: VX(v, M.X[i]), y: VY(v, M.Y[i]), ...lab(i, fit) })).sort((a, b) => a.y - b.y);
       if (!col.length) continue;
+      const ax = cx0 + side * (R + LOUPE_GAP), cw = Math.max(...col.map((p) => p.tw)), cx = side < 0 ? [Math.max(left, ax - cw), ax] : [ax, Math.min(right, ax + cw)];
+      /* the wayfinding line stands over the time strip: a column above it ends over it */
+      const cb = crumb && crumb.x0 - 6 < cx[1] && cx[0] < crumb.x1 + 6 ? Math.min(bot, crumb.y0 - 4) : bot;
       const mid = col.reduce((a, p) => a + p.y, 0) / col.length, h = col.reduce((a, p) => a + p.h, 0);
-      if (h > bot - top) return null;   // the column does not hold them all: fewer names
-      let y = Math.max(top, Math.min(bot - h, mid - h / 2));
+      if (h > cb - top) return null;   // the column does not hold them all: fewer names
+      let y = Math.max(top, Math.min(cb - h, mid - h / 2));
       for (const p of col) { p.ly = y + p.h / 2; y += p.h; }
-      const ax = cx0 + side * (R + LOUPE_GAP);
       for (const p of col) {
         const bx = side < 0 ? Math.max(left, ax - p.tw) : Math.min(right - p.tw, ax);
         labs.push({ ...p, side, bx, ax: side < 0 ? bx + p.tw : bx, fit });
