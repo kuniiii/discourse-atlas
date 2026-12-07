@@ -1142,8 +1142,10 @@ window.atlasSelfTest = async function () {
       A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' listed'),
       { one: [A1.n, A1.named, A1.nearer], wide: [A2.n, A2.named, A2.nearer, A2.Rd, A2.stats.line] });
     const SL = LP.stats;
-    ok('the wide lens card is two short lines: the count, the Research share and how many are listed, then how to resize it; nothing else',
-      SL.lines.length === 2 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(SL.lines[0]) && SL.lines[1] === 'Shift + scroll resizes' && SL.card.h <= 48, { lines: SL.lines, h: SL.card.h });
+    // how to resize the lens is in the Lens button's title (and the first-use hint), not on the card of every lens
+    ok('the wide lens card is one short line: the count, the Research share and how many are listed; nothing else. The Lens button’s title says Shift + scroll resizes it',
+      SL.lines.length === 1 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(SL.lines[0]) && SL.card.h <= 30
+      && / Shift \+ scroll resizes it$/.test($('tool-lens').title), { lines: SL.lines, h: SL.card.h, title: $('tool-lens').title });
     setTool('pan'); draw();
     ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
     // titles in place: a place's picks beside their dots in up to 2 lines

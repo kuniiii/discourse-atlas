@@ -369,6 +369,7 @@ function aboutParts() {
         E('span', { class: 'h', text: 'Look' }),
         E('span', { text: 'Pin a work' }), E('span', { class: 'k' }, ...kbd('Click')),
         E('span', { text: 'Lens' }), E('span', { class: 'k' }, ...kbd('L')),
+        E('span', { text: 'Resize the lens' }), E('span', { class: 'k' }, ...kbd('Shift', 'Scroll')),
         E('span', { text: 'A box' }), E('span', { class: 'k' }, ...kbd('Shift', 'Drag', 'or', 'B')),
         E('span', { text: 'Find' }), E('span', { class: 'k' }, ...kbd(...FIND_KEY.split('+').map((k) => (k === 'Ctrl' ? 'Ctrl' : k)))),
         E('span', { text: 'Back out one step' }), E('span', { class: 'k' }, ...kbd('Esc')),
