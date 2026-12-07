@@ -679,8 +679,8 @@ const lensBad = (A) => { const ov = (a, b) => !!a && !!b && a[0] < b[2] && b[0] 
   for (let a = 0; a < A.hits.length; a++) for (let b = a + 1; b < A.hits.length; b++) if (ov(A.hits[a].box, A.hits[b].box)) bad.push(A.hits[a].id + ' on ' + A.hits[b].id);
   if (A.card && (ov(A.card, A.ctl) || (A.sheet && A.card[3] > A.sheet[1] + 0.5))) bad.push('the card under the buttons or the sheet');
   return bad; };
-const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || A.stats.line.endsWith(' · ' + A.named + ' named')) && Math.abs(A.Rd - A.R) < 0.01
-  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% research|all research|all builders))?( · \d+ named)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
+const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || A.stats.line.endsWith(' · ' + A.named + ' listed')) && Math.abs(A.Rd - A.R) < 0.01
+  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
   && ((A.card[1] >= A.y + A.Rd && A.card[1] - (A.y + A.Rd) <= 12) || (A.card[3] <= A.y - A.Rd && (A.y - A.Rd) - A.card[3] <= 12));
 const lensBrief = (A) => ({ at: [Math.round(A.x), Math.round(A.y)], R: A.R, Rd: Math.round(A.Rd * 10) / 10, n: A.n, inCircle: A.inDrawn, named: A.named, unnamedInCircle: A.unnamedInDrawn, nearer: A.nearer, line: A.stats.line, card: A.card && A.card.map(Math.round),
   sides: [A.hits.filter((h) => h.side < 0).length, A.hits.filter((h) => h.side > 0).length], ownSide: A.hits.filter((h) => h.side === h.dotSide).length, crossings: A.crossings, bad: lensBad(A),

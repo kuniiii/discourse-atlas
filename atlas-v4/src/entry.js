@@ -149,8 +149,7 @@ function startParts() {
     doors.length ? E('ul', { class: 'start-doors' }, doors.map(({ F, p }) => E('li', { class: 'door', dataset: { finding: F.key } },
       E('p', { class: 'eyebrow', text: F.title.toUpperCase() }),
       E('a', { class: 'item-title', href: urlOf(p.top.i), target: '_blank', rel: 'noopener', title: titleOf(p.top.i) + '\n' + p.top.reason, text: CA.clip(titleOf(p.top.i), START_CLIP) }),
-      E('p', { class: 'door-why' }, shortWhy(p.top.i), E('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }), placeLink(p))))) : null,
-    doors.length ? E('p', { class: 'sub start-foot', text: 'Places and picks are chosen by code.' }) : null);
+      E('p', { class: 'door-why' }, shortWhy(p.top.i), E('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }), placeLink(p))))) : null);
 }
 function entryParts() {
   const head = E('section', { class: 'sec entry', id: 'entry', dataset: { entry: st.entry } });

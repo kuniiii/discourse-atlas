@@ -757,7 +757,7 @@ window.atlasSelfTest = async function () {
   setF('wc', 'spot'); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H);
   activate({ kind: 't', id: jTR }); stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); draw();
   const trO = otherSpots(st.focus.where), trChips = document.querySelectorAll('#fx-spots .chip').length;
-  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && new RegExp('also printed at ' + trO.length + ' other point').test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
+  ok('wc=spot: “transparency” in Games and play lists its other spots and marks them on the map', jTR >= 0 && trO.length >= 1 && trChips === trO.length && /^[\d,]+ of the [\d,]+ works that say “transparency” (is|are) here\. It also comes up near:/.test($('fx-spots').textContent) && st.drawn.filter((L) => L.kind === 'sp').length >= 1, [trO.length, trChips, st.drawn.filter((L) => L.kind === 'sp').length]);
   const trTitles = st.titles.filter((t) => t.grp === 'focus').length, trN = Math.min(TITLE_N, calloutWorks(st.focus).length);
   activate({ kind: 'sp', id: trO[0] }); stopFly();
   ok('a dashed ring hops to that spot (it replaces the focus)', st.focus.where.k === 's' && st.focus.where.j === trO[0] && !st.focus.what, focusKey(st.focus));
@@ -1138,12 +1138,12 @@ window.atlasSelfTest = async function () {
     // who is named: the works nearest the centre (2 px rings, the better ranked first within one), here and with a
     // wide lens at a lower zoom that holds more works than it names (its card then says how many it names)
     const A1 = atlasDo.lensAudit(); LP.R = 220; st.view = clampV({ ...st.view, k: 2.5 }); draw(); drawOverlay(st.view); const A2 = atlasDo.lensAudit();
-    ok('the lens names the works nearest its centre: no unnamed work in its circle sits nearer the centre than a named one (by 2 px rings); a wide lens that holds more than it names keeps its radius and its card says “N named”',
-      A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' named'),
+    ok('the lens names the works nearest its centre: no unnamed work in its circle sits nearer the centre than a named one (by 2 px rings); a wide lens that holds more than it names keeps its radius and its card says “N listed”',
+      A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' listed'),
       { one: [A1.n, A1.named, A1.nearer], wide: [A2.n, A2.named, A2.nearer, A2.Rd, A2.stats.line] });
     const SL = LP.stats;
-    ok('the wide lens card is two short lines: the count, the research share and how many are named, then how to resize it; nothing else',
-      SL.lines.length === 2 && /^[\d,]+ works?( · (\d+% research|all research|all builders))?( · \d+ named)?$/.test(SL.lines[0]) && SL.lines[1] === 'Shift + scroll resizes' && SL.card.h <= 48, { lines: SL.lines, h: SL.card.h });
+    ok('the wide lens card is two short lines: the count, the Research share and how many are listed, then how to resize it; nothing else',
+      SL.lines.length === 2 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(SL.lines[0]) && SL.lines[1] === 'Shift + scroll resizes' && SL.card.h <= 48, { lines: SL.lines, h: SL.card.h });
     setTool('pan'); draw();
     ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
     // titles in place: a place's picks beside their dots in up to 2 lines

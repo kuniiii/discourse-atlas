@@ -19,7 +19,7 @@ const st = {
   byBox: null, chipBoxes: [], introBox: null, lensObs: null, lensHid: [], fromAbout: false,   // a phone: the box of the maker's link under the name (labels keep out); a focus that was opened from the About tab (leaving it comes back there)
   timeOpen: false, xOk: false, ctl: null,   // a phone: the time strip open; the X and the chips may paint (main.js); the box of the map buttons (labels keep out)
   focus: { where: null, what: null }, lens: { src: [] }, ask: null, offer: null, open: {},
-  debug: !BUILD.public && /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),   // a launch build: Cmd+Shift+D only
+  debug: !BUILD.public && /(^|[?&#])debug=1(&|$)/.test(location.search + '&' + location.hash.slice(1)),   // a launch build: never
   // what the last frame drew (for hit tests, atlasWhy and the invariants)
   drawn: [], titles: [], titlesSkipped: [], spotMarks: [], tagRect: null, fscene: null, treat: [], treatMax: 0, scene: null,
   dotsDrawn: 0, focusDrawn: 0, lastDrawMs: 0, noFade: false, selfTesting: false,

@@ -56,6 +56,7 @@ function loupeMove(px, py, cx0, cy0) {
   LP.x = px; LP.y = py; drawOverlayNow(); return false;
 }
 const drawOverlayNow = () => { if (!st.view) return; if (LP.on && ztl.size) redraw(); else drawOverlay(st.view); };   // titles when zoomed in make way for the lens: a whole frame
+let lensHinted = false;
 function setTool(t, at) {
   st.tool = t; mapEl.dataset.tool = t; $('tool-lens').setAttribute('aria-pressed', String(t === 'lens'));
   if (t === 'lens') firstGesture();   // the lens is a first move too: the intro folds and gives the map's names its room
@@ -64,7 +65,7 @@ function setTool(t, at) {
   LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1;
   if (!LP.on && st.lensObs) { st.lensObs = null; redraw(); }   // the region names the lens covered come back
   dropHover(t === 'lens' ? 'the lens opened' : 'the tool changed');   // a hover card (the map's or a lens title's) never outlives the tool it came from
-  if (t === 'lens') hint(phone() ? 'Lens: tap to move it · tap a title to pin it · the Lens button closes it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes');
+  if (t === 'lens' && !lensHinted) { lensHinted = true; hint(phone() ? 'Tap to move the lens · tap a title to pin it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes'); }   // once per page load: after that the toast only covers the map's titles
   trace('state', 'tool ' + t, 'the Lens button, key L or a long press'); drawOverlayNow();
 }
 /* where the Lens button puts the lens: on the densest part of the open place, phrase or box as it shows on screen
@@ -160,7 +161,7 @@ function drawLens(c, v) {
     lensObstacles(cx0, cy0, Rd);
     return;
   }
-  /* a wide screen's card: the phone's line (the count, the research share, how many are named) and how to resize it */
+  /* a wide screen's card: the phone's line (the count, the Research share, how many are listed) and how to resize it */
   const l1 = cardTexts(n, nr, K)[0], lines = [l1, 'Shift + scroll resizes'];
   const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; return c.measureText(t).width; })) + 16), lh = 16 * lines.length + 14;   // each line measured in the font it is drawn in (the first is bold)
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
@@ -240,10 +241,10 @@ function lensLayout(c, v, cx0, cy0) {
     const t = st.tagRect; if (t) hard.push([t.x, t.y, t.x + t.w, t.y + t.h]);
   }
   const PAD = LOUPE_PHONE.pad, meets = (b, x, y, w2, h2) => x < b[2] + PAD && b[0] - PAD < x + w2 && y < b[3] + PAD && b[1] - PAD < y + h2;
-  /* a phone: the card's one line: the count and the share of research ("26 works · 58% research", or "all research"
-     and "all builders"), and how many are named only when fewer are. Its shorter form leaves out the share */
-  const cardTexts = (n, nr, K) => { const count = int(n) + (n === 1 ? ' work' : ' works'), named = n > K ? ' · ' + int(K) + ' named' : '';
-    const share = !n ? '' : nr === n ? ' · all research' : !nr ? ' · all builders' : ' · ' + Math.round(100 * nr / n) + '% research';
+  /* a phone: the card's one line: the count and the share of Research ("26 works · 58% Research", or "all Research"
+     and "all Builders"), and how many are listed only when fewer are. Its shorter form leaves out the share */
+  const cardTexts = (n, nr, K) => { const count = int(n) + (n === 1 ? ' work' : ' works'), named = n > K ? ' · ' + int(K) + ' listed' : '';
+    const share = !n ? '' : nr === n ? ' · all Research' : !nr ? ' · all Builders' : ' · ' + Math.round(100 * nr / n) + '% Research';
     return share ? [count + share + named, count + named] : [count + named]; };
   /* the places the card may take, best first: just under the rim, then just over it; centred on the circle, then
      flush with either side of it, then moved left of what is in the centred one's way, and (edges, when asked) lined
