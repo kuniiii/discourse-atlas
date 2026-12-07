@@ -167,6 +167,7 @@ function drawLens(c, v) {
   for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
   const sx = Math.max(i0.l + LOUPE_EDGE, Math.min(v.W - i0.r - LOUPE_EDGE - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
   LP.box = { x: sx, y: sy, w: lw, h: lh };
+  c.fillStyle = COL.ink; c.fillRect(sx + 3, sy + 3, lw, lh);   // the hard 3 px shadow of what floats over the map (page.html --lift)
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
   if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
   lines.forEach((t, k) => { c.fillStyle = k === lines.length - 1 ? COL.ink2 : COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
