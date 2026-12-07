@@ -195,7 +195,7 @@ function paintLegend() {
     mk(E('span', { class: 'g-ph', text: 'agents' }), 'A phrase, set where its works crowd'),
     mk(E('span', { class: 'g-reg', text: 'REGION' }), 'A region of related works'))];
   const extra = [];
-  if (J.lean) extra.push('Tint: where Research or Builders leads, 2 times or more');
+  if (J.lean) extra.push('Tint: where Research or Builders leads, ' + LEAN_X + ' times or more');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
   else if (st.win[0] > 0 || st.win[1] < LASTM) extra.push('Faded: outside ' + winText(st.win));
   if (lensOn()) extra.push('Faded: all but ' + srcWords());
