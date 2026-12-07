@@ -73,6 +73,60 @@ window.atlasDo = {
     return out;
   },
   lensAt(x, y) { LP.x = x; LP.y = y; LP.held = true; drawOverlayNow(); return this.lens(); },
+  /* minor heads and their items, as laid out now (for the checks): each group's head must stand farther from the rows
+     above it than the rows of a group stand from each other, and closer to its own rows than to those above. Read from
+     whatever is in the page: the About keys (opened for the reading, then put back), the start's picks, the legend's two
+     blocks, and the Filters list with its three depths. A part that is not in the page is null */
+  sepAudit() {
+    const B = (el) => el.getBoundingClientRect(), gaps = (els) => els.slice(1).map((e, k) => B(e).top - B(els[k]).bottom), mx = (a) => (a.length ? Math.max(...a) : 0), r1 = (x) => Math.round(x * 10) / 10;
+    const out = { keys: null, doors: null, legend: null, list: null };
+    const kd = document.querySelector('#scroll #keys-h'), det = kd && kd.closest('details'), was = det && det.open;
+    if (det) det.open = true;
+    const k2 = det && det.querySelector('.keys2');
+    if (k2 && k2.querySelector('.h')) {
+      const groups = []; for (const e of k2.children) { if (e.classList.contains('h')) groups.push({ h: e, rows: [] }); else if (!e.classList.contains('k') && groups.length) groups[groups.length - 1].rows.push(e); }
+      const within = mx(groups.flatMap((g) => gaps(g.rows))), above = groups.slice(1).map((g, k) => B(g.h).top - B(groups[k].rows[groups[k].rows.length - 1]).bottom), below = groups.map((g) => B(g.rows[0]).top - B(g.h).bottom);
+      out.keys = { heads: groups.map((g) => g.h.textContent), within: r1(within), above: above.map(r1), below: below.map(r1), ok: groups.length >= 2 && above.every((a) => a > within + 4) && groups.slice(1).every((g, k) => above[k] > below[k + 1] + 4) };
+    }
+    if (det) det.open = was;
+    const doors = [...document.querySelectorAll('#scroll #entry .door')];
+    if (doors.length >= 2) {
+      const within = mx(doors.flatMap((d) => gaps([...d.children]))), between = gaps(doors);
+      out.doors = { within: r1(within), between: between.map(r1), labelToTitle: doors.map((d) => r1(B(d.children[1]).top - B(d.children[0]).bottom)), ok: Math.min(...between) > within + 8 };
+    }
+    { const lgEl = $('legend'), fold = lgEl.dataset.fold; lgEl.dataset.fold = '0';   // the legend unfolded for the reading (a fold hides its notes), then put back
+      const lg = [...document.querySelectorAll('#legend .lg')].filter((e) => e.getClientRects().length && getComputedStyle(e).display !== 'none');
+      if (lg.length === 2) {
+        const within = mx(gaps([...lg[0].querySelectorAll('.sw')])), between = B(lg[1]).top - B(lg[0]).bottom, quiet = getComputedStyle(lg[1]).color !== getComputedStyle(lg[0]).color;
+        out.legend = { within: r1(within), between: r1(between), notes: lg[1].classList.contains('lg-note'), quiet, ok: between > within + 6 && lg[1].classList.contains('lg-note') && quiet };
+      }
+      if (fold == null) delete lgEl.dataset.fold; else lgEl.dataset.fold = fold; }
+    const L = document.querySelector('#scroll .srcl');
+    if (L) {
+      const kinds = [...L.querySelectorAll('.srcl-kind')], rows = (K) => [...K.querySelectorAll('.srcl-row')], lev = (r) => (r.classList.contains('srcl-l1') ? 1 : r.classList.contains('srcl-l2') ? 2 : r.classList.contains('srcl-l3') ? 3 : 0);
+      const units = (r) => r.dataset.units.split(',').map(Number), sub = (a, b) => a.every((x) => b.includes(x)), cbx = (r) => B(r.querySelector('input')).left, nx = (r) => B(r.querySelector('.n')).right;
+      const within = mx(kinds.flatMap((K) => gaps(rows(K)))), above = kinds.slice(1).map((K, k) => B(rows(K)[0]).top - B(rows(kinds[k]).pop()).bottom);
+      const all = kinds.flatMap(rows), at = (n) => all.filter((r) => lev(r) === n).map(cbx), same = (a) => !a.length || Math.max(...a) - Math.min(...a) < 0.5, bad = [];
+      for (const K of kinds) {
+        const rs = rows(K), head = rs[0]; if (lev(head) !== 1 || rs.slice(1).some((r) => lev(r) === 1)) bad.push(K.dataset.kind + ': not one head first');
+        let parent2 = null; const kids2 = [];
+        for (const r of rs.slice(1)) {
+          const n = lev(r);
+          if (n === 2) { parent2 = r; kids2.push(r); if (!sub(units(r), units(head))) bad.push(r.textContent + ' not in its kind'); }
+          else if (n === 3) { if (!parent2 || !sub(units(r), units(parent2)) || !(lev(r.previousElementSibling) >= 2)) bad.push(r.textContent + ' does not follow its source'); }
+          else bad.push(r.textContent + ' has no depth');
+        }
+        const k1 = SRC_KINDS.find((q) => String(q.kind) === K.dataset.kind);
+        if (!k1 || k1.units.length !== units(head).length) bad.push(K.dataset.kind + ': head is not its kind');
+        else if (k1.units.length === 1 ? rs.length !== 1 : kids2.flatMap(units).sort((a, b) => a - b).join() !== units(head).slice().sort((a, b) => a - b).join()) bad.push(K.dataset.kind + ': its sources are not its rows');
+      }
+      const x1 = at(1), x2 = at(2), x3 = at(3), ns = all.map(nx);
+      out.list = { kinds: kinds.length, dataKinds: SRC_KINDS.length, levels: [x1.length, x2.length, x3.length], x: [x1[0], x2[0], x3[0]].map((x) => (x == null ? null : r1(x))), within: r1(within), above: above.map(r1), countsRight: r1(Math.max(...ns) - Math.min(...ns)), minRowH: r1(Math.min(...all.map((r) => B(r).height))), bad,
+        ok: kinds.length === SRC_KINDS.length && !bad.length && same(x1) && same(x2) && same(x3) && x2.length > 0 && x2[0] - x1[0] >= 12 && (!x3.length || x3[0] - x2[0] >= 12) && Math.max(...ns) - Math.min(...ns) < 0.5,
+        sepOk: above.length > 0 && above.every((a) => a > within + 6) };
+    }
+    return out;
+  },
   /* the lens as drawn, for the checks: the works inside its reach and its drawn circle, who is named, each label's side
      and its dot's, the leaders and how many pairs of them cross, the boxes it must keep clear of */
   lensAudit() {
@@ -85,7 +139,10 @@ window.atlasDo = {
     for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) for (let p = 0; p + 1 < segs[a].length; p++) for (let q = 0; q + 1 < segs[b].length; q++) if (cross(segs[a][p], segs[a][p + 1], segs[b][q], segs[b][q + 1])) crossings++;
     const g = glc.getBoundingClientRect(), R = (el) => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden' ? [r.left - g.left, r.top - g.top, r.right - g.left, r.bottom - g.top] : null; };
     const cardNeed = (() => { const c = document.createElement('canvas').getContext('2d'); c.font = FONTS.markB; return LP.stats && LP.stats.line ? Math.ceil(c.measureText(LP.stats.line).width) + 16 : 0; })();
-    return { phone: P, x: LP.x, y: LP.y, R: LP.R, Rd: LP.Rd, stats: LP.stats, cardNeed, n: all.length, inDrawn: inDrawn.length, unnamedInDrawn: inDrawn.filter(([i]) => !named.has(i)).length, named: named.size, nearer,
+    /* the ringed dots, as drawn: each listed work's dot has its ring, centred on that dot, and no other dot has one */
+    const ringIds = new Set(LP.rings.map((q) => q.i)), ringsMatch = ringIds.size === named.size && LP.rings.length === named.size && [...named].every((i) => ringIds.has(i))
+      && LP.rings.every((q) => Math.abs(q.x - VX(v, M.X[q.i])) < 0.5 && Math.abs(q.y - VY(v, M.Y[q.i])) < 0.5);
+    return { phone: P, x: LP.x, y: LP.y, R: LP.R, Rd: LP.Rd, stats: LP.stats, cardNeed, ringed: LP.rings.length, ringsMatch, n: all.length, inDrawn: inDrawn.length, unnamedInDrawn: inDrawn.filter(([i]) => !named.has(i)).length, named: named.size, nearer,
       hits: LP.hits.map((h) => ({ id: M.ID[h.i], side: h.side, dotSide: h.dot ? (h.dot[0] < LP.x ? -1 : 1) : 0, box: [h.box.x, h.box.y, h.box.x + h.box.w, h.box.y + h.box.h], lines: h.lines.length, lead: h.lead || [] })), crossings,
       tag: st.tagRect && [st.tagRect.x, st.tagRect.y, st.tagRect.x + st.tagRect.w, st.tagRect.y + st.tagRect.h],
       regions: st.drawn.filter((L) => L.kind === 'r' && (L.a == null || L.a > 0.05)).map((L) => [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]),
@@ -312,7 +369,7 @@ window.atlasSelfTest = async function () {
   const bar0 = barWords(), jigBtn0 = getComputedStyle($('jig-open')).display;
   // the start as the visit opened it, before the test changes the tab: the About tab, the start its first part
   const tab0 = st.tab, start0 = $('entry'), startKind0 = start0 ? start0.dataset.entry : '', startText0 = start0 ? start0.textContent : '', echo0 = document.querySelectorAll('.echo, #entry[data-entry="e"]').length;
-  const fx0 = getComputedStyle($('f-x')).display, byline0 = getComputedStyle(document.querySelector('.topbar .byline')).display;
+  const fx0 = getComputedStyle($('f-x')).display, byline0 = document.querySelectorAll('.byline').length;
   ok('visitor mode: the jig closed, its button hidden and debug off when the address does not ask', st.loadJig === false && !/jig=1/.test(location.hash) && jigBtn0 === 'none' && st.loadDebug === false, [st.loadJig, jigBtn0, st.loadDebug]);
   /* the field only finds: what it shows is the input and the key hint, no chip of what is applied and no Sources pill
      (what is applied stands in the row of chips over the map, the sources list is the panel's Filters tab) */
@@ -329,7 +386,7 @@ window.atlasSelfTest = async function () {
   st.view = homeView(st.view.W, st.view.H); draw(); await frame2();
   ok('opens on the whole map: no starting box, an empty bar, the About tab with the start in the panel; the Focus tab shows the whole map', loadKey === '|' && !$('chips').children.length && $('chips').hidden && tab0 === 'about' && (PK ? startKind0 === 'start' : true) && !$('entry') && $('fx-title') && $('fx-title').textContent === 'The whole map' && !st.treat.length, [loadKey, tab0, startKind0, !!$('entry')]);
   ok('no echoes on the page a visit opens: they stay behind #entry=e', echo0 === 0 && st.entry === ENTRY_DEF && ENTRY_DEF === 'b', [echo0, st.entry]);
-  ok('a laptop: the find field has no back-out button and the top bar no byline (both are the phone\u2019s); with nothing applied there is no row of chips', fx0 === 'none' && byline0 === 'none' && !$('chips').children.length && getComputedStyle($('chips')).display === 'none' && !document.body.classList.contains('chips-on') && !document.body.classList.contains('find-on'), [fx0, byline0, $('chips').children.length]);
+  ok('a laptop: the find field has no back-out button (it is the phone\u2019s) and there is no byline anywhere (the maker line is the map\u2019s corner line and About\u2019s); with nothing applied there is no row of chips', fx0 === 'none' && byline0 === 0 && !$('chips').children.length && getComputedStyle($('chips')).display === 'none' && !document.body.classList.contains('chips-on') && !document.body.classList.contains('find-on'), [fx0, byline0, $('chips').children.length]);
   { // Esc on a laptop keeps its meaning: it never lifts the time range or the sources filter
     setWindow([NM - 6, LASTM]); setSources([0], 'self test'); await frame2();
     mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await frame2();
@@ -1138,14 +1195,20 @@ window.atlasSelfTest = async function () {
     // who is named: the works nearest the centre (2 px rings, the better ranked first within one), here and with a
     // wide lens at a lower zoom that holds more works than it names (its card then says how many it names)
     const A1 = atlasDo.lensAudit(); LP.R = 220; st.view = clampV({ ...st.view, k: 2.5 }); draw(); drawOverlay(st.view); const A2 = atlasDo.lensAudit();
-    ok('the lens names the works nearest its centre: no unnamed work in its circle sits nearer the centre than a named one (by 2 px rings); a wide lens that holds more than it names keeps its radius and its card says “N listed”',
-      A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' listed'),
+    ok('the lens names the works nearest its centre: no unnamed work in its circle sits nearer the centre than a named one (by 2 px rings); a wide lens that holds more than it names keeps its radius and its card says which: “N nearest the centre listed”',
+      A1.named >= 4 && A1.nearer === 0 && A2.n > A2.named && A2.named >= 6 && A2.nearer === 0 && A2.R === 220 && A2.Rd === 220 && A2.stats.n === A2.n && A2.stats.line.endsWith(' · ' + A2.named + ' nearest the centre listed'),
       { one: [A1.n, A1.named, A1.nearer], wide: [A2.n, A2.named, A2.nearer, A2.Rd, A2.stats.line] });
+    // the listed works are the ringed ones: every listed work's dot has a ring centred on it, and no other dot has one
+    ok('the lens rings exactly the works it lists: one ring per listed work, on that work’s dot, none on a work it does not list (a narrow lens and a wide one)',
+      A1.named >= 4 && A1.ringsMatch && A1.ringed === A1.named && A2.ringsMatch && A2.ringed === A2.named, { one: [A1.named, A1.ringed, A1.ringsMatch], wide: [A2.named, A2.ringed, A2.ringsMatch] });
     const SL = LP.stats;
-    // how to resize the lens is in the Lens button's title (and the first-use hint), not on the card of every lens
-    ok('the wide lens card is one short line: the count, the Research share and how many are listed; nothing else. The Lens button’s title says Shift + scroll resizes it',
-      SL.lines.length === 1 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(SL.lines[0]) && SL.card.h <= 30
-      && / Shift \+ scroll resizes it$/.test($('tool-lens').title), { lines: SL.lines, h: SL.card.h, title: $('tool-lens').title });
+    // how to resize the lens is in the Lens button's title (and the first-use hint), not on the card of every lens.
+    // The card: the count and the share in one bold line, and, only when it lists fewer than it holds, a second line
+    // that says which it lists (after a ring like the listed dots'); nothing else
+    ok('the wide lens card: the count and the Research share on its first line; when it lists fewer works than it holds, a second line “N nearest the centre listed” and nothing else; 46 px tall at most. The Lens button’s title says Shift + scroll resizes it',
+      /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?$/.test(SL.lines[0]) && (SL.n > SL.shown ? SL.lines.length === 2 && SL.lines[1] === SL.shown + ' nearest the centre listed' : SL.lines.length === 1)
+      && SL.card.h <= (SL.lines.length === 2 ? 46 : 30) && SL.n > SL.shown
+      && / Shift \+ scroll resizes it$/.test($('tool-lens').title), { lines: SL.lines, n: SL.n, shown: SL.shown, h: SL.card.h, title: $('tool-lens').title });
     setTool('pan'); draw();
     ok('the lens’s rim labels wrap to 2 lines: none wider than its column, no ellipsis on a title that fits, no two overlap', H.length >= 4 && !lw && !lcut && !lov && zClear, { labels: H.length, twoLines: l2, wide: lw, earlyCut: lcut, overlaps: lov, zClear });
     // titles in place: a place's picks beside their dots in up to 2 lines
@@ -1187,6 +1250,14 @@ window.atlasSelfTest = async function () {
         && !/by a model|named by|written by a model/i.test(all) && !document.querySelector('#scroll .who, #scroll .model-tag') && !!q('#about-lens a[href*="hcil/excentric"]') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
         && cd && /^https:\/\/github\.com\//.test(cd.getAttribute('href')) && /Apache 2\.0/.test(lic) && /CC BY-NC 4\.0/.test(lic) && ln && /cond\.org\/guess/.test(ln.getAttribute('href')) && ln.textContent === 'GUESS'
         && !/\b\d{1,2} (?:Nov|Dec) 20\d\d\b/.test(all) && !/\bsides?\b/i.test(all), [lic, mk && mk.href]); }
+    // minor heads stand apart from the rows above them: the About keys (Move, Look, Time) and the legend's notes
+    { const S = atlasDo.sepAudit();
+      ok('About’s keys: each head (Move, Look, Time) stands well clear of the rows above it (more than the rows stand apart, by over 4 px) and closer to its own rows; the legend’s notes on tint and fade stand apart from its key of marks (by over 6 px more than the key’s lines) in a quieter colour',
+        !!S.keys && S.keys.ok && S.keys.heads.join() === 'Move,Look,Time' && !!S.legend && S.legend.ok, { keys: S.keys, legend: S.legend }); }
+    // the Filters list in three depths, built from the data's kinds and sources
+    { setTab('sources', true); renderPanel(); const S = atlasDo.sepAudit(); setTab('about', true); renderPanel();
+      ok('the Filters list in three depths: each kind of the data a head with its sources one step in and AI Engineer’s events a step further (each step 12 px or more), every checkbox of a depth in one column, children right under their parent and inside it, a kind of one source alone; the counts in one column; each kind well clear of the kind above it',
+        !!S.list && S.list.ok && S.list.sepOk && S.list.levels[2] > 0, S.list); }
     { const it = $('intro'), sd = [...it.querySelectorAll('#intro-sides .sd b')].map((e) => e.textContent), lg = $('legend').textContent;
       ok('the intro: the map’s title, its time span under it, the two groups with their colour and count from the data, the marks, the controls as keys; nothing says “by a model”, in it or in the legend',
         /^AI building × Human.Computer Interaction$/.test($('map-title').textContent) && $('map-when').textContent === monthName(0) + ' to ' + monthName(LASTM)

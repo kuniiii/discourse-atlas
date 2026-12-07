@@ -24,7 +24,7 @@ $('how-to').replaceChildren(...(matchMedia('(pointer: coarse)').matches
 if (window.ResizeObserver) new ResizeObserver(() => { if (st.view) markCtl(); }).observe($('intro'));   // its box is where the map's names keep out (view.js)
 if (touchy()) {   // the words a finger needs: no keys, no wheel
   $('keys').textContent = 'On the map: drag pans, a pinch zooms, a tap on a dot pins the work, press and hold opens the lens.';
-  $('tool-lens').title = 'Lens: lists the works under it. Tap the map to move it, tap a title to pin that work.';
+  $('tool-lens').title = 'Lens: lists the works nearest its centre. Tap the map to move it, tap a title to pin that work.';
   document.querySelector('[data-z="fit"]').title = 'Show the whole map';
 }
 if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('find-kbd').textContent = 'Ctrl+K';

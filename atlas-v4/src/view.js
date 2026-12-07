@@ -139,12 +139,10 @@ function markCtl() {
     if (st.view && String(was) !== String(st.introBox)) redraw(); }   // it opened, folded or grew: the names are laid out again
   if (!phone()) { st.ctl = null; return; }
   const r = $('zoomctl').getBoundingClientRect(), was = st.ctl;
-  /* the maker's link under the name has a finger band that runs down over the map's corner: the map's names keep out of it too */
-  const by = document.querySelector('.topbar .byline'), q = by && by.getClientRects().length ? by.getBoundingClientRect() : null;
-  st.byBox = q ? [0, 0, q.right - s.left + 4, q.bottom - s.top + 4] : null;
-  /* and of the intro under it, while it shows (until the first move) */
+  /* the intro under the name, while it shows (until the first move), is text on the map's upper left: the map's names
+     keep out of its corner. The name itself stands in the top row, which the open map starts under */
   { const it = $('intro'), b = it.getClientRects().length && getComputedStyle(it).display !== 'none' ? it.getBoundingClientRect() : null;
-    if (b) st.byBox = [0, 0, Math.max(st.byBox ? st.byBox[2] : 0, b.right - s.left + 6), b.bottom - s.top + 6]; }
+    st.cornerBox = b ? [0, 0, b.right - s.left + 6, b.bottom - s.top + 6] : null; }
   /* the buttons need their own height between the chips and the sheet, above a docked card (cards.js sets --pin-h).
      Where they have none (a pinned card, or three lines of chips, on a short screen with the sheet at half) they give
      way: they never stand under the chips, under the find field or off the screen. The card has its own X and each
@@ -194,14 +192,15 @@ function fitLegend(tagOnly) {
 function layoutOverlays(W) {
   const i = insets(), aw = W - i.l - i.r, P = phone(), sheet = sheetH();
   $('intro').style.left = (i.l + 18) + 'px';
-  $('legend').style.right = (i.r + 18) + 'px';
+  /* the legend stands left of the panel, or, with the panel closed, left of its tab at the screen's edge (8 px clear) */
+  { const tb = $('panel-tab'); $('legend').style.right = (i.r || !tb.offsetWidth ? i.r + 18 : tb.offsetWidth + 14) + 'px'; }
   placeChips();
   const ts = $('time'), z = $('zoomctl'), at = $('attrib');
   if (P) {
     const th = stripUp() ? (ts.offsetHeight || 80) + 10 : 0;
     ts.style.left = '8px'; ts.style.width = (W - 16) + 'px'; ts.style.bottom = (sheet + 26) + 'px';
     z.style.right = '10px'; z.style.bottom = (sheet + 26 + th) + 'px';   // 26: clear of the finger band over the sheet's handle
-    at.hidden = true;   // a phone: the maker is under the name top left, and in the sheet's foot
+    at.hidden = true;   // a phone: the maker is in the sheet's foot and in About
     markCtl();
   } else {
     const tw = Math.max(260, Math.min(640, aw - 110));

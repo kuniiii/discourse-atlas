@@ -15,7 +15,7 @@
    the rim where no leader runs behind it. No leader is longer than LOUPE_PHONE.lead: near an edge fewer works are
    named. The circle's reach stays inside the open map. The circle keeps its size as it moves (a lens that changed size
    from place to place read as a glitch); when it holds more works than it can name, the nearest the centre are named
-   and the card says how many.
+   and the card says how many, and that they are the nearest the centre.
    Exports: LP, LOUPE_R, setTool, loupeHit, loupeMove, drawLens. */
 const LOUPE_R = [24, 320], LOUPE_H = 17, LOUPE_LH = 15;   // the radius's least and most; a label row's height when rows are counted; a label's line height
 /* The numbers the lens is laid out with; the lengths are in CSS px. */
@@ -40,7 +40,7 @@ const LOUPE_TIE = 2;                      // a wide screen: works within the sam
    rim, and no leader is longer than lead px */
 const LOUPE_PHONE = { col: 72, snug: 100, bend: 4, card: 28, pad: 3, label: 140, fan: 36, fan0: 16, label0: 110, reach: 150, lead: 180 };
 /* R: the lens's reach (what the visitor set); Rd: the radius drawn (the same as R) */
-const LP = { on: false, x: 0, y: 0, R: 90, Rd: 90, held: false, over: -1, hits: [], stats: null, at: 0, box: null };
+const LP = { on: false, x: 0, y: 0, R: 90, Rd: 90, held: false, over: -1, hits: [], rings: [], stats: null, at: 0, box: null };   // rings: the works whose dots are ringed, as drawn
 function loupeHit(px, py) { for (let k = 0; k < LP.hits.length; k++) { const b = LP.hits[k].box; if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return k; } return -1; }
 /* returns true when the map's own hover should run (a held lens, the pointer off its titles) */
 function loupeMove(px, py, cx0, cy0) {
@@ -116,7 +116,7 @@ function stackCol(items, top, bot, holes) {
   return ys;
 }
 function drawLens(c, v) {
-  LP.hits = []; LP.box = null;
+  LP.hits = []; LP.rings = []; LP.box = null;
   if (st.drag && st.drag.kind === 'pan' && st.drag.moved > 3 && !LP.held) return;
   const P = phone(), cx0 = LP.x;
   let lay = lensLayout(c, v, cx0, LP.y);
@@ -139,6 +139,7 @@ function drawLens(c, v) {
     if (!P) L.lead = [[L.x, L.y], [cx0 + L.side * (R + 4), ly0], [ex, ly0]];
     c.globalAlpha = 0.55; c.strokeStyle = COL.ink; c.beginPath(); c.moveTo(L.lead[0][0], L.lead[0][1]); for (const q of L.lead.slice(1)) c.lineTo(q[0], q[1]); c.stroke();
     c.globalAlpha = 1; c.beginPath(); c.arc(L.x, L.y, rd, 0, FULL_TURN); c.lineWidth = 1.3; c.stroke(); c.lineWidth = 1;
+    LP.rings.push({ i: L.i, x: L.x, y: L.y, r: rd });   // a listed work's dot is ringed, and only a listed work's
   }
   c.textBaseline = 'middle'; c.textAlign = 'left';
   labs.forEach((L, k) => {
@@ -161,18 +162,25 @@ function drawLens(c, v) {
     lensObstacles(cx0, cy0, Rd);
     return;
   }
-  /* a wide screen's card: the phone's line (the count, the Research share, how many are listed). How to resize it is in
-     the Lens button's title and the first-use hint, not on every lens */
-  const l1 = cardTexts(n, nr, K)[0], lines = [l1];
-  const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; return c.measureText(t).width; })) + 16), lh = 16 * lines.length + 14;   // each line measured in the font it is drawn in (the first is bold)
-  for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
-  const sx = Math.max(i0.l + LOUPE_EDGE, Math.min(v.W - i0.r - LOUPE_EDGE - lw, cx0 - lw / 2)), sy = Math.min(bot - lh, cy0 + R + 8);
+  /* a wide screen's card: the count and the Research share in bold, and, when the lens holds more works than it lists,
+     a second line that says which it lists, after a ring like the one on each listed dot ("15 nearest the centre
+     listed"). How to resize it is in the Lens button's title and the first-use hint, not on every lens */
+  const full = cardTexts(n, nr, K)[0], l1 = n > K ? full.slice(0, full.lastIndexOf(' · ')) : full, rule = n > K ? int(K) + ' nearest the centre listed' : '';
+  const lines = rule ? [l1, rule] : [l1], ind = (k) => (k ? 14 : 0);   // the second line starts after its ring
+  const lw = Math.min(v.W - i0.l - i0.r - 8, Math.max(...lines.map((t, k) => { c.font = k ? FONTS.mark : FONTS.markB; return c.measureText(t).width + ind(k); })) + 16), lh = 16 * lines.length + 14;   // each line measured in the font it is drawn in (the first is bold)
+  for (let k = 0; k < lines.length; k++) { c.font = k ? FONTS.mark : FONTS.markB; while (lines[k].length > 6 && c.measureText(lines[k]).width + ind(k) > lw - 16) lines[k] = lines[k].slice(0, -2).replace(/[\s,·…]+$/, '') + '…'; }
+  const sy = Math.min(bot - lh, cy0 + R + 8), x0 = i0.l + LOUPE_EDGE, x1 = v.W - i0.r - LOUPE_EDGE - lw;
+  /* centred under the circle; when that puts it on a column of titles, moved just clear of that column */
+  let sx = Math.max(x0, Math.min(x1, cx0 - lw / 2));
+  { const B = labs.map((L) => [L.bx - 3, L.ly - L.h / 2, L.bx + L.tw + 3, L.ly + L.h / 2]).filter((b) => b[1] < sy + lh + 4 && sy - 4 < b[3]), on = (x) => B.some((b) => b[0] < x + lw + 6 && x - 6 < b[2]);
+    if (on(sx)) for (const x of [Math.max(0, ...B.filter((b) => b[2] <= cx0).map((b) => b[2])) + 8, Math.min(v.W, ...B.filter((b) => b[0] >= cx0).map((b) => b[0])) - 8 - lw]) if (x >= x0 && x <= x1 && !on(x)) { sx = x; break; } }
   LP.box = { x: sx, y: sy, w: lw, h: lh };
   c.fillStyle = COL.ink; c.fillRect(sx + 3, sy + 3, lw, lh);   // the hard 3 px shadow of what floats over the map (page.html --lift)
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
   if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
-  lines.forEach((t, k) => { c.fillStyle = COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8, sy + 20 + 16 * k); });
-  LP.stats = { n, research: nr, shown: K, clusters: clus, R, reach: R, held: LP.held, line: l1, lines: lines.slice(), card: { ...LP.box } };
+  lines.forEach((t, k) => { c.fillStyle = COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8 + ind(k), sy + 20 + 16 * k); });
+  if (rule) { c.beginPath(); c.arc(sx + 8 + Math.min(4.5, rd), sy + 36, Math.min(4.5, rd), 0, FULL_TURN); c.lineWidth = 1.3; c.strokeStyle = COL.ink; c.stroke(); c.lineWidth = 1; }
+  LP.stats = { n, research: nr, shown: K, clusters: clus, R, reach: R, held: LP.held, line: full, lines: lines.slice(), card: { ...LP.box } };
   lensObstacles(cx0, cy0, R);
 }
 /* where the lens's names, leaders and card go with its centre at (cx0, cy0): the works inside, the names chosen, the
@@ -243,9 +251,10 @@ function lensLayout(c, v, cx0, cy0) {
     const t = st.tagRect; if (t) hard.push([t.x, t.y, t.x + t.w, t.y + t.h]);
   }
   const PAD = LOUPE_PHONE.pad, meets = (b, x, y, w2, h2) => x < b[2] + PAD && b[0] - PAD < x + w2 && y < b[3] + PAD && b[1] - PAD < y + h2;
-  /* a phone: the card's one line: the count and the share of Research ("26 works · 58% Research", or "all Research"
-     and "all Builders"), and how many are listed only when fewer are. Its shorter form leaves out the share */
-  const cardTexts = (n, nr, K) => { const count = int(n) + (n === 1 ? ' work' : ' works'), named = n > K ? ' · ' + int(K) + ' listed' : '';
+  /* the card's one line: the count and the share of Research ("26 works · 58% Research", or "all Research" and "all
+     Builders"), and, when the lens holds more works than it lists, which it lists: "15 nearest the centre listed" (the
+     ringed dots). Its shorter form leaves out the share */
+  const cardTexts = (n, nr, K) => { const count = int(n) + (n === 1 ? ' work' : ' works'), named = n > K ? ' · ' + int(K) + ' nearest the centre listed' : '';
     const share = !n ? '' : nr === n ? ' · all Research' : !nr ? ' · all Builders' : ' · ' + Math.round(100 * nr / n) + '% Research';
     return share ? [count + share + named, count + named] : [count + named]; };
   /* the places the card may take, best first: just under the rim, then just over it; centred on the circle, then

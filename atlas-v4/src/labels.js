@@ -77,7 +77,7 @@ function labelFrame(now, budgetMs) {
      line), inside the sides, over the sheet or the time strip. A region name stays inside it and keeps out of the
      chrome that floats on the map (regObstacles); a word the buttons or a chip would cut is left out */
   const onPhone = phone(), ctl = onPhone ? st.ctl : null, top = v.ins.t, bot = v.H - v.ins.b + (onPhone ? 8 : 0);   // bot: just over the sheet, or over the time strip
-  const by = onPhone ? st.byBox : null;   // the corner under the name where the maker's link takes the tap: no name or word of the map goes there
+  const by = onPhone ? st.cornerBox : null;   // the corner under the name where the intro stands: no name or word of the map goes there
   const hid = []; st.lensHid = hid;   // the region names the lens hides this frame (lens.js asks whether it still covers them)
   const termC = (j) => {
     const q = TERMS[j], x = VX(v, q[1]), y = VY(v, q[2]), fs = termFS(j, v.k), hw = termW10(j) * fs / 20 + 1.5, hh = fs * 0.475;

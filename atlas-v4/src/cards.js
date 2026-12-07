@@ -199,7 +199,7 @@ function paintLegend() {
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
   else if (st.win[0] > 0 || st.win[1] < LASTM) extra.push('Faded: outside ' + winText(st.win));
   if (lensOn()) extra.push('Faded: all but ' + srcWords());
-  if (extra.length) parts.push(E('div', { class: 'lg' }, ...extra.map((t) => E('span', { class: 'sw', style: { maxWidth: '230px' }, text: t }))));
+  if (extra.length) parts.push(E('div', { class: 'lg lg-note' }, ...extra.map((t) => E('span', { class: 'sw', style: { maxWidth: '230px' }, text: t }))));
   key.replaceChildren(...parts);
   if (st.view) fitLegend();   // what it says changed: as long as it was, it may fit again
 }

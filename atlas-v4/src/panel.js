@@ -389,6 +389,6 @@ function aboutParts() {
 /* the Lens's sources, under the keys that open it */
 function lensCredit() {
   const out = (href, text) => E('a', { href, target: '_blank', rel: 'noopener', text });
-  return E('p', { id: 'about-lens', class: 'small' }, 'The Lens lists the works under it. It follows ', out('https://www.cond.org/guess/', 'GUESS'), ' by Eytan Adar and ',
+  return E('p', { id: 'about-lens', class: 'small' }, 'The Lens lists the works nearest its centre, as many as fit, and rings their dots. It follows ', out('https://www.cond.org/guess/', 'GUESS'), ' by Eytan Adar and ',
     out('https://www.cs.umd.edu/projects/hcil/excentric/', 'Excentric Labeling'), ' by Jean-Daniel Fekete and Catherine Plaisant (CHI 1999).');
 }

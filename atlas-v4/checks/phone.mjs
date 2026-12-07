@@ -1,5 +1,5 @@
 // The phone check in a Chrome over CDP: v4 at 390 x 844, dpr 3, touch, with real touch input through
-// Chrome's pipeline (CDP Input.dispatchTouchEvent). The first screen (the name and the byline straight on the map, no
+// Chrome's pipeline (CDP Input.dispatchTouchEvent). The first screen (the name alone straight on the map, no byline, no
 // bar, there at all times; the About tab's one line and two works with links, also while the data is still loading, and at 360 x 640),
 // layout, a one-finger pan and a pinch above the half sheet, a tap that pins a dot's card, the lens from its button (a
 // tap moves it, a tap on a title pins), the sheet's three stops (dragged by its head, the handle's tap, a tab's tap), a
@@ -29,7 +29,7 @@ let P = await phoneTab();
 const BASE = arg('--url', process.env.ATLAS_URL || 'http://localhost:8000/') + 'index.test.html?p=';
 const ev = (x) => P.ev(x), out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); console.log((pass ? 'pass ' : 'FAIL ') + name + ' ' + String(JSON.stringify(detail) || '').slice(0, 200)); };
 const ready = async () => { for (let k = 0; k < 150; k++) { await sleep(200); try { if (await P.ev('!!window.atlasReady')) break; } catch (e) { /* loading */ } } await sleep(1500); };
-// the first screen: the name and the byline top left, straight on the map; the About tab's start in the sheet, with its
+// the first screen: the name alone top left, straight on the map (no maker line there: it is in the sheet's foot and in About); the About tab's start in the sheet, with its
 // one line (the works count), its how-to and its works with their links. Each fully inside the viewport and the top
 // element at its own middle. The name is a button of its own (the way back to the start), so it is the top element at
 // its middle like the rest: nothing is drawn over the words.
@@ -37,45 +37,53 @@ const FIRST = `(() => {
   const vis = (el) => { if (!el) return null; const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2), cs = getComputedStyle(el);
     return { y: [Math.round(r.top), Math.round(r.bottom)], x: [Math.round(r.left), Math.round(r.right)], on: r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && cs.visibility === 'visible' && +cs.opacity === 1 && !!t && (t === el || el.contains(t)), text: el.textContent.trim().slice(0, 60), href: el.href || '' }; };
   const sel = document.querySelector('.tab[aria-selected="true"]');
-  return { loading: document.body.classList.contains('loading'), name: vis(document.querySelector('.topbar .name')), by: vis(document.querySelector('.topbar .byline')), tab: sel ? sel.dataset.tab : '', echoes: document.querySelectorAll('.echo, #entry[data-entry="e"]').length,
+  return { loading: document.body.classList.contains('loading'), name: vis(document.querySelector('.topbar .name')), by: document.querySelectorAll('.topbar .byline').length, maker: [...document.querySelectorAll('body *')].filter((el) => !el.closest('#panel') && !el.children.length && /Peter Kun/.test(el.textContent) && (() => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.bottom > 0 && r.top < 140 && cs.visibility === 'visible' && cs.display !== 'none'; })()).map((el) => el.textContent.trim()), tab: sel ? sel.dataset.tab : '', echoes: document.querySelectorAll('.echo, #entry[data-entry="e"]').length,
     line: vis(document.querySelector('#entry .entry-line')), how: vis(document.querySelector('#entry .start-how')),
     links: [...document.querySelectorAll('#entry .door a.item-title')].slice(0, 3).map((a) => vis(a)), sheet: Math.round(document.getElementById('panel').getBoundingClientRect().height), find: parseFloat(getComputedStyle(document.getElementById('find')).fontSize),
     meta: document.querySelector('meta[name=viewport]').content, sw: document.documentElement.scrollWidth }; })()`;
-const firstOk = (F, n) => F.name && F.name.on && F.name.text === 'Discourse Atlas' && F.name.x[0] <= 20 && F.name.y[0] <= 16 && F.by && F.by.on && F.by.text === 'by Peter Kun' && /^https:\/\/peterkun\.com\/?$/.test(F.by.href) && F.by.x[0] === F.name.x[0] && F.by.y[0] >= F.name.y[1] - 1
+const firstOk = (F, n) => F.name && F.name.on && F.name.text === 'Discourse Atlas' && F.name.x[0] <= 20 && F.name.y[0] <= 16 && F.by === 0 && F.maker.length === 0
   && F.tab === 'about' && F.echoes === 0 && F.line && F.line.on && /^[\d,]+ works from HCI research and AI builders, on one map\.$/.test(F.line.text) && F.how && F.how.on && F.links.filter((l) => l.on && /^https?:/.test(l.href)).length >= n;
 // while the data is still on its way (its request blocked here): the same list, as plain HTML
 await P.send('Network.enable'); await P.send('Network.setBlockedURLs', { urls: ['*atlas.v1*'] });
 await P.send('Page.navigate', { url: BASE + Date.now() }); await sleep(3000);
-{ const F = await ev(FIRST); ok('while the data loads (its request blocked): the name and the byline on the map, the About tab’s one line, its how-to and two works with links are on the first screen; no echoes', F.loading && firstOk(F, 2), F); }
+{ const F = await ev(FIRST); ok('while the data loads (its request blocked): the name alone on the map (no byline), the About tab’s one line, its how-to and two works with links are on the first screen; no echoes', F.loading && firstOk(F, 2), F); }
 await P.send('Network.setBlockedURLs', { urls: [] }); errs.length = 0;   // the blocked request's own failure is this check's doing
 // a fresh visit, nothing tapped
 await P.send('Page.navigate', { url: BASE + Date.now() }); await ready();
 { const F = await ev(FIRST);
-  ok('first screen on a fresh visit at 390 x 844: the name and the byline on the map, the sheet at half on its About tab with the one line, the how-to and two works with links; no echoes', !F.loading && firstOk(F, 2) && F.sheet >= 300 && F.sheet <= 440 && F.sw <= 390, F);
+  ok('first screen on a fresh visit at 390 x 844: the name alone on the map (no byline, no “Peter Kun” over the map), the sheet at half on its About tab with the one line, the how-to and two works with links; no echoes', !F.loading && firstOk(F, 2) && F.sheet >= 300 && F.sheet <= 440 && F.sw <= 390, F);
   ok('the platform floor: the find field at 16 px or more, viewport-fit=cover and no zoom lock in the viewport meta', F.find >= 16 && /viewport-fit=cover/.test(F.meta) && !/maximum-scale|user-scalable/.test(F.meta), [F.find, F.meta]);
-  // no header row: the name and the byline are written on the map, and the find field floats beside them
+  // no header row: the name is written on the map alone, and the find field floats beside it
   { const T = await ev(`(() => { const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); }, cs = (el, ps) => getComputedStyle(el, ps), at = (x, y) => document.elementFromPoint(x, y);
       const run = (el) => { const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2; let a = -1, b = -1; for (let y = 0; y <= 120; y++) { if (at(x, y) === el) { if (a < 0) a = y; b = y; } else if (a >= 0) break; } return [a, b + 1]; };
-      const bar = document.querySelector('.topbar'), br = bar.querySelector('.brand'), nm = bar.querySelector('.name'), by = bar.querySelector('.byline'), fb = document.getElementById('fbar'), b = cs(bar), f = cs(fb), q = R(by), x = document.getElementById('f-x');
-      return { bg: b.backgroundColor, img: b.backgroundImage, border: [b.borderTopWidth, b.borderBottomWidth], shadow: b.boxShadow, blur: b.backdropFilter || 'none', brandBg: cs(br).backgroundColor + '|' + cs(nm).backgroundColor + '|' + cs(by).backgroundColor, halo: cs(br).textShadow !== 'none',
-        name: R(nm), by: q, rel: by.rel, target: by.target, href: by.href, font: [parseFloat(cs(nm).fontSize), parseFloat(cs(by).fontSize)], fam: cs(nm).fontFamily + '|' + cs(by).fontFamily,
+      const bar = document.querySelector('.topbar'), br = bar.querySelector('.brand'), nm = bar.querySelector('.name'), fb = document.getElementById('fbar'), b = cs(bar), f = cs(fb), q = R(nm), x = document.getElementById('f-x');
+      return { bg: b.backgroundColor, img: b.backgroundImage, border: [b.borderTopWidth, b.borderBottomWidth], shadow: b.boxShadow, blur: b.backdropFilter || 'none', brandBg: cs(br).backgroundColor + '|' + cs(nm).backgroundColor, halo: cs(br).textShadow !== 'none',
+        name: R(nm), brandKids: [...br.children].map((e) => e.className), font: parseFloat(cs(nm).fontSize), fam: cs(nm).fontFamily,
         /* each one's finger band, read where a finger would land: the rows of the screen at its middle that give that element */
-        nameBand: run(nm), byBand: run(by), nameOwn: (() => { const n = R(nm); for (let x = n[0] + 1; x < n[2]; x += 6) for (let y = n[1] + 1; y < n[3]; y += 3) if (at(x, y) !== nm) return false; return true; })(),
+        nameBand: run(nm), nameOwn: (() => { const n = R(nm); for (let x = n[0] + 1; x < n[2]; x += 6) for (let y = n[1] + 1; y < n[3]; y += 3) if (at(x, y) !== nm) return false; return true; })(),
         under: atlasDrawn().filter((L) => (L.kind === 'r' || L.kind === 't') && L.x - L.w / 2 < q[2] && L.x + L.w / 2 > q[0] && L.y - L.h / 2 < q[3] && L.y + L.h / 2 > q[1]).map((L) => L.text),
         fbar: R(fb), fbg: f.backgroundColor, fborder: f.borderTopWidth, fradius: parseFloat(f.borderTopLeftRadius), fshadow: f.boxShadow !== 'none', x: x.hidden || !x.getClientRects().length,
         gl: R(document.getElementById('gl')), attrib: cs(document.getElementById('attrib')).display, corner: at(3, 3) === nm ? 'name' : (at(3, 3) || {}).id || '', bandBg: cs(nm, '::after').backgroundColor }; })()`);
     const clear = (c) => c.split('|').every((v) => v === 'rgba(0, 0, 0, 0)' || v === 'transparent');
-    ok('no header row on a phone: no bar, no background, border or shadow behind the name; “Discourse Atlas” top left straight on the map with a text halo, “by Peter Kun” under it in smaller type, linked to peterkun.com in a new tab; the name takes every tap on its own words, with a finger band up to the screen’s edge; the link’s 44 px band starts under the name and runs down, so the two never overlap, and no name or word of the map stands under it; the find field floats right of the name on the same row (its own surface, a hairline, round ends, a soft shadow; no X while nothing is open); the map runs to the top edge',
+    ok('no header row on a phone: no bar, no background, border or shadow behind the name; “Discourse Atlas” alone top left straight on the map with a text halo (no byline under it); the name takes every tap on its own words, with a finger band from the screen’s edge to just under its words, and no name or word of the map stands under it; the find field floats right of the name on the same row (its own surface, a hairline, round ends, a soft shadow; no X while nothing is open); the map runs to the top edge',
       clear(T.bg) && T.img === 'none' && T.border.every((w) => parseFloat(w) === 0) && T.shadow === 'none' && T.blur === 'none' && clear(T.brandBg) && T.halo
-      && T.name[0] >= 8 && T.name[0] <= 20 && T.name[1] >= 4 && T.name[1] <= 16 && T.by[0] === T.name[0] && T.by[1] >= T.name[3] - 0.5 && T.font[1] < T.font[0] && T.font[1] >= 12 && !/Inter/.test(T.fam)
-      && /^https:\/\/peterkun\.com\/?$/.test(T.href) && /\bauthor\b/.test(T.rel) && /\bnoopener\b/.test(T.rel) && T.target === '_blank' && T.nameOwn && T.nameBand[0] === 0 && T.nameBand[1] >= T.name[3] && T.nameBand[1] <= T.byBand[0] /* the name's band ends where the link's begins */
-      && T.byBand[0] >= T.name[3] - 0.5 && T.byBand[1] - T.byBand[0] >= 44 && T.byBand[1] <= 84 && T.by[2] <= T.fbar[0] && T.under.length === 0 /* the link's band runs down over the map's corner: the map's names keep out of it */
-      && T.fbar[0] >= T.name[2] + 8 && T.fbar[2] <= 390 - 8 && T.fbar[1] < T.by[3] && T.fbar[3] > T.name[1] && T.fbar[3] - T.fbar[1] >= 44 && !clear(T.fbg) && parseFloat(T.fborder) > 0 && parseFloat(T.fborder) <= 1 && T.fradius >= 12 && T.fshadow && T.x
+      && T.name[0] >= 8 && T.name[0] <= 20 && T.name[1] >= 4 && T.name[1] <= 16 && T.brandKids.join(',') === 'name' && T.font >= 16 && !/Inter/.test(T.fam)
+      && T.nameOwn && T.nameBand[0] === 0 && T.nameBand[1] >= T.name[3] && T.nameBand[1] <= T.name[3] + 6 /* the name's band: from the screen's edge to just under its words */ && T.under.length === 0
+      && T.fbar[0] >= T.name[2] + 8 && T.fbar[2] <= 390 - 8 && T.fbar[1] < T.name[3] && T.fbar[3] > T.name[1] && T.fbar[3] - T.fbar[1] >= 44 && !clear(T.fbg) && parseFloat(T.fborder) > 0 && parseFloat(T.fborder) <= 1 && T.fradius >= 12 && T.fshadow && T.x
       && T.gl[1] === 0 && (['gl', 'ov'].includes(T.corner) || (T.corner === 'name' && clear(T.bandBg))) /* the screen's corner is the map, or the name's own finger band: clear, nothing drawn */ && T.attrib === 'none', T); }
   await P.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 3, mobile: true }); await sleep(900);
   const G = await ev(FIRST);
-  ok('first screen at 360 x 640: the name and the byline on the map, the About tab’s one line, its how-to and one work with its link', firstOk(G, 1) && G.sw <= 360, G);
+  ok('first screen at 360 x 640: the name alone on the map (no byline), the About tab’s one line, its how-to and one work with its link', firstOk(G, 1) && G.sw <= 360, G);
   await P.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true }); await sleep(600); }
+// the start's picks apart from one another (a pick's label reads with its own title, not with the pick above), and the
+// Filters list in three depths with each kind clear of the kind above, as a finger sees them at 390 x 844
+{ const S1 = await ev(`atlasDo.sepAudit()`);
+  await ev(`document.getElementById('tab-sources').click(); 1`); await sleep(700); const S2 = await ev(`atlasDo.sepAudit()`);
+  await ev(`document.getElementById('tab-about').click(); 1`); await sleep(500);
+  ok('the start’s picks on a phone: the picks stand apart (each gap between two picks over 8 px more than any gap inside a pick), so each label sits with its own title',
+    !!S1.doors && S1.doors.ok && S1.doors.between.length >= 1, S1.doors);
+  ok('the Filters list on a phone in three depths from the data: kinds as heads, their sources one step in, AI Engineer’s events a step further (each step 12 px or more), every checkbox of a depth in one column, children under their parent, the counts in one column, each row 44 px tall or more, each kind well clear of the kind above it',
+    !!S2.list && S2.list.ok && S2.list.sepOk && S2.list.levels[2] > 0 && S2.list.minRowH >= 44, S2.list); }
 await P.send('Page.navigate', { url: BASE + Date.now() + '#in=0' }); await ready();
 const touch = (type, pts) => P.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id, radiusX: 4, radiusY: 4, force: 1 })) });
 const shot = argv.includes('--no-shots') ? async () => {} : async (name) => { const s = await P.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, 'phone-' + name + '.png'), Buffer.from(s.data, 'base64')); };
@@ -91,14 +99,14 @@ const L = await ev(`(() => { const de = document.documentElement, p = document.g
   return { sw: de.scrollWidth, sh: de.scrollHeight, iw: innerWidth, ih: innerHeight, panel: [p.left, p.top, p.right, p.bottom], gl: [g.left, g.top, g.right, g.bottom], time: getComputedStyle(document.getElementById('time')).display, zoom: [z.left, z.right, z.bottom, z.top], zn: [...document.querySelectorAll('#zoomctl button')].filter((b) => b.offsetWidth).map((b) => b.id || b.dataset.z).join(','), fbar: [f.left, f.right], jig: getComputedStyle(document.getElementById('jig')).display, dpr: atlasState().dpr, cw: atlasState().cw }; })()`);
 ok('layout at 390 x 844: no page scroll, the map fills the stage from the top edge, the panel a sheet at its half stop at the bottom, the time strip away until asked for, the three map buttons (Lens, Fit, time) under the top row and above the sheet, the jig closed',
   L.sw <= 390 && L.sh <= 844 && L.gl[0] === 0 && L.gl[1] === 0 && Math.abs(L.gl[2] - 390) < 1 && L.panel[0] === 0 && Math.abs(L.panel[2] - 390) < 1 && Math.abs(L.panel[3] - 844) < 1 && L.panel[3] - L.panel[1] >= 300 && L.panel[3] - L.panel[1] <= 440 && L.time === 'none' && L.zn === 'tool-lens,fit,time-open' && L.zoom[0] >= 0 && L.zoom[1] <= 390 && L.zoom[3] >= 54 && L.zoom[2] <= L.panel[1] && L.fbar[0] >= 0 && L.fbar[1] <= 390 && L.jig === 'none', L);
-// the maker line: the byline under the name, linked, off the find field, the map buttons, the sheet and its handle;
-// the corner line that stood beside the buttons is not drawn on a phone (the sheet's foot keeps the full line)
-{ const A = await ev(`(() => { const by = document.querySelector('.topbar .byline'), R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, r = R(by);
-    const hit = (q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1];
-    return { text: by.innerText.replace(/\\s+/g, ' ').trim(), href: by.href, r, attrib: getComputedStyle(document.getElementById('attrib')).display, panel: R(document.getElementById('panel')), zoom: R(document.getElementById('zoomctl')),
-      touches: ['fbar', 'zoomctl', 'panel', 'grab', 'panel-tab'].filter((id) => hit(R(document.getElementById(id)))), top: document.elementFromPoint((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) === by }; })()`);
-  ok('the maker line on a phone: “by Peter Kun” under the name, linked to peterkun.com, off the find field, the map buttons, the sheet and its handle; no maker line beside the map buttons',
-    A.text === 'by Peter Kun' && /^https:\/\/peterkun\.com\/?$/.test(A.href) && A.r[0] >= 0 && A.r[2] <= A.zoom[0] && A.r[3] <= A.zoom[1] && A.r[3] <= A.panel[1] && !A.touches.length && A.top && A.attrib === 'none', A); }
+// the maker line on a phone: not over the map (no byline under the name, no corner line beside the buttons); it is in
+// the sheet's foot (checked with the foot below) and in About's part on code, data and contact
+{ const A = await ev(`(() => { const m = document.getElementById('about-maker'), a = m && m.querySelector('a');
+    return { by: document.querySelectorAll('.byline').length, attrib: getComputedStyle(document.getElementById('attrib')).display,
+      onMap: [...document.querySelectorAll('body *')].filter((el) => !el.closest('#panel') && !el.children.length && /Peter Kun/.test(el.textContent) && el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.textContent.trim()),
+      about: m ? m.textContent.replace(/\\s+/g, ' ').trim() : '', href: a ? a.href : '' }; })()`);
+  ok('the maker line on a phone: no byline and no “Peter Kun” anywhere over the map, no maker line beside the map buttons; About says “Made by Peter Kun and his agent buddies.” with the name linked to peterkun.com',
+    A.by === 0 && A.onMap.length === 0 && A.attrib === 'none' && A.about === 'Made by Peter Kun and his agent buddies.' && /^https:\/\/peterkun\.com\/?$/.test(A.href), A); }
 // one-finger pan, on the map above the half sheet
 let s0 = await st();
 await drag(200, 200, 260, 250, 12);
@@ -190,7 +198,7 @@ const toPeek = async () => { await ev(`document.getElementById('card-close') && 
 // the find field's own X, the Focus tab's mark, the sheet, and the map's buttons and labels around the row
 const chips = () => ev(`(() => { const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); }, top = (el) => { const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!t && (t === el || el.contains(t)); };
   const row = document.getElementById('chips'), on = !row.hidden && getComputedStyle(row).visibility === 'visible' && row.getClientRects().length === 1, t = document.getElementById('tab-focus'), x = document.getElementById('f-x'), xOff = x.hidden && !x.getClientRects().length, s = atlasState(), f = document.getElementById('find'),
-    nm = document.querySelector('.topbar .name'), by = document.querySelector('.topbar .byline'), num = t.querySelector('.num'), mk = getComputedStyle(num, '::after'), dot = getComputedStyle(num, '::before'), c = document.getElementById('card'), q = on ? R(row) : null, z = document.getElementById('zoomctl');
+    nm = document.querySelector('.topbar .name'), by = document.querySelector('.byline'), num = t.querySelector('.num'), mk = getComputedStyle(num, '::after'), dot = getComputedStyle(num, '::before'), c = document.getElementById('card'), q = on ? R(row) : null, z = document.getElementById('zoomctl');
   const ink = (() => { const e = document.createElement('i'); e.style.color = 'var(--ink)'; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; })();
   return { row: q, kids: row.children.length,
     chips: on ? [...row.children].map((e) => { const n = e.querySelector('.an'), r = R(e), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, own = (y) => { const h = document.elementFromPoint(cx, y); return !!h && (h === e || e.contains(h)); };
@@ -208,17 +216,16 @@ const chips = () => ev(`(() => { const R = (el) => { const r = el.getBoundingCli
     inField: document.querySelectorAll('#fbar .fchip, #fbar .fq, #fbar .achip, #fbar .lchip, #f-chips, #f-lenses').length, fx: xOff ? '' : x.getAttribute('aria-label') || '?', fbarLabel: document.getElementById('fbar').getAttribute('aria-label'), fxr: xOff ? null : R(x), fxTop: !xOff && top(x), fxIcon: x.querySelectorAll('svg').length, fxWords: x.innerText.trim(),
 /* the Focus tab's mark: its count in ink and a medium weight, one rule under it (2 px or less, as wide as the count), and no dot */
     mark: t.classList.contains('is-new'), markDot: dot.content !== 'none' && dot.content !== 'normal', markInk: getComputedStyle(num).color === ink && getComputedStyle(num).fontWeight === '500', markRule: mk.content !== 'none' && mk.content !== 'normal' && parseFloat(mk.height) > 0 && parseFloat(mk.height) <= 2 && Math.abs(parseFloat(mk.width) - num.getBoundingClientRect().width) < 1, markAnim: [mk.animationName, mk.animationDuration, mk.animationIterationCount].join(' '), tabText: t.textContent.replace(/\\s+/g, ' ').trim(),
-    name: nm.getClientRects().length, by: by.getClientRects().length, nameR: R(nm), byR: R(by), byW: (() => { const g = document.createRange(); g.selectNodeContents(by); const b = g.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v * 10) / 10); })(),
-    /* the name and the maker's link still take a tap at their own words (a chip may reach over the lower part of the link's finger band, never its words) */
-    wordsHit: (() => { const at = (el) => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), t = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); return !!t && (t === el || el.contains(t)); }; return at(nm) && (!by.getClientRects().length || at(by)); })(), fbar: R(document.getElementById('fbar')), zoom: R(z), zoomOn: getComputedStyle(z).visibility === 'visible', panel: R(document.getElementById('panel')), card: c && !c.hidden && c.getClientRects().length ? R(c) : null,
+    name: nm.getClientRects().length, by: by ? by.getClientRects().length : 0, nameR: R(nm),
+    /* the name still takes a tap at its own words */
+    wordsHit: (() => { const at = (el) => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), t = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); return !!t && (t === el || el.contains(t)); }; return at(nm); })(), fbar: R(document.getElementById('fbar')), zoom: R(z), zoomOn: getComputedStyle(z).visibility === 'visible', panel: R(document.getElementById('panel')), card: c && !c.hidden && c.getClientRects().length ? R(c) : null,
     sheet: s.sheet, mapTag: s.tag, focus: s.focus, title: s.title, src: s.src.join(','), range: document.getElementById('win-text').textContent, picked: s.picked >= 0, val: f.value, typing: document.activeElement === f, list: !document.getElementById('opts').hidden, w: innerWidth, sw: document.documentElement.scrollWidth }; })()`);
 const kinds = (q) => q.chips.map((c) => c.kind).join(',');
 // the Focus tab's mark, whole: the class, the count in ink at a medium weight, the rule under it, and no dot
 const marked = (q) => q.mark && q.markInk && q.markRule && !q.markDot;
 // the row's lines of chips, top to bottom
 const lines = (q) => { const m = new Map(); for (const c of q.chips) { const k = Math.round(c.r[1]); m.set(k, [...(m.get(k) || []), c]); } return [...m.values()]; };
-// the row as it has to stand at a screen W wide: under the top row (under the field and the name; the byline gives way while the row shows, since its
-// finger band would reach into the row), each line centred within 2 px, every chip one labelled button at least 40 px tall (44 px with its finger band) and
+// the row as it has to stand at a screen W wide: under the top row (under the field and the name; no byline anywhere), each line centred within 2 px, every chip one labelled button at least 40 px tall (44 px with its finger band) and
 // 44 px wide, on top at its middle, at its four corners and all along its top edge (nothing of the top row reaches into it), at least
 // 8 px from each edge, its name on one line or two; nothing the map drew under a chip, no name or title in the row's band, the map's buttons under it
 // (while they show: they give way to a pinned card that leaves them no room), a pinned card under it too
@@ -272,7 +279,7 @@ await toPeek(); await ev(`atlasDo.view(1, 0.5, 0.5); 1`); await sleep(500);
 const w = await ev(`(() => { const r = document.getElementById('gl').getBoundingClientRect(); const L = atlasDrawn().filter((q) => q.kind === 't' && q.x > 40 && q.x < 350 && q.y > 120 && q.y < 600)[0]; return L && { x: L.x, y: L.y, text: L.text }; })()`);
 if (w) { await tap(Math.round(w.x), Math.round(w.y)); await sleep(500); }
 const f1 = await ev(`atlasState().focus`), wc = await chips();
-ok('a tap on a word opens its spot: its chip stands in the row under the top row, not in the find field (the field holds no chip and shows no X); the name stays where it is, the field beside it, and the byline gives way while the chip shows',
+ok('a tap on a word opens its spot: its chip stands in the row under the top row, not in the find field (the field holds no chip and shows no X); the name stays where it is, the field beside it, and no byline shows',
   w && /^s\d+\|$/.test(f1) && wc.name === 1 && wc.by === 0 && wc.fbar[0] >= wc.nameR[2] + 8 && kinds(wc) === 'where' && rowOk(wc, 390) && wc.inField === 0 && wc.fx === '', [w && w.text, f1, wc.chips]);
 await settled();
 { const low = await sheet(); await tapOn('.tab[data-tab="focus"]'); await settled();
@@ -457,7 +464,7 @@ await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the rang
     r1.range === 'All time' && r1.src === 'news' && r1.focus === place && r1.picked && kinds(r1) === 'where,src' && rowOk(r1, 390)
     && r2.src === '' && r2.range === 'All time' && r2.focus === place && r2.picked && kinds(r2) === 'where' && rowOk(r2, 390)
     && !r3.picked && r3.focus === place && kinds(r3) === 'where' && r4.focus === '|' && r4.src === '' && r4.range === 'All time' && r4.row === null && r4.kids === 0
-    && [r1, r2].every((q) => !q.zoomOn || (!!q.card && apart(q.zoom, q.card) && (!q.row || apart(q.zoom, q.row)))) && r3.zoomOn && r4.zoomOn && cleared.sheet === 1 && [r1, r2, r3, r4].every((q) => q.sheet === cleared.sheet && q.name === 1 && q.by === (q.row ? 0 : 1) && q.fbar[0] >= 140 && q.fx === '' && q.inField === 0),
+    && [r1, r2].every((q) => !q.zoomOn || (!!q.card && apart(q.zoom, q.card) && (!q.row || apart(q.zoom, q.row)))) && r3.zoomOn && r4.zoomOn && cleared.sheet === 1 && [r1, r2, r3, r4].every((q) => q.sheet === cleared.sheet && q.name === 1 && q.by === 0 && q.fbar[0] >= 140 && q.fx === '' && q.inField === 0),
     [cleared, r1, r2, r3, r4].map((q) => [kinds(q), q.focus, q.src, q.range, q.picked, q.sheet, q.name, q.zoomOn]));
   // the other order of the two filters (the sources first, the range later), then a phrase beside a place
   await tapOn('.tab[data-tab="sources"]'); await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
@@ -505,9 +512,9 @@ const fx = () => ev(`(() => { const b = document.getElementById('f-x'); return b
   const home = a0.view;
   await fresh('#pl=c3a'); const n0 = await where();
   { const g = await rect('.topbar .name'); await tap(Math.round(g.x + g.w / 2), Math.round(g.y + g.h / 2)); } await sleep(1300); const n1 = await where();
-  { const g = await rect('.topbar .name'); await tap(Math.round(g.x + 6), Math.round(g.y + g.h - 2)); } await sleep(700); const n2 = await where();   // its lower edge, next to the byline: still the name
+  { const g = await rect('.topbar .name'); await tap(Math.round(g.x + 6), Math.round(g.y + g.h - 2)); } await sleep(700); const n2 = await where();   // its lower edge: still the name
   const near = (a, b) => Math.abs(a[0] - b[0]) / b[0] < 0.02 && Math.abs(a[1] - b[1]) < 0.02 * Math.max(1, Math.abs(b[1])) + 2 && Math.abs(a[2] - b[2]) < 0.02 * Math.max(1, Math.abs(b[2])) + 2;
-  ok('a tap on the name “Discourse Atlas” goes back to the start: the place is cleared, the About tab with the start at half, the map fitted as on a fresh visit; the page does not leave (the name never opens the byline’s link)',
+  ok('a tap on the name “Discourse Atlas” goes back to the start: the place is cleared, the About tab with the start at half, the map fitted as on a fresh visit; the page does not leave (the name is no link out)',
     /^c\d+\|$/.test(n0.focus) && n0.name === 1 && n1.focus === '|' && n1.tab === 'about' && n1.entry === 'start' && n1.stop === 1 && near(n1.view, home) && n1.page === 'index.test.html' && n1.name === 1 && n2.page === 'index.test.html' && n2.focus === '|' && n2.tab === 'about',
     { before: [n0.focus, n0.tab], after: [n1.focus, n1.tab, n1.entry, n1.stop, n1.page], view: n1.view, home }); }
 // nothing raises the sheet by itself: at its lowest stop a chip's tap, the browser's Back and Forward and a find result all leave it there.
@@ -682,10 +689,10 @@ const lensBad = (A) => { const ov = (a, b) => !!a && !!b && a[0] < b[2] && b[0] 
   for (let a = 0; a < A.hits.length; a++) for (let b = a + 1; b < A.hits.length; b++) if (ov(A.hits[a].box, A.hits[b].box)) bad.push(A.hits[a].id + ' on ' + A.hits[b].id);
   if (A.card && (ov(A.card, A.ctl) || (A.sheet && A.card[3] > A.sheet[1] + 0.5))) bad.push('the card under the buttons or the sheet');
   return bad; };
-const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || A.stats.line.endsWith(' · ' + A.named + ' listed')) && Math.abs(A.Rd - A.R) < 0.01
-  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ listed)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
+const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || A.stats.line.endsWith(' · ' + A.named + ' nearest the centre listed')) && A.ringsMatch && A.ringed === A.named && Math.abs(A.Rd - A.R) < 0.01
+  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ nearest the centre listed)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
   && ((A.card[1] >= A.y + A.Rd && A.card[1] - (A.y + A.Rd) <= 12) || (A.card[3] <= A.y - A.Rd && (A.y - A.Rd) - A.card[3] <= 12));
-const lensBrief = (A) => ({ at: [Math.round(A.x), Math.round(A.y)], R: A.R, Rd: Math.round(A.Rd * 10) / 10, n: A.n, inCircle: A.inDrawn, named: A.named, unnamedInCircle: A.unnamedInDrawn, nearer: A.nearer, line: A.stats.line, card: A.card && A.card.map(Math.round),
+const lensBrief = (A) => ({ at: [Math.round(A.x), Math.round(A.y)], R: A.R, Rd: Math.round(A.Rd * 10) / 10, n: A.n, inCircle: A.inDrawn, named: A.named, unnamedInCircle: A.unnamedInDrawn, nearer: A.nearer, ringed: [A.ringed, A.ringsMatch], line: A.stats.line, card: A.card && A.card.map(Math.round),
   sides: [A.hits.filter((h) => h.side < 0).length, A.hits.filter((h) => h.side > 0).length], ownSide: A.hits.filter((h) => h.side === h.dotSide).length, crossings: A.crossings, bad: lensBad(A),
   maxLead: Math.round(Math.max(0, ...A.hits.map((h) => h.lead.reduce((a, q, k) => a + (k ? Math.hypot(q[0] - h.lead[k - 1][0], q[1] - h.lead[k - 1][1]) : 0), 0)))) });
 for (const [w, h] of [[390, 844], [360, 640]]) {
@@ -693,7 +700,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
   await tapOn('#tool-lens'); await sleep(2000);   // the Lens button: the sheet goes to its peek; the hint has gone
   const g = await ev(`atlasDo.lensAudit()`), top = g.top, low = g.sheet[1] - 30, mid = (top + low) / 2, at = async (x, y) => ev(`(atlasDo.lensAt(${x}, ${y}), atlasDo.lensAudit())`);
   const C = await at(w / 2, mid), E = await at(w - 48, mid), T = await at(w * 0.45, top + 30), Bt = await at(w * 0.3, low - 30);
-  ok(`the lens on a phone at ${w} x ${h}, in the middle of a place: the labels stand on both sides, each on its own dot’s side; no two leaders cross; no label under the buttons, the chips, the find field, the place’s tag, the card or the sheet; no leader behind the card or longer than 180 px; the works nearest the centre are named (the card says how many when fewer than are inside); the circle keeps its size wherever it goes; the card is one line, at most 30 px tall, no wider than its words, just under or over the rim`,
+  ok(`the lens on a phone at ${w} x ${h}, in the middle of a place: the labels stand on both sides, each on its own dot’s side; no two leaders cross; no label under the buttons, the chips, the find field, the place’s tag, the card or the sheet; no leader behind the card or longer than 180 px; the works nearest the centre are named, and their dots, only theirs, are ringed (the card says “N nearest the centre listed” when fewer than are inside); the circle keeps its size wherever it goes; the card is one line, at most 30 px tall, no wider than its words, just under or over the rim`,
     lensOk(C) && C.named >= 6 && C.hits.some((q) => q.side < 0) && C.hits.some((q) => q.side > 0) && C.hits.every((q) => q.side === q.dotSide) && [C, E, T, Bt].every((A) => Math.abs(A.Rd - C.Rd) < 0.01), lensBrief(C));
   ok(`the lens on a phone at ${w} x ${h}, near the right edge, near the top and near the bottom: the same rules hold (a side without room hands its labels to the other; leaders never cross, never run behind the card and are 180 px at most; nothing under the buttons, the chips, the tag, the card or the sheet); the circle stays inside the open map, under the chips and over the sheet`,
     [E, T, Bt].every(lensOk) && [E, T, Bt].every((A) => A.named >= 3 && A.y - A.Rd >= A.top - 0.5 && (!A.sheet || A.y + A.Rd <= A.sheet[1])) && E.hits.every((q) => q.side < 0), [E, T, Bt].map(lensBrief));
@@ -812,6 +819,25 @@ for (const [w, h, touch, hash, why] of [[844, 390, true, '#pl=c3a&l=p:designer',
   ok(`the wide layout at ${w} x ${h} with ${why}: the intro, the legend, the place’s tag, the time strip, the map’s buttons and the chips do not meet one another; the tag, the strip and the buttons all show`,
     !bad.length && !!c.tag && !!c.time && !!c.zoomctl && c.chips.length >= 3, { shown: keys, chips: c.chips.length, bad });
 }
+// the legend at the top right keeps clear of the panel's tab at the screen's edge (the panel closed) and of the open
+// panel, at laptop widths and on a tablet
+{ const L = [];
+  for (const [w, h] of [[1024, 768], [1280, 800], [1600, 900], [900, 700]]) {
+    await P.close().catch(() => {}); P = await openTab(B, 'about:blank', { W: w, H: h, DPR: 1, errors: errs }); await fresh('');
+    const read = () => ev(`(() => { const R = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+      const lg = document.getElementById('legend'), parts = [...lg.querySelectorAll('.lg')].filter(shown), box = parts.length ? parts.map(R).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) : null;
+      const tab = document.getElementById('panel-tab'), pn = document.getElementById('panel');
+      return { legend: shown(lg) ? box : null, fold: lg.dataset.fold || '0', tab: shown(tab) ? R(tab) : null, panel: shown(pn) && document.body.classList.contains('panel-on') ? R(pn) : null }; })()`);
+    const open = await read();
+    await ev(`document.getElementById('panel-close').click(); 1`); await sleep(700);
+    const closed = await read();
+    await ev(`document.getElementById('panel-tab').click(); 1`); await sleep(700);
+    const again = await read();
+    const apart = (a, b) => !a || !b || a[2] + 4 <= b[0] || b[2] + 4 <= a[0] || a[3] + 4 <= b[1] || b[3] + 4 <= a[1];
+    L.push({ w, h, ok: !!closed.legend && !!closed.tab && apart(closed.legend, closed.tab) && !!open.panel && apart(open.legend, open.panel) && !!again.panel && apart(again.legend, again.panel) && (w < 1200 || (!!open.legend && open.fold === '0')),
+      closed: { legend: closed.legend && closed.legend.map(Math.round), fold: closed.fold, tab: closed.tab && closed.tab.map(Math.round) }, open: { legend: open.legend && open.legend.map(Math.round), fold: open.fold, panel: open.panel && open.panel.map(Math.round) } });
+  }
+  ok('the legend keeps 4 px or more clear of the panel’s tab when the panel is closed (the legend shows then) and of the open panel, at 1024 x 768, 1280 x 800, 1600 x 900 and 900 x 700; at 1280 and wider it shows whole with the panel open', L.every((q) => q.ok), L); }
 const res = { passed: out.filter((o) => o.pass).length, steps: out, errors: errs };
 fs.writeFileSync(path.join(here, 'phone.json'), JSON.stringify(res, null, 1));
 console.log(`phone: ${res.passed} of ${out.length} pass; page errors: ${errs.length}`);

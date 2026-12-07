@@ -271,7 +271,7 @@ function paintChips() {
     const w = Math.max(...[...r.getClientRects()].map((q) => q.width));
     if (w > 0 && w < n.clientWidth - 1) n.style.width = Math.ceil(w + 1) + 'px';
   }
-  /* a phone: while chips stand under the top row, the maker's link ends its finger band above them (page.html) */
+  /* a phone: while chips stand under the top row, the intro under the name gives way to them (page.html) */
   document.body.classList.toggle('chips-on', !!list.length);
   chipsMoved();
 }
