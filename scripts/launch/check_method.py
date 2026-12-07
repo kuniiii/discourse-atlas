@@ -337,6 +337,22 @@ def recompute(work, raw):
     R["rise_sources"], R["rise_sources_all"] = B.n(len(counted)), B.n(len(set(n_now) | set(n_was)))
     now_n = sum(n_now[u] for u in counted)
     R["rise_works"] = B.n(now_n)
+    # per month, for the rule on each month and the month line: works per source and per place and source
+    m_src, m_pl = collections.Counter(), collections.Counter()
+    for i in works:
+        if E0 <= mp[i] < NM:
+            m_src[(unit(i), mp[i])] += 1; m_pl[(it["c"][i], unit(i), mp[i])] += 1
+    pl_src = collections.defaultdict(set)
+    for (c, u, m) in m_pl:
+        pl_src[c].add(u)
+    def span(c, a, b):   # the place's works in months a..b and the works the shares before give it, sources with works before
+        got = want = 0.0
+        for u in pl_src[c]:
+            if n_was[u] <= 0:
+                continue
+            for m in range(a, b + 1):
+                got += m_pl[(c, u, m)]; want += m_src[(u, m)] * c_was[(c, u)] / n_was[u]
+        return got, want
     rows = []
     for cl in A["clusters"]:
         c = cl["id"]
@@ -345,16 +361,30 @@ def recompute(work, raw):
         exp = sum(n_now[u] * x / n_was[u] for (cc, u), x in c_was.items() if cc == c and u in counted)
         naive = (sum(x for (cc, u), x in c_now.items() if cc == c) / sum(n_now.values())) / max(1e-12, sum(x for (cc, u), x in c_was.items() if cc == c) / sum(n_was.values()))
         if cl["works"] >= few and not re.match(r"Mixed\b", cl["name"], re.I) and now >= C["MIN_NOW"] and was >= C["MIN_BEFORE"] and exp > 0:
-            rows.append({"c": c, "name": cl["name"], "region": cl["region"], "now": now, "share": now / now_n, "before": exp / now_n, "rise": now / exp, "naive": naive})
+            held = sum(1 for m in range(R0, NM) if (lambda g: g[0] > g[1])(span(c, m, m)))
+            rows.append({"c": c, "name": cl["name"], "region": cl["region"], "now": now, "share": now / now_n, "before": exp / now_n, "rise": now / exp, "naive": naive, "held": held})
     rows.sort(key=lambda r: (-r["rise"], -r["now"], f"c:{r['c']}"))
     R["rise_eligible"] = B.n(len(rows))
-    chosen, regions, passed = [], set(), []
+    R["rise_held"] = B.n(sum(1 for r in rows if r["held"] == C["RECENT"]))
+    R["rise_line_from"] = B.month_name(months[E0 + C["RECENT"] - 1])
+    chosen, regions, passed, unheld = [], set(), [], []
     for r in rows:
         if len(chosen) >= C["N"]:
             break
+        if r["held"] < C["RECENT"]:
+            unheld.append((r["name"], r["held"])); continue
         if r["region"] in regions:
             passed.append(r["name"]); continue
         regions.add(r["region"]); chosen.append(r)
+    if unheld != [(p["name"], p["held"]) for p in RS["passed"] if p["why"] == "hold"]:
+        fail(f"the places that did not rise in each month: {unheld}, the picks file says {[(p['name'], p.get('held')) for p in RS['passed'] if p['why'] == 'hold']}")
+    # the month line each place draws: its rise over RECENT months at a time, against the same months before
+    for r, p in zip(chosen, RS["places"]):
+        line = [(lambda g: g[0] / g[1] if g[1] > 0 else 1)(span(r["c"], m - C["RECENT"] + 1, m)) for m in range(E0 + C["RECENT"] - 1, NM)]
+        if len(line) != len(p["months"]["rise"]) or any(abs(a - b) > 1e-4 for a, b in zip(line, p["months"]["rise"])) or abs(line[-1] - r["rise"]) > 1e-9:
+            fail(f"the month line of {r['name']} is not its rise {C['RECENT']} months at a time")
+        if (p["months"]["from"], p["months"]["to"]) != (months[E0 + C["RECENT"] - 1], months[NM - 1]):
+            fail(f"the month line of {r['name']} spans {p['months']['from']} to {p['months']['to']}")
     if [f"c:{r['c']}" for r in chosen] != [p["place"] for p in RS["places"]]:
         fail(f"the rising places are {[p['place'] for p in RS['places']]}; by the rule chapter 08 states they are {['c:%d' % r['c'] for r in chosen]}")
     if passed != [p["name"] for p in RS["passed"] if p["why"] == "region"]:

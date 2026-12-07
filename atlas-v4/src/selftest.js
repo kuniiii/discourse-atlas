@@ -453,7 +453,9 @@ window.atlasSelfTest = async function () {
         return li.dataset.place === w.place && pl.length === 1 && pl[0].textContent === w.name && pl[0].dataset.place === w.place && pl[0].getAttribute('href') === '#pl=c' + CL[+w.place.slice(2)].code
           && a.length === 1 && a[0].href === urlOf(i) && /^https?:/.test(a[0].href) && a[0].target === '_blank' && M.C[i] === +w.place.slice(2) && M.MP[i] >= NM - R.rule.RECENT
           && li.querySelector('.rise-line').textContent === w.line && /^1 in \d+ new works, up from 1 in \d+$|^[\d.]+% of new works, up from [\d.]+%$/.test(w.line)
-          && !!sp && sp.querySelectorAll('path.sp-now').length === 1 && sp.querySelectorAll('path.sp-was').length === 1 && w.months.share.length === R.rule.RECENT + R.rule.BEFORE
+          && !!sp && sp.querySelectorAll('path.sp-now').length === 1 && sp.querySelectorAll('path.sp-was').length === 1 && sp.querySelectorAll('path.sp-base').length === 1
+          && w.months.rise.length === R.rule.BEFORE + 1 && Math.abs(w.months.rise[w.months.rise.length - 1] - w.rise) < 1e-3 && w.held === R.rule.RECENT
+          && sp.outerHTML === (st.staticSparks || [])[k]
           && !!why && why.textContent === shortWhy(i); });
       const regs = new Set(want.map((w) => CL[+w.place.slice(2)].region));
       ok('the start: one line with the number of works from the data, one plain how-to, then the places rising in the last ' + (R ? R.rule.RECENT : '?') + ' months, each with its name as a link, its line and month line, and its newest strong work with its link; the first part of the About tab',

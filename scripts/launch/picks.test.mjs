@@ -440,6 +440,32 @@ test('risingRank: the floors, the places never shown, and one place per region',
   assert.ok(few.ranked.every((r) => r.now >= 30), 'MIN_NOW');
 });
 
+test('risingRank: a place rises in each of the last months or gives its turn, and its month line ends at its rise with no conference hump', async () => {
+  const { risingRank } = await import('./build_picks.mjs');
+  // "news" runs every month, 100 works a month. "burst" is 4 a month, then 30 in one new month and 2 in the next two:
+  // it rose most over the three months, but in one month only. "steady" is 4 a month, then 8 in each new month, and it
+  // is 30 of the 100 works of "conf", which meets in month 6 and again in month 13.
+  const W = [], put = (place, source, month, n) => { for (let k = 0; k < n; k++) W.push({ place, source, month }); };
+  for (let m = 0; m < 15; m++) {
+    const b = m < 12 ? 4 : m === 12 ? 30 : 2, s = m < 12 ? 4 : 8;
+    put('burst', 'news', m, b); put('steady', 'news', m, s); put('rest', 'news', m, 100 - b - s);
+  }
+  for (const m of [6, 13]) { put('steady', 'conf', m, 30); put('rest', 'conf', m, 70); }
+  const R = risingRank(W, { NM: 15, RECENT: 3, BEFORE: 12, MIN_NOW: 20, MIN_BEFORE: 40, N: 1, ok: (p) => p !== 'rest', region: (p) => p });
+  const by = Object.fromEntries(R.ranked.map((r) => [r.place, r]));
+  assert.ok(Math.abs(by.burst.rise - 34 / 12) < 1e-9 && by.burst.held === 1, 'burst: rise ' + by.burst.rise + ', held ' + by.burst.held);
+  assert.ok(Math.abs(by.steady.rise - 54 / 42) < 1e-9 && by.steady.held === 3, 'steady: rise ' + by.steady.rise + ', held ' + by.steady.held);
+  assert.deepEqual(R.passed.map((r) => [r.place, r.why]), [['burst', 'hold']]);
+  assert.deepEqual(R.chosen.map((r) => r.place), ['steady']);
+  // the month line: windows of 3 months ending in months 2 to 14, each against the same 12 months before
+  const line = R.chosen[0].series;
+  assert.equal(line.length, 13);
+  assert.ok(Math.abs(line[12] - R.chosen[0].rise) < 1e-12, 'the line ends at the rise');
+  for (let k = 0; k < 10; k++) assert.ok(Math.abs(line[k] - 1) < 1e-12, 'the year before reads 1, also the windows with the conference in them: ' + line.map((x) => x.toFixed(3)).join(' '));
+  assert.ok(Math.abs(line[10] - 16 / 12) < 1e-12 && Math.abs(line[11] - 50 / 42) < 1e-12, line.slice(10).join(' '));
+  assert.ok(!('series' in by.burst), 'only the places shown carry a line');
+});
+
 test('riseLine: one in so many, never the same number twice', async () => {
   const { riseLine } = await import('./build_picks.mjs');
   assert.equal(riseLine(78 / 2350, 43.84 / 2350), '1 in 30 new works, up from 1 in 54');
@@ -475,13 +501,18 @@ test('picks.v1.json: the rising places (the start), by the rule, from this atlas
   const again = risingRank(works, { NM: M.NM, ...RISE, ok, region: (k) => D.clusters[+k.slice(2)].region });
   assert.deepEqual(R.places.map((p) => p.place), again.chosen.map((r) => r.place));
   assert.equal(new Set(R.places.map((p) => p.region)).size, R.places.length, 'two rising places in one region');
+  assert.deepEqual(R.passed.map((p) => [p.place, p.why]), again.passed.map((r) => [r.place, r.why]));
+  for (const p of R.passed) assert.ok(p.why === 'region' || (p.why === 'hold' && p.held < RISE.RECENT), p.name);
   const rel = releaseRule(D.items.t.filter((t, v) => !M.TW[v] && PICKS_SRC(v) === 3));
   function PICKS_SRC(v) { return A.PICKS.prepare(M).SRCI[v]; }
   for (const p of R.places) {
     const r = again.chosen.find((x) => x.place === p.place);
     assert.equal(p.line, riseLine(r.share, r.before));
     assert.ok(p.now >= RISE.MIN_NOW && p.was >= RISE.MIN_BEFORE && p.works >= D.meta.few && p.rise > 1);
-    assert.equal(p.months.share.length, RISE.RECENT + RISE.BEFORE);
+    assert.equal(p.held, RISE.RECENT, p.name + ' did not rise in each of the last months');
+    assert.equal(p.months.rise.length, RISE.BEFORE + 1); assert.ok(Math.abs(p.months.rise[RISE.BEFORE] - r.rise) < 1e-4, p.name + ': the month line does not end at the rise');
+    assert.deepEqual(p.months.rise, r.series.map((x) => Math.round(x * 1e4) / 1e4));
+    assert.equal(p.months.from, D.meta.months[M.NM - RISE.BEFORE - 1]); assert.equal(p.months.to, D.meta.months[M.NM - 1]);
     assert.ok(p.top, p.name + ' has no work');
     const i = idIndex.get(p.top.id);
     assert.ok(i >= 0 && !M.TW[i] && M.C[i] === +p.place.slice(2) && M.MP[i] >= M.NM - RISE.RECENT, p.top.id + ' is no new work of ' + p.name);

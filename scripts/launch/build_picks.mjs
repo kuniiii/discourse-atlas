@@ -295,37 +295,68 @@ export function releaseRule(titles) {
    work, months as indices); o: { NM, RECENT, BEFORE, MIN_NOW, MIN_BEFORE, N, ok(place) -> may it be shown at all,
    region(place) }. Returns { now, before, sources, ranked, chosen, passed }: ranked is every place that passes the
    floors, by rise (ties: more new works, then the place's key); chosen the N shown; passed the ones above the last
-   chosen that gave their turn, with why. A place's row: now (its new works), was (its works before), share (now / all
-   new works counted), before (the share it would have from the sources' shares before), rise, naive (the rise
-   counted over all works at once, for the Method page). */
+   chosen that gave their turn, with why ('hold': not above its share before in each of the last months; 'region').
+   A place's row: now (its new works), was (its works before), share (now / all new works counted), before (the share
+   it would have from the sources' shares before), rise, naive (the rise counted over all works at once, for the Method
+   page), held (how many of the last months it was above its share before, each month counted source by source as the
+   whole window is: more works that month than the sources' works that month at the shares before would give).
+   A chosen place also has its month line, series: one value per month from the first of the BEFORE months that closes
+   RECENT months, to the last: its rise over the RECENT months up to that month against the same BEFORE months,
+   counted the same way, so the line ends at the place's rise and a conference month makes no hump. */
 export function risingRank(works, o) {
   const R0 = o.NM - o.RECENT, E0 = R0 - o.BEFORE;
   const nNow = new Map(), nWas = new Map(), rows = new Map();   // works per source in each window; per place, per source
+  const nMon = new Map(), pMon = new Map();                     // works per source per month, per place per source per month
   const add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
-  const row = (p) => { if (!rows.has(p)) rows.set(p, { place: p, inNow: new Map(), inWas: new Map() }); return rows.get(p); };
+  const addM = (m, k, mo) => { if (!m.has(k)) m.set(k, new Map()); add(m.get(k), mo); };
+  const row = (p) => { if (!rows.has(p)) rows.set(p, { place: p, inNow: new Map(), inWas: new Map(), srcs: new Set() }); return rows.get(p); };
   for (const w of works) {
+    if (w.month >= E0 && w.month < o.NM) { addM(nMon, w.source, w.month); addM(pMon, w.place + '\u0000' + w.source, w.month); row(w.place).srcs.add(w.source); }
     if (w.month >= R0 && w.month < o.NM) { add(nNow, w.source); add(row(w.place).inNow, w.source); }
     else if (w.month >= E0 && w.month < R0) { add(nWas, w.source); add(row(w.place).inWas, w.source); }
   }
   const sources = [...nNow.keys()].filter((s) => nWas.get(s) > 0);
   const counted = new Set(sources), sum = (it) => [...it].reduce((a, x) => a + x, 0);
   const NOW = sum(sources.map((s) => nNow.get(s))), NOW_ALL = sum(nNow.values()), WAS_ALL = sum(nWas.values());
+  const at = (m, k, mo) => (m.get(k) && m.get(k).get(mo)) || 0;
+  /* the place's works and the works the shares before would give it, in months a..b, over the sources with works
+     before (a source with no works in those months adds nothing to either; one the place has no work in, nothing) */
+  const window = (r, a, b) => {
+    let now = 0, exp = 0;
+    for (const s of r.srcs) {
+      if (!(nWas.get(s) > 0)) continue;
+      const x = r.inWas.get(s) || 0;
+      for (let mo = a; mo <= b; mo++) { now += at(pMon, r.place + '\u0000' + s, mo); exp += at(nMon, s, mo) * x / nWas.get(s); }
+    }
+    return { now, exp };
+  };
   for (const r of rows.values()) {
     r.now = 0; r.was = 0; r.exp = 0; r.nowAll = sum(r.inNow.values()); r.wasAll = sum(r.inWas.values());
     for (const [s, x] of r.inNow) if (counted.has(s)) r.now += x;
     for (const [s, x] of r.inWas) if (counted.has(s)) { r.was += x; r.exp += nNow.get(s) * x / nWas.get(s); }
   }
   const ranked = [...rows.values()].filter((r) => o.ok(r.place) && r.now >= o.MIN_NOW && r.was >= o.MIN_BEFORE && r.exp > 0)
-    .map((r) => ({ place: r.place, now: r.now, was: r.was, share: r.now / NOW, before: r.exp / NOW, rise: r.now / r.exp, naive: (r.nowAll / NOW_ALL) / (r.wasAll / WAS_ALL) }))
+    .map((r) => {
+      let held = 0;
+      for (let mo = R0; mo < o.NM; mo++) { const x = window(r, mo, mo); if (x.now > x.exp) held++; }
+      return { place: r.place, now: r.now, was: r.was, share: r.now / NOW, before: r.exp / NOW, rise: r.now / r.exp, naive: (r.nowAll / NOW_ALL) / (r.wasAll / WAS_ALL), held, _r: r };
+    })
     .sort((a, b) => b.rise - a.rise || b.now - a.now || String(a.place).localeCompare(String(b.place)));
   const chosen = [], passed = [], regions = new Set();
   for (const r of ranked) {
     if (chosen.length >= o.N) break;
     const g = o.region(r.place);
+    if (r.held < o.RECENT) { passed.push({ ...r, why: 'hold' }); continue; }
     if (regions.has(g)) { passed.push({ ...r, why: 'region' }); continue; }
     regions.add(g); chosen.push(r);
   }
-  return { now: NOW, before: sum(sources.map((s) => nWas.get(s))), sources: sources.length, sourcesAll: new Set([...nNow.keys(), ...nWas.keys()]).size, ranked, chosen, passed };
+  for (const r of chosen) {
+    r.series = [];
+    for (let mo = E0 + o.RECENT - 1; mo < o.NM; mo++) { const x = window(r._r, mo - o.RECENT + 1, mo); r.series.push(x.exp > 0 ? x.now / x.exp : 1); }
+  }
+  const strip = (r) => { const { _r, ...x } = r; return x; };
+  return { now: NOW, before: sum(sources.map((s) => nWas.get(s))), sources: sources.length, sourcesAll: new Set([...nNow.keys(), ...nWas.keys()]).size,
+    ranked: ranked.map(strip), chosen: chosen.map(strip), passed: passed.map(strip) };
 }
 /* "1 in 30": a share as one work in so many; when both round to the same number they are said in percent, with as
    many decimals as it takes, so a line never reads "1 in 54, up from 1 in 54" */
@@ -346,7 +377,6 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
   // the picks' on-topic test, with the shipped per-work values (as the page runs it)
   const passes = (v, c) => home[v] / H < 1 - PICKS.MIN_FIT && !!PICKS.normTitle(D.items.t[v])
     && (PICKS.topicCount(M, c.phrases, v) >= 1 || homeNear[v] / 255 >= PICKS.NEAR_WIDE - 1e-9);
-  const allMonth = new Array(NM).fill(0); for (const w of works) allMonth[w.month]++;
   const month = (m) => D.meta.months[m];
   const places = res.chosen.map((r) => {
     const c = D.clusters[+r.place.slice(2)];
@@ -359,12 +389,10 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
       if (why) { skipped.push({ id: M.ID[v], title: D.items.t[v], why, signal: M.SG[v] }); continue; }
       top = v; break;
     }
-    const n = new Array(NM).fill(0); for (const w of works) if (w.place === r.place) n[w.month]++;
-    const share = []; for (let m = E0; m < NM; m++) share.push(allMonth[m] ? Math.round(1e5 * n[m] / allMonth[m]) / 1e5 : 0);
     const r6 = (x) => Math.round(x * 1e6) / 1e6;
     return { place: r.place, name: c.name, code: c.code, region: c.region, works: c.works, now: r.now, was: r.was, share: r6(r.share), before: r6(r.before),
       rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, line: riseLine(r.share, r.before),
-      months: { from: month(E0), to: month(NM - 1), share },
+      held: r.held, months: { from: month(E0 + RISE.RECENT - 1), to: month(NM - 1), rise: r.series.map((x) => Math.round(x * 1e4) / 1e4) },
       top: top < 0 ? null : { id: M.ID[top], title: D.items.t[top], url: urlOf(top), source: PICKS.SRC[P.SRCI[top]], date: D.items.d[top], signal: M.SG[top], rank: M.RK[top], of: M.RGN[top] },
       skipped, offTopic: offTopic.length };
   });
@@ -374,9 +402,10 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
   const hnNow = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && P.SRCI[v] === 3 && M.MP[v] >= R0) hnNow.push(v);
   const relNow = hnNow.filter((v) => release(D.items.t[v])).sort((a, b) => M.SG[b] - M.SG[a]);
   return { from: month(R0), to: month(NM - 1), beforeFrom: month(E0), beforeTo: month(R0 - 1), rule: { ...RISE, MIN_WORKS: D.meta.few },
-    works: res.now, worksBefore: res.before, sources: res.sources, sourcesAll: res.sourcesAll, eligible: res.ranked.length, places,
-    passed: res.passed.map((r) => ({ place: r.place, name: name(r.place), why: r.why, rise: Math.round(r.rise * 1000) / 1000 })),
-    next: res.ranked.slice(0, 8).map((r) => ({ place: r.place, name: name(r.place), now: r.now, was: r.was, rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000 })),
+    works: res.now, worksBefore: res.before, sources: res.sources, sourcesAll: res.sourcesAll, eligible: res.ranked.length,
+    held: res.ranked.filter((r) => r.held === RISE.RECENT).length, places,
+    passed: res.passed.map((r) => ({ place: r.place, name: name(r.place), why: r.why, rise: Math.round(r.rise * 1000) / 1000, held: r.held })),
+    next: res.ranked.slice(0, 8).map((r) => ({ place: r.place, name: name(r.place), now: r.now, was: r.was, rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, held: r.held })),
     calendar: cal ? { place: cal.place, name: name(cal.place), rise: Math.round(cal.rise * 1000) / 1000, naive: Math.round(cal.naive * 1000) / 1000 } : null,
     release: { stories: hnNow.length, skipped: relNow.length, top: relNow.slice(0, 6).map((v) => ({ title: D.items.t[v], why: release(D.items.t[v]) })) } };
 }

@@ -519,8 +519,11 @@ def figure_facts(A, put, F):
     put("rise_hn", n(RS["release"]["stories"]), rj + ".release.stories (Hacker News stories of the last months)")
     put("rise_release_eg", ", ".join([f"\u201c{x['title']}\u201d" for x in RS["release"]["top"] if x["why"] == "series"][:3]),
         rj + ".release.top (the most upvoted three that are a name and a version)")
+    put("rise_held", n(RS["held"]), rj + ".held (places past the floors that rose in each of the last months)")
+    put("rise_line_from", month_name(RS["places"][0]["months"]["from"]), rj + ".places[0].months.from (the month the line's first window ends)")
     passed = [p for p in RS["passed"] if p["why"] == "region"]
     F["_rise_passed"] = [p["name"] for p in passed]   # names only: a sentence the template takes as a block
+    F["_rise_held"] = [(p["name"], p["held"]) for p in RS["passed"] if p["why"] == "hold"]
     F["_start"] = []
     for k, p in enumerate(RS["places"]):
         if not p["top"] or re.match(r"Mixed\b", p["name"], re.I):
@@ -701,6 +704,10 @@ def render(F):
         # the places that rose more than the last one shown but gave their turn to another region
         "RISE_PASSED": (" and ".join(f"<i>{html.escape(x)}</i>" for x in F["_rise_passed"]) + (" rose more than the last of them and gave its turn"
                         if len(F["_rise_passed"]) == 1 else " rose more than the last of them and gave their turns") + " that way.") if F["_rise_passed"] else "No place gave its turn that way.",
+        # the places that rose more than the last one shown but not in each of the last months
+        "RISE_HELD": (" and ".join(f"<i>{html.escape(x)}</i>" for x, _ in F["_rise_held"]) + (" rose more than the last of them over the "
+                      + F["rise_recent"] + " months, but in " + (" and ".join(sorted({str(h) for _, h in F["_rise_held"]})) + " of them only") + (", and gave its turn." if len(F["_rise_held"]) == 1 else ", and gave their turns."))
+                      if F["_rise_held"] else "No place gave its turn that way."),
         # the order in the picks file's own sentence; before that file carried one, the plain ranking
         "ECHO_ORDER": html.escape(F["_echo_order"]) if F["_echo_order"] else
         "Pairs are ranked by the sum of the two similarities, the closest first.",

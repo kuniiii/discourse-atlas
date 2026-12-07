@@ -36,6 +36,7 @@ st.tab = 'about';   // a visit starts on About: what this is, how to use it, thr
 if (location.hash && location.hash.length > 2) applyHash(location.hash, true);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;
 st.staticEntry = $('entry') ? $('entry').textContent : '';   // build.py's start, for the self test to compare
+st.staticSparks = [...document.querySelectorAll('#entry .spark svg')].map((x) => x.outerHTML);   // and its month lines, mark for mark
 paintBar(); paintLegend(); renderTimeline(); setTab(st.tab, true); renderPanel(); renderPin();
 /* a reload keeps the browser's history entry: the trail resumes at its step, so Back here and the browser's Back agree */
 if (history.state && history.state.atlas && history.state.n > 0) { hist.at = hist.top = history.state.n; }

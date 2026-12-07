@@ -131,9 +131,11 @@ const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work we
 function leanText(S) {
   const r = S.share, m = S.mapShare;
   if (!S.n) return '';
-  if (Math.abs(r - m) < 0.05) return 'About as much by researchers here as on the whole map (' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';   // kept short: a place's first screen has a word budget (checks/j1.mjs)
+  if (Math.abs(r - m) < 0.05) return 'Researchers hold about the same share here as on the whole map (' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';   // kept short: a place's first screen has a word budget (checks/j1.mjs)
   const res = r > m, a = res ? r : 1 - r, b = res ? m : 1 - m;
-  return (res ? 'Researchers lead' : 'AI builders lead') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
+  /* "lean", not "lead": the share is set against the whole map's, so the group that leans here can still be the
+     fewer (a time range or a source filter can move the map's share far from half) */
+  return (res ? 'Researchers lean' : 'AI builders lean') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
 }
 /* the what's works outside the where, by region, under the filters */
 function elsewhere(f) {

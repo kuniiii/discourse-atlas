@@ -138,18 +138,28 @@ def kfmt(n):
 START_HOW = "Each dot is one work and links to its source. Works with similar text sit close together."
 
 
-def spark(share, recent):
-    """entry.js's sparkSvg: the month line of a rising place, the same markup"""
-    W, Hh, n = 56, 16, len(share)
-    mx = max(share) or 1
-    f = lambda x: f"{x:.1f}"
-    pt = lambda k: f(1 + k * (W - 2) / (n - 1)) + " " + f(Hh - 1.5 - (Hh - 4) * share[k] / mx)
+def spark(rise, recent, mx):
+    """entry.js's sparkSvg: the month line of a rising place (its rise 3 months at a time; the hairline is the year
+    before), the same markup"""
+    W, Hh, n = 56, 16, len(rise)
+    f = lambda x: js_fixed1(x)
+    y = lambda v: f(Hh - 1.5 - (Hh - 4) * v / mx)
+    pt = lambda k: f(1 + k * (W - 2) / (n - 1)) + " " + y(rise[k])
     path = lambda a, b: "".join(("M" if k == a else " L") + pt(k) for k in range(a, b + 1))
     lx, ly = pt(n - 1).split(" ")
     return (f'<svg viewBox="0 0 {W} {Hh}" width="{W}" height="{Hh}" aria-hidden="true">'
-            f'<path class="sp-base" d="M1 {Hh - 0.5:g} L{W - 1} {Hh - 0.5:g}"/>'
+            f'<path class="sp-base" d="M1 {y(1)} L{W - 1} {y(1)}"/>'
             f'<path class="sp-was" d="{path(0, n - recent)}"/><path class="sp-now" d="{path(n - recent - 1, n - 1)}"/>'
             f'<circle class="sp-end" cx="{lx}" cy="{ly}" r="1.6"/></svg>')
+
+
+def js_fixed1(x):
+    """Number.prototype.toFixed(1): the nearest tenth to the exact value, a tie to the larger (Python rounds a tie to even)"""
+    from decimal import Decimal, ROUND_HALF_UP
+    d = Decimal(x).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return f"{d:.1f}"
+
+
 START_CLIP = 64
 
 
@@ -195,18 +205,18 @@ def static_entry(d, pk, start=True):
                f'<p class="small start-how">{esc(START_HOW)}</p>']
         R = pk.get("rising") or {}
         rows = []
-        for p in R.get("places", []):
-            # as entry.js's RISING: a place with a work in the data, never a grab-bag place
-            if not p.get("top") or p["top"]["id"] not in idx or re.match(r"Mixed\b", p["name"], re.I):
-                continue
+        # as entry.js's RISING: a place with a work in the data, never a grab-bag place; one scale for their month lines
+        shown = [p for p in R.get("places", []) if p.get("top") and p["top"]["id"] in idx and not re.match(r"Mixed\b", p["name"], re.I)]
+        mx = max([1] + [x for p in shown for x in p["months"]["rise"]])
+        for p in shown:
             i, g = idx[p["top"]["id"]], d["clusters"][int(p["place"][2:])]
             when = f'{month_name(p["months"]["from"])} to {month_name(p["months"]["to"])}'
             rows.append(f'<li class="door rise" data-place="{p["place"]}">'
                         f'<a class="placelink" href="#pl=c{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a>'
-                        f'<p class="rise-line"><span class="spark" role="img" aria-label="Its share of each month’s new works, {when}, the last {R["rule"]["RECENT"]} months in ink">'
-                        f'{spark(p["months"]["share"], R["rule"]["RECENT"])}</span><span>{esc(p["line"])}</span></p>'
+                        f'<div class="rise-body"><p class="rise-line"><span class="spark" role="img" aria-label="Its rise, {R["rule"]["RECENT"]} months at a time, {when}. The line across is the year before.">'
+                        f'{spark(p["months"]["rise"], R["rule"]["RECENT"], mx)}</span><span>{esc(p["line"])}</span></p>'
                         f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>'
-                        f'<p class="door-why">{esc(why(i))}</p></li>')
+                        f'<p class="door-why">{esc(why(i))}</p></div></li>')
         if rows:
             out.append(f'<h3 class="rise-head">Rising in the last {R["rule"]["RECENT"]} months, against the {"year" if R["rule"]["BEFORE"] == 12 else str(R["rule"]["BEFORE"]) + " months"} before</h3><ul class="start-doors">' + "".join(rows) + '</ul>')
         out.append('</section>')

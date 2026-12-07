@@ -9,7 +9,7 @@
      a  three findings by code, each one line with three place links and the top pick of the three
      b  the whole map as before: its count, its groups, its highest-signal works, the compass's examples
      c  six place links by signal, no findings: the six places whose best work stands highest in its own group
-   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, startParts, shortWhy, FINDINGS, SIX, RISING, sparkSvg. */
+   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, startParts, shortWhy, FINDINGS, SIX, RISING, sparkSvg, SPARK_MX. */
 const ENTRY_OK = ['e', 'a', 'b', 'c'], ENTRY_DEF = 'b';   // b: the Focus tab with no focus is the whole map's panel; the others (the echoes among them) open by address in a tools build
 st.entry = ENTRY_DEF;
 /* a model's grab-bag clusters ("Mixed: ...") are never a door from the entry */
@@ -146,28 +146,34 @@ const START_CLIP = 64;
 const RISING = !(PK && PK.rising) ? [] : PK.rising.places.filter((p) => p.top && ID_INDEX.has(p.top.id) && !mixedPlace(p.place))
   .map((p) => ({ ...p, kind: 'c', id: +p.place.slice(2), i: ID_INDEX.get(p.top.id) }));
 const RISE_HEAD = !(PK && PK.rising) ? '' : 'Rising in the last ' + PK.rising.rule.RECENT + ' months, against the ' + (PK.rising.rule.BEFORE === 12 ? 'year' : PK.rising.rule.BEFORE + ' months') + ' before';
-/* a month line: the place's share of each month's new works, the months before in a light line, the last months in
-   ink with a dot at the end; zero at the foot, so the line's height is the share. Numbers only: build.py draws the
-   same markup (static_entry's spark) */
-function sparkSvg(share, recent) {
-  const W = 56, Hh = 16, n = share.length, mx = Math.max(...share) || 1;
-  const pt = (k) => (1 + k * (W - 2) / (n - 1)).toFixed(1) + ' ' + (Hh - 1.5 - (Hh - 4) * share[k] / mx).toFixed(1);
+/* a month line: the place's rise over 3 months at a time (the RECENT months up to each month), counted as the line
+   beside it counts it, so it ends at the number in the words and a conference month makes no hump. The hairline across
+   is the year before (a rise of 1); the windows that end in the last months are in ink, with a dot at the end. One
+   scale for the places shown (mx: the highest value of them all), so their lines compare. Numbers only: build.py draws
+   the same markup (static_entry's spark) */
+function sparkSvg(rise, recent, mx) {
+  const W = 56, Hh = 16, n = rise.length;
+  const y = (v) => (Hh - 1.5 - (Hh - 4) * v / mx).toFixed(1);
+  const pt = (k) => (1 + k * (W - 2) / (n - 1)).toFixed(1) + ' ' + y(rise[k]);
   const path = (a, b) => { let d = ''; for (let k = a; k <= b; k++) d += (k === a ? 'M' : ' L') + pt(k); return d; };
   const [lx, ly] = pt(n - 1).split(' ');
   return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="' + W + '" height="' + Hh + '" aria-hidden="true">'
-    + '<path class="sp-base" d="M1 ' + (Hh - 0.5) + ' L' + (W - 1) + ' ' + (Hh - 0.5) + '"/>'
+    + '<path class="sp-base" d="M1 ' + y(1) + ' L' + (W - 1) + ' ' + y(1) + '"/>'
     + '<path class="sp-was" d="' + path(0, n - recent) + '"/><path class="sp-now" d="' + path(n - recent - 1, n - 1) + '"/>'
     + '<circle class="sp-end" cx="' + lx + '" cy="' + ly + '" r="1.6"/></svg>';
 }
+const SPARK_MX = Math.max(1, ...RISING.flatMap((p) => p.months.rise));
 const monthShort = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5) - 1] + ' ' + m.slice(0, 4);
 function riseRow(p) {
-  const R = PK.rising, sp = E('span', { class: 'spark', role: 'img', 'aria-label': 'Its share of each month’s new works, ' + monthShort(p.months.from) + ' to ' + monthShort(p.months.to) + ', the last ' + R.rule.RECENT + ' months in ink' });
-  sp.innerHTML = sparkSvg(p.months.share, R.rule.RECENT);
+  const R = PK.rising, sp = E('span', { class: 'spark', role: 'img', 'aria-label': 'Its rise, ' + R.rule.RECENT + ' months at a time, ' + monthShort(p.months.from) + ' to ' + monthShort(p.months.to) + '. The line across is the year before.' });
+  sp.innerHTML = sparkSvg(p.months.rise, R.rule.RECENT, SPARK_MX);
+  // the place is the parent; its line and its work sit under it, indented on a hairline, one level down
   return E('li', { class: 'door rise', dataset: { place: p.place } },
     placeLink(p),
-    E('p', { class: 'rise-line', title: 'Counted source by source: its share of each source’s new works, against that source’s works in the ' + R.rule.BEFORE + ' months before, weighted by the new works' }, sp, E('span', { text: p.line })),
+    E('div', { class: 'rise-body' },
+    E('p', { class: 'rise-line', title: 'Counted source by source: its share of each source’s new works, against that source’s works in the ' + R.rule.BEFORE + ' months before, weighted by the new works. It rose in each of the last ' + R.rule.RECENT + ' months.' }, sp, E('span', { text: p.line })),
     E('a', { class: 'item-title', href: urlOf(p.i), target: '_blank', rel: 'noopener', title: titleOf(p.i), text: CA.clip(titleOf(p.i), START_CLIP) }),
-    E('p', { class: 'door-why', text: shortWhy(p.i) }));
+    E('p', { class: 'door-why', text: shortWhy(p.i) })));
 }
 function startParts() {
   return E('section', { class: 'sec start', id: 'entry', dataset: { entry: 'start' } },
