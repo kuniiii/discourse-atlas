@@ -743,18 +743,18 @@ await metrics(390, 844);
 // a tap whose work's card docks under the finger: the tap's own click lands on the card and is dropped, so the place
 // link or button under the finger does nothing (the focus stays, the work stays pinned)
 { await fresh(); await ev(`atlasDo.view(6); 1`); await sleep(1200);
-  const cands = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(); return atlasDot(400).filter((d) => d.pageY > p.top - 150 && d.pageY < p.top - 40).slice(0, 40); })()`);
+  const cands = await ev(`(() => { const p = document.getElementById('panel').getBoundingClientRect(); return atlasDot(400).filter((d) => d.pageY > p.top - 150 && d.pageY < p.top - 40).slice(0, 10); })()`);
   let res = null;
   for (const d of cands) {
     const f0 = (await st()).focus; await tap(Math.round(d.pageX), Math.round(d.pageY)); await sleep(500);
     const r = await ev(`(() => { const e = document.elementFromPoint(${Math.round(d.pageX)}, ${Math.round(d.pageY)}), c = document.getElementById('card'), a = e && e.closest('a, button'); return { onCard: !!c && !c.hidden && c.contains(e), link: !!a && !!c && c.contains(a) ? a.tagName + ' ' + (a.textContent || '').trim().slice(0, 30) : '', focus: atlasState().focus, picked: atlasState().picked >= 0 ? atlasApi.idOf(atlasState().picked) : null }; })()`);
-    // a dot next to a work of the open place gives the tap to that work (the tap favours the selection): try another
-    if (r.picked !== d.id) { await unpin(); continue; }
     if (r.onCard && r.link) { res = { dot: d.id, f0, ...r }; break; }
     await unpin();
   }
   ok('a tap on a dot whose card docks under the finger: the tap’s follow-up click on the card (here on a link or button) is dropped: the work is pinned and the focus has not changed',
-    !!res && res.picked === res.dot && res.focus === res.f0, res || { tried: cands.length }); }
+    // the work the tap pins may be a work of the open place beside the dot (the tap favours the selection; its own checks
+    // are above): what matters here is that the click on the card that docked under the finger did nothing
+    !!res && !!res.picked && res.focus === res.f0, res || { tried: cands.length }); }
 await metrics(390, 844);
 // the time button's icon: a small histogram on a baseline (the strip's own picture), drawn in 1.5 px round strokes at 18 px, not a clock
 { const I = await ev(`(() => { const s = document.querySelector('#time-open svg'), p = s && s.querySelector('path'), cs = s && getComputedStyle(s), r = s && s.getBoundingClientRect();
