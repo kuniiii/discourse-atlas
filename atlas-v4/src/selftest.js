@@ -1151,6 +1151,20 @@ window.atlasSelfTest = async function () {
     const tl = st.titles.filter((t) => t.grp === 'focus'), tcut = tl.filter((t) => fitsIn(titleOf(t.i), TITLE_W, 2, mm, measure(t.head + ' ', 'markB')) && /…/.test(t.text) && !/…/.test(titleOf(t.i))).length;
     ok('titles in place wrap to 2 lines before an ellipsis', tl.length >= 1 && !tcut, { titles: tl.length, earlyCut: tcut, texts: tl.map((t) => t.text.slice(0, 50)) });
     commit({ where: null, what: null }, {}); draw(); }
+  // the crumb with a place open (a wide screen: a phone has no crumb): while the view frames the place, only its region
+  // and no count of works in view (the place's own count stands in the panel and on its tag); zoomed in past it, the
+  // count again and never the open place's name; with no place open, as before
+  if (!phone()) {
+    const c = CL.find((g) => fitTo(whereFrame({ k: 'c', id: g.id })).k >= 2.2), crumb = $('crumb');
+    const read = () => { paintCrumb(); return { hidden: crumb.hidden, buttons: [...crumb.querySelectorAll('button')].map((b) => b.textContent), wv: !!crumb.querySelector('.wv') }; };
+    commit({ where: { k: 'c', id: c.id, how: 'map' }, what: null }, {}); st.view = fitTo(whereFrame(st.focus.where)); draw(); const framed = read();
+    st.view = clampV({ ...st.view, k: st.view.k * 3 }); draw(); const closer = read();
+    commit({ where: null, what: null }, {}); st.view = fitTo(whereFrame({ k: 'c', id: c.id })); draw(); const own = ownerAtWorld(st.view.cx, st.view.cy), none = read();
+    ok('the crumb with a place open: framed, only the place’s region and no count of works in view; zoomed in, the count again and never the open place’s name; with no place open, region, place and count as before',
+      !framed.hidden && framed.buttons.length === 1 && framed.buttons[0] === CA.clip(REG[c.region].name, 26) && !framed.wv
+      && !closer.hidden && closer.wv && !closer.buttons.includes(CA.clip(c.name, 36)) && none.wv && none.buttons.length === (own >= 0 ? 2 : 0),
+      { place: c.name, framed, closer, none });
+    st.view = homeView(st.view.W, st.view.H); draw(); }
   // visitor mode: no internal word in what a visitor reads, over every kind of focus, the About tab, a card and a hover card
   { const seen = [], bad = [];
     const look = (label) => { const t = visibleWords(); seen.push(label); for (const re of VISITOR_BAD) { const m = t.match(re); if (m) bad.push(label + ': …' + t.slice(Math.max(0, m.index - 40), m.index + 20).replace(/\s+/g, ' ') + '…'); } };
