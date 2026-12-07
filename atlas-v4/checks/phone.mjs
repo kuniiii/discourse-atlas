@@ -748,6 +748,8 @@ await metrics(390, 844);
   for (const d of cands) {
     const f0 = (await st()).focus; await tap(Math.round(d.pageX), Math.round(d.pageY)); await sleep(500);
     const r = await ev(`(() => { const e = document.elementFromPoint(${Math.round(d.pageX)}, ${Math.round(d.pageY)}), c = document.getElementById('card'), a = e && e.closest('a, button'); return { onCard: !!c && !c.hidden && c.contains(e), link: !!a && !!c && c.contains(a) ? a.tagName + ' ' + (a.textContent || '').trim().slice(0, 30) : '', focus: atlasState().focus, picked: atlasState().picked >= 0 ? atlasApi.idOf(atlasState().picked) : null }; })()`);
+    // a dot next to a work of the open place gives the tap to that work (the tap favours the selection): try another
+    if (r.picked !== d.id) { await unpin(); continue; }
     if (r.onCard && r.link) { res = { dot: d.id, f0, ...r }; break; }
     await unpin();
   }
