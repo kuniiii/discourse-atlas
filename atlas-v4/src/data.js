@@ -47,7 +47,7 @@ const KIND_NAME = ['Talks', 'Papers', 'Hacker News', 'YC', 'Podcasts'], KIND_ORD
 const SNAME = ['Talks', 'Venue papers', 'arXiv preprints', 'Hacker News', 'YC companies', 'Podcasts'];
 const SUNIT = ['talks', 'venue papers', 'arXiv preprints', 'Hacker News stories', 'YC companies', 'podcast episodes'];
 const LUNIT = ['talks', 'research papers', 'Hacker News stories', 'YC companies', 'podcast episodes'];
-const SIDE_NAME = ['Research', 'Builders'];
+const SIDE_NAME = ['Researchers', 'AI builders'];   // the two groups as a visitor reads them (papers and preprints; talks, Hacker News, YC, podcasts)
 const MSHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const int = fmt.int;
 const monthName = (m) => { const s = MONTHS[m]; return MSHORT[+s.slice(5) - 1] + ' ' + s.slice(0, 4); };

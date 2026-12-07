@@ -164,8 +164,8 @@ body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .intro h1 { font-weight: 500; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; margin: 0; }
 .intro h1 .x { font-weight: 300; color: var(--muted); padding: 0 .06em; }
 .intro .when { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-1); letter-spacing: .04em; color: var(--muted-2); }
-.intro .sides { display: grid; gap: 2px; margin: 10px 0 0; }
-.intro .sides .sd { display: grid; grid-template-columns: 9px 48px auto minmax(0, 1fr); gap: 0 7px; align-items: baseline; font-size: var(--fs-2); color: var(--ink); }
+.intro .sides { display: grid; grid-template-columns: 9px auto auto minmax(0, 1fr); gap: 2px 7px; align-items: baseline; margin: 10px 0 0; font-size: var(--fs-2); color: var(--ink); }
+.intro .sides .sd { display: contents; }   /* the name, the count and what it holds line up in columns across the two rows */
 .intro .sides i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; transform: translateY(-1px); }
 .intro .sides b { font: 500 var(--fs-1)/1 var(--font-mono); text-align: right; }
 .intro .sides .what { color: var(--muted-2); font-size: var(--fs-1); }
@@ -359,6 +359,18 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .door .eyebrow { margin-bottom: -1px; }
 .door .item-title { font-size: var(--fs-3); }
 .door-why { font-size: var(--fs-2); line-height: 1.4; color: var(--muted-2); }
+/* the places rising in the last months: a head with a hairline over it (the how-to above is one thing, the places
+   another), then each place: its name, the line of how its share moved with a month line before it, its work */
+.start .rise-head { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: var(--fs-2); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.start .rise-head + .start-doors { margin-top: 12px; }
+.rise .placelink { justify-self: start; font-size: var(--fs-3); font-weight: 600; line-height: 1.3; }
+.rise-line { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-size: var(--fs-2); line-height: 1.4; color: var(--muted-2); }
+.spark { flex: none; display: inline-flex; }
+.spark svg { display: block; overflow: visible; }
+.spark .sp-base { stroke: var(--rule); stroke-width: 1; fill: none; }
+.spark .sp-was { stroke: var(--muted); stroke-width: 1.25; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.spark .sp-now { stroke: var(--ink); stroke-width: 1.75; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.spark .sp-end { fill: var(--ink); }
 details.about { display: block; padding-top: 0; padding-bottom: 0; }
 details.about > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; }
 details.about > summary::-webkit-details-marker { display: none; }
@@ -502,8 +514,8 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .intro h1 { font-size: var(--fs-4); line-height: 1.12; }
   .intro .when { margin-top: 4px; font-size: var(--fs-1); }
   .intro .key, .intro .row, .intro .sides .what { display: none; }
-  .intro .sides { display: flex; gap: 12px; margin-top: 6px; }
-  .intro .sides .sd { grid-template-columns: 8px auto auto; gap: 0 5px; font-size: var(--fs-2); }
+  .intro .sides { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; }
+  .intro .sides .sd { display: grid; grid-template-columns: 8px auto auto; gap: 0 5px; align-items: baseline; font-size: var(--fs-2); }
   .intro .sides b { font-size: var(--fs-1); }
   .intro .ctl { flex-wrap: nowrap; gap: 8px; margin-top: 8px; font-size: var(--fs-1); }
   .intro .ctl kbd { font-size: var(--fs-1); padding: 2px 4px 1px; margin-right: 3px; }
@@ -560,6 +572,10 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .side-x { width: 44px; }
   .opt { min-height: 44px; align-items: center; }
   .side .item > .item-title, .pin-card .item-title, .echo-now .item-title, .door .item-title { display: block; padding-block: 13px; margin-block: -6px; position: relative; z-index: 1; }
+  /* a rising place's name: a finger's height of its own, reaching up into the gap over the place and down to the
+     line under it (no link there), so it never meets its work's band */
+  .door.rise .placelink { display: block; padding-block: 13px; margin-block: -13px -7px; position: relative; z-index: 1; }
+  .door.rise .rise-line { margin-top: 6px; }
   .lv { min-height: 44px; }
   .side .item > .side-dot { margin-top: 13px; }
   .side .chip, .srcp { min-height: 44px; padding: 0 14px; border-radius: 22px; }
@@ -667,6 +683,12 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .door .item-title { display: block; padding-block: 21px 4px; margin-block: -16px 0; font-size: var(--fs-3); line-height: 1.3; position: relative; z-index: 1; }
   .door-why { font-size: var(--fs-2); }
   .door .placelink { padding-block: 1px 23px; position: relative; z-index: 1; }
+  /* a rising place's work: its band reaches up over the line under the place's name (no link there). The head over
+     the places sits tighter than on a laptop, so a small phone's first screen (360 x 640) holds the first place and
+     its work whole */
+  .door.rise .item-title { padding-block: 10px 2px; margin-block: -6px 0; }
+  .start .rise-head { margin-top: 10px; padding-top: 8px; }
+  .start .rise-head + .start-doors { margin-top: 4px; }
 }
 /* while the data loads: the intro and a loading line; no controls that cannot work yet (on a phone the sheet is up
    with the start in it, its handle and tabs come with the script) */
@@ -762,7 +784,7 @@ body:not(.loading) .loading-note { display: none; }
       <button class="btn" type="button" id="play" aria-pressed="false"><svg class="ic ic-play" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.25 4.5v9L13.5 9z"/></svg><svg class="ic ic-pause" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 4.75v8.5M11.5 4.75v8.5"/></svg><span class="play-t">Play</span></button>
       <button class="ts-x" type="button" id="time-x" aria-label="Close the time range"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5"/></svg></button>
     </div>
-    <svg class="tl" id="tl" role="img" aria-label="Works per month, Research and Builders"></svg>
+    <svg class="tl" id="tl" role="img" aria-label="Works per month, by researchers and by AI builders"></svg>
     <div class="qs" id="qs" role="group" aria-label="Quarters" hidden></div>
     <p class="sr" id="time-sub"></p>
   </div>

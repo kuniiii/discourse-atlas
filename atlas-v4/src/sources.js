@@ -16,8 +16,8 @@ const unitsWhere = (f) => SRC.units.map((u, k) => k).filter((k) => f(SRC.units[k
    (venue papers, arXiv, talks, ...), named here so a filter says them in words; a set no data fills is left out */
 const SRC_PRESETS = [
   { key: 'all', name: 'All', words: '', units: [], top: true },
-  { key: 'research', name: 'Research', words: 'Research', units: unitsWhere((u) => u.kind === 1), title: 'HCI research: venue papers and arXiv cs.HC preprints', top: true },
-  { key: 'builders', name: 'Builders', words: 'Builders', units: unitsWhere((u) => u.kind !== 1), title: 'Builders: talks, Hacker News stories, YC companies, podcast episodes', top: true },
+  { key: 'research', name: 'Researchers', words: 'researchers', units: unitsWhere((u) => u.kind === 1), title: 'HCI researchers: venue papers and arXiv cs.HC preprints', top: true },
+  { key: 'builders', name: 'AI builders', words: 'AI builders', units: unitsWhere((u) => u.kind !== 1), title: 'AI builders: talks, Hacker News stories, YC companies, podcast episodes', top: true },
   { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, without arXiv preprints' },
   { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
   { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
@@ -45,7 +45,7 @@ function srcWords(idx) {
   for (const k of SRC_ORDER) if (left.has(k)) parts.push(unitName(k));
   return parts.length <= 3 ? andList(parts) : parts.slice(0, 2).join(', ') + ' and ' + (parts.length - 2) + ' more';
 }
-/* the filter as a phone's chip says it, as short as it can be said: Research or Builders alone, one preset or one
+/* the filter as a phone's chip says it, as short as it can be said: Researchers or AI builders alone, one preset or one
    source with "only" (Hacker News only), any other set by its count (3 sources) */
 function srcChip() {
   const idx = normUnits(srcIdx()), p = SRC_PRESETS.find((q) => q.key !== 'all' && sameSet(normUnits(q.units), idx));

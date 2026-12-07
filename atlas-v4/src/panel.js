@@ -131,9 +131,9 @@ const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work we
 function leanText(S) {
   const r = S.share, m = S.mapShare;
   if (!S.n) return '';
-  if (Math.abs(r - m) < 0.05) return 'About as much Research here as on the whole map (' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';   // kept short: a place's first screen has a word budget (checks/j1.mjs)
+  if (Math.abs(r - m) < 0.05) return 'About as much by researchers here as on the whole map (' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';   // kept short: a place's first screen has a word budget (checks/j1.mjs)
   const res = r > m, a = res ? r : 1 - r, b = res ? m : 1 - m;
-  return (res ? 'Research leans' : 'Builders lean') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
+  return (res ? 'Researchers lead' : 'AI builders lead') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
 }
 /* the what's works outside the where, by region, under the filters */
 function elsewhere(f) {
@@ -154,9 +154,9 @@ function sidesBar(S) {
   /* a sources filter that keeps one group: a 100 to 0 bar says nothing, one line names what the filter keeps */
   if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The sources filter keeps ' + lensWords() + '.' });
   /* what the bar and its mark mean, for a screen reader and on hover: the header numbers and the lean sentence carry it on screen */
-  const barWords = 'Research ' + fmt.pc(r) + ' of these works; the mark is the whole map' + (timeOn() ? ' in the same time range' : '') + ', Research ' + fmt.pc(m);
+  const barWords = 'By researchers ' + fmt.pc(r) + ' of these works; the mark is the whole map' + (timeOn() ? ' in the same time range' : '') + ', ' + fmt.pc(m) + ' by researchers';
   return E('div', { class: 'fx-sides', id: 'fx-sides' },
-    E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Research ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'Builders ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
+    E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Researchers ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'AI builders ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
     E('div', { class: 'fx-bar', role: 'img', 'aria-label': barWords, title: barWords },
       E('span', { style: { width: (100 * r).toFixed(2) + '%', background: COL.side[0] } }), E('span', { style: { flex: '1', background: COL.side[1] } }), E('i', { style: { left: (100 * m).toFixed(2) + '%' } })));
 }
@@ -320,7 +320,7 @@ function aboutParts() {
   const num = (re, t, d) => { const m = re.exec(t || ''); return m ? m[1] : d; };
   const dims = num(/UMAP (\d+)D/, MT.clusters, 'more'), nb = num(/n_neighbors (\d+)/, MT.layout, null);
   const model = String(MT.model || '').split('/').pop();
-  /* the six sources: Research's two in its colour, Builders' four in theirs, each as wide as its count */
+  /* the six sources: the researchers' two in their colour, the AI builders' four in theirs, each as wide as its count */
   const SRC = { talks: ['talks', 1], venue: ['papers', 0], arxiv: ['preprints', 0], news: ['HN', 1], yc: ['YC', 1], podcasts: ['podcasts', 1] };
   const srcs = (D.streams || []).map((k, j) => ({ k, n: (MT.stream_n || [])[j] || 0, name: (SRC[k] || [k])[0], side: (SRC[k] || [0, 1])[1] }))
     .sort((x, y) => x.side - y.side || y.n - x.n);

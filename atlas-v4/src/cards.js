@@ -65,7 +65,7 @@ function regionHits() {
 function tipRegion(id) {
   const r = REG[id], hits = regionHits();
   return [E('div', { style: { fontWeight: 600 }, text: r.name }), E('div', { text: (hits ? int(hits[id]) + ' of ' : '') + int(r.works) + ' works' + (hits ? ' say “' + whatName(st.focus.what, 30) + '”' : '') }),
-    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' from Research, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' from Builders.' + allNote() }),
+    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' by researchers, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' by AI builders.' + allNote() }),
     E('div', { class: 'tip-sub', text: CL.filter((c) => c.region === r.id).length + ' places.' }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
@@ -195,7 +195,7 @@ function paintLegend() {
     mk(E('span', { class: 'g-ph', text: 'agents' }), 'A phrase, set where its works crowd'),
     mk(E('span', { class: 'g-reg', text: 'REGION' }), 'A region of related works'))];
   const extra = [];
-  if (J.lean) extra.push('Tint: where Research or Builders leads, ' + LEAN_X + ' times or more');
+  if (J.lean) extra.push('Tint: where researchers or AI builders lead, ' + LEAN_X + ' times or more');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
   else if (st.win[0] > 0 || st.win[1] < LASTM) extra.push('Faded: outside ' + winText(st.win));
   if (lensOn()) extra.push('Faded: all but ' + srcWords());

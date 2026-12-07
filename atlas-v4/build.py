@@ -135,14 +135,29 @@ def kfmt(n):
     return str(int(n))
 
 
-START_HOW = "Each dot is one work and links to its source. Works with similar text sit close together. Open a place on the map, or start with one of these."
+START_HOW = "Each dot is one work and links to its source. Works with similar text sit close together."
+
+
+def spark(share, recent):
+    """entry.js's sparkSvg: the month line of a rising place, the same markup"""
+    W, Hh, n = 56, 16, len(share)
+    mx = max(share) or 1
+    f = lambda x: f"{x:.1f}"
+    pt = lambda k: f(1 + k * (W - 2) / (n - 1)) + " " + f(Hh - 1.5 - (Hh - 4) * share[k] / mx)
+    path = lambda a, b: "".join(("M" if k == a else " L") + pt(k) for k in range(a, b + 1))
+    lx, ly = pt(n - 1).split(" ")
+    return (f'<svg viewBox="0 0 {W} {Hh}" width="{W}" height="{Hh}" aria-hidden="true">'
+            f'<path class="sp-base" d="M1 {Hh - 0.5:g} L{W - 1} {Hh - 0.5:g}"/>'
+            f'<path class="sp-was" d="{path(0, n - recent)}"/><path class="sp-now" d="{path(n - recent - 1, n - 1)}"/>'
+            f'<circle class="sp-end" cx="{lx}" cy="{ly}" r="1.6"/></svg>')
 START_CLIP = 64
 
 
 def static_entry(d, pk, start=True):
     """The start as plain HTML, so the first paint has its links before the script and the data. The self test checks
     that the script renders the same words over it. The start is the first part of the About tab (entry.js's
-    startParts): what this is, how to use it, and one work to open per finding. With start=False it is one of the
+    startParts): what this is, how to use it, and the places rising in the last months, each with its strongest new
+    work (picks.v1.json rising). With start=False it is one of the
     older starts, kept to compare (entry.js's entryParts: the echoes, entry e, else the findings, entry a)."""
     if not pk:
         return ""
@@ -176,25 +191,24 @@ def static_entry(d, pk, start=True):
     esc = lambda t: (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
     url = lambda i: d["url_prefixes"][it["p"][i]] + it["u"][i]
     if start:
-        out = [f'<section class="sec start" id="entry" data-entry="start"><p class="entry-line">{d["meta"]["works"]:,} works from HCI research and AI builders, on one map.</p>',
+        out = [f'<section class="sec start" id="entry" data-entry="start"><p class="entry-line">{d["meta"]["works"]:,} works by HCI researchers and AI builders, on one map.</p>',
                f'<p class="small start-how">{esc(START_HOW)}</p>']
-        doors = []
-        for F in pk["findings"]:
-            # as entry.js's FINDINGS: no grab-bag place, and the first place that has a pick in the data
-            for p in F["places"]:
-                P = pk["places"][p["place"]]
-                picks = [q for q in P["picks"] if q["id"] in idx]
-                if re.match(r"Mixed\b", P["name"], re.I) or not picks:
-                    continue
-                i = idx[picks[0]["id"]]
-                g = (d["clusters"] if p["place"][0] == "c" else d["regions"])[int(p["place"][2:])]
-                doors.append(f'<li class="door" data-finding="{F["key"]}"><p class="eyebrow">{esc(F["title"])}</p>'
-                             f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>'
-                             f'<p class="door-why">{esc(why(i))}<span class="sep" aria-hidden="true"> · </span>'
-                             f'<a class="placelink" href="#pl={p["place"][0]}{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a></p></li>')
-                break
-        if doors:
-            out.append('<ul class="start-doors">' + "".join(doors) + '</ul>')
+        R = pk.get("rising") or {}
+        rows = []
+        for p in R.get("places", []):
+            # as entry.js's RISING: a place with a work in the data, never a grab-bag place
+            if not p.get("top") or p["top"]["id"] not in idx or re.match(r"Mixed\b", p["name"], re.I):
+                continue
+            i, g = idx[p["top"]["id"]], d["clusters"][int(p["place"][2:])]
+            when = f'{month_name(p["months"]["from"])} to {month_name(p["months"]["to"])}'
+            rows.append(f'<li class="door rise" data-place="{p["place"]}">'
+                        f'<a class="placelink" href="#pl=c{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a>'
+                        f'<p class="rise-line"><span class="spark" role="img" aria-label="Its share of each month’s new works, {when}, the last {R["rule"]["RECENT"]} months in ink">'
+                        f'{spark(p["months"]["share"], R["rule"]["RECENT"])}</span><span>{esc(p["line"])}</span></p>'
+                        f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>'
+                        f'<p class="door-why">{esc(why(i))}</p></li>')
+        if rows:
+            out.append(f'<h3 class="rise-head">Rising in the last {R["rule"]["RECENT"]} months, against the {"year" if R["rule"]["BEFORE"] == 12 else str(R["rule"]["BEFORE"]) + " months"} before</h3><ul class="start-doors">' + "".join(rows) + '</ul>')
         out.append('</section>')
         return "".join(out)
     fresh = pk.get("fresh") or {}
@@ -214,8 +228,8 @@ def static_entry(d, pk, start=True):
                '<path d="M6 0v2.4M6 9.6V12M0 6h2.4M9.6 6H12" stroke="currentColor" stroke-width="1.4"/></svg>')
         kick = "ECHOES, " + month_name(fresh["from"])[:3].upper() + " TO " + month_name(fresh["to"]).upper()
         # a phone's first line (hidden on a laptop): the count is the data's, as entry.js writes it
-        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="entry-line">{d["meta"]["works"]:,} works from HCI research and AI builders, on one map.</p><p class="eyebrow">{kick}</p>',
-               '<p class="small entry-lede">An echo pairs a recent work with the older work nearest to it in text from the other group, Research or Builders. Near in text does not mean one led to the other.</p><ol class="entry-echoes">']
+        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="entry-line">{d["meta"]["works"]:,} works by HCI researchers and AI builders, on one map.</p><p class="eyebrow">{kick}</p>',
+               '<p class="small entry-lede">An echo pairs a recent work with the older work nearest to it in text from the other group, researchers or AI builders. Near in text does not mean one led to the other.</p><ol class="entry-echoes">']
         for k, q in enumerate(pairs):
             n, t = q["now"], q["then"]
             out.append(f'<li class="echo"{" hidden" if k >= show else ""} data-dir="{q["dir"]}" data-now="{esc(n["id"])}" data-then="{esc(t["id"])}" title="How near the two are in text (cosine similarity, 1 is the same text): {q["cos"]:.3f} by text, {q["tcos"]:.3f} by title">'
@@ -233,7 +247,7 @@ def static_entry(d, pk, start=True):
         if not places:
             continue
         sh = [round(100 * p["share"]) for p in places]
-        rng = (str(min(sh)) if min(sh) == max(sh) else f"{min(sh)}\u2013{max(sh)}") + "% research"
+        rng = (str(min(sh)) if min(sh) == max(sh) else f"{min(sh)}\u2013{max(sh)}") + "% by researchers"
         links = []
         for k, p in enumerate(places):
             g = (d["clusters"] if p["place"][0] == "c" else d["regions"])[int(p["place"][2:])]

@@ -125,9 +125,9 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const pc = (x) => Math.round(100 * x) + '%';
   const meet = by((p) => Math.abs(p.share - 0.5)), lb = by((p) => p.share), lr = by((p) => -p.share);
   const findings = [
-    F('meet', 'Where Research and Builders meet', 'Places where research papers are ' + pc(Math.min(...meet.map((p) => p.share))) + ' to ' + pc(Math.max(...meet.map((p) => p.share))) + ' of the works.', meet),
-    F('builders', 'Where Builders lead', 'Places where research papers are ' + pc(Math.min(...lb.map((p) => p.share))) + ' to ' + pc(Math.max(...lb.map((p) => p.share))) + ' of the works.', lb),
-    F('research', 'Where Research leads', 'Places where research papers are ' + pc(Math.min(...lr.map((p) => p.share))) + ' to ' + pc(Math.max(...lr.map((p) => p.share))) + ' of the works.', lr)];
+    F('meet', 'Where researchers and AI builders meet', 'Places where research papers are ' + pc(Math.min(...meet.map((p) => p.share))) + ' to ' + pc(Math.max(...meet.map((p) => p.share))) + ' of the works.', meet),
+    F('builders', 'Where AI builders lead', 'Places where research papers are ' + pc(Math.min(...lb.map((p) => p.share))) + ' to ' + pc(Math.max(...lb.map((p) => p.share))) + ' of the works.', lb),
+    F('research', 'Where researchers lead', 'Places where research papers are ' + pc(Math.min(...lr.map((p) => p.share))) + ' to ' + pc(Math.max(...lr.map((p) => p.share))) + ' of the works.', lr)];
   const counts = { clusters: D.clusters.length, regions: D.regions.length, big: big.length,
     mid: big.filter((p) => p.share >= 0.4 && p.share <= 0.6).length, research80: big.filter((p) => p.share >= 0.8).length, builders80: big.filter((p) => p.share <= 0.2).length,
     allMid: D.clusters.filter((c) => { const s = places['c:' + c.id].share; return s >= 0.4 && s <= 0.6; }).length,
@@ -166,7 +166,7 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
      orderPairs below has the reason and the step; ORDER says it in words for the page.
    Each pair carries its display text, so the page and build.py's static start print the same words. */
 export const FRESH = { RECENT: 3, GAP: 6, PAIR_COS: 0.5, TITLE_COS: 0.35, HIT: 0.1, THEN_HIT: 0.25, N_PAIRS: 8, SHOW: 3, TITLE_SPACE: 'emb-bge-base-en-v1.5-short.npy' };
-FRESH.ORDER = `Pairs are ranked by how close their texts are, their texts and their titles together. At least one of the first ${FRESH.SHOW} starts from a recent Builders work: when the ranking alone gives none, the best-ranked such pair moves up to number ${FRESH.SHOW}.`;
+FRESH.ORDER = `Pairs are ranked by how close their texts are, their texts and their titles together. At least one of the first ${FRESH.SHOW} starts from a recent work by AI builders: when the ranking alone gives none, the best-ranked such pair moves up to number ${FRESH.SHOW}.`;
 /* The order on screen. Ranked pairs first: each work in one pair only, N_PAIRS at most. Then the first screen. A pair
    that starts from a paper tends to score higher (an abstract gives both text spaces more to agree on than a Hacker
    News title), so the SHOW pairs a visitor sees first can all start from research, and the start then reads as one
@@ -232,8 +232,153 @@ export function buildFresh({ D, M, CA, PICKS, urlOf }, space, titles, NM = M.NM)
     return D.series[M.SE[v]].name; };
   const work = (v) => ({ id: M.ID[v], title: D.items.t[v], url: urlOf(v), what: what(v), month: month(v), side: research(v) ? 'research' : 'builders' });
   const pairs = keep.map((p) => ({ dir: p.dir, cos: Math.round(p.cos * 1000) / 1000, tcos: Math.round(p.tcos * 1000) / 1000, gap: p.gap,
-    now: work(p.now), then: { ...work(p.then), lead: (research(p.then) ? 'Research' : 'Builders') + ', ' + p.gap + ' months earlier:' }, ...(p.lifted ? { lifted: true } : {}) }));
+    now: work(p.now), then: { ...work(p.then), lead: (research(p.then) ? 'Researchers' : 'AI builders') + ', ' + p.gap + ' months earlier:' }, ...(p.lifted ? { lifted: true } : {}) }));
   return { from: D.meta.months[R0], to: D.meta.months[NM - 1], start: D.meta.months[0], candidates: cands.length, rule: { ...FRESH }, pairs };
+}
+
+/* ---------- the start: rising places (7 Dec 2026) ----------
+   The start showed three findings over all months (where the two groups meet, where one leads). They favour the head of
+   a long tail and nothing in them is new, so the first screen now shows what is rising: the three places whose share
+   of new works grew most in the last RECENT months against the BEFORE months before them.
+   - The calendar: venue papers and talks come in bursts (UIST in October fills its places with fabrication and sensing
+     papers), so a place's share of all works rises whenever its conference meets. The rise is counted source by
+     source instead (a source is a row of the Filters list: CHI, UIST, arXiv, Hacker News, a talk event, a show): for
+     each source with works in both windows, the place's share of that source's new works and of its works before.
+     The place's share before is the sum of those shares weighted by each source's new works, so it is the share the
+     place would have now if nothing had changed but the mix of sources. Rise = share now / share before.
+     Counted over all works at once, "Fabrication, textiles and electronics" rises 2.4 times; source by source, 1.2.
+   - Floors: a place needs MIN_NOW or more new works and MIN_BEFORE or more works before (in the sources counted), and
+     meta.few works in all (the page's own floor for a place too small to say much). "Mixed:" places are never shown.
+   - Spread: the N places are from N different regions; a place whose region is taken gives its turn to the next.
+   - The work: the place's works from the last RECENT months that pass the picks' on-topic test, ranked within their
+     own source as the lists rank them (CA.byRank: citations within venue and year, views within an event, points on
+     Hacker News; arXiv, YC and podcasts newest first). The first that is not release news is shown.
+   - Release news: a Hacker News story whose title only announces a model or a product version. Read from the titles
+     of the last months' top stories (this script's log lists the ones it passes over): "GPT-6 Astra",
+     "Claude Opus 5.5", "Gemini 4 Argon", "Mistral Large 4", "Introducing ...", "We're releasing the weights of ...",
+     "... is now available". The rule (releaseRule): release words, or a short name-and-version title whose name heads
+     two or more such titles on the map (a series: GPT, Claude, Gemini, Qwen ...), or a one-word name with a line about
+     its model ("Kolibri: A Sovereign Open-Weight Model"). The place does not tell them apart: release news sits in 12
+     places, voice and video among them. */
+export const RISE = { RECENT: 3, BEFORE: 12, MIN_NOW: 20, MIN_BEFORE: 40, N: 3 };
+const HN_PREFIX = /^(show|ask|launch|tell) hn:\s*/i;
+const RELEASE_WORDS = [/^(introducing|announcing)\b/i, /\b(is|are) (now )?(out|available)\b/i, /\bnow (generally )?available\b/i,
+  /\bwe(?:'|’)re releasing\b/i, /\breleasing the weights\b/i, /^\S+ (released|releases|launches|unveils) [A-Z0-9]/];
+const relHead = (t) => t.split(/:\s/)[0];
+const relWord = (w) => (/^[A-Z0-9]/.test(w) || /^v\d/.test(w)) && !/['’]s$/.test(w);
+/* "Claude Fable 5.1 and Claude Mythos 5.1", "Qwen4-Max", "GLM-5.4: Toward ...": the part before a colon, in parts
+   joined by "and", each one to four words that start with a capital or a digit, a digit somewhere that is not a bare
+   year, and a first word that is no article and no verb in -ing */
+function nameAndVersion(t) {
+  const h = relHead(t), w0 = h.split(/\s+/)[0];
+  if (/^(the|a|an)$/i.test(w0) || /ing$/i.test(w0)) return false;
+  if (!h.split(/\s+/).some((w) => /\d/.test(w) && !/^(19|20)\d\d\W*$/.test(w))) return false;
+  return h.split(/\s+(?:and|&)\s+/).every((part) => { const ws = part.split(/\s+/); return ws.length <= 4 && ws.every(relWord); });
+}
+const relName = (t) => ((t.match(/^[A-Za-z]+/) || [''])[0]).toLowerCase();
+const MODEL_LINE = /^[A-Z][\w.-]*: (?:(?:an?|our)\b[^.?!]*\bmodels?\b|[^.?!]*\bopen[- ]weights?\b[^.?!]*\bmodels?\b)/i;
+/* releaseRule(titles): titles are every Hacker News story's title on the map. Returns (title) -> '' or why it is
+   release news ('words', 'series', 'model line') */
+export function releaseRule(titles) {
+  const clean = (t) => String(t || '').replace(HN_PREFIX, '').trim();
+  const series = new Map();
+  for (const t0 of titles) { const t = clean(t0); if (nameAndVersion(t)) { const k = relName(t); if (k.length >= 3) series.set(k, (series.get(k) || 0) + 1); } }
+  return (t0) => {
+    const t = clean(t0);
+    if (RELEASE_WORDS.some((r) => r.test(t))) return 'words';
+    if (nameAndVersion(t) && (series.get(relName(t)) || 0) >= 2) return 'series';
+    if (MODEL_LINE.test(t)) return 'model line';
+    return '';
+  };
+}
+/* risingRank(works, o): the rise of every place, source by source. Pure: works is [{ place, source, month }] (one per
+   work, months as indices); o: { NM, RECENT, BEFORE, MIN_NOW, MIN_BEFORE, N, ok(place) -> may it be shown at all,
+   region(place) }. Returns { now, before, sources, ranked, chosen, passed }: ranked is every place that passes the
+   floors, by rise (ties: more new works, then the place's key); chosen the N shown; passed the ones above the last
+   chosen that gave their turn, with why. A place's row: now (its new works), was (its works before), share (now / all
+   new works counted), before (the share it would have from the sources' shares before), rise, naive (the rise
+   counted over all works at once, for the Method page). */
+export function risingRank(works, o) {
+  const R0 = o.NM - o.RECENT, E0 = R0 - o.BEFORE;
+  const nNow = new Map(), nWas = new Map(), rows = new Map();   // works per source in each window; per place, per source
+  const add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  const row = (p) => { if (!rows.has(p)) rows.set(p, { place: p, inNow: new Map(), inWas: new Map() }); return rows.get(p); };
+  for (const w of works) {
+    if (w.month >= R0 && w.month < o.NM) { add(nNow, w.source); add(row(w.place).inNow, w.source); }
+    else if (w.month >= E0 && w.month < R0) { add(nWas, w.source); add(row(w.place).inWas, w.source); }
+  }
+  const sources = [...nNow.keys()].filter((s) => nWas.get(s) > 0);
+  const counted = new Set(sources), sum = (it) => [...it].reduce((a, x) => a + x, 0);
+  const NOW = sum(sources.map((s) => nNow.get(s))), NOW_ALL = sum(nNow.values()), WAS_ALL = sum(nWas.values());
+  for (const r of rows.values()) {
+    r.now = 0; r.was = 0; r.exp = 0; r.nowAll = sum(r.inNow.values()); r.wasAll = sum(r.inWas.values());
+    for (const [s, x] of r.inNow) if (counted.has(s)) r.now += x;
+    for (const [s, x] of r.inWas) if (counted.has(s)) { r.was += x; r.exp += nNow.get(s) * x / nWas.get(s); }
+  }
+  const ranked = [...rows.values()].filter((r) => o.ok(r.place) && r.now >= o.MIN_NOW && r.was >= o.MIN_BEFORE && r.exp > 0)
+    .map((r) => ({ place: r.place, now: r.now, was: r.was, share: r.now / NOW, before: r.exp / NOW, rise: r.now / r.exp, naive: (r.nowAll / NOW_ALL) / (r.wasAll / WAS_ALL) }))
+    .sort((a, b) => b.rise - a.rise || b.now - a.now || String(a.place).localeCompare(String(b.place)));
+  const chosen = [], passed = [], regions = new Set();
+  for (const r of ranked) {
+    if (chosen.length >= o.N) break;
+    const g = o.region(r.place);
+    if (regions.has(g)) { passed.push({ ...r, why: 'region' }); continue; }
+    regions.add(g); chosen.push(r);
+  }
+  return { now: NOW, before: sum(sources.map((s) => nWas.get(s))), sources: sources.length, sourcesAll: new Set([...nNow.keys(), ...nWas.keys()]).size, ranked, chosen, passed };
+}
+/* "1 in 30": a share as one work in so many; when both round to the same number they are said in percent, with as
+   many decimals as it takes, so a line never reads "1 in 54, up from 1 in 54" */
+export function riseLine(share, before) {
+  const a = Math.round(1 / share), b = Math.round(1 / before);
+  if (a !== b) return '1 in ' + a + ' new works, up from 1 in ' + b;
+  let d = 1; while (d < 6 && (100 * share).toFixed(d) === (100 * before).toFixed(d)) d++;
+  return (100 * share).toFixed(d) + '% of new works, up from ' + (100 * before).toFixed(d) + '%';
+}
+export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
+  const P = PICKS.prepare(M), U = CA.sourceUnits(M), byRank = CA.byRank(M), NM = M.NM, H = 65535;
+  const works = []; for (let v = 0; v < M.N; v++) if (!M.TW[v]) works.push({ place: 'c:' + M.C[v], source: U.UI[v], month: M.MP[v], v });
+  const name = (k) => D.clusters[+k.slice(2)].name;
+  const ok = (k) => D.clusters[+k.slice(2)].works >= D.meta.few && !/^Mixed\b/i.test(name(k));
+  const res = risingRank(works, { NM, ...RISE, ok, region: (k) => D.clusters[+k.slice(2)].region });
+  const hn = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && P.SRCI[v] === 3) hn.push(D.items.t[v]);
+  const release = releaseRule(hn), R0 = NM - RISE.RECENT, E0 = R0 - RISE.BEFORE;
+  // the picks' on-topic test, with the shipped per-work values (as the page runs it)
+  const passes = (v, c) => home[v] / H < 1 - PICKS.MIN_FIT && !!PICKS.normTitle(D.items.t[v])
+    && (PICKS.topicCount(M, c.phrases, v) >= 1 || homeNear[v] / 255 >= PICKS.NEAR_WIDE - 1e-9);
+  const allMonth = new Array(NM).fill(0); for (const w of works) allMonth[w.month]++;
+  const month = (m) => D.meta.months[m];
+  const places = res.chosen.map((r) => {
+    const c = D.clusters[+r.place.slice(2)];
+    const recent = works.filter((w) => w.place === r.place && w.month >= R0).map((w) => w.v).sort(byRank);
+    const skipped = [], offTopic = [];
+    let top = -1;
+    for (const v of recent) {
+      if (!passes(v, c)) { offTopic.push(M.ID[v]); continue; }
+      const why = P.SRCI[v] === 3 ? release(D.items.t[v]) : '';
+      if (why) { skipped.push({ id: M.ID[v], title: D.items.t[v], why, signal: M.SG[v] }); continue; }
+      top = v; break;
+    }
+    const n = new Array(NM).fill(0); for (const w of works) if (w.place === r.place) n[w.month]++;
+    const share = []; for (let m = E0; m < NM; m++) share.push(allMonth[m] ? Math.round(1e5 * n[m] / allMonth[m]) / 1e5 : 0);
+    const r6 = (x) => Math.round(x * 1e6) / 1e6;
+    return { place: r.place, name: c.name, code: c.code, region: c.region, works: c.works, now: r.now, was: r.was, share: r6(r.share), before: r6(r.before),
+      rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, line: riseLine(r.share, r.before),
+      months: { from: month(E0), to: month(NM - 1), share },
+      top: top < 0 ? null : { id: M.ID[top], title: D.items.t[top], url: urlOf(top), source: PICKS.SRC[P.SRCI[top]], date: D.items.d[top], signal: M.SG[top], rank: M.RK[top], of: M.RGN[top] },
+      skipped, offTopic: offTopic.length };
+  });
+  // the calendar, for the Method page: of the places that pass the floors, the one counting over all works at once
+  // would lift most, with its rise both ways
+  const cal = res.ranked.slice().sort((a, b) => b.naive - a.naive || String(a.place).localeCompare(String(b.place)))[0];
+  const hnNow = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && P.SRCI[v] === 3 && M.MP[v] >= R0) hnNow.push(v);
+  const relNow = hnNow.filter((v) => release(D.items.t[v])).sort((a, b) => M.SG[b] - M.SG[a]);
+  return { from: month(R0), to: month(NM - 1), beforeFrom: month(E0), beforeTo: month(R0 - 1), rule: { ...RISE, MIN_WORKS: D.meta.few },
+    works: res.now, worksBefore: res.before, sources: res.sources, sourcesAll: res.sourcesAll, eligible: res.ranked.length, places,
+    passed: res.passed.map((r) => ({ place: r.place, name: name(r.place), why: r.why, rise: Math.round(r.rise * 1000) / 1000 })),
+    next: res.ranked.slice(0, 8).map((r) => ({ place: r.place, name: name(r.place), now: r.now, was: r.was, rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000 })),
+    calendar: cal ? { place: cal.place, name: name(cal.place), rise: Math.round(cal.rise * 1000) / 1000, naive: Math.round(cal.naive * 1000) / 1000 } : null,
+    release: { stories: hnNow.length, skipped: relNow.length, top: relNow.slice(0, 6).map((v) => ({ title: D.items.t[v], why: release(D.items.t[v]) })) } };
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
@@ -242,12 +387,13 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const t0 = Date.now();
   const { places, findings, home, homeNear, sameU32, counts, nearSeconds } = buildPicks(A, space);
   const fresh = buildFresh(A, space, loadTitleSpace(A.D, corpus));
+  const rising = buildRising(A, home, homeNear);
   const atlasFile = path.join(ROOT, 'atlas-v4', 'atlas.v1.json');
   const out = {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,
     atlas: { version: A.D.version, sha256: crypto.createHash('sha256').update(fs.readFileSync(atlasFile)).digest('hex').slice(0, 16) },
-    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, fresh, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64'),
+    n: N_PICKS, rule: A.PICKS.RULE, counts, findings, fresh, rising, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64'),
     same: Buffer.from(sameU32.buffer).toString('base64') };
   const file = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
   fs.writeFileSync(file, JSON.stringify(out));
@@ -258,6 +404,10 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   console.log('counts', JSON.stringify(counts));
   console.log(`echoes ${fresh.from} to ${fresh.to}: ${fresh.candidates} candidate pairs, ${fresh.pairs.length} kept`);
   for (const p of fresh.pairs) console.log(`  ${p.dir}${p.lifted ? ' (moved up)' : ''} ${p.cos} ${p.tcos} ${p.now.title} (${p.now.what}, ${p.now.month})\n     ${p.then.lead} ${p.then.title} (${p.then.what})`);
+  console.log(`rising ${rising.from} to ${rising.to} against ${rising.beforeFrom} to ${rising.beforeTo}: ${rising.works} new works from ${rising.sources} sources, ${rising.eligible} places pass the floors`);
+  for (const p of rising.places) console.log(`  ${p.name}: ${p.line} (rise ${p.rise}, over all works at once ${p.naive}); ${p.top ? p.top.title + ' [' + p.top.source + ']' : 'no work'}${p.skipped.length ? '; release news passed over: ' + p.skipped.map((x) => x.title).join(' | ') : ''}`);
+  if (rising.calendar) console.log(`  calendar: ${rising.calendar.name} ${rising.calendar.naive} over all works at once, ${rising.calendar.rise} source by source`);
+  console.log(`  release news: ${rising.release.skipped} of ${rising.release.stories} recent Hacker News stories, the top ones: ${rising.release.top.map((x) => x.title + ' (' + x.why + ')').join(' | ')}`);
   for (const key of (opt('--show', '') || '').split(',').filter(Boolean)) {
     const p = places[key];
     console.log(`\n== ${key} ${p.name} (${p.works} works, ${Math.round(100 * p.share)}% research)`);

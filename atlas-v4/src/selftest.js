@@ -438,23 +438,29 @@ window.atlasSelfTest = async function () {
     ok('a laptop: the keyboard keeps its meaning: Esc in the empty find field takes off the phrase and keeps the place, Backspace in it then takes off the place; their chips go with them',
       k0 === 'where,what' && k1.join() === 'where,true,false' && k2.join() === ',true', [k0, k1, k2]);
     commit({ where: null, what: null }, {}); setWindow([0, LASTM]); setTab('focus', true); renderPanel(); await frame2(); }
-  // the start (entry.js): three findings, each three place links and one top pick with its link; no "Mixed:" door
+  // the start (entry.js): the places rising in the last months, each with its name as a link and one new work with its link
   if (PK) {
     ok('first paint: the start was in the page as plain HTML before the script, word for word what the script draws', !!st.staticEntry && st.staticEntry === startText0 && (!$('poster') || $('poster').dataset.off === '1'), (() => { const a = st.staticEntry || '', b = startText0; let k = 0; while (k < a.length && a[k] === b[k]) k++; return [k, a.slice(k - 10, k + 40), b.slice(k - 10, k + 40), !$('poster')]; })());
     { const c = st.posterCheck, a = POSTER && POSTER.at, v = c && c.v, want = c && a ? [c.m.left + v.ox - v.s0 / 2 + a.x * v.s0, c.m.top + v.oy - v.s0 / 2 + a.y * v.s0, a.w * v.s0] : null;
       const css = placePoster.css;
       ok('first paint: the poster sat exactly where the map drew its first frame, by its CSS alone and after poster.js (within 1.5 px)', want && css && [c.r, css].every((r) => Math.abs(r.left - want[0]) < 1.5 && Math.abs(r.top - want[1]) < 1.5 && Math.abs(r.width - want[2]) < 1.5), c && [Math.round(c.r.left), Math.round(c.r.top), Math.round(c.r.width), css && [Math.round(css.left), Math.round(css.top), Math.round(css.width)], want && want.map(Math.round)]); }
-    // the start (the first part of the About tab): what this is in one line, how to use it, and one work to open per finding
+    // the start (the first part of the About tab): what this is in one line, how to use it, then the places rising in
+    // the last months (picks.v1.json rising), each its name as a link that opens it, its line, a month line and its work
     { setTab('about', true); renderPanel(); await frame2();
-      const S = $('entry'), q = (s) => S && S.querySelector(s), doors = S ? [...S.querySelectorAll('.door')] : [], all = S ? S.textContent : '';
-      const want = FINDINGS.map((F) => ({ F, p: F.places.find((x) => x.top) })).filter((d) => d.p);
-      const sane = doors.length === want.length && doors.every((li, k) => { const a = li.querySelectorAll('a.item-title'), pl = li.querySelectorAll('.placelink'), w = want[k];
-        return li.dataset.finding === w.F.key && a.length === 1 && a[0].href === urlOf(w.p.top.i) && /^https?:/.test(a[0].href) && a[0].target === '_blank' && pl.length === 1 && pl[0].textContent === w.p.name && !/^Mixed/.test(w.p.name) && li.querySelector('.eyebrow').textContent === w.F.title && /Research|Builders/.test(w.F.title); });
-      ok('the start: one line with the number of works from the data, one plain how-to, then one work per finding with its link and its place; the first part of the About tab',
-        S && S.dataset.entry === 'start' && S === $('scroll').querySelector('.sec') && (q('.entry-line') || {}).textContent === int(MT.works) + ' works from HCI research and AI builders, on one map.' && isEmpty(st.focus) && !timeOn() && MT.works === fStats().n   // the number in the line is the whole map's count
-        && (q('.start-how') || {}).textContent === START_HOW && doors.length >= 1 && doors.length <= 3 && sane, [doors.length, want.length, (q('.entry-line') || {}).textContent, sane, MT.works, fStats().n]);
-      ok('the start in plain words: Research and Builders, never \u201cside\u201d or \u201cIndustry\u201d, no long dash, at most 70 words before the first work', !/\bsides?\b/i.test(all) && !/\bindustry\b/i.test(all) && !/[\u2013\u2014]/.test(all)
-        && ((q('.entry-line') || {}).textContent + ' ' + (q('.start-how') || {}).textContent).split(/\s+/).length <= 70, all.slice(0, 160));
+      const S = $('entry'), q = (s) => S && S.querySelector(s), rows = S ? [...S.querySelectorAll('.door.rise')] : [], all = S ? S.textContent : '';
+      const R = PK.rising, want = R ? R.places.filter((p) => p.top && ID_INDEX.has(p.top.id) && !/^Mixed/.test(p.name)) : [];
+      const sane = !!R && rows.length === want.length && rows.every((li, k) => { const w = want[k], i = ID_INDEX.get(w.top.id), a = li.querySelectorAll('a.item-title'), pl = li.querySelectorAll('.placelink'), sp = li.querySelector('.spark svg'), why = li.querySelector('.door-why');
+        return li.dataset.place === w.place && pl.length === 1 && pl[0].textContent === w.name && pl[0].dataset.place === w.place && pl[0].getAttribute('href') === '#pl=c' + CL[+w.place.slice(2)].code
+          && a.length === 1 && a[0].href === urlOf(i) && /^https?:/.test(a[0].href) && a[0].target === '_blank' && M.C[i] === +w.place.slice(2) && M.MP[i] >= NM - R.rule.RECENT
+          && li.querySelector('.rise-line').textContent === w.line && /^1 in \d+ new works, up from 1 in \d+$|^[\d.]+% of new works, up from [\d.]+%$/.test(w.line)
+          && !!sp && sp.querySelectorAll('path.sp-now').length === 1 && sp.querySelectorAll('path.sp-was').length === 1 && w.months.share.length === R.rule.RECENT + R.rule.BEFORE
+          && !!why && why.textContent === shortWhy(i); });
+      const regs = new Set(want.map((w) => CL[+w.place.slice(2)].region));
+      ok('the start: one line with the number of works from the data, one plain how-to, then the places rising in the last ' + (R ? R.rule.RECENT : '?') + ' months, each with its name as a link, its line and month line, and its newest strong work with its link; the first part of the About tab',
+        S && S.dataset.entry === 'start' && S === $('scroll').querySelector('.sec') && (q('.entry-line') || {}).textContent === int(MT.works) + ' works by HCI researchers and AI builders, on one map.' && isEmpty(st.focus) && !timeOn() && MT.works === fStats().n   // the number in the line is the whole map's count
+        && (q('.start-how') || {}).textContent === START_HOW && (q('.rise-head') || {}).textContent === RISE_HEAD && rows.length === 3 && regs.size === 3 && sane, [rows.length, want.length, (q('.entry-line') || {}).textContent, sane, regs.size, MT.works, fStats().n]);
+      ok('the start in plain words: researchers and AI builders, never “side”, “Industry” or the old group words (Research, Builders), no long dash, at most 70 words before the first place', !/\bsides?\b/i.test(all) && !/\bindustry\b/i.test(all) && !/\bResearch\b|\bBuilders\b/.test(all) && !/[–—]/.test(all)
+        && ((q('.entry-line') || {}).textContent + ' ' + (q('.start-how') || {}).textContent + ' ' + (q('.rise-head') || {}).textContent).split(/\s+/).length <= 70, all.slice(0, 160));
       const parts = [...document.querySelectorAll('#scroll details.about')];
       ok('About under the start: its parts are closed until asked for, each a heading that opens it', parts.length >= 4 && parts.every((d) => !d.open && d.querySelector('summary h3[id]') && d.querySelector('.about-body')), parts.map((d) => d.open));
       $('method-link').click(); await frame2();
@@ -471,7 +477,7 @@ window.atlasSelfTest = async function () {
         && M.MP[p.i] >= NM - F.rule.RECENT && M.MP[p.i] - M.MP[p.j] === p.gap && p.gap >= F.rule.GAP && (sideOf(p.i) === 0) !== (sideOf(p.j) === 0) && li.textContent.includes(p.gap + ' months earlier'); });
       ok('the echoes (#entry=e): ' + F.rule.SHOW + ' pairs on screen and the rest behind one button; each a recent work and the older work on the other side, both links, the gap in months as the data has it', st.entry === 'e' && shown.length === Math.min(F.rule.SHOW, ECHOES.length) && rows.length === ECHOES.length && sane, [shown.length, rows.length]);
       const ledeT = (document.querySelector('#entry .entry-lede') || {}).textContent || '';
-      ok('the echoes say what an echo is in plain words: Research or Builders, never “side”, and near in text is not called a cause', /Research or Builders/.test(ledeT) && !/\bsides?\b/i.test(ledeT) && /does not mean/.test(ledeT), ledeT);
+      ok('the echoes say what an echo is in plain words: researchers or AI builders, never “side”, and near in text is not called a cause', /researchers or AI builders/.test(ledeT) && !/\bsides?\b/i.test(ledeT) && /does not mean/.test(ledeT), ledeT);
       const more = document.querySelector('#entry .echo-more'), moreT = more ? more.textContent : ''; if (more) more.click();
       ok('“Show N more” shows every pair', [...document.querySelectorAll('#entry .echo')].every((li) => !li.hidden) && !document.querySelector('#entry .echo-more') && (!more || /^Show \d+ more$/.test(moreT)), moreT);
       document.querySelector('#entry .echo-map').click(); await frame2();
@@ -716,7 +722,7 @@ window.atlasSelfTest = async function () {
     cb(papers.join(',')).click(); const noPapers = srcIdx().join(',');
     pop.querySelector('.srcp[data-preset="builders"]').click(); const pods = srcWords(), podOn = pop.querySelector('.srcp[data-preset="builders"]').getAttribute('aria-pressed');
     const pres = [...pop.querySelectorAll('.srcp')].map((x) => x.dataset.preset).join(',');
-    ok('sources: a checkbox adds Hacker News, a kind takes all its sources in and out, a preset sets the list; the presets are one level (All, Research, Builders)', three === 'CHI, UIST and Hacker News' && n3 === win.size + longN([hn]) && allPapers === papers.length && noPapers === String(hn) && pods === 'Builders' && podOn === 'true' && pres === 'all,research,builders',
+    ok('sources: a checkbox adds Hacker News, a kind takes all its sources in and out, a preset sets the list; the presets are one level (All, Researchers, AI builders)', three === 'CHI, UIST and Hacker News' && n3 === win.size + longN([hn]) && allPapers === papers.length && noPapers === String(hn) && pods === 'AI builders' && podOn === 'true' && pres === 'all,research,builders',
       [three, n3, win.size + longN([hn]), allPapers, noPapers, pods, podOn, pres]);
     /* the list was painted in place through all of it (the tab is not drawn again under the visitor's pointer) */
     ok('sources: the Filters tab kept the same list through the clicks, its boxes painted in place', $('scroll').querySelector('.srcl') === pop && st.tab === 'sources', st.tab);
@@ -748,7 +754,7 @@ window.atlasSelfTest = async function () {
     setSources(SRC.dishes.find((d) => d.key === 'aie').units); writeHash(); const haie = location.hash; setSources([]); applyHash(haie); const aieBack = srcIdx().length;
     applyHash('#in=0&sd=r'); const old = srcWords(); applyHash('#in=0&src=podcasts'); const podA = srcWords();
     setSources([]); commit({ where: null, what: null }, {}); setJigOpen(keep.jig); setPanelOpen(keep.panel); st.view = keep.view; draw();
-    ok('sources: the address round trip (#src=chi,uist), a group key for all of a group (#src=aie), an older side (#sd=r)', /[#&]src=chi,uist(&|$)/.test(hs) && back === two.join(',') && /[#&]src=aie(&|$)/.test(haie) && aieBack === SRC.dishes.find((d) => d.key === 'aie').units.length && old === 'Research' && podA === 'podcasts',
+    ok('sources: the address round trip (#src=chi,uist), a group key for all of a group (#src=aie), an older side (#sd=r)', /[#&]src=chi,uist(&|$)/.test(hs) && back === two.join(',') && /[#&]src=aie(&|$)/.test(haie) && aieBack === SRC.dishes.find((d) => d.key === 'aie').units.length && old === 'researchers' && podA === 'podcasts',
       [hs, back, haie, aieBack, old, podA]); }
   // 11. Back and Forward
   commit({ where: null, what: null }, {}); activate({ kind: 'r', id: 3 }); setWhat({ k: 'p', t: T, how: 'find' }); await frame2();
@@ -955,7 +961,7 @@ window.atlasSelfTest = async function () {
   writeHash(); const h = location.hash, kH = focusKey(st.focus);
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); commit({ where: null, what: null }, { fromHist: true }); setJigOpen(true);
   applyHash(h); await frame2();
-  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'Builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
+  ok('address round trip: the focus, a lens, the switches, the jig', J.pal === 'red' && J.lean && TM.tm === 'decay' && focusKey(st.focus) === kH && srcWords() === 'AI builders' && /src=builders/.test(h) && FJ.draw === 'halo' && FJ.phr === 'replace' && !st.jig && /pl=c/.test(h) && /l=p%3Adesigner/.test(h), h);
   ok('no page scroll with the jig closed', de.scrollWidth <= innerWidth && de.scrollHeight <= innerHeight);
   applyJ(JDEF); applyF(FDEF); setTM('tm', 'win'); setSources([]); setJigOpen(true); commit({ where: null, what: null }, {});
   st.view = homeView(st.view.W, st.view.H); draw(); writeHash();
@@ -1222,8 +1228,8 @@ window.atlasSelfTest = async function () {
     // how to resize the lens is in the Lens button's title (and the first-use hint), not on the card of every lens.
     // The card: the count and the share in one bold line, and, only when it lists fewer than it holds, a second line
     // that says which it lists (after a ring like the listed dots'); nothing else
-    ok('the wide lens card: the count and the Research share on its first line; when it lists fewer works than it holds, a second line “N nearest the centre listed” and nothing else; 46 px tall at most. The Lens button’s title says Shift + scroll resizes it',
-      /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?$/.test(SL.lines[0]) && (SL.n > SL.shown ? SL.lines.length === 2 && SL.lines[1] === SL.shown + ' nearest the centre listed' : SL.lines.length === 1)
+    ok('the wide lens card: the count and the researchers’ share on its first line; when it lists fewer works than it holds, a second line “N nearest the centre listed” and nothing else; 46 px tall at most. The Lens button’s title says Shift + scroll resizes it',
+      /^[\d,]+ works?( · (\d+% researchers|all researchers|all AI builders))?$/.test(SL.lines[0]) && (SL.n > SL.shown ? SL.lines.length === 2 && SL.lines[1] === SL.shown + ' nearest the centre listed' : SL.lines.length === 1)
       && SL.card.h <= (SL.lines.length === 2 ? 46 : 30) && SL.n > SL.shown
       && / Shift \+ scroll resizes it$/.test($('tool-lens').title), { lines: SL.lines, n: SL.n, shown: SL.shown, h: SL.card.h, title: $('tool-lens').title });
     setTool('pan'); draw();
@@ -1277,13 +1283,13 @@ window.atlasSelfTest = async function () {
         !!S.list && S.list.ok && S.list.sepOk && S.list.levels[2] > 0, S.list);
       const L = document.querySelector('#scroll .srcl') || srcListEl('test'), rows = [...L.querySelectorAll('.srcl-kind[data-kind="1"] .srcl-row')], ven = normUnits(SRC_PRESETS.find((q) => q.key === 'venues').units).join(','), arx = normUnits(SRC_PRESETS.find((q) => q.key === 'arxiv').units).join(',');
       const lv = (r) => (r.classList.contains('srcl-l1') ? 1 : r.classList.contains('srcl-l2') ? 2 : 3), vi = rows.findIndex((r) => r.dataset.units === ven), vk = ven.split(',');
-      ok('papers in the Filters list: Venues a source of its own under Papers, its venues a step in under it, arXiv beside Venues; the presets over the list are All, Research and Builders alone',
+      ok('papers in the Filters list: Venues a source of its own under Papers, its venues a step in under it, arXiv beside Venues; the presets over the list are All, Researchers and AI builders alone',
         vi === 1 && lv(rows[1]) === 2 && rows[1].textContent.startsWith('Venues') && rows.slice(2, 2 + vk.length).every((r) => lv(r) === 3) && rows.slice(2, 2 + vk.length).map((r) => r.dataset.units).sort().join() === vk.slice().sort().join() && rows.length === 3 + vk.length && lv(rows[2 + vk.length]) === 2 && rows[2 + vk.length].dataset.units === arx
         && [...L.querySelectorAll('.srcp')].map((b) => b.dataset.preset).join() === 'all,research,builders', rows.map((r) => lv(r) + ' ' + r.querySelector('.lab').textContent)); }
     { const it = $('intro'), sd = [...it.querySelectorAll('#intro-sides .sd b')].map((e) => e.textContent), lg = $('legend').textContent;
-      ok('the intro: the map’s title, its time span under it, the two groups with their colour and count from the data, the marks, the controls as keys; nothing says “by a model”, in it or in the legend',
+      ok('the intro: the map’s title, its time span under it, the two groups (AI builders, Researchers) with their colour, name and count from the data, the marks, the controls as keys; nothing says “by a model”, in it or in the legend',
         /^AI building × Human.Computer Interaction$/.test($('map-title').textContent) && $('map-when').textContent === monthName(0) + ' to ' + monthName(LASTM)
-        && sd.join() === [int(SIDE_WORKS[1]), int(SIDE_WORKS[0])].join() && document.querySelectorAll('#legend-key .sw').length === 3 && it.querySelectorAll('#how-to kbd').length >= 4
+        && sd.join() === [int(SIDE_WORKS[1]), int(SIDE_WORKS[0])].join() && [...it.querySelectorAll('#intro-sides .sd .nm')].map((e) => e.textContent).join() === 'AI builders,Researchers' && document.querySelectorAll('#legend-key .sw').length === 3 && it.querySelectorAll('#how-to kbd').length >= 4
         && !/by a model|MAP 01/i.test(it.textContent + ' ' + lg), [$('map-title').textContent, $('map-when').textContent, sd, lg]); }
     setTab('focus', true);
     findEl.value = 'agent'; openList(); look('find list'); closeList(); findEl.value = '';

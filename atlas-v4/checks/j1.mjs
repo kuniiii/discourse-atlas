@@ -4,7 +4,8 @@
 // plus its test hands; atlasDo clicks with real pointer events). With no --entry it runs the page a visit opens: the
 // start on the About tab ("start"). --entry opens one of the older starts of the Focus tab by its address (#entry=e
 // for the echoes); --all runs the start and then e, a, b and c one after another.
-//   1. cold open: at least 3 outbound links to works on screen within 2 s of the map being ready, with no click
+//   1. cold open: at least 3 outbound links to works on screen within 2 s of the map being ready, with no click; the start
+//      (About) shows three rising places, each a place link, a month line, its rise and one work with its link and source
 //   2. one click on a place on the map (a region's name) and one on a place link of the start: within 1 s, 3 to 5 picks
 //      with reasons above the fold, from 2 or more sources where the place has them
 //   3. any dot: hover shows the work, a click pins the card with its link
@@ -53,9 +54,12 @@ ab('set', 'viewport', '1280', '800');
     const w = await waitFor(() => workLinks().length >= 3, 2000);
     const panel = document.getElementById('scroll'), entry = document.getElementById('entry');
     return JSON.stringify({ ready: !!window.atlasReady, tab: atlasState().tab, kind: entry ? entry.dataset.entry : null, echoes: document.querySelectorAll('.echo-now, .echo-map').length, links: workLinks().length, ms: w.ms, titles: workLinks().slice(0, 8).map((a) => a.textContent.slice(0, 60)),
+      rise: [...document.querySelectorAll('#entry .door.rise')].map((li) => { const a = li.querySelector('a.item-title'), pl = li.querySelector('.placelink'); return { place: pl ? pl.textContent : '', placeHref: pl ? pl.getAttribute('href') : '', placeSeen: !!pl && seen(pl), spark: li.querySelectorAll('.spark svg path.sp-now, .spark svg path.sp-was').length, line: (li.querySelector('.rise-line') || {}).textContent || '', work: a ? a.href : '', workSeen: !!a && seen(a), why: (li.querySelector('.door-why') || {}).textContent || '' }; }),
       panelWords: wordsIn(panel).length, entryWords: entry ? wordsIn(entry).length : null, titleWords: workLinks().filter((a) => panel.contains(a)).reduce((n, a) => n + wordsIn(a).length, 0), bar: wordsIn(document.querySelector('.topbar')).length + (document.getElementById('find').placeholder.split(/\\s+/).length) }); })()`);
   ok('cold open: 3 or more outbound links to works on screen within 2 s of the map being ready, no click', c.ready && c.links >= 3 && c.ms <= 2000, c);
   if (entry === 'start') ok('a visit opens on the About tab with the start in it, and no echoes', c.tab === 'about' && c.kind === 'start' && c.echoes === 0, { tab: c.tab, kind: c.kind, echoes: c.echoes });
+  if (entry === 'start') ok('the start shows the places rising in the last months: three, each its name as a link that opens it, a month line, its rise in words, and one work with its link and its source, all on the first screen',
+    c.rise.length === 3 && new Set(c.rise.map((r) => r.place)).size === 3 && c.rise.every((r) => r.place && /^#pl=c\w+$/.test(r.placeHref) && r.placeSeen && r.spark === 2 && /up from/.test(r.line) && /^https?:/.test(r.work) && r.workSeen && r.why.length > 3), c.rise);
   else ok('an address with #entry=' + entry + ' opens the Focus tab', c.tab === 'focus', { tab: c.tab, kind: c.kind });
   // Echoes shows whole titles that wrap (an early ellipsis cut the useful part). A title is the content, and its
   // length changes with every data refresh, so for Echoes the budgets count the words around the titles. The start of
@@ -123,7 +127,7 @@ ab('set', 'viewport', '1280', '800');
       }
       atlasApi.setFocus('|'); return JSON.stringify({ pass, of: D.regions.length + D.clusters.length, bad }); })()`);
     const real = all.bad.filter((x) => !x.mixed);   // a "Mixed:" place is no door, and its picks may be thin
-    ok('every place but the “Mixed:” ones: 3 to 5 picks, from Research and Builders where the smaller group holds a fifth of the place or more (' + all.pass + ' of ' + all.of + ')', !real.length, all);
+    ok('every place but the “Mixed:” ones: 3 to 5 picks, from researchers and AI builders where the smaller group holds a fifth of the place or more (' + all.pass + ' of ' + all.of + ')', !real.length, all);
     // no "Mixed:" place is a door from the start
     const mx = js(`(async () => { if (${JSON.stringify(entry)} === 'start') { document.querySelector('.tab[data-tab="about"]').click(); await new Promise((res) => setTimeout(res, 150)); }
       const all = [...document.querySelectorAll('#entry .placelink')].map((b) => b.textContent); return JSON.stringify({ doors: all.length, mixed: all.filter((t) => /^Mixed/.test(t)) }); })()`);

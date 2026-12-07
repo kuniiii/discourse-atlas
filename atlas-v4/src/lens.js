@@ -162,7 +162,7 @@ function drawLens(c, v) {
     lensObstacles(cx0, cy0, Rd);
     return;
   }
-  /* a wide screen's card: the count and the Research share in bold, and, when the lens holds more works than it lists,
+  /* a wide screen's card: the count and the researchers' share in bold, and, when the lens holds more works than it lists,
      a second line that says which it lists, after a ring like the one on each listed dot ("15 nearest the centre
      listed"). How to resize it is in the Lens button's title and the first-use hint, not on every lens */
   const full = cardTexts(n, nr, K)[0], l1 = n > K ? full.slice(0, full.lastIndexOf(' · ')) : full, rule = n > K ? int(K) + ' nearest the centre listed' : '';
@@ -254,11 +254,11 @@ function lensLayout(c, v, cx0, cy0) {
     const t = st.tagRect; if (t) hard.push([t.x, t.y, t.x + t.w, t.y + t.h]);
   }
   const PAD = LOUPE_PHONE.pad, meets = (b, x, y, w2, h2) => x < b[2] + PAD && b[0] - PAD < x + w2 && y < b[3] + PAD && b[1] - PAD < y + h2;
-  /* the card's one line: the count and the share of Research ("26 works · 58% Research", or "all Research" and "all
-     Builders"), and, when the lens holds more works than it lists, which it lists: "15 nearest the centre listed" (the
+  /* the card's one line: the count and the share by researchers ("26 works · 58% researchers", or "all researchers"
+     and "all AI builders"), and, when the lens holds more works than it lists, which it lists: "15 nearest the centre listed" (the
      ringed dots). Its shorter form leaves out the share */
   const cardTexts = (n, nr, K) => { const count = int(n) + (n === 1 ? ' work' : ' works'), named = n > K ? ' · ' + int(K) + ' nearest the centre listed' : '';
-    const share = !n ? '' : nr === n ? ' · all Research' : !nr ? ' · all Builders' : ' · ' + Math.round(100 * nr / n) + '% Research';
+    const share = !n ? '' : nr === n ? ' · all researchers' : !nr ? ' · all AI builders' : ' · ' + Math.round(100 * nr / n) + '% researchers';
     return share ? [count + share + named, count + named] : [count + named]; };
   /* the places the card may take, best first: just under the rim, then just over it; centred on the circle, then
      flush with either side of it, then moved left of what is in the centred one's way, and (edges, when asked) lined

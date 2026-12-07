@@ -39,19 +39,21 @@ const FIRST = `(() => {
   const sel = document.querySelector('.tab[aria-selected="true"]');
   return { loading: document.body.classList.contains('loading'), name: vis(document.querySelector('.topbar .name')), by: document.querySelectorAll('.topbar .byline').length, maker: [...document.querySelectorAll('body *')].filter((el) => !el.closest('#panel') && !el.children.length && /Peter Kun/.test(el.textContent) && (() => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.bottom > 0 && r.top < 140 && cs.visibility === 'visible' && cs.display !== 'none'; })()).map((el) => el.textContent.trim()), tab: sel ? sel.dataset.tab : '', echoes: document.querySelectorAll('.echo, #entry[data-entry="e"]').length,
     line: vis(document.querySelector('#entry .entry-line')), how: vis(document.querySelector('#entry .start-how')),
+    places: [...document.querySelectorAll('#entry .door .placelink')].slice(0, 3).map((a) => vis(a)), rise: vis(document.querySelector('#entry .door .rise-line')),
     links: [...document.querySelectorAll('#entry .door a.item-title')].slice(0, 3).map((a) => vis(a)), sheet: Math.round(document.getElementById('panel').getBoundingClientRect().height), find: parseFloat(getComputedStyle(document.getElementById('find')).fontSize),
     meta: document.querySelector('meta[name=viewport]').content, sw: document.documentElement.scrollWidth }; })()`;
 const firstOk = (F, n) => F.name && F.name.on && F.name.text === 'Discourse Atlas' && F.name.x[0] <= 20 && F.name.y[0] <= 16 && F.by === 0 && F.maker.length === 0
-  && F.tab === 'about' && F.echoes === 0 && F.line && F.line.on && /^[\d,]+ works from HCI research and AI builders, on one map\.$/.test(F.line.text) && F.how && F.how.on && F.links.filter((l) => l.on && /^https?:/.test(l.href)).length >= n;
+  && F.tab === 'about' && F.echoes === 0 && F.line && F.line.on && /^[\d,]+ works by HCI researchers and AI builders, on one map\.$/.test(F.line.text) && F.how && F.how.on
+  && F.places.length === 3 && F.places[0].on && /^#pl=c/.test(new URL(F.places[0].href).hash) && F.rise && F.rise.on && F.links[0] && F.links[0].on && F.links[0].y[0] > F.places[0].y[1] && F.links.filter((l) => l.on && /^https?:/.test(l.href)).length >= n;
 // while the data is still on its way (its request blocked here): the same list, as plain HTML
 await P.send('Network.enable'); await P.send('Network.setBlockedURLs', { urls: ['*atlas.v1*'] });
 await P.send('Page.navigate', { url: BASE + Date.now() }); await sleep(3000);
-{ const F = await ev(FIRST); ok('while the data loads (its request blocked): the name alone on the map (no byline), the About tab’s one line, its how-to and two works with links are on the first screen; no echoes', F.loading && firstOk(F, 2), F); }
+{ const F = await ev(FIRST); ok('while the data loads (its request blocked): the name alone on the map (no byline), the About tab’s one line, its how-to, the first rising place with its line and its work’s link are on the first screen; no echoes', F.loading && firstOk(F, 1), F); }
 await P.send('Network.setBlockedURLs', { urls: [] }); errs.length = 0;   // the blocked request's own failure is this check's doing
 // a fresh visit, nothing tapped
 await P.send('Page.navigate', { url: BASE + Date.now() }); await ready();
 { const F = await ev(FIRST);
-  ok('first screen on a fresh visit at 390 x 844: the name alone on the map (no byline, no “Peter Kun” over the map), the sheet at half on its About tab with the one line, the how-to and two works with links; no echoes', !F.loading && firstOk(F, 2) && F.sheet >= 300 && F.sheet <= 440 && F.sw <= 390, F);
+  ok('first screen on a fresh visit at 390 x 844: the name alone on the map (no byline, no “Peter Kun” over the map), the sheet at half on its About tab with the one line, the how-to, the first rising place (its link and its line) and its work’s link; no echoes', !F.loading && firstOk(F, 1) && F.sheet >= 300 && F.sheet <= 440 && F.sw <= 390, F);
   ok('the platform floor: the find field at 16 px or more, viewport-fit=cover and no zoom lock in the viewport meta', F.find >= 16 && /viewport-fit=cover/.test(F.meta) && !/maximum-scale|user-scalable/.test(F.meta), [F.find, F.meta]);
   // no header row: the name is written on the map alone, and the find field floats beside it
   { const T = await ev(`(() => { const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); }, cs = (el, ps) => getComputedStyle(el, ps), at = (x, y) => document.elementFromPoint(x, y);
@@ -73,7 +75,7 @@ await P.send('Page.navigate', { url: BASE + Date.now() }); await ready();
       && T.gl[1] === 0 && (['gl', 'ov'].includes(T.corner) || (T.corner === 'name' && clear(T.bandBg))) /* the screen's corner is the map, or the name's own finger band: clear, nothing drawn */ && T.attrib === 'none', T); }
   await P.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 3, mobile: true }); await sleep(900);
   const G = await ev(FIRST);
-  ok('first screen at 360 x 640: the name alone on the map (no byline), the About tab’s one line, its how-to and one work with its link', firstOk(G, 1) && G.sw <= 360, G);
+  ok('first screen at 360 x 640: the name alone on the map (no byline), the About tab’s one line, its how-to, the first rising place and its work’s link', firstOk(G, 1) && G.sw <= 360, G);
   await P.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true }); await sleep(600); }
 // the start's picks apart from one another (a pick's label reads with its own title, not with the pick above), and the
 // Filters list in three depths with each kind clear of the kind above, as a finger sees them at 390 x 844
@@ -698,7 +700,7 @@ const lensBad = (A) => { const ov = (a, b) => !!a && !!b && a[0] < b[2] && b[0] 
   if (A.card && (ov(A.card, A.ctl) || (A.sheet && A.card[3] > A.sheet[1] + 0.5))) bad.push('the card under the buttons or the sheet');
   return bad; };
 const lensOk = (A) => A.crossings === 0 && !lensBad(A).length && A.nearer === 0 && (A.unnamedInDrawn === 0 || A.stats.line.endsWith(' · ' + A.named + ' nearest the centre listed')) && A.ringsMatch && A.ringed === A.named && Math.abs(A.Rd - A.R) < 0.01
-  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% Research|all Research|all Builders))?( · \d+ nearest the centre listed)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
+  && !!A.card && A.card[3] - A.card[1] <= 30 && /^[\d,]+ works?( · (\d+% researchers|all researchers|all AI builders))?( · \d+ nearest the centre listed)?$/.test(A.stats.line) && A.card[2] - A.card[0] <= A.cardNeed + 0.5
   && ((A.card[1] >= A.y + A.Rd && A.card[1] - (A.y + A.Rd) <= 12) || (A.card[3] <= A.y - A.Rd && (A.y - A.Rd) - A.card[3] <= 12));
 const lensBrief = (A) => ({ at: [Math.round(A.x), Math.round(A.y)], R: A.R, Rd: Math.round(A.Rd * 10) / 10, n: A.n, inCircle: A.inDrawn, named: A.named, unnamedInCircle: A.unnamedInDrawn, nearer: A.nearer, ringed: [A.ringed, A.ringsMatch], line: A.stats.line, card: A.card && A.card.map(Math.round),
   sides: [A.hits.filter((h) => h.side < 0).length, A.hits.filter((h) => h.side > 0).length], ownSide: A.hits.filter((h) => h.side === h.dotSide).length, crossings: A.crossings, bad: lensBad(A),

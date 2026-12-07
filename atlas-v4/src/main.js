@@ -13,10 +13,10 @@ st.sheet = phone() && innerHeight < 480 ? 0 : 1;   // a short screen (a small ph
 document.body.classList.toggle('jig-on', st.jig); document.body.classList.toggle('panel-on', true); sheetMark();
 $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.open = st.intro ? '1' : '0';
 buildJig(); paintTM();
-/* the intro (page.html): the map's title, its time span (build.py), the two groups with their dot colour and count,
+/* the intro (page.html): the map's title, its time span (build.py), the two groups with their dot colour, name and count,
    a key of the marks and the controls as key and verb. The controls are a finger's on a touch screen */
 $('intro-sides').replaceChildren(...[[1, 'talks, Hacker News, YC, podcasts'], [0, 'papers and preprints']].map(([k, what]) =>
-  E('div', { class: 'sd' }, E('i', { style: { background: COL.side[k] } }), E('b', { text: int(SIDE_WORKS[k]) }), E('span', { text: SIDE_NAME[k] }), E('span', { class: 'what', text: what }))));
+  E('div', { class: 'sd' }, E('i', { style: { background: COL.side[k] } }), E('span', { class: 'nm', text: SIDE_NAME[k] }), E('b', { text: int(SIDE_WORKS[k]) }), E('span', { class: 'what', text: what }))));
 $('how-to').replaceChildren(...(matchMedia('(pointer: coarse)').matches
   ? [['Drag', 'pan'], ['Pinch', 'zoom'], ['Tap', 'a phrase'], ['Hold', 'lens']]
   : [['Drag', 'pan'], ['Scroll', 'zoom'], ['Click', 'a phrase'], ['Shift|Drag', 'a box'], ['L', 'lens']]).map(([k, verb]) =>

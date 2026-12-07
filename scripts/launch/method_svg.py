@@ -134,11 +134,11 @@ def sch_centring():
                     x = ox + 145 + (tx * 0.62 + sx + rng.gauss(0, 0.05)) * 200
                     y = 130 + (ty * 0.62 + sy + rng.gauss(0, 0.05)) * 150
                     out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" class="{cls}"/>')
-    out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "Research", "lab mute"))
-    out.append(f'<circle cx="470" cy="222" r="4" class="d-bld"/>' + text(478, 226, "Builders", "lab mute"))
+    out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "Researchers", "lab mute"))
+    out.append(f'<circle cx="486" cy="222" r="4" class="d-bld"/>' + text(494, 226, "AI builders", "lab mute"))
     return svg(W, H + 10, "".join(out), "centre",
                ("Schematic: centring each source",
-                "Before, Research dots and Builders dots each sit in their own corner, whatever their topic. After each source is "
+                "Before, the researchers' dots and the AI builders' dots each sit in their own corner, whatever their topic. After each source is "
                 "centred on its own middle, dots about the same topic sit together whatever their source."))
 
 
@@ -320,10 +320,10 @@ def fig_sources(rows):
         out.append(text(left - 10, y + 15, lab, "lab", "end"))
         out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.1f}" height="14" rx="2" class="bar-{grp}"><title>{esc(lab)}: {esc(vt)} works</title></rect>')
         out.append(text(left + w + 6, y + 15, vt, "val"))
-    out.append(f'<circle cx="{left + 4}" cy="{H - 8}" r="4" class="d-r"/>' + text(left + 12, H - 4, "Research", "lab mute"))
-    out.append(f'<circle cx="{left + 86}" cy="{H - 8}" r="4" class="d-bld"/>' + text(left + 94, H - 4, "Builders", "lab mute"))
+    out.append(f'<circle cx="{left + 4}" cy="{H - 8}" r="4" class="d-r"/>' + text(left + 12, H - 4, "Researchers", "lab mute"))
+    out.append(f'<circle cx="{left + 100}" cy="{H - 8}" r="4" class="d-bld"/>' + text(left + 108, H - 4, "AI builders", "lab mute"))
     return svg(W, H, "".join(out), "sources", ("Works on the map by source",
-                                              "A bar per source, longest for arXiv and Hacker News; Research sources in purple, Builders sources in orange."))
+                                              "A bar per source, longest for arXiv and Hacker News; the researchers' sources in purple, the AI builders' in orange."))
 
 
 def _vec(b64):

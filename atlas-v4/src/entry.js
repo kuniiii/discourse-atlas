@@ -2,14 +2,14 @@
    The picks come from picks.js (scripts/launch/build_picks.mjs wrote them for every region and cluster into
    picks.v1.json; any other set, a box, a spot, a phrase, a work's neighbourhood, gets them live by the same rule).
    They are computed once per focus over all months (a sources filter picks again among its works), and then stay still.
-   A visit starts on the About tab (startParts). The Focus tab with no focus shows one of four entries, b unless a
+   A visit starts on the About tab (startParts: the places rising in the last months). The Focus tab with no focus shows one of four entries, b unless a
    tools build's address picks another (#entry=e|a|b|c), kept to compare them:
      e  echoes: recent works, each with the nearest older work by text from the other
-        group (Research or Builders) (build_picks.mjs's buildFresh has the rule and the reader panel behind it)
+        group (researchers or AI builders) (build_picks.mjs's buildFresh has the rule and the reader panel behind it)
      a  three findings by code, each one line with three place links and the top pick of the three
      b  the whole map as before: its count, its groups, its highest-signal works, the compass's examples
      c  six place links by signal, no findings: the six places whose best work stands highest in its own group
-   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, startParts, shortWhy, FINDINGS, SIX. */
+   Exports: ENTRY_OK, ENTRY_DEF, ECHOES, pairBox, picksOf, picksSection, entryParts, startParts, shortWhy, FINDINGS, SIX, RISING, sparkSvg. */
 const ENTRY_OK = ['e', 'a', 'b', 'c'], ENTRY_DEF = 'b';   // b: the Focus tab with no focus is the whole map's panel; the others (the echoes among them) open by address in a tools build
 st.entry = ENTRY_DEF;
 /* a model's grab-bag clusters ("Mixed: ...") are never a door from the entry */
@@ -94,7 +94,7 @@ const FINDINGS = !PK ? [] : PK.findings.map((F) => {
   const places = F.places.filter((p) => !mixedPlace(p.place)).map((p) => ({ ...p, kind: p.place[0], id: +p.place.slice(2), top: (PLACE_PICKS.get(p.place) || [])[0] || null }));
   const first = places.find((p) => p.top);
   const share = (x) => Math.round(100 * x), lo = Math.min(...places.map((p) => share(p.share))), hi = Math.max(...places.map((p) => share(p.share)));
-  return { key: F.key, title: F.title, line: F.line, places, top: first ? first.top : null, range: (lo === hi ? lo : lo + '–' + hi) + '% research' };
+  return { key: F.key, title: F.title, line: F.line, places, top: first ? first.top : null, range: (lo === hi ? lo : lo + '–' + hi) + '% by researchers' };
 }).filter((F) => F.places.length);
 /* rival c: the six clusters whose best signalled pick stands highest in its own group (ties: the bigger place) */
 const SIX = !PK ? [] : [...PLACE_PICKS.entries()].filter(([k, P]) => k[0] === 'c' && P.length && !mixedPlace(k))
@@ -114,7 +114,7 @@ const ECHOES = !(PK && PK.fresh) ? [] : PK.fresh.pairs.filter((p) => ID_INDEX.ha
 const ECHO_SHOW = PK && PK.fresh ? PK.fresh.rule.SHOW : 0;
 const monthLong = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5) - 1] + ' ' + m.slice(0, 4);
 const ECHO_HEAD = !(PK && PK.fresh) ? null : { kick: 'Echoes, ' + monthLong(PK.fresh.from).slice(0, 3) + ' to ' + monthLong(PK.fresh.to),
-  lede: 'An echo pairs a recent work with the older work nearest to it in text from the other group, Research or Builders. Near in text does not mean one led to the other.', foot: 'Pairs are found by code, not picked by hand. The data starts in ' + monthLong(PK.fresh.start) + '.' };
+  lede: 'An echo pairs a recent work with the older work nearest to it in text from the other group, researchers or AI builders. Near in text does not mean one led to the other.', foot: 'Pairs are found by code, not picked by hand. The data starts in ' + monthLong(PK.fresh.start) + '.' };
 /* the box around a pair, padded, at least a few percent of the map wide */
 function pairBox(p) {
   const x0 = Math.min(M.X[p.i], M.X[p.j]), x1 = Math.max(M.X[p.i], M.X[p.j]), y0 = Math.min(M.Y[p.i], M.Y[p.j]), y1 = Math.max(M.Y[p.i], M.Y[p.j]);
@@ -133,23 +133,48 @@ function echoParts(head) {
   const list = E('ol', { class: 'entry-echoes' }, ECHOES.map(echoRow)), more = ECHOES.length - ECHO_SHOW;
   /* the pairs do not follow a time range (each spans months by design): with one set, one line says so */
   const out = !weighted() && timeOn() ? E('p', { class: 'small', id: 'entry-time', text: 'The time range is ' + timeLabel() + '. An echo pairs a recent work with an older one, so one of the two can lie outside it.' }) : null;
-  head.append(...[E('p', { class: 'entry-line', text: int(MT.works) + ' works from HCI research and AI builders, on one map.' }), E('p', { class: 'eyebrow', text: ECHO_HEAD.kick }), E('p', { class: 'small entry-lede', text: ECHO_HEAD.lede }), out, list,
+  head.append(...[E('p', { class: 'entry-line', text: int(MT.works) + ' works by HCI researchers and AI builders, on one map.' }), E('p', { class: 'eyebrow', text: ECHO_HEAD.kick }), E('p', { class: 'small entry-lede', text: ECHO_HEAD.lede }), out, list,
     E('p', { class: 'sub entry-foot' }, more > 0 ? E('button', { class: 'echo-more', type: 'button', text: 'Show ' + more + ' more', onclick: (e) => { for (const li of list.children) li.hidden = false; e.currentTarget.remove(); } }) : null, ECHO_HEAD.foot)].filter(Boolean));
 }
-/* the start, first on the About tab: what this is in one line, how to use it, then three works to open, one per
-   finding: the top pick of the finding's first place, why it stands there, and the link to that place. build.py's
-   static start prints the same words, so the first paint has the links before the data is in. */
-const START_HOW = 'Each dot is one work and links to its source. Works with similar text sit close together. Open a place on the map, or start with one of these.';
+/* the start, first on the About tab: what this is in one line, how to use it, then the places rising in the last
+   months (picks.v1.json rising: build_picks.mjs's rule counts each place's share of new works source by source, so a
+   conference month lifts no place). Each: its name, a link that opens it; how its share of new works moved, with a
+   month line of that share; and its strongest new work, ranked within its own source, with why it stands there.
+   build.py's static start prints the same words, so the first paint has the links before the data is in. */
+const START_HOW = 'Each dot is one work and links to its source. Works with similar text sit close together.';
 const START_CLIP = 64;
+const RISING = !(PK && PK.rising) ? [] : PK.rising.places.filter((p) => p.top && ID_INDEX.has(p.top.id) && !mixedPlace(p.place))
+  .map((p) => ({ ...p, kind: 'c', id: +p.place.slice(2), i: ID_INDEX.get(p.top.id) }));
+const RISE_HEAD = !(PK && PK.rising) ? '' : 'Rising in the last ' + PK.rising.rule.RECENT + ' months, against the ' + (PK.rising.rule.BEFORE === 12 ? 'year' : PK.rising.rule.BEFORE + ' months') + ' before';
+/* a month line: the place's share of each month's new works, the months before in a light line, the last months in
+   ink with a dot at the end; zero at the foot, so the line's height is the share. Numbers only: build.py draws the
+   same markup (static_entry's spark) */
+function sparkSvg(share, recent) {
+  const W = 56, Hh = 16, n = share.length, mx = Math.max(...share) || 1;
+  const pt = (k) => (1 + k * (W - 2) / (n - 1)).toFixed(1) + ' ' + (Hh - 1.5 - (Hh - 4) * share[k] / mx).toFixed(1);
+  const path = (a, b) => { let d = ''; for (let k = a; k <= b; k++) d += (k === a ? 'M' : ' L') + pt(k); return d; };
+  const [lx, ly] = pt(n - 1).split(' ');
+  return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="' + W + '" height="' + Hh + '" aria-hidden="true">'
+    + '<path class="sp-base" d="M1 ' + (Hh - 0.5) + ' L' + (W - 1) + ' ' + (Hh - 0.5) + '"/>'
+    + '<path class="sp-was" d="' + path(0, n - recent) + '"/><path class="sp-now" d="' + path(n - recent - 1, n - 1) + '"/>'
+    + '<circle class="sp-end" cx="' + lx + '" cy="' + ly + '" r="1.6"/></svg>';
+}
+const monthShort = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+function riseRow(p) {
+  const R = PK.rising, sp = E('span', { class: 'spark', role: 'img', 'aria-label': 'Its share of each month’s new works, ' + monthShort(p.months.from) + ' to ' + monthShort(p.months.to) + ', the last ' + R.rule.RECENT + ' months in ink' });
+  sp.innerHTML = sparkSvg(p.months.share, R.rule.RECENT);
+  return E('li', { class: 'door rise', dataset: { place: p.place } },
+    placeLink(p),
+    E('p', { class: 'rise-line', title: 'Counted source by source: its share of each source’s new works, against that source’s works in the ' + R.rule.BEFORE + ' months before, weighted by the new works' }, sp, E('span', { text: p.line })),
+    E('a', { class: 'item-title', href: urlOf(p.i), target: '_blank', rel: 'noopener', title: titleOf(p.i), text: CA.clip(titleOf(p.i), START_CLIP) }),
+    E('p', { class: 'door-why', text: shortWhy(p.i) }));
+}
 function startParts() {
-  const doors = FINDINGS.map((F) => ({ F, p: F.places.find((q) => q.top) })).filter((d) => d.p);
   return E('section', { class: 'sec start', id: 'entry', dataset: { entry: 'start' } },
-    E('p', { class: 'entry-line', text: int(MT.works) + ' works from HCI research and AI builders, on one map.' }),
+    E('p', { class: 'entry-line', text: int(MT.works) + ' works by HCI researchers and AI builders, on one map.' }),
     E('p', { class: 'small start-how', text: START_HOW }),
-    doors.length ? E('ul', { class: 'start-doors' }, doors.map(({ F, p }) => E('li', { class: 'door', dataset: { finding: F.key } },
-      E('p', { class: 'eyebrow', text: F.title }),
-      E('a', { class: 'item-title', href: urlOf(p.top.i), target: '_blank', rel: 'noopener', title: titleOf(p.top.i) + '\n' + p.top.reason, text: CA.clip(titleOf(p.top.i), START_CLIP) }),
-      E('p', { class: 'door-why' }, shortWhy(p.top.i), E('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }), placeLink(p))))) : null);
+    RISING.length ? E('h3', { class: 'rise-head', text: RISE_HEAD }) : null,
+    RISING.length ? E('ul', { class: 'start-doors' }, RISING.map(riseRow)) : null);
 }
 function entryParts() {
   const head = E('section', { class: 'sec entry', id: 'entry', dataset: { entry: st.entry } });
@@ -160,7 +185,7 @@ function entryParts() {
       E('ul', { class: 'entry-six' }, SIX.map((p) => E('li', null, placeLink(p), topLink(p.top)))));
   } else {
     head.append(...FINDINGS.map((F) => E('div', { class: 'finding', dataset: { finding: F.key } },
-      E('h3', null, F.title, E('span', { class: 'mono sub', title: 'Research papers among each place’s works: ' + F.places.map((p) => p.name + ' ' + fmt.pc(p.share)).join(', '), text: F.range })),
+      E('h3', null, F.title, E('span', { class: 'mono sub', title: 'Works by researchers among each place’s works: ' + F.places.map((p) => p.name + ' ' + fmt.pc(p.share)).join(', '), text: F.range })),
       E('p', { class: 'entry-places' }, ...F.places.flatMap((p, k) => (k ? [E('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }), placeLink(p)] : [placeLink(p)]))),
       F.top ? topLink(F.top) : null)));
   }

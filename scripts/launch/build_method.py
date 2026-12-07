@@ -494,27 +494,41 @@ def figure_facts(A, put, F):
         put(f"ex_pick{i}_reason", p["reason"], "atlas-v4/picks.v1.json")
         put(f"ex_pick{i}_source", p["source"], "atlas-v4/picks.v1.json")
     put("pick_rule", " ".join(PJ["rule"]), "atlas-v4/picks.v1.json rule (PICKS.RULE in atlas-v4/src/picks.js)")
-    # the first screen: the three findings (picks.v1.json findings, written by scripts/launch/build_picks.mjs) and the
-    # work each shows, read the way atlas-v4/src/entry.js reads them: "Mixed:" places left out, the first place's first pick
-    fj = "atlas-v4/picks.v1.json findings"
+    # the first screen: the places rising in the last months (picks.v1.json rising, written by scripts/launch/build_picks.mjs
+    # with its rule) and the work each shows, read the way atlas-v4/src/entry.js reads them
     put("start_few", n(A["meta"]["few"]), "atlas-v4/atlas.v1.json meta.few (the floor build_picks.mjs applies)")
-    put("start_big", n(PJ["counts"]["big"]), "atlas-v4/picks.v1.json counts.big")
-    per = {len(f["places"]) for f in PJ["findings"]}
-    assert len(per) == 1, f"the findings list different numbers of places: {per}"
-    put("start_n", n(per.pop()), fj + " places per finding")
-    mixed = lambda k: re.match(r"Mixed\b", PJ["places"][k]["name"], re.I)
-    half_up = lambda x: math.floor(100 * x + 0.5)   # as the page rounds a share (Math.round)
+    RS, rj = PJ["rising"], "atlas-v4/picks.v1.json rising"
+    RR = RS["rule"]
+    assert RR["MIN_WORKS"] == A["meta"]["few"], "the rising floor is not the page's few"
+    put("rise_n", n(RR["N"]), rj + ".rule.N")
+    put("rise_recent", n(RR["RECENT"]), rj + ".rule.RECENT")
+    put("rise_before", n(RR["BEFORE"]), rj + ".rule.BEFORE")
+    put("rise_min_now", n(RR["MIN_NOW"]), rj + ".rule.MIN_NOW")
+    put("rise_min_before", n(RR["MIN_BEFORE"]), rj + ".rule.MIN_BEFORE")
+    for k, key in (("from", "from"), ("to", "to"), ("before_from", "beforeFrom"), ("before_to", "beforeTo")):
+        put(f"rise_{k}", month_name(RS[key]), rj + "." + key)
+    put("rise_works", n(RS["works"]), rj + ".works (new works in the sources counted)")
+    put("rise_sources", n(RS["sources"]), rj + ".sources (sources with works in both windows)")
+    put("rise_sources_all", n(RS["sourcesAll"]), rj + ".sourcesAll (sources with works in either window)")
+    put("rise_eligible", n(RS["eligible"]), rj + ".eligible (places that pass the floors)")
+    cal = RS["calendar"]
+    put("rise_cal_name", cal["name"], rj + ".calendar.name")
+    put("rise_cal_naive", f"{cal['naive']:.1f}", rj + ".calendar.naive (the rise over all works at once)")
+    put("rise_cal_rise", f"{cal['rise']:.1f}", rj + ".calendar.rise (the rise source by source)")
+    put("rise_release", n(RS["release"]["skipped"]), rj + ".release.skipped (recent Hacker News stories that are release news)")
+    put("rise_hn", n(RS["release"]["stories"]), rj + ".release.stories (Hacker News stories of the last months)")
+    put("rise_release_eg", ", ".join([f"\u201c{x['title']}\u201d" for x in RS["release"]["top"] if x["why"] == "series"][:3]),
+        rj + ".release.top (the most upvoted three that are a name and a version)")
+    passed = [p for p in RS["passed"] if p["why"] == "region"]
+    F["_rise_passed"] = [p["name"] for p in passed]   # names only: a sentence the template takes as a block
     F["_start"] = []
-    for f in PJ["findings"]:
-        ps = [p for p in f["places"] if not mixed(p["place"])]
-        lo, hi = min(half_up(p["share"]) for p in ps), max(half_up(p["share"]) for p in ps)
-        put(f"start_{f['key']}", f"{lo}%" if lo == hi else f"{lo}% to {hi}%", fj + f" {f['key']}: the shares of its places")
-        first = next((p for p in ps if PJ["places"][p["place"]]["picks"]), None)
-        if first:
-            q = PJ["places"][first["place"]]["picks"][0]
-            for k, v in (("title", q["title"]), ("url", q["url"]), ("reason", q["reason"]), ("place", first["name"])):
-                put(f"start_{f['key']}_{k}", v, fj + f" {f['key']}: its first place's first pick")
-            F["_start"].append(f["key"])
+    for k, p in enumerate(RS["places"]):
+        if not p["top"] or re.match(r"Mixed\b", p["name"], re.I):
+            continue
+        for key, v in (("name", p["name"]), ("line", p["line"]), ("title", p["top"]["title"]), ("url", p["top"]["url"]), ("source", p["top"]["source"]),
+                       ("rise", f"{p['rise']:.1f}")):
+            put(f"rise{k}_{key}", v, rj + f".places[{k}]")
+        F["_start"].append(k)
     # the echoes (a tools build opens them by address; the page no longer describes them): the rule's constants and
     # today's pairs, as scripts/launch/build_picks.mjs wrote them, kept as facts
     fr, pj = PJ["fresh"], "atlas-v4/picks.v1.json fresh"
@@ -534,13 +548,13 @@ def figure_facts(A, put, F):
     put("echo_candidates", n(fr["candidates"]), pj + ".candidates")
     put("echo_pairs", n(len(fr["pairs"])), pj + ".pairs")
     first = fr["pairs"][:R["SHOW"]]
-    b = sum(1 for p in first if p["dir"] == "echo")   # an "echo" starts from a recent Builders work, a "lag" from research
+    b = sum(1 for p in first if p["dir"] == "echo")   # an "echo" starts from a recent work by AI builders, a "lag" from research
     r = len(first) - b
     put("echo_first_builders", n(b), pj + ".pairs (dir echo among the first SHOW)")
     put("echo_first_research", n(r), pj + ".pairs (dir lag among the first SHOW)")
-    F["_echo_mix"] = ("all start from a recent research work" if not b else "all start from a recent Builders work" if not r else
+    F["_echo_mix"] = ("all start from a recent research work" if not b else "all start from a recent work by AI builders" if not r else
                       f"{F['echo_first_research']} start{'s' if r == 1 else ''} from a recent research work and "
-                      f"{F['echo_first_builders']} from a recent Builders work")
+                      f"{F['echo_first_builders']} from a recent work by AI builders")
     F["_echo_lifted"] = any(p.get("lifted") for p in first)   # the picks build marks a pair it moved up
     # the order of the pairs in the file's own words, when the picks build wrote them down (a sentence, not a constant)
     F["_echo_order"] = R.get("ORDER", "")
@@ -636,11 +650,11 @@ def picture_blocks(F):
         f'<li><a href="{html.escape(p["url"])}">{html.escape(p["title"])}</a>'
         f'<span class="src">{html.escape(p["source"])}</span><span class="why">{html.escape(p["reason"])}</span></li>'
         for p in F["_place"]["picks"])
-    # the first screen's three works: each with its place and the finding it stands for, all words from the facts
-    where = {"meet": "where Research and Builders meet", "builders": "where Builders lead", "research": "where Research leads"}
+    # the first screen's places: each with its rise in words and the work it shows, all words from the facts
     start = "".join(
-        f'<li><a href="{html.escape(F[f"start_{k}_url"])}">{html.escape(F[f"start_{k}_title"])}</a>'
-        f'<span class="why">In <i>{html.escape(F[f"start_{k}_place"])}</i>, {where[k]}. {html.escape(F[f"start_{k}_reason"])}</span></li>'
+        f'<li><a href="{html.escape(F[f"rise{k}_url"])}">{html.escape(F[f"rise{k}_title"])}</a>'
+        f'<span class="src">{html.escape(F[f"rise{k}_source"])}</span>'
+        f'<span class="why">In <i>{html.escape(F[f"rise{k}_name"])}</i>: {html.escape(F[f"rise{k}_line"])}, {F[f"rise{k}_rise"]} times its share before.</span></li>'
         for k in F["_start"])
     return {
         "START_LIST": f'<ol class="picks">{start}</ol>',
@@ -684,6 +698,9 @@ def render(F):
         "PICKS_NOTE": "" if F["_picks_built"] else
         '<p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>',
         "ECHO_MIX": F["_echo_mix"],
+        # the places that rose more than the last one shown but gave their turn to another region
+        "RISE_PASSED": (" and ".join(f"<i>{html.escape(x)}</i>" for x in F["_rise_passed"]) + (" rose more than the last of them and gave its turn"
+                        if len(F["_rise_passed"]) == 1 else " rose more than the last of them and gave their turns") + " that way.") if F["_rise_passed"] else "No place gave its turn that way.",
         # the order in the picks file's own sentence; before that file carried one, the plain ranking
         "ECHO_ORDER": html.escape(F["_echo_order"]) if F["_echo_order"] else
         "Pairs are ranked by the sum of the two similarities, the closest first.",

@@ -76,7 +76,7 @@ for (const [kind, g] of places) {
   const region = kind === 'c' ? D.regions[g.region] : null;
   const title = g.name + ' · Discourse Atlas';
   const picks = P.picks.slice(0, 3).map((q) => clip(q.title, 60));
-  const desc = `${P.works.toLocaleString('en-US')} works on a map of what AI builders and HCI research say (${span}), ${pct}% of them from Research.` +
+  const desc = `${P.works.toLocaleString('en-US')} works on a map of what AI builders and HCI researchers say (${span}), ${pct}% by researchers.` +
     (picks.length ? ' Picks: ' + picks.join('; ') + '.' : '');
   const open = '../../#pl=' + kind + g.code;
   const html = `<!doctype html>
@@ -94,7 +94,7 @@ ${tags({ title, desc, url, image, alt: 'A map of ' + D.meta.works.toLocaleString
 <main>
 <p class="crumb"><a href="../../">Discourse Atlas</a>${region ? ` · <a href="../${slugs.byKey.get('r:' + region.id)}/?text">${esc(region.name)}</a>` : ''}</p>
 <h1>${esc(g.name)}</h1>
-<p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% Research</p>
+<p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% by researchers</p>
 ${g.line ? `<p class="line">${esc(g.line)}</p>` : ''}
 <h2>Picks here</h2>
 ${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No picks here.</p>'}
@@ -134,7 +134,7 @@ fs.writeFileSync(path.join(OUT, 'p', 'index.json'), JSON.stringify({ site: SITE,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${tags({ title, desc, url: SITE + '/p/', image: SITE + '/og/' + OG.home, alt: 'A map of ' + num(D.meta.works) + ' works as dots, Research in purple, Builders in orange' })}
+${tags({ title, desc, url: SITE + '/p/', image: SITE + '/og/' + OG.home, alt: 'A map of ' + num(D.meta.works) + ' works as dots, researchers in purple, AI builders in orange' })}
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="p.css">
@@ -190,7 +190,7 @@ h2 { font-size: 17px; margin: 28px 0 8px; }
 .places { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .foot { margin: 44px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 `);
-const home = tags({ title: 'Discourse Atlas', desc: `A map of ${D.meta.works.toLocaleString('en-US')} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, ${span}, placed by what they say. Each dot is one work, one click from its source.`, url: SITE + '/', image: SITE + '/og/' + OG.home, alt: 'A map of ' + D.meta.works.toLocaleString('en-US') + ' works as dots, Research in purple, Builders in orange' })
+const home = tags({ title: 'Discourse Atlas', desc: `A map of ${D.meta.works.toLocaleString('en-US')} papers, talks, Hacker News stories, YC companies and podcast episodes about AI, ${span}, placed by what they say. Each dot is one work, one click from its source.`, url: SITE + '/', image: SITE + '/og/' + OG.home, alt: 'A map of ' + D.meta.works.toLocaleString('en-US') + ' works as dots, researchers in purple, AI builders in orange' })
   .split('\n').filter((l) => !/^<title>|name="description"/.test(l)).join('\n');   // the shell has its own title and description
 fs.writeFileSync(path.join(OUT, 'home-head.html'), home + '\n');
 console.log(`${manifest.length} place pages and their index in ${path.join(OUT, 'p')}, home tags, ${redirects.length} redirects; site ${SITE}; data ${DATA_HASH}`);

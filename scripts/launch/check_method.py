@@ -278,7 +278,7 @@ def recompute(work, raw):
     if len(pairs) > C["N_PAIRS"] or fresh["candidates"] < len(pairs):
         fail(f"the picks file holds {len(pairs)} pairs of {fresh['candidates']} candidates; the rule keeps {C['N_PAIRS']:g}")
     if not any(x != "research" for x in lead):
-        fail(f"none of the first {show} pairs starts from a Builders work; the page says at least one does")
+        fail(f"none of the first {show} pairs starts from a work by AI builders; the page says at least one does")
     seen = [p[w]["id"] for p in pairs for w in ("now", "then")]
     if len(seen) != len(set(seen)):
         fail("a work is in two pairs; the page says one pair only")
@@ -288,33 +288,125 @@ def recompute(work, raw):
         if p["cos"] < C["PAIR_COS"] or p["tcos"] < C["TITLE_COS"] or gap_m < C["GAP"] or gap_m != p["gap"] \
                 or p["now"]["month"] not in recent or p["now"]["side"] == p["then"]["side"]:
             fail(f"the pair starting from {p['now']['id']} breaks the rule the page states")
-    # the first screen: the three findings again from the places' own counts, by the rule chapter 08 states (places
-    # with meta.few works or more; nearest half, least, most Research; ties to the larger place, then the lower id)
+    # the first screen: the rising places again from the atlas, by the rule chapter 08 states, by other code than
+    # build_picks.mjs (which runs the page's model): the windows, the sources (the Filters list's rows: a data dish, split
+    # by source name where the dish holds sources of several names and is not named after one), the floors, the rise
+    # source by source, one place per region, the calendar example and the release-news count
     PJ = json.load(open(os.path.join(ROOT, "atlas-v4", "picks.v1.json")))
+    RS = PJ["rising"]
+    C = RS["rule"]
     few = A["meta"]["few"]
-    pl = {f"c:{c['id']}": PJ["places"][f"c:{c['id']}"] for c in A["clusters"]}
-    big = [(k, v) for k, v in pl.items() if v["works"] >= few]
-    R["start_few"], R["start_big"] = B.n(few), B.n(len(big))
-    rank = lambda key: [k for k, v in sorted(big, key=lambda kv: (key(kv[1]), -kv[1]["works"], int(kv[0][2:])))]
-    want = {"meet": rank(lambda v: abs(v["share"] - 0.5)), "builders": rank(lambda v: v["share"]), "research": rank(lambda v: -v["share"])}
-    finds = {f["key"]: f for f in PJ["findings"]}
-    if sorted(finds) != sorted(want):
-        fail(f"the picks file has the findings {sorted(finds)}; chapter 08 names meet, builders and research")
-    else:
-        k3 = len(finds["meet"]["places"])
-        R["start_n"] = B.n(k3)
-        for key, order in want.items():
-            got = [p["place"] for p in finds[key]["places"]]
-            if got != order[:k3]:
-                fail(f"finding {key} lists {got}; by the rule chapter 08 states it is {order[:k3]}")
-            shown = [k for k in got if not re.match(r"Mixed\b", pl[k]["name"], re.I)]
-            pct = sorted(int(100 * pl[k]["share"] + 0.5) for k in shown)   # shares are positive: this is Math.round
-            R[f"start_{key}"] = f"{pct[0]}%" if pct[0] == pct[-1] else f"{pct[0]}% to {pct[-1]}%"
-            door = next((k for k in shown if pl[k]["picks"]), None)
-            if door:
-                q = pl[door]["picks"][0]
-                R[f"start_{key}_title"], R[f"start_{key}_url"], R[f"start_{key}_reason"] = q["title"], q["url"], q["reason"]
-                R[f"start_{key}_place"] = pl[door]["name"]
+    R["start_few"] = B.n(few)
+    for k in ("N", "RECENT", "BEFORE", "MIN_NOW", "MIN_BEFORE"):
+        R["rise_" + {"N": "n", "RECENT": "recent", "BEFORE": "before", "MIN_NOW": "min_now", "MIN_BEFORE": "min_before"}[k]] = B.n(C[k])
+    if C["MIN_WORKS"] != few:
+        fail(f"the rising floor is {C['MIN_WORKS']} works, the page's few is {few}")
+    months = A["meta"]["months"]
+    NM = len(months)
+    R0, E0 = NM - C["RECENT"], NM - C["RECENT"] - C["BEFORE"]
+    R["rise_from"], R["rise_to"], R["rise_before_from"], R["rise_before_to"] = (B.month_name(months[m]) for m in (R0, NM - 1, E0, R0 - 1))
+    mp = list(it["mo"])
+    for t, v in A["twins"]:
+        mp[v] = min(mp[v], mp[t])
+    gbit = {g["key"]: b for b, g in enumerate(A["groups"])}
+    glabel = {g["key"]: g.get("label", g["key"]) for g in A["groups"]}
+    src_name = lambda x: re.sub(r"\s+(19|20)\d\d$", "", re.sub(r"\s+online$", "", str(x), flags=re.I)).strip()
+    dish_of = {}
+    for i in range(N):
+        s_ = it["s"][i]
+        if s_ in dish_of:
+            continue
+        dish_of[s_] = next((d for d in A["dishes"] if it["m"][i] & (1 << gbit[d])), None)
+    split = {}
+    for d in A["dishes"]:
+        names = sorted({src_name(A["sources"][s_]) for s_, dd in dish_of.items() if dd == d})
+        words = set(w for w in re.split(r"[^a-z0-9&]+", glabel.get(d, d).lower()) if w)
+        named = any(re.sub(r"^(the|a|an)\s+", "", nm.lower()).split()[0] in words for nm in names if nm)
+        split[d] = len(names) > 1 and not named
+    unit = lambda i: (dish_of[it["s"][i]], src_name(A["sources"][it["s"][i]]) if split[dish_of[it["s"][i]]] else "")
+    works = [i for i in range(N) if i not in twin]
+    n_now, n_was = collections.Counter(), collections.Counter()
+    c_now, c_was = collections.Counter(), collections.Counter()
+    for i in works:
+        u, c, m = unit(i), it["c"][i], mp[i]
+        if R0 <= m < NM:
+            n_now[u] += 1; c_now[(c, u)] += 1
+        elif E0 <= m < R0:
+            n_was[u] += 1; c_was[(c, u)] += 1
+    counted = {u for u in n_now if n_was[u] > 0}
+    R["rise_sources"], R["rise_sources_all"] = B.n(len(counted)), B.n(len(set(n_now) | set(n_was)))
+    now_n = sum(n_now[u] for u in counted)
+    R["rise_works"] = B.n(now_n)
+    rows = []
+    for cl in A["clusters"]:
+        c = cl["id"]
+        now = sum(x for (cc, u), x in c_now.items() if cc == c and u in counted)
+        was = sum(x for (cc, u), x in c_was.items() if cc == c and u in counted)
+        exp = sum(n_now[u] * x / n_was[u] for (cc, u), x in c_was.items() if cc == c and u in counted)
+        naive = (sum(x for (cc, u), x in c_now.items() if cc == c) / sum(n_now.values())) / max(1e-12, sum(x for (cc, u), x in c_was.items() if cc == c) / sum(n_was.values()))
+        if cl["works"] >= few and not re.match(r"Mixed\b", cl["name"], re.I) and now >= C["MIN_NOW"] and was >= C["MIN_BEFORE"] and exp > 0:
+            rows.append({"c": c, "name": cl["name"], "region": cl["region"], "now": now, "share": now / now_n, "before": exp / now_n, "rise": now / exp, "naive": naive})
+    rows.sort(key=lambda r: (-r["rise"], -r["now"], f"c:{r['c']}"))
+    R["rise_eligible"] = B.n(len(rows))
+    chosen, regions, passed = [], set(), []
+    for r in rows:
+        if len(chosen) >= C["N"]:
+            break
+        if r["region"] in regions:
+            passed.append(r["name"]); continue
+        regions.add(r["region"]); chosen.append(r)
+    if [f"c:{r['c']}" for r in chosen] != [p["place"] for p in RS["places"]]:
+        fail(f"the rising places are {[p['place'] for p in RS['places']]}; by the rule chapter 08 states they are {['c:%d' % r['c'] for r in chosen]}")
+    if passed != [p["name"] for p in RS["passed"] if p["why"] == "region"]:
+        fail(f"the places that gave their turn: {passed}, the picks file says {[p['name'] for p in RS['passed']]}")
+    cal = max(rows, key=lambda r: (r["naive"], -r["c"]))
+    R["rise_cal_name"], R["rise_cal_naive"], R["rise_cal_rise"] = cal["name"], f"{cal['naive']:.1f}", f"{cal['rise']:.1f}"
+    def one_in(a, b):
+        x, y = int(1 / a + 0.5), int(1 / b + 0.5)   # positive: Math.round
+        if x != y:
+            return f"1 in {x} new works, up from 1 in {y}"
+        d = 1
+        while d < 6 and f"{100 * a:.{d}f}" == f"{100 * b:.{d}f}":
+            d += 1
+        return f"{100 * a:.{d}f}% of new works, up from {100 * b:.{d}f}%"
+    # release news, by the words chapter 08 states (build_picks.mjs's releaseRule, written again here)
+    pre = re.compile(r"^(show|ask|launch|tell) hn:\s*", re.I)
+    words_re = [re.compile(r"^(introducing|announcing)\b", re.I), re.compile(r"\b(is|are) (now )?(out|available)\b", re.I), re.compile(r"\bnow (generally )?available\b", re.I),
+                re.compile(r"\bwe(?:'|’)re releasing\b", re.I), re.compile(r"\breleasing the weights\b", re.I), re.compile(r"^\S+ (released|releases|launches|unveils) [A-Z0-9]")]
+    def name_version(t):
+        h = re.split(r":\s", t)[0]
+        ws = h.split()
+        if not ws or re.fullmatch(r"(the|a|an)", ws[0], re.I) or re.search(r"ing$", ws[0], re.I):
+            return False
+        if not any(re.search(r"\d", w) and not re.fullmatch(r"(19|20)\d\d\W*", w) for w in ws):
+            return False
+        return all(len(part.split()) <= 4 and all((re.match(r"[A-Z0-9]", w) or re.match(r"v\d", w)) and not re.search(r"['’]s$", w) for w in part.split())
+                   for part in re.split(r"\s+(?:and|&)\s+", h))
+    stem = lambda t: (re.match(r"[A-Za-z]*", t).group(0)).lower()
+    model_line = re.compile(r"^[A-Z][\w.-]*: (?:(?:an?|our)\b[^.?!]*\bmodels?\b|[^.?!]*\bopen[- ]weights?\b[^.?!]*\bmodels?\b)", re.I | re.A)
+    news = [i for i in works if A["series"][it["se"][i]]["stream"] == 3]
+    series = collections.Counter(stem(pre.sub("", it["t"][i]).strip()) for i in news if name_version(pre.sub("", it["t"][i]).strip()))
+    def release(t, why=False):
+        t = pre.sub("", t).strip()
+        w = "words" if any(r.search(t) for r in words_re) else "series" if name_version(t) and len(stem(t)) >= 3 and series[stem(t)] >= 2 \
+            else "model line" if model_line.search(t) else ""
+        return w if why else bool(w)
+    recent_news = [i for i in news if mp[i] >= R0]
+    R["rise_hn"], R["rise_release"] = B.n(len(recent_news)), B.n(sum(1 for i in recent_news if release(it["t"][i])))
+    top3 = [i for i in sorted((i for i in recent_news if release(it["t"][i])), key=lambda i: (-it["sg"][i], i))[:6] if release(it["t"][i], True) == "series"][:3]
+    R["rise_release_eg"] = ", ".join(f"“{it['t'][i]}”" for i in top3)
+    idx = {x: i for i, x in enumerate(it["id"])}
+    url = lambda i: A["url_prefixes"][it["p"][i]] + it["u"][i]
+    for k, (r, p) in enumerate(zip(chosen, RS["places"])):
+        R[f"rise{k}_name"], R[f"rise{k}_line"], R[f"rise{k}_rise"] = r["name"], one_in(r["share"], r["before"]), f"{r['rise']:.1f}"
+        i = idx.get(p["top"]["id"]) if p["top"] else None
+        if i is None or i in twin or it["c"][i] != r["c"] or mp[i] < R0:
+            fail(f"the work shown for {r['name']} is not one of its works from the last {C['RECENT']} months")
+            continue
+        if A["series"][it["se"][i]]["stream"] == 3 and release(it["t"][i]):
+            fail(f"the work shown for {r['name']} is release news: {it['t'][i]}")
+        R[f"rise{k}_title"], R[f"rise{k}_url"] = it["t"][i], url(i)
+        R[f"rise{k}_source"] = ["talk", "venue paper", "arXiv preprint", "Hacker News story", "YC company", "podcast episode"][A["series"][it["se"][i]]["stream"]]
     # the cap check: the figure again, and only from a file that compares this map's works. The build stops on a
     # stale file; without this a page built earlier would still pass here after the map changed.
     cc = json.load(open(os.path.join(work, "map_cap_check.json")))

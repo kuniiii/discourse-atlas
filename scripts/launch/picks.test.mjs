@@ -366,7 +366,7 @@ test('picks.v1.json: the echoes (the start): recent work and older work from the
     assert.equal(p.dir, research(i) ? 'lag' : 'echo');
     assert.ok(p.cos >= F.rule.PAIR_COS && p.tcos >= F.rule.TITLE_COS);
     if (!p.lifted) { assert.ok(p.cos + p.tcos <= last + 2e-3, 'not ranked by the two cosines'); last = p.cos + p.tcos; }
-    assert.equal(p.then.lead, (research(j) ? 'Research' : 'Builders') + ', ' + p.gap + ' months earlier:');
+    assert.equal(p.then.lead, (research(j) ? 'Researchers' : 'AI builders') + ', ' + p.gap + ' months earlier:');
     if (M.D.series[M.SE[j]].stream === 3) assert.match(p.then.what, /^[\d,]+ points on Hacker News$/);
   }
   // the first screen: a Builders-led pair (an echo) among the first SHOW; a pair moved up for that is the best echo, in the last shown place
@@ -378,7 +378,7 @@ test('picks.v1.json: the echoes (the start): recent work and older work from the
     assert.equal(shown.filter(echo).length, 1, 'a pair was moved up though an echo ranked among the first already');
     for (const p of F.pairs.filter(echo)) assert.ok(p.cos + p.tcos <= up[0].cos + up[0].tcos + 2e-3, 'not the best-ranked echo');
   }
-  assert.match(F.rule.ORDER, /Builders/); assert.ok(F.rule.ORDER.includes('first ' + F.rule.SHOW));
+  assert.match(F.rule.ORDER, /AI builders/); assert.ok(F.rule.ORDER.includes('first ' + F.rule.SHOW));
 });
 
 test('orderPairs: the ranking, each work once, and one Builders-led pair on the first screen', async () => {
@@ -397,4 +397,102 @@ test('orderPairs: the ranking, each work once, and one Builders-led pair on the 
   assert.equal(ranks(orderPairs(next)), '0 1 6^ 2 3 5', 'then the next echo that is free');
   const twice = mk('llel'); twice[3].now = 'n0';
   assert.equal(ranks(orderPairs(twice)), '0 1 2');
+});
+
+/* ---------- the start: rising places (build_picks.mjs's risingRank, riseLine, releaseRule) ---------- */
+test('risingRank: the rise is counted source by source, so a conference month lifts no place', async () => {
+  const { risingRank } = await import('./build_picks.mjs');
+  // months 0..14: 0..11 before, 12..14 now (NM 15, RECENT 3, BEFORE 12). Source "conf" meets once in each window;
+  // source "news" runs every month. Place "fab" is 30% of "conf" and 2% of "news" in both windows, but "conf" is a
+  // larger part of the new works than of the works before: counted over all works at once "fab" doubles.
+  const W = [], put = (place, source, month, n) => { for (let k = 0; k < n; k++) W.push({ place, source, month }); };
+  put('fab', 'conf', 2, 30); put('other', 'conf', 2, 70);                   // conf before: 100 works, fab 30%
+  put('fab', 'conf', 13, 30); put('other', 'conf', 13, 70);                 // conf now: 100 works, fab 30%
+  for (let m = 0; m < 12; m++) { put('fab', 'news', m, 2); put('up', 'news', m, 4); put('other', 'news', m, 94); }   // news before: 1,200
+  for (let m = 12; m < 15; m++) { put('fab', 'news', m, 2); put('up', 'news', m, 12); put('other', 'news', m, 86); } // news now: 300; "up" 4% to 12%
+  put('fab', 'news', -1, 50);                                               // month -1: before the 12 months, not counted
+  put('gone', 'chi', 5, 40);                                                // a source with no new works is not counted
+  const o = { NM: 15, RECENT: 3, BEFORE: 12, MIN_NOW: 20, MIN_BEFORE: 40, N: 3, ok: () => true, region: (p) => p };
+  const R = risingRank(W, o), by = Object.fromEntries(R.ranked.map((r) => [r.place, r]));
+  assert.equal(R.sources, 2); assert.equal(R.now, 400);
+  assert.ok(by.fab.naive > 1.8, 'over all works at once the conference place looks risen: ' + by.fab.naive);
+  assert.ok(Math.abs(by.fab.rise - 1) < 1e-9, 'source by source it did not rise: ' + by.fab.rise);
+  assert.equal(R.ranked[0].place, 'up'); assert.ok(Math.abs(by.up.rise - 3) < 1e-9);
+  // the share before is the sources' shares before, weighted by their new works: fab (100 x 30% + 300 x 2%) / 400
+  assert.ok(Math.abs(by.fab.before - (100 * 0.3 + 300 * (24 / 1200)) / 400) < 1e-12);
+  assert.ok(!by.gone);
+});
+
+test('risingRank: the floors, the places never shown, and one place per region', async () => {
+  const { risingRank } = await import('./build_picks.mjs');
+  const W = [], put = (place, month, n) => { for (let k = 0; k < n; k++) W.push({ place, source: 'news', month }); };
+  for (let m = 0; m < 12; m++) { put('a1', m, 4); put('a2', m, 4); put('b', m, 4); put('c', m, 4); put('tiny', m, 1); put('mixed', m, 4); put('short', m, 3); put('rest', m, 300); }
+  for (let m = 12; m < 15; m++) { put('a1', m, 12); put('a2', m, 11); put('b', m, 9); put('c', m, 7); put('tiny', m, 9); put('mixed', m, 20); put('short', m, 6); put('rest', m, 100); }
+  const region = (p) => ({ a1: 'A', a2: 'A', b: 'B', c: 'C' })[p] || p;
+  const R = risingRank(W, { NM: 15, RECENT: 3, BEFORE: 12, MIN_NOW: 20, MIN_BEFORE: 40, N: 3, ok: (p) => p !== 'mixed', region });
+  const ids = R.ranked.map((r) => r.place);
+  assert.ok(!ids.includes('tiny'), 'tiny has 27 new works but only 12 before: under MIN_BEFORE');
+  assert.ok(!ids.includes('short'), 'short has 36 before: under MIN_BEFORE');
+  assert.ok(!ids.includes('mixed'), 'a place the page never shows takes no turn');
+  assert.deepEqual(R.chosen.map((r) => r.place), ['a1', 'b', 'c'], 'a2 rose more than b, but its region is taken');
+  assert.deepEqual(R.passed.map((r) => [r.place, r.why]), [['a2', 'region']]);
+  const few = risingRank(W, { NM: 15, RECENT: 3, BEFORE: 12, MIN_NOW: 30, MIN_BEFORE: 40, N: 3, ok: () => true, region });
+  assert.ok(few.ranked.every((r) => r.now >= 30), 'MIN_NOW');
+});
+
+test('riseLine: one in so many, never the same number twice', async () => {
+  const { riseLine } = await import('./build_picks.mjs');
+  assert.equal(riseLine(78 / 2350, 43.84 / 2350), '1 in 30 new works, up from 1 in 54');
+  assert.equal(riseLine(0.0100, 0.00999), '1.000% of new works, up from 0.999%', 'both round to 1 in 100: said in percent, as fine as it takes');
+  assert.equal(riseLine(0.012, 0.008), '1 in 83 new works, up from 1 in 125');
+});
+
+test('releaseRule: a title that only announces a model or a version is release news; news about the makers is not', async () => {
+  const { releaseRule } = await import('./build_picks.mjs');
+  const map = ['GPT-6 Astra', 'GPT-6 Sol and Luna', 'Claude Opus 5.5', 'Claude Haiku 5.5', 'Gemini 4 Argon', 'Gemini 4 Neon', 'Qwen4-Max', 'Qwen 3.8 Omni Flash',
+    'Anthropic S-1', 'Stockfish 19', 'OpenAI Withdraws 3 Math Papers', 'AI 2027', 'AI 2040: Plan A', 'The Illustrated DeepSeek-R1', 'The Kimi K3 Moment'];
+  const rel = releaseRule(map);
+  for (const t of ['GPT-6 Astra', 'Claude Fable 5.1 and Claude Mythos 5.1', 'Gemini 3.8 Flash and 3.8 Flash Cyber', 'Qwen4-Max', 'GPT 6.1 Sol: Near-Astra intelligence for a fifth of the price'])
+    assert.equal(rel(t), 'series', t);
+  for (const t of ['Introducing System One Models and Jev', 'We\'re releasing the weights of Mistral Large 4', 'Genie 4 is now available', 'Kimi K3.1 Pro model weights are out', 'Baidu released ERNIE 5.5 Flash Base'])
+    assert.equal(rel(t), 'words', t);
+  assert.equal(rel('Kolibri: A Sovereign Open-Weight Model'), 'model line');
+  for (const t of ['Anthropic S-1', 'Stockfish 19', 'OpenAI Withdraws 3 Math Papers', 'AI 2027', 'The Illustrated DeepSeek-R1', 'Jensen Huang resigns', 'Astra can read and write weights to improve Qwen',
+    '87% of the Anthropic power will come from gas and 11% from coal in 2028', 'Claude Code VS Code extension with backdoor released on Cursor marketplace', 'All AI-generated code should be Open Source',
+    'Real-SWE: Benchmarking AI models on private, real-world, enterprise codebases', 'Show HN: An e-ink frame that hears birds and draws them as 1800s illustrations'])
+    assert.equal(rel(t), '', t);
+});
+
+test('picks.v1.json: the rising places (the start), by the rule, from this atlas', async () => {
+  const { RISE, risingRank, releaseRule, riseLine } = await import('./build_picks.mjs');
+  const R = PJ.rising, M = A.M, D = A.D, idIndex = new Map(D.items.id.map((x, i) => [x, i]));
+  assert.ok(R && R.places.length === RISE.N, 'not ' + RISE.N + ' rising places');
+  assert.deepEqual({ ...R.rule }, { ...RISE, MIN_WORKS: D.meta.few });
+  assert.equal(R.to, D.meta.months[M.NM - 1]); assert.equal(R.from, D.meta.months[M.NM - RISE.RECENT]);
+  const U = A.CA.sourceUnits(M), works = [];
+  for (let v = 0; v < M.N; v++) if (!M.TW[v]) works.push({ place: 'c:' + M.C[v], source: U.UI[v], month: M.MP[v] });
+  const ok = (k) => D.clusters[+k.slice(2)].works >= D.meta.few && !/^Mixed\b/i.test(D.clusters[+k.slice(2)].name);
+  const again = risingRank(works, { NM: M.NM, ...RISE, ok, region: (k) => D.clusters[+k.slice(2)].region });
+  assert.deepEqual(R.places.map((p) => p.place), again.chosen.map((r) => r.place));
+  assert.equal(new Set(R.places.map((p) => p.region)).size, R.places.length, 'two rising places in one region');
+  const rel = releaseRule(D.items.t.filter((t, v) => !M.TW[v] && PICKS_SRC(v) === 3));
+  function PICKS_SRC(v) { return A.PICKS.prepare(M).SRCI[v]; }
+  for (const p of R.places) {
+    const r = again.chosen.find((x) => x.place === p.place);
+    assert.equal(p.line, riseLine(r.share, r.before));
+    assert.ok(p.now >= RISE.MIN_NOW && p.was >= RISE.MIN_BEFORE && p.works >= D.meta.few && p.rise > 1);
+    assert.equal(p.months.share.length, RISE.RECENT + RISE.BEFORE);
+    assert.ok(p.top, p.name + ' has no work');
+    const i = idIndex.get(p.top.id);
+    assert.ok(i >= 0 && !M.TW[i] && M.C[i] === +p.place.slice(2) && M.MP[i] >= M.NM - RISE.RECENT, p.top.id + ' is no new work of ' + p.name);
+    assert.equal(p.top.url, A.urlOf(i)); assert.equal(p.top.title, D.items.t[i]);
+    if (PICKS_SRC(i) === 3) assert.equal(rel(D.items.t[i]), '', p.top.title + ' is release news');
+    // ranked within its own source: every new work of the place ranked above it fails the on-topic test or is release news
+    const byRank = A.CA.byRank(M), c = D.clusters[+p.place.slice(2)], O = A.PICKS.fromArrays(HOME, NEAR, SAME32);
+    const passes = (v) => O.centre().get(v) < 1 - A.PICKS.MIN_FIT && !!A.PICKS.normTitle(D.items.t[v]) && (O.topic(v, M) >= 1 || O.near(v) >= A.PICKS.NEAR_WIDE - 1e-9);
+    assert.ok(passes(i), p.top.title + ' fails the on-topic test');
+    const above = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && M.C[v] === c.id && M.MP[v] >= M.NM - RISE.RECENT && byRank(v, i) < 0) above.push(v);
+    for (const v of above) assert.ok(!passes(v) || (PICKS_SRC(v) === 3 && rel(D.items.t[v])), D.items.t[v] + ' ranks above ' + p.top.title + ' and passes');
+    assert.equal(p.skipped.length, above.filter((v) => passes(v)).length);
+  }
 });

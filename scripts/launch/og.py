@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Share images, 1200 x 630, one per place and one for the whole map. A place's card is drawn by code from the data, no
-browser: every dot grey, the place's dots in the two group colours (Research, Builders), its name in Schibsted Grotesk,
+browser: every dot grey, the place's dots in the two group colours (researchers, AI builders), its name in Schibsted Grotesk,
 one count. The home card is the map's first frame as the page draws it (paper, contours, phrases, region names), which
 scripts/launch/poster.mjs took from the page into atlas-v4/og-map.webp, with the map's title beside it.
 
@@ -101,7 +101,7 @@ def card(D, pts, lit, title, lines, eyebrow="Discourse Atlas", tag=None):
     # the key to the colours, bottom left, on one row
     fk = font(SANS, 19, 450)
     kx, ky = TEXT_X * SS, (H - 66) * SS
-    for side, label in (("research", "Research"), ("builders", "Builders")):
+    for side, label in (("research", "Researchers"), ("builders", "AI builders")):
         dr.ellipse((kx, ky + 7 * SS, kx + 14 * SS, ky + 21 * SS), fill=SIDE[side])
         dr.text((kx + 22 * SS, ky), label, font=fk, fill=MUTED)
         kx += 22 * SS + dr.textlength(label, font=fk) + 28 * SS
@@ -180,7 +180,7 @@ def main():
             kind = key[0]
             lit = [pos[i] for i in keep if (region_of[it["c"][i]] if kind == "r" else it["c"][i]) == g["id"]]
             P = PK["places"][key]
-            png = card(D, pts, lit, g["name"], [f"{P['works']:,} works · {round(100 * P['share'])}% Research"])
+            png = card(D, pts, lit, g["name"], [f"{P['works']:,} works · {round(100 * P['share'])}% by researchers"])
         name = key.replace(":", "") + "." + hashlib.sha256(png).hexdigest()[:10] + ".png"
         for old in a.out.glob(key.replace(":", "") + ".*.png"):
             old.unlink()
