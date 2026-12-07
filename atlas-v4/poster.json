@@ -10,26 +10,26 @@
  "og": {
   "file": "og-map.webp",
   "px": [
-   1534,
+   1456,
    1248
   ],
   "dpr": 2
  },
  "inputs": {
   "atlas-v4/atlas.v1.json": "6c08a3ac924ce5ba",
-  "atlas-v4/src/data.js": "57b7e79177a45b16",
+  "atlas-v4/src/data.js": "5ef732375eba6047",
   "atlas-v4/src/state.js": "bb8611398cc142dd",
   "atlas-v4/src/view.js": "e040120b9ab74d19",
   "atlas-v4/src/geom.js": "b9536d8e8c0ed9e6",
   "atlas-v4/src/sprites.js": "0a069e169508b048",
-  "atlas-v4/src/regstyle.js": "a9c908c5f41a8a0c",
-  "atlas-v4/src/labels.js": "c6ac05c11e82cc39",
+  "atlas-v4/src/regstyle.js": "7538fd5330b62aa5",
+  "atlas-v4/src/labels.js": "956c5f366d380011",
   "atlas-v4/src/render.js": "7bc64ac43b6047ab",
   "atlas-v4/fonts/schibsted-grotesk-latin-wght-normal.woff2": "4c8b93f431d462c6",
   "atlas-v4/fonts/source-serif-4-latin-opsz-italic.woff2": "96e6393209728ab9"
  },
  "pictures": {
-  "atlas-v4/poster.webp": "fce806617438c1b8",
-  "atlas-v4/og-map.webp": "6dd38d419618a7df"
+  "atlas-v4/poster.webp": "be3ead79c9373d7f",
+  "atlas-v4/og-map.webp": "81b576d9e2eb6c36"
  }
 }

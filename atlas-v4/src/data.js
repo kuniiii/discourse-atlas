@@ -134,8 +134,11 @@ const TCOL = TONE.map((t) => mixc(hex3('#5A5446'), hex3('#1E1E2E'), Math.pow(t, 
 const HALO = 6;
 /* label size, a gentle ramp as map apps use: a word's base size is the spike's (v3's at
    zoom 2.25, set by its works), times a smooth factor of the zoom, k^0.162, about 1.4 times from zoom 1 to zoom 8 and
-   no more after. Set every frame from the zoom; no word is ever a stretched picture. */
-const TBASE_FS = TSIZE.map((t) => Math.min(t * Math.pow(2.25, 0.3), t + 9));
+   no more after. Set every frame from the zoom; no word is ever a stretched picture. Above PH_KNEE px the biggest
+   phrases grow at PH_SLOPE the rate (the top one 20 px, not 24; their order kept), so the region names, set wider and
+   spaced, stay the top of the map's type. */
+const PH_KNEE = 18, PH_SLOPE = 0.4;
+const TBASE_FS = TSIZE.map((t) => { const f = Math.min(t * Math.pow(2.25, 0.3), t + 9); return f > PH_KNEE ? PH_KNEE + (f - PH_KNEE) * PH_SLOPE : f; });
 const SIZE_CAP = 1.4, sizeK = (k) => Math.min(SIZE_CAP, Math.pow(Math.max(1, k), 0.162));
 const termFS = (j, k) => TBASE_FS[j] * sizeK(k);
 const termText = (j) => phDisp(TERMS[j][0]);

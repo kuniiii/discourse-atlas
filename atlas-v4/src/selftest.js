@@ -20,6 +20,27 @@ function dotOnScreen() {
   return cands.find(([i, x, y]) => { const h = hitAt(x + 1, y + 1); return h && h.kind === 'i' && h.id === i; }) || cands[0];
 }
 window.atlasDo = {
+  regLook(o) { const r = regLook(o); draw(); return r; },   // the region names' setting, to compare others side by side
+  /* a pan of 200 px each way at zoom 1 and 1.3 (as far as the map's margin lets it go): every region name drawn before
+     and after moved by exactly the map's own move, ±0.5 px (they are fixed to the land, never slid to dodge) */
+  async regPan() {
+    const v0 = st.view, cases = [], bad = []; let compared = 0;
+    for (const k of [1, 1.3]) for (const [dx, dy] of [[200, 0], [-200, 0], [0, 200], [0, -200]]) {
+      const base = clampV({ ...homeView(v0.W, v0.H), k }), at = () => new Map(st.drawn.filter((L) => L.kind === 'r').map((L) => [L.id, [L.box.x + L.box.w / 2, L.box.y + L.box.h / 2]]));
+      st.view = base; draw(); await frame2(); draw(); const A = at();
+      const v1 = panPx(base, dx, dy); st.view = v1; draw(); await frame2(); draw(); const B = at();
+      const ex = VX(v1, 0.5) - VX(base, 0.5), ey = VY(v1, 0.5) - VY(base, 0.5); let n = 0;
+      for (const [id, p] of A) { const q = B.get(id); if (!q) continue; n++; const ux = q[0] - p[0] - ex, uy = q[1] - p[1] - ey; if (Math.abs(ux) > 0.5 || Math.abs(uy) > 0.5) bad.push('k ' + k + ' pan ' + dx + ',' + dy + ': ' + REG[id].name + ' off by ' + ux.toFixed(1) + ',' + uy.toFixed(1)); }
+      compared += n; cases.push('k ' + k + ' ' + dx + ',' + dy + ': map ' + Math.round(ex) + ',' + Math.round(ey) + ' px, ' + n + ' of ' + A.size + ' names');
+    }
+    st.view = v0; draw(); await frame2(); draw();
+    return { cases, bad, compared };
+  },
+  regWhy() {   // each region name: shown, placed but left out (and what covers it), or not placed in this band
+    const v = st.view, P = placement(bandOf(v.k)), on = new Set(st.drawn.filter((L) => L.kind === 'r').map((L) => L.id)), meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const named = regObstacles(phone() ? st.ctl : null).map((B) => ['chrome', B]).concat(st.introBox ? [['intro', st.introBox]] : [], st.chipBoxes.map((B) => ['chip', B]), st.drawn.filter((L) => L.kind !== 'r').map((L) => [L.kind === 't' ? termText(L.id) : L.kind, [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]]), st.drawn.filter((L) => L.kind === 'r').map((L) => ['name ' + REG[L.id].name.slice(0, 10), [L.box.x - 6, L.box.y - 6, L.box.x + L.box.w + 6, L.box.y + L.box.h + 6]]));
+    return REG.map((g, r) => { const R = P.regs.find((q) => q.id === r); if (!R) return [g.name.slice(0, 14), 'not placed']; const x = VX(v, R.x), y = VY(v, R.y), B = [x - R.sh.w / 2 - 3, y - R.sh.h / 2 - 2, x + R.sh.w / 2 + 3, y + R.sh.h / 2 + 2];
+      return [g.name.slice(0, 14), on.has(r) ? 'shown' : 'left out', B.map(Math.round), on.has(r) ? [] : named.filter(([, o]) => meet(B, o)).map(([n]) => n)]; }); },
   debug(on) { setDebug(on); draw(); return st.debug; },
   boxes() { const r = glc.getBoundingClientRect(); return st.drawn.map((q) => ({ kind: q.kind, id: q.id, x: r.left + q.box.x + q.box.w / 2, y: r.top + q.box.y + q.box.h / 2 })); },
   clickAt(x, y) { pointerOn(glc, 'pointerdown', x, y); pointerOn(glc, 'pointerup', x, y); return focusKey(st.focus); },
@@ -996,6 +1017,8 @@ window.atlasSelfTest = async function () {
     }
     ok('the map’s words keep out of the legend’s text and the wayfinding line: at the whole map and at zoom 1.3, 1.5, 3 and 5, intro open or folded, no word stands on either', !lgClash.length && lgSeen >= 6, { seen: lgSeen, clash: lgClash.slice(0, 8) });
     ok('phrases first: at the whole map in a laptop window, “claude code”, “LLMs”, “mental health”, “designers” and “students” or “children” all show, with 9 or more region names', !missing.length, missing);
+    { const P = await window.atlasDo.regPan();
+      ok('region names ride with the land: panned 200 px each way at zoom 1 and 1.3 (as far as the margin lets the map go), every name drawn before and after moved by exactly the map’s move (±0.5 px), none slid or jumped', !P.bad.length && P.compared >= 30 && P.cases.every((c) => !/map 0,0 /.test(c)), P); }
     const regInst = () => Lnow.list.filter((I) => I.kind === 'r' && I.a > 0.001);
     st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 1.4 }); draw(); const a14 = regInst().map((I) => I.a);
     st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 1.6 }); draw(); const a16 = regInst().map((I) => I.a);

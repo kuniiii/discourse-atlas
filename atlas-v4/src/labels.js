@@ -4,8 +4,11 @@
    names, and a name takes the first spot round its region's anchor that hides none of them and no bigger region's name,
    or is left out (they fade out from zoom 1.4 to 1.8, where places and phrases take over). Then the other words; the
    reading marks (a jig switch) come before all of them. Each frame a screen-space test keeps any label that would overlap one placed before it out (it fades);
-   a region name there also keeps out of the map's chrome (intro, legend, wayfinding line, time strip, buttons, chips),
-   moving to another spot or leaving. Words that join or leave fade over FADE ms, during a gesture too.
+   a region name is fixed to the map like a word: its spot is chosen in map units with the band (or when the data or the
+   filters change), never on a pan, so a pan moves it with the land. Where the map's chrome (intro, legend, wayfinding
+   line, time strip, buttons, chips, panel, sheet) would cover it, it is left out and comes back at the same spot; at
+   the screen's edge it is cut like the land, and left out once more than REG_LOOK.edge of it is outside.
+   Words that join or leave fade over FADE ms, during a gesture too.
    Exports: placement, labelFrame, prefetchLabels, LFADE, BIG_N, bigTerm. */
 let tplace = { key: '', bands: [] };
 /* the phrases that come before the region names: the biggest of the whole map's level, 24 (a phone, where the words
@@ -41,10 +44,20 @@ function placement(b) {
   // the band before's words stay; its biggest phrases, and this band's, come before the region names
   if (prev) for (const j of prev.terms) if (bigTerm(j)) keep(j); else later.push(j);
   if (k < REG_OFF[1]) for (let j = 0; j < TN; j++) if (bigTerm(j) && want(j) && fits(termBox(j, TERMS[j][1], TERMS[j][2]))) keep(j);
+  /* a region name's spot: clear of the phrases (by its frame box, 3 and 2 px round the letters) and of the bigger names
+     (REG_GAP more), inside the whole map's open area and off the chrome that stands on it there (the intro, the legend,
+     the buttons, the time strip), so at the whole map no name starts cut or covered. The chrome is read once, with the
+     band: a pan never moves a name. The spots round its anchor first (REG_SPOTS), then farther ones whose middle is
+     still inside its region's outline */
+  const hv = homeView(v.W, v.H), fr = visRect(hv), toMap = (B) => [WX(hv, B[0]), WY(hv, B[1]), WX(hv, B[2]), WY(hv, B[3])];
+  const chrome = k < REG_OFF[1] ? regObstacles(phone() ? st.ctl : null).concat(st.introBox ? [st.introBox] : [], phone() && st.cornerBox ? [st.cornerBox] : []).map(toMap) : [];
   if (k < REG_OFF[1]) for (const r of REG.map((g) => g.id).sort((p, q) => REG[q].n - REG[p].n || p - q)) {
-    const sh = regionShape(r), pad = 4, w = (sh.w + 2 * pad) / s, h = (sh.h + 2 * pad) / s, a = REG[r].anchor;
-    const was = prev && prev.regs.find((R) => R.id === r), tries = (was ? [[was.x, was.y]] : []).concat(REG_SPOTS.map(([dx, dy]) => [a[0] + dx * w, a[1] + dy * h]));
-    for (const [x, y] of tries) { const B = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; if (fits(B)) { add(B); out.regs.push({ id: r, x, y, sh }); break; } }
+    const sh = regionShape(r), w = (sh.w + 6) / s, h = (sh.h + 4) / s, gw = (sh.w + 6 + 2 * REG_GAP + 1) / s, gh = (sh.h + 4 + 2 * REG_GAP + 1) / s, a = REG[r].anchor;
+    const was = prev && prev.regs.find((R) => R.id === r), tries = (was ? [[was.x, was.y]] : []).concat(REG_SPOTS.map(([dx, dy]) => [a[0] + dx * w, a[1] + dy * h]), regFar(r, w, h));
+    for (const [x, y] of tries) {
+      const B = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+      if (B[0] >= fr[0] && B[1] >= fr[1] && B[2] <= fr[2] && B[3] <= fr[3] && !chrome.some((o) => B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) && fits(B)) { add([x - gw / 2, y - gh / 2, x + gw / 2, y + gh / 2]); out.regs.push({ id: r, x, y, sh }); break; }
+    }
   }
   for (const j of later) keep(j);
   for (let j = 0; j < TN; j++) {
@@ -56,6 +69,17 @@ function placement(b) {
   return out;
 }
 
+/* the farther spots for a region's name, nearest first: a grid round the anchor (a quarter of the name's width, half its
+   height apart) out to a width and three heights, each with its middle inside the region's outline */
+function regFar(r, w, h) {
+  const a = REG[r].anchor, rings = REG[r].rings || [], out = [];
+  for (let i = -4; i <= 4; i++) for (let j = -6; j <= 6; j++) {
+    if (Math.abs(i) <= 2 && Math.abs(j) <= 2) continue;   // REG_SPOTS has these
+    const x = a[0] + i * w / 4, y = a[1] + j * h / 2;
+    if (insideRings(rings, x * 1e4, y * 1e4)) out.push([x, y, Math.hypot(i * w / 4, j * h / 2)]);
+  }
+  return out.sort((p, q) => p[2] - q[2]);
+}
 const LFADE = 200;
 const lst = new Map();   // a label's state: its alpha now, whether it should show, its last sprite
 const lstats = { frames: 0, collideFrames: 0, collisions: 0, fadingFrames: 0, raster: 0, rasterMs: 0, shown: 0 };
@@ -73,10 +97,11 @@ function labelFrame(now, budgetMs) {
   const f = sizeK(v.k), tier = tierOf(f);
   for (const e of lst.values()) e.want = 0;
   const cand = [];
-  /* the open map: under the top row (a phone: the name and the find field; a wider screen: the bar and the intro's
-     line), inside the sides, over the sheet or the time strip. A region name stays inside it and keeps out of the
-     chrome that floats on the map (regObstacles); a word the buttons or a chip would cut is left out */
+  /* what covers the map: a phone's top row (the name and the find field) and its sheet or time strip; a wider screen's
+     jig on the left and panel on the right. A region name under any of it, or under the chrome that floats on the map
+     (regObstacles), is left out; a word the buttons or a chip would cut is left out */
   const onPhone = phone(), ctl = onPhone ? st.ctl : null, top = v.ins.t, bot = v.H - v.ins.b + (onPhone ? 8 : 0);   // bot: just over the sheet, or over the time strip
+  const cover = onPhone ? [-1e9, top, 1e9, bot] : [v.ins.l > 0 ? v.ins.l : -1e9, -1e9, v.ins.r > 0 ? v.W - v.ins.r : 1e9, 1e9];
   const by = onPhone ? st.cornerBox : null;   // the corner under the name where the intro stands: no name or word of the map goes there
   const hid = []; st.lensHid = hid;   // the region names the lens hides this frame (lens.js asks whether it still covers them)
   const termC = (j) => {
@@ -91,13 +116,10 @@ function labelFrame(now, budgetMs) {
   for (const j of P.terms) if (bigTerm(j)) termC(j);   // phrases first: the biggest come before the region names
   const obs = regA > 0 ? regObstacles(ctl).concat(LP.on && st.lensObs ? st.lensObs : []) : [];   // the lens's circle, labels and card too
   if (regA > 0) for (const R of P.regs) {
-    const hw = R.sh.w / 2 + 3, hh = R.sh.h / 2 + 2, a = REG[R.id].anchor, ax = VX(v, a[0]), ay = VY(v, a[1]);
-    const at = (sx, sy) => [Math.max(v.ins.l + hw + 6, Math.min(v.W - v.ins.r - hw - 6, sx)), Math.max(top + hh + 2, Math.min(bot - hh, sy))];
-    const tries = [at(VX(v, R.x), VY(v, R.y))].concat(REG_SPOTS.map(([dx, dy]) => at(ax + dx * 2 * hw, ay + dy * 2 * hh)));
-    const [x, y] = tries[0];
+    const hw = R.sh.w / 2 + 3, hh = R.sh.h / 2 + 2, x = VX(v, R.x), y = VY(v, R.y);   // its spot on the map, never moved to dodge
     // the lens's circle, labels and card cover the map: a region name under them is left out while the lens is there
     if (LP.on && st.lensObs && st.lensObs.some((B) => x - hw < B[2] && B[0] < x + hw && y - hh < B[3] && B[1] < y + hh)) { hid.push([x - hw, y - hh, x + hw, y + hh]); continue; }
-    cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, hw, hh, tries, mul: regA });
+    cand.push({ key: 'r' + R.id, kind: 'r', id: R.id, x, y, mx: R.x, my: R.y, hw, hh, mul: regA });
   }
   for (const j of P.terms) if (!bigTerm(j)) termC(j);
   const CELL = 64, grid = new Map(), placed = [];
@@ -118,12 +140,14 @@ function labelFrame(now, budgetMs) {
   for (const c of cand) {
     let B = c.box ? [c.box.x, c.box.y, c.box.x + c.box.w, c.box.y + c.box.h] : [c.x - c.hw, c.y - c.hh, c.x + c.hw, c.y + c.hh];
     let hit = false;
-    /* a region name: its spot, else the first other spot round its anchor that is clear of the chrome, the phrases and
-       the names placed before it (REG_GAP px apart, so two never read as one), else it is left out */
+    /* a region name stays at its spot: it is left out while anything covers it (the chrome, the panel or sheet, a phrase,
+       a name placed before it: REG_GAP px apart, so two never read as one) or while more than REG_LOOK.edge of it is off the
+       screen; it never slides or jumps to dodge */
     if (c.kind === 'r') {
-      const free = (x, y) => { const N = [x - c.hw, y - c.hh, x + c.hw, y + c.hh]; return !obs.some((o) => N[0] < o[2] && o[0] < N[2] && N[1] < o[3] && o[1] < N[3]) && !onGrid(N, -REG_GAP) ? N : null; };
-      hit = true;
-      for (const [x, y] of c.tries) { const N = free(x, y); if (N) { c.x = x; c.y = y; B = N; hit = false; break; } }
+      const ow = Math.max(0, Math.min(B[2], v.W) - Math.max(B[0], 0)), oh = Math.max(0, Math.min(B[3], v.H) - Math.max(B[1], 0));
+      if (ow * oh < (1 - REG_LOOK.edge) * (B[2] - B[0]) * (B[3] - B[1])) continue;   // off the screen: no collision, it is just not there
+      hit = B[0] < cover[0] || B[1] < cover[1] || B[2] > cover[2] || B[3] > cover[3] ||
+        obs.some((o) => B[0] < o[2] && o[0] < B[2] && B[1] < o[3] && o[1] < B[3]) || onGrid(B, -REG_GAP);
     } else hit = onGrid(B, 0);
     if (hit) { coll++; continue; }
     if (c.kind === 'r') B.r = 1;   // two region names keep REG_GAP px apart
@@ -154,6 +178,7 @@ function labelFrame(now, budgetMs) {
     if (e.a <= 0 || !e.S || e.S.gen !== spriteGen) continue;
     const c = e.c;
     if (!e.want && c.kind === 't') { c.x = VX(v, TERMS[c.id][1]); c.y = VY(v, TERMS[c.id][2]); c.fs = termFS(c.id, v.k); }   // fading out, it keeps moving with the map
+    else if (!e.want && c.kind === 'r') { c.x = VX(v, c.mx); c.y = VY(v, c.my); }   // a region name too
     const scale = c.kind === 't' ? f / e.S.tier : 1;   // its size now against the step its sprite was rastered at
     const inst = { S: e.S, x: c.x, y: c.y, scale, a: e.a * c.mul, col: c.kind === 't' ? TCOLF[c.id] : c.kind === 'r' ? regCol(!!(st.hover && st.hover.kind === 'r' && st.hover.id === c.id)) : INKF, kind: c.kind, id: c.id };
     out.push(inst);

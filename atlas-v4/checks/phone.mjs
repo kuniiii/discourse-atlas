@@ -270,6 +270,10 @@ const rowOk = (q, W) => !!q.row && q.chips.length > 0 && q.row[1] >= q.fbar[3] &
   ok('one tap on a region name, the sheet at its lowest stop: the sheet stays there and the region stands as a chip; the Focus tab is marked by its count in ink at a medium weight and a rule drawn under it once in 0.3 s (no loop, no dot), and nothing moves where motion is reduced',
     r && /^r\d+\|$/.test(b.focus) && b.stop === 0 && Math.abs(b.h - 48) < 1.5 && marked(bc) && /^Focus [\d,]+$/.test(bc.tabText) && bc.markAnim === 'tab-new 0.3s 1' && marked(still) && /^none /.test(still.markAnim) && kinds(bc) === 'where' && bc.chips[0].text === r.text && rowOk(bc, 390),
     { r, b, mark: [bc.mark, bc.markInk, bc.markRule, bc.markDot, bc.markAnim, still.markAnim, bc.tabText], chips: bc.chips }); }
+// the region names ride with the land: a pan of 200 px each way at zoom 1 and 1.3, the sheet at its lowest stop; every
+// name drawn before and after moved by exactly the map's move (±0.5 px), none slid along the edge or jumped to dodge
+{ await toPeek(); const P = await ev(`atlasDo.regPan()`);
+  ok('on a phone the region names ride with the land: panned 200 px each way at zoom 1 and 1.3, every name drawn before and after moved by exactly the map’s move (±0.5 px)', !P.bad.length && P.compared >= 8 && P.cases.every((c) => !/map 0,0 /.test(c)), P); }
 // a region name on a touch screen: no box, so a finger box of 44 x 44 px or more round the letters (the name is drawn no
 // bigger); a tap in it just off the letters opens the region. At the whole map no name stands under the top row, the
 // buttons, a chip or the sheet
@@ -724,14 +728,17 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
   ok('a finger at the whole map with a phrase open: the words and names win (in the middle of a word, and a little outside its box), a dot only right on it; the phrase, its word not on the map, has no tag floating over the map',
     W.hidden && W.words >= 10 && W.wordWins === W.words && W.near >= 5 && W.nearWins === W.near && W.dots >= 3 && W.dotWins === W.dots && tg === 'null', { ...W, tag: tg }); }
 // the first lens a visitor sees: a fresh visit, the Lens button, the whole map. The map's region names keep out from
-// under its circle, its labels and its card (a name it covers is left out while it is there), and its own rules hold
+// under its circle, its labels and its card (a name it covers is left out while it is there, at its own place: the names
+// are fixed to the map and never move to dodge), and its own rules hold
 for (const [w, h] of [[390, 844], [360, 640]]) {
   await metrics(w, h); await fresh(); await tapOn('#tool-lens'); await sleep(2000);
   const A = await ev(`atlasDo.lensAudit()`), ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-  const circle = [A.x - A.Rd, A.y - A.Rd, A.x + A.Rd, A.y + A.Rd], under = A.regions.filter((r) => ov(r, circle) || (A.card && ov(r, A.card)) || A.hits.some((q) => ov(r, q.box))).length;
-  await tapOn('#tool-lens'); await sleep(1200); const back = (await ev(`atlasDo.lensAudit()`)).regions.length;
-  ok(`the first lens at ${w} x ${h} (a fresh visit, the Lens button, the whole map): no region name under its circle, its labels or its card; its labels, leaders and card keep the phone lens’s rules; closing it brings the names it covered back`,
-    A.regions.length >= 2 && under === 0 && lensOk(A) && A.named >= 3 && back > A.regions.length, { regions: A.regions.length, under, back, lens: lensBrief(A) });
+  const circle = [A.x - A.Rd, A.y - A.Rd, A.x + A.Rd, A.y + A.Rd], covers = (r) => ov(r, circle) || (A.card && ov(r, A.card)) || A.hits.some((q) => ov(r, q.box)), under = A.regions.filter(covers).length;
+  await tapOn('#tool-lens'); await sleep(1200); const B = (await ev(`atlasDo.lensAudit()`)).regions, back = B.length;
+  const same = (a, b) => a.every((x, k) => Math.abs(x - b[k]) <= 0.5), stayed = A.regions.every((a) => B.some((b) => same(a, b)));
+  const gone = B.filter((b) => !A.regions.some((a) => same(a, b))), goneUncovered = gone.filter((b) => !covers(b)).length;
+  ok(`the first lens at ${w} x ${h} (a fresh visit, the Lens button, the whole map): no region name under its circle, its labels or its card; the names it does not cover stay where they were and every name it leaves out is one it covers; its labels, leaders and card keep the phone lens’s rules; closing it brings the names it covered back at the same places`,
+    A.regions.length >= 1 && under === 0 && stayed && goneUncovered === 0 && lensOk(A) && A.named >= 3 && back > A.regions.length, { regions: A.regions.length, under, back, stayed, goneUncovered, lens: lensBrief(A) });
 }
 await metrics(390, 844);
 // the Lens button with a place open: the lens opens on the densest part of the place as it shows (not the map's

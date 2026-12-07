@@ -3,17 +3,26 @@
    waits for it (at most SERIF_WAIT ms) before the first frame, so no name is drawn in the fallback first.
    Line breaks fall at ", " and before " and ", balanced, never inside a word. Canvas letterSpacing adds space after the
    last glyph too; widths here leave it out and the text is drawn half a track to the right, so it stays centred.
+   The names are the top of the map's type: larger and more widely spaced than the biggest phrases (as atlases set the
+   names of areas over the names of towns), not heavier, in the ink a little lighter (REG_LOOK).
    Hovered, a name turns ink and its region's outline is drawn as a hairline (regRingOps); a finger's hit box round a
    name is at least REG_TAP px each way (labels.js).
-   Exports: SERIF_FACE, SERIF_WAIT, REG_TAP, REG_SPOTS, regionShape, rasterRegion, regFontsIn, regKey, regCol, regRingOps. */
+   Exports: SERIF_FACE, SERIF_WAIT, REG_TAP, REG_SPOTS, REG_LOOK, regLook, regionShape, rasterRegion, regFontsIn, regKey,
+   regCol, regRingOps. */
 const SERIF_FACE = 'italic 500 14px "Source Serif 4"', SERIF_WAIT = 1500, REG_TAP = 44;
 const REG_FONT = '"Source Serif 4", Georgia, "Times New Roman", serif';
-const REG_INK = '#68645B', REG_HOV = '#1E1E2E';   // 4.9:1 on the paper; hovered, ink
+const REG_HOV = '#1E1E2E', REG_PAPER = '#EEEAE0';   // hovered, ink
+/* size in px (a phone: sizePh), letter spacing in em, the share of ink over the paper, and how much of a name may be off
+   the screen's edge (cut like the land) before it is left out */
+const REG_LOOK = { size: 16, sizePh: 15, track: 0.22, ink: 0.9, edge: 1 / 3, maxL: 3 };
+let regColF = null;
+/* a test build tries other settings side by side: the names are measured, rastered and placed again */
+function regLook(o) { Object.assign(REG_LOOK, o || {}); regColF = null; regFontsIn(); resetSprites(); dirty.place = true; return { ...REG_LOOK }; }
 /* where a name may stand round its region's anchor, nearest first, in its own widths and heights */
 const REG_SPOTS = [[0, 0], [0, -0.6], [0, 0.6], [-0.35, 0], [0.35, 0], [0, -1.1], [0, 1.1], [-0.35, -0.6], [0.35, -0.6], [-0.35, 0.6], [0.35, 0.6], [-0.6, 0], [0.6, 0], [0, -1.6], [0, 1.6], [-0.6, -1.1], [0.6, -1.1], [-0.6, 1.1], [0.6, 1.1], [0, -2.2], [0, 2.2]];
 function regStyle() {
-  const ph = phone(), size = ph ? 12.5 : 14, track = Math.round(0.16 * size * 100) / 100;
-  return { size, font: 'italic 500 ' + size + 'px ' + REG_FONT, track, halo: 4, maxL: 3, wrap: ph ? 130 : 180, lh: Math.round(size * 1.35 * 10) / 10 };
+  const ph = phone(), size = ph ? REG_LOOK.sizePh : REG_LOOK.size, track = Math.round(REG_LOOK.track * size * 100) / 100;
+  return { size, font: 'italic 500 ' + size + 'px ' + REG_FONT, track, halo: 4, maxL: REG_LOOK.maxL, wrap: Math.round((ph ? 130 : 180) * size / 14), lh: Math.round(size * 1.3 * 10) / 10 };
 }
 const regCache = new Map();
 function regMeasure(t, S) {
@@ -69,8 +78,10 @@ function rasterRegion(r) {
   });
   s.sh = sh; return s;
 }
-const REG_COLF = [REG_INK, REG_HOV].map((c) => rgbOf(c).map((x) => x / 255));
-const regCol = (hovered) => REG_COLF[hovered ? 1 : 0];
+const regCol = (hovered) => {
+  if (!regColF) { const ink = hex3(REG_HOV), pa = hex3(REG_PAPER); regColF = [pa.map((v, i) => (v + (ink[i] - v) * REG_LOOK.ink) / 255), ink.map((x) => x / 255)]; }
+  return regColF[hovered ? 1 : 0];
+};
 /* the hovered region's outline: its rings as hairlines in ink (the area lights up, not the label) */
 function regRingOps(v, r, ops) {
   for (const R of REG[r].rings || []) {
