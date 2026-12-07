@@ -78,14 +78,14 @@ function pickRow(p) {
 function picksSection(f) {
   if (!PK) return null;
   const P = picksOf(f), lw = lensOn() ? srcWords() : '', allM = !weighted() && (st.win[0] !== 0 || st.win[1] !== LASTM);
-  /* under a filter, a place with fewer than 3 picks says so plainly */
+  /* under a filter, a place with fewer than 3 picks says so plainly: the count, not the rule (the Method page has it) */
   let few = null;
   if (lw && P.length < PICKS.MIN) {
     let n = 0; const fm = fMask(f), lm = lensMask(); for (let v = 0; v < N; v++) if ((!fm || fm[v]) && lm[v]) n++;
-    few = E('p', { class: 'small', id: 'fx-picks-few', text: !n ? 'No works here from ' + lw + '.' : (P.length ? 'Only ' + P.length + (P.length === 1 ? ' pick' : ' picks') : 'No picks') + ' here from ' + lw + '. A pick fills one job and passes the on-topic test, and of the ' + int(n) + (n === 1 ? ' work' : ' works') + ' here ' + (P.length ? 'no more do.' : n === 1 ? 'it does not.' : 'none does.') });
+    few = E('p', { class: 'small', id: 'fx-picks-few', text: (!n ? 'No works' : P.length ? 'Only ' + P.length + (P.length === 1 ? ' pick' : ' picks') : 'No picks') + ' here from ' + lw + '.' });
   }
   return E('section', { class: 'sec picks', id: 'fx-picks' }, E('h3', null, isEmpty(f) ? 'Picks' : 'Picks here', lw || allM ? E('span', { class: 'mono sub', text: (lw ? ' from ' + lw : '') + (allM ? (lw ? ',' : '') + ' of any month' : '') }) : null),
-    few, P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : few ? null : E('p', { class: 'empty', text: 'No work here fills a pick’s job and passes the on-topic test.' }));
+    few, P.length ? E('ul', { class: 'items', id: 'fx-picks-list' }, P.map(pickRow)) : few ? null : E('p', { class: 'empty', text: 'No picks here.' }));
 }
 /* the three findings (picks.v1.json, by the share of research among a place's works), without "Mixed:" places; each
    with the top pick of its first place, the one that fits the finding best (the best-standing top pick of the three

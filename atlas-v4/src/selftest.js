@@ -250,7 +250,7 @@ const ID_OF_VOICE = () => CL.findIndex((c) => c.name === 'Voice agents, speech a
 const FX = BUILD.fixture || {}, FX_OK = !!FX.data && FX.data === BUILD.data;
 /* what a visitor reads: the visible text of the bar, the panel, the cards, the legend and the intro, without the
    works' own titles (a title may say anything) */
-const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/, /\bAI Discourse Atlas\b/]);
+const VISITOR_BAD = (BUILD.compass ? [] : [/\bJev\b|\bcompass\b/i]).concat([/\b[ARHTVYNPCU]\d{2,6}\b/, /#\d/, /\b\d+ of \d[\d,]* (?:by|with)\b/, /WEIGHTED/, /NOTHING CHOSEN/, /\b[\w-]+\.(?:json|py|npy|mjs|jsonl)\b/, /ts\.net|workers\.dev|tail[0-9a-f]{6}/, /\bAtlas v4\b/, /\bAI Discourse Atlas\b/, /on-topic test|No count in this data|middle of its own place/]);
 function visibleWords() {
   const parts = [];
   for (const el of [document.querySelector('.topbar'), $('scroll'), $('card'), tip.el(), $('legend'), $('intro'), $('crumb'), optsEl]) {
@@ -671,7 +671,7 @@ window.atlasSelfTest = async function () {
     const headOk = /from CHI and UIST/.test(($('fx-picks') || {}).textContent || '');
     commit({ where: { k: 'c', id: few, how: 'map' }, what: null }, {}); await frame2();
     const fewEl = $('fx-picks-few'), fewN = document.querySelectorAll('#fx-picks-list .pick').length;
-    ok('sources: a place picks again among CHI and UIST (3 to 5, all from them); one with fewer than 3 says so plainly', rows.length >= 3 && rows.length <= 5 && rows.every((i) => lm[i] && lit.has(i)) && headOk && few != null && !!fewEl && fewN < 3 && /here from CHI and UIST/.test(fewEl.textContent),
+    ok('sources: a place picks again among CHI and UIST (3 to 5, all from them); one with fewer than 3 says so plainly, in one sentence that counts its picks', rows.length >= 3 && rows.length <= 5 && rows.every((i) => lm[i] && lit.has(i)) && headOk && few != null && !!fewEl && fewN < 3 && /^(Only \d+ picks?|No picks|No works) here from CHI and UIST\.$/.test(fewEl.textContent) && (fewN ? /^Only \d+/.test(fewEl.textContent) && +/\d+/.exec(fewEl.textContent)[0] === fewN : !/^Only/.test(fewEl.textContent)),
       [rows.length, headOk, few, fewEl && fewEl.textContent, fewN]);
     // one source alone: one pick per job, all from that source (the most upvoted first, then the closest and a new one)
     const hnC = new Float64Array(CL.length); for (const v of ORDER) if (M.STR[v] === 3) hnC[M.C[v]]++;
