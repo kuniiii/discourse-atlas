@@ -446,6 +446,9 @@ await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the rang
   // the place's name stands in its chip, so the map's tag for the open place carries the count alone
   ok('with its chip in the row, the open place’s tag on the map carries only the count (“445 works”; with a time range and a sources filter on, “61 of 172”), not the name a second time',
     !!c0.mapTag && c0.mapTag[0] === '' && /^[\d,]+ works?$/.test(c0.mapTag[1]) && !!half.mapTag && half.mapTag[0] === '' && /^[\d,]+ of [\d,]+$/.test(half.mapTag[1]) && c0.chips[0].text === placeName, { place: placeName, tag: c0.mapTag, filtered: half.mapTag });
+  // with a card pinned the map's buttons give way where they have no room, and stand where they have it (a shorter
+  // row of chips leaves room): either way they never sit on the card or the chips
+  const apart = (a, b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
   await tapOn('#chips [data-chip="time"]'); const r1 = await chips();
   await tapOn('#chips [data-chip="src"]'); const r2 = await chips();
   await tapOn('#card-close'); await settled(); const r3 = await chips();
@@ -454,7 +457,7 @@ await tapOn('.tab[data-tab="focus"]');   // a visit opens on About now; the rang
     r1.range === 'All time' && r1.src === 'news' && r1.focus === place && r1.picked && kinds(r1) === 'where,src' && rowOk(r1, 390)
     && r2.src === '' && r2.range === 'All time' && r2.focus === place && r2.picked && kinds(r2) === 'where' && rowOk(r2, 390)
     && !r3.picked && r3.focus === place && kinds(r3) === 'where' && r4.focus === '|' && r4.src === '' && r4.range === 'All time' && r4.row === null && r4.kids === 0
-    && !r1.zoomOn && !r2.zoomOn && r3.zoomOn && r4.zoomOn && cleared.sheet === 1 && [r1, r2, r3, r4].every((q) => q.sheet === cleared.sheet && q.name === 1 && q.by === (q.row ? 0 : 1) && q.fbar[0] >= 140 && q.fx === '' && q.inField === 0),
+    && [r1, r2].every((q) => !q.zoomOn || (!!q.card && apart(q.zoom, q.card) && (!q.row || apart(q.zoom, q.row)))) && r3.zoomOn && r4.zoomOn && cleared.sheet === 1 && [r1, r2, r3, r4].every((q) => q.sheet === cleared.sheet && q.name === 1 && q.by === (q.row ? 0 : 1) && q.fbar[0] >= 140 && q.fx === '' && q.inField === 0),
     [cleared, r1, r2, r3, r4].map((q) => [kinds(q), q.focus, q.src, q.range, q.picked, q.sheet, q.name, q.zoomOn]));
   // the other order of the two filters (the sources first, the range later), then a phrase beside a place
   await tapOn('.tab[data-tab="sources"]'); await row(); await sleep(200); { const r = await row(); if (r) await tap(Math.round(r.x), Math.round(r.y)); }
