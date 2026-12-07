@@ -76,7 +76,7 @@ for (const [kind, g] of places) {
   const region = kind === 'c' ? D.regions[g.region] : null;
   const title = g.name + ' · Discourse Atlas';
   const picks = P.picks.slice(0, 3).map((q) => clip(q.title, 60));
-  const desc = `${P.works.toLocaleString('en-US')} works on a map of what AI builders and HCI research say (${span}), ${pct}% of them research papers.` +
+  const desc = `${P.works.toLocaleString('en-US')} works on a map of what AI builders and HCI research say (${span}), ${pct}% of them from Research.` +
     (picks.length ? ' Picks: ' + picks.join('; ') + '.' : '');
   const open = '../../#pl=' + kind + g.code;
   const html = `<!doctype html>
@@ -92,14 +92,14 @@ ${tags({ title, desc, url, image, alt: 'A map of ' + D.meta.works.toLocaleString
 </head>
 <body>
 <main>
-<p class="eyebrow"><a href="../../">Discourse Atlas</a>${region ? ` · <a href="../${slugs.byKey.get('r:' + region.id)}/?text">${esc(region.name)}</a>` : ''}</p>
+<p class="crumb"><a href="../../">Discourse Atlas</a>${region ? ` · <a href="../${slugs.byKey.get('r:' + region.id)}/?text">${esc(region.name)}</a>` : ''}</p>
 <h1>${esc(g.name)}</h1>
-<p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% research papers</p>
+<p class="count">${P.works.toLocaleString('en-US')} works · ${pct}% Research</p>
 ${g.line ? `<p class="line">${esc(g.line)}</p>` : ''}
 <h2>Picks here</h2>
 ${P.picks.length ? `<ol class="picks">\n${P.picks.map((q) => `<li><a href="${esc(q.url)}">${esc(q.title)}</a><span>${esc(q.reason)}</span></li>`).join('\n')}\n</ol>` : '<p>No work here fills a pick’s job and passes the on-topic test.</p>'}
 <p class="open"><a id="open" href="${esc(open)}">Open ${esc(g.name)} on the map</a></p>
-<p class="sub">Picks by code. Each pick has one job that its line names: the most viewed, cited or upvoted work of its kind here, the closest to what this ${kind === 'r' ? 'region' : 'place'} is about, or a new one. Each passes an on-topic test. <a href="../../method/">How the map is made</a>.</p>
+<p class="sub">Each pick says why it is here. <a href="../../method/#picks">How picks are chosen</a>.</p>
 ${foot('../../', true)}
 </main>
 </body>
@@ -141,10 +141,10 @@ ${tags({ title, desc, url: SITE + '/p/', image: SITE + '/og/' + OG.home, alt: 'A
 </head>
 <body>
 <main>
-<p class="eyebrow"><a href="../">Discourse Atlas</a></p>
+<p class="crumb"><a href="../">Discourse Atlas</a></p>
 <h1>Every place, as text</h1>
 <p class="count">${regions.length} regions · ${manifest.length - regions.length} places · ${num(D.meta.works)} works</p>
-<p class="line">Each link opens a plain page: the count, the picks and their sources. A model grouped the works and named the regions and places. Largest first. <a href="../method/">How the map is made</a>.</p>
+<p class="line">Every region and place on the map, largest first, with its picks. <a href="../method/">How the map is made</a>.</p>
 ${regions.map((r) => `<section class="region">
 <h2>${row(r)}</h2>
 <ul class="places">
@@ -175,17 +175,16 @@ fs.writeFileSync(path.join(OUT, 'p', 'p.css'), `@font-face{font-family:"Schibste
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
 main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
 a { color: var(--ink); text-underline-offset: 3px; }
-.eyebrow { font: 500 12px/1.4 "Spline Sans Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
-.eyebrow a { color: inherit; }
+.crumb { font-size: 14px; line-height: 1.4; color: var(--muted); margin: 0 0 10px; }
+.crumb a { color: inherit; }
 h1 { font-size: 40px; line-height: 1.1; font-weight: 640; margin: 0 0 10px; }
 h2 { font-size: 17px; margin: 28px 0 8px; }
-.tag { display: inline-block; border: 1.5px solid var(--ink); padding: 0 8px; font: 13px/1.6 "Spline Sans Mono", ui-monospace, monospace; margin: 0; }
 .count { font-size: 19px; margin: 12px 0; }
 .line, .sub { color: var(--muted); font-size: 14px; }
 .picks { margin: 0; padding: 0 0 0 22px; display: grid; gap: 10px; }
 .picks a { font-weight: 560; }
 .picks span { display: block; font-size: 14px; color: var(--muted); }
-.open a { display: inline-block; margin-top: 18px; border: 1.5px solid var(--ink); padding: 8px 14px; background: #fff; box-shadow: 2px 2px 0 var(--ink); text-decoration: none; font-weight: 600; }
+.open a { display: inline-block; margin-top: 18px; border: 1.5px solid var(--ink); padding: 8px 14px; background: #fff; text-decoration: none; font-weight: 600; }
 .region h2 { margin: 30px 0 6px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .region h2 span, .places span { color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; }
 .places { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

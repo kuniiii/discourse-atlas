@@ -11,6 +11,7 @@ and writes a static folder from an allowlist:
   assets/app.<hash>.css      the page's CSS, with @font-face for the local fonts first
   assets/atlas.v1.<hash>.json
   assets/fonts/*.<hash>.woff2, licences/*-OFL.txt     Schibsted Grotesk, Spline Sans Mono and Source Serif 4 (OFL 1.1), from fontsource 5.2.8
+  assets/fonts.<hash>.css    the same @font-face rules for the Method page and the 404
   favicon.svg, favicon.ico, apple-touch-icon.png (static/make_icons.py draws the last two from the first)
   404.html, robots.txt (Disallow all in a draft), _headers (long cache on assets/ and og/, CSP, HSTS, noindex)
   picks.v1.json, p/, method/, og/, data/   plugged in from --plugins when they have been built
@@ -284,15 +285,19 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
     css_name = f"app.{h10(css_b)}.css"
     (stage / "assets" / css_name).write_bytes(css_b)
 
+    # the atlas's fonts as one stylesheet beside the fonts, for the pages outside the map (the Method page, the 404)
+    fonts_b = font_css(names).replace("url(fonts/", "url(../assets/fonts/").encode()
+    fonts_name = f"fonts.{h10(fonts_b)}.css"
+    (stage / "assets" / fonts_name).write_bytes(fonts_b)
+    # the 404 is served at any path, so it names the stylesheet from the root
     not_found = (HERE / "static" / "404.html").read_text()
+    assert not_found.count('href="/assets/fonts.css"') == 1, "the 404 page's font link was not found once"
+    not_found = not_found.replace('href="/assets/fonts.css"', f'href="/assets/{fonts_name}"')
     style_hashes = [sha256_b64(s) for s in re.findall(r"<style>(.*?)</style>", not_found, re.S)]
     # the Method page (method-page's build): its fonts from here, not Google; its one inline style allowed by its hash
     method_src = (plugins / "method") if plugins and (plugins / "method").exists() else ROOT / "method"
     method_html = None
     if (method_src / "index.html").exists():
-        fonts_b = font_css(names).replace("url(fonts/", "url(../assets/fonts/").encode()
-        fonts_name = f"fonts.{h10(fonts_b)}.css"
-        (stage / "assets" / fonts_name).write_bytes(fonts_b)
         method_html = re.sub(r'<link rel="preconnect" href="https://fonts\.(?:googleapis|gstatic)\.com"[^>]*>\n?', "", (method_src / "index.html").read_text())
         method_html, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">', f'<link rel="stylesheet" href="../assets/{fonts_name}">', method_html)
         assert n == 1, "the Method page's font link was not found once"

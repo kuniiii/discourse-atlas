@@ -44,7 +44,7 @@ def wrap(draw, text, f, width):
     return lines + [cur] if cur else lines
 
 
-def card(D, pts, lit, title, lines, eyebrow="DISCOURSE ATLAS", tag=None):
+def card(D, pts, lit, title, lines, eyebrow="Discourse Atlas", tag=None):
     """pts: [(x, y, side)] for every work; lit: the indices of the place's works (all of them for the whole map)."""
     im = Image.new("RGB", (W * SS, H * SS), GROUND)
     dr = ImageDraw.Draw(im)
@@ -72,7 +72,7 @@ def card(D, pts, lit, title, lines, eyebrow="DISCOURSE ATLAS", tag=None):
         x, y = at(pts[k])
         dr.ellipse((x - r1, y - r1, x + r1, y + r1), fill=SIDE[pts[k][2]])
     # the words
-    fe, fm = font(MONO, 19, 500), font(MONO, 17, 400)
+    fe, fm = font(SANS, 19, 500), font(MONO, 17, 400)
     dr.text((TEXT_X * SS, 58 * SS), eyebrow, font=fe, fill=MUTED)
     size = 58
     while True:
@@ -147,7 +147,7 @@ def main():
             kind = key[0]
             lit = [pos[i] for i in keep if (region_of[it["c"][i]] if kind == "r" else it["c"][i]) == g["id"]]
             P = PK["places"][key]
-            png = card(D, pts, lit, g["name"], [f"{P['works']:,} works · {round(100 * P['share'])}% research papers"])
+            png = card(D, pts, lit, g["name"], [f"{P['works']:,} works · {round(100 * P['share'])}% Research"])
         name = key.replace(":", "") + "." + hashlib.sha256(png).hexdigest()[:10] + ".png"
         for old in a.out.glob(key.replace(":", "") + ".*.png"):
             old.unlink()

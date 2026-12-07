@@ -36,7 +36,7 @@ two regions have been renamed since. Then the comparison is with a map a visitor
 --out DIR        write only DIR/index.html (a preview, for instance the shelf copy with --map-base map/)
 --public leaves the build failing while a {{todo:...}} (a choice only Peter makes) is left in the page.
 """
-import base64, collections, glob, html, json, os, re, subprocess, sys
+import base64, collections, glob, html, json, math, os, re, subprocess, sys
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -494,7 +494,29 @@ def figure_facts(A, put, F):
         put(f"ex_pick{i}_reason", p["reason"], "atlas-v4/picks.v1.json")
         put(f"ex_pick{i}_source", p["source"], "atlas-v4/picks.v1.json")
     put("pick_rule", " ".join(PJ["rule"]), "atlas-v4/picks.v1.json rule (PICKS.RULE in atlas-v4/src/picks.js)")
-    # the first screen (Echoes): the rule's constants and today's pairs, as scripts/launch/build_picks.mjs wrote them
+    # the first screen: the three findings (picks.v1.json findings, written by scripts/launch/build_picks.mjs) and the
+    # work each shows, read the way atlas-v4/src/entry.js reads them: "Mixed:" places left out, the first place's first pick
+    fj = "atlas-v4/picks.v1.json findings"
+    put("start_few", n(A["meta"]["few"]), "atlas-v4/atlas.v1.json meta.few (the floor build_picks.mjs applies)")
+    put("start_big", n(PJ["counts"]["big"]), "atlas-v4/picks.v1.json counts.big")
+    per = {len(f["places"]) for f in PJ["findings"]}
+    assert len(per) == 1, f"the findings list different numbers of places: {per}"
+    put("start_n", n(per.pop()), fj + " places per finding")
+    mixed = lambda k: re.match(r"Mixed\b", PJ["places"][k]["name"], re.I)
+    half_up = lambda x: math.floor(100 * x + 0.5)   # as the page rounds a share (Math.round)
+    F["_start"] = []
+    for f in PJ["findings"]:
+        ps = [p for p in f["places"] if not mixed(p["place"])]
+        lo, hi = min(half_up(p["share"]) for p in ps), max(half_up(p["share"]) for p in ps)
+        put(f"start_{f['key']}", f"{lo}%" if lo == hi else f"{lo}% to {hi}%", fj + f" {f['key']}: the shares of its places")
+        first = next((p for p in ps if PJ["places"][p["place"]]["picks"]), None)
+        if first:
+            q = PJ["places"][first["place"]]["picks"][0]
+            for k, v in (("title", q["title"]), ("url", q["url"]), ("reason", q["reason"]), ("place", first["name"])):
+                put(f"start_{f['key']}_{k}", v, fj + f" {f['key']}: its first place's first pick")
+            F["_start"].append(f["key"])
+    # the echoes (a tools build opens them by address; the page no longer describes them): the rule's constants and
+    # today's pairs, as scripts/launch/build_picks.mjs wrote them, kept as facts
     fr, pj = PJ["fresh"], "atlas-v4/picks.v1.json fresh"
     R = fr["rule"]
     put("echo_recent", n(R["RECENT"]), pj + ".rule.RECENT")
@@ -614,7 +636,14 @@ def picture_blocks(F):
         f'<li><a href="{html.escape(p["url"])}">{html.escape(p["title"])}</a>'
         f'<span class="src">{html.escape(p["source"])}</span><span class="why">{html.escape(p["reason"])}</span></li>'
         for p in F["_place"]["picks"])
+    # the first screen's three works: each with its place and the finding it stands for, all words from the facts
+    where = {"meet": "where Research and Builders meet", "builders": "where Builders lead", "research": "where Research leads"}
+    start = "".join(
+        f'<li><a href="{html.escape(F[f"start_{k}_url"])}">{html.escape(F[f"start_{k}_title"])}</a>'
+        f'<span class="why">In <i>{html.escape(F[f"start_{k}_place"])}</i>, {where[k]}. {html.escape(F[f"start_{k}_reason"])}</span></li>'
+        for k in F["_start"])
     return {
+        "START_LIST": f'<ol class="picks">{start}</ol>',
         "FIG_SOURCES": S.fig_sources(rows),
         "FIG_BARCODE": S.fig_barcodes(G["vectors"]["values"], lab, notes),
         "SCH_CENTRE": S.sch_centring(),
