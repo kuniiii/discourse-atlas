@@ -135,6 +135,8 @@ Run results (`checks/runs/`, `checks/shots/`, `checks/*.json` results) stay out 
 ## The public build and the share pages
 
 ```
+node scripts/launch/poster.mjs --url BASE [--cdp PORT]   # atlas-v4/poster.webp and og-map.webp, from the page's first frame
+node scripts/launch/check_poster.mjs                 # fails when the data or the drawing code changed after poster.mjs ran
 .venv/bin/python scripts/launch/og.py                 # public-pages/og/: a 1200 x 630 card per place and the home card
 node scripts/launch/build_pages.mjs --site https://discourse-atlas.peterkun.com   # public-pages/p/<slug>/ (78), home tags, _redirects
 python3 scripts/launch/build_site.py --plugins public-pages  # public-site/: the shell, hashed assets, p/, og/, method/
