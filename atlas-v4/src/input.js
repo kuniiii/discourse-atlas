@@ -137,7 +137,7 @@ glc.addEventListener('pointermove', (e) => {
   const [px, py] = local(e), d = st.drag, v = st.view;
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [px, py]);
   if (!d && LP.on && e.pointerType === 'mouse') { if (loupeMove(px, py, e.clientX, e.clientY)) queueHover(px, py, e.clientX, e.clientY); return; }
-  if (!d) { if (e.pointerType === 'mouse') queueHover(px, py, e.clientX, e.clientY); return; }
+  if (!d) { if (e.pointerType === 'mouse' && !ringHover(px, py)) queueHover(px, py, e.clientX, e.clientY); return; }
   if (e.pointerType === 'mouse' && e.buttons === 0 && d.kind !== 'pinch') { endDrag(e, true); return; }   // the button came up where no pointerup reached the map (a menu, another window): the drag ends here
   if (d.kind === 'pinch') {
     if (pointers.size < 2) return;
@@ -183,6 +183,7 @@ function endDrag(e, cancel) {
     return;
   }
   if (!cancel && d.dbl && d.moved <= 4) { trace('input', 'second click of a double click', 'nothing opens; the dblclick zooms'); return; }
+  if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const rn = ringHit(px, py); if (rn) { if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY]; ringGo(rn); return; } }   // a ring name (ring.js) comes before what lies under it
   if (!cancel && d.moved <= (d.touch ? 8 : 4)) { const h = hitAt(px, py, d.touch); if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY];
     if (phone() && st.picked >= 0 && !h) { trace('input', 'tap on open ground', 'the docked card closes first'); pick(-1); return; } trace('input', 'click at ' + Math.round(px) + ',' + Math.round(py), h ? 'hit ' + h.kind + ':' + h.id : 'open ground'); activate(h, px, py); return; }
   trace('input', d.kind === 'box' ? 'box drag end' : 'pan end', 'moved ' + Math.round(d.moved) + ' px');

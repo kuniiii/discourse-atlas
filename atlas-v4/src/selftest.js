@@ -272,6 +272,8 @@ window.atlasDo = {
   home() { stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); scheduleHash(); },
   clickDot() { const d = dotOnScreen(); if (!d) return false; this.clickAt(d[1] + 0.5, d[2] + 0.5); return M.ID[d[0]]; },
   dot() { const d = dotOnScreen(); return d ? { id: M.ID[d[0]], x: d[1], y: d[2] } : null; },
+  sheet: (n) => { setSheet(n); return st.sheet; },
+  ring: () => { const R = ringState; return { a: +R.a.toFixed(3), state: R.state, hand: R.hand, hl: R.hl, names: R.names.map((n) => ({ key: n.key, type: n.type, t: n.txt, a: +n.a.toFixed(3), side: n.side, leaving: !!n.leaving, ang: +(n.ang * 180 / Math.PI).toFixed(2), box: n.p ? [n.p.cx, n.p.cy, n.p.w, n.p.h].map((x) => +x.toFixed(1)) : null, x: n.x, y: n.y })) }; },
   view(k, x, y) { stopFly(); st.view = clampV({ ...st.view, k, cx: x == null ? st.view.cx : x, cy: y == null ? st.view.cy : y }); draw(); scheduleHash(); },
   zoomFocus() { if (st.focus.where) flyToWhere(st.focus.where); },
   /* a word on the map, clicked with a real pointer where the hit test gives the word. When it is not drawn in the open
@@ -596,6 +598,35 @@ window.atlasSelfTest = async function () {
     const still = st.view.cx === vb.cx; pointerOn(glc, 'pointerdown', x0, y0, { ctrlKey: true }); const noCtrl = !st.drag; pointerOn(glc, 'pointerup', x0, y0);
     stopInertia(); dropHover('self test'); st.view = va; draw(); await frame2();
     ok('a drag ends on a move with no button down, and Ctrl and click starts none', dragging && ended && still && noCtrl, [dragging, ended, still, noCtrl]); }
+  // 2b. the far ring (ring.js): zoomed in, it comes up only after a real pan, names at most five far things chosen once,
+  // holds still at rest and goes; zoomed out or after a nudge it never shows; a tap on a ring name flies there
+  { const va = st.view, R = ringState, gone = async () => { for (let k = 0; k < 40 && (R.a > 0 || R.state === 'up'); k++) await wait(50); return R.a === 0; };
+    const pan = async (dx, dy, n, hold) => { const x = st.view.ox, y = st.view.oy; pointerOn(glc, 'pointerdown', x, y); for (let k = 1; k <= n; k++) { pointerOn(glc, 'pointermove', x + dx * k / n, y + dy * k / n); await wait(30); } if (hold) return; await wait(140); pointerOn(glc, 'pointerup', x + dx, y + dy); stopInertia(); };
+    const at = (k, cx, cy) => { stopFly(); stopInertia(); st.view = clampV({ ...va, k, cx, cy }); draw(); };
+    const g = () => ringGeom(st.view), w0 = g().w;
+    at(1.5, 0.5, 0.5); await frame2(); await gone();
+    await pan(-0.4 * w0, 0, 8, true); await wait(250); const outA = R.a; pointerOn(glc, 'pointerup', st.view.ox, st.view.oy); stopInertia();
+    at(8, 0.265, 0.585); await frame2(); await gone();
+    await pan(-0.05 * w0, 0, 3); await wait(300); const nudgeA = R.a; await gone();
+    await pan(-0.3 * w0, 0, 8, true); await wait(300);
+    const up = R.a > 0 && R.state === 'up', names = R.names.map((n) => n.key), G = g(), boxes = R.names.map((n) => n.p.box);
+    const apart = boxes.every((b, i) => boxes.every((q, j) => j <= i || !ringTouch(b, q, 0, 0))), inMap = boxes.every((b) => b[0] >= G.l && b[2] <= G.r && b[1] >= G.t && b[3] <= G.b);
+    const far = R.names.every((n) => (n.type === 'phrase' ? ringMinDout(G, st.view, n.key) : ringDout(G, VX(st.view, n.x), VY(st.view, n.y))) >= RING.farOut);
+    const regs = R.names.filter((n) => n.type === 'region').length;
+    for (let k = 1; k <= 4; k++) { pointerOn(glc, 'pointermove', st.view.ox - 0.3 * w0 - 12 * k, st.view.oy); await wait(30); }
+    const kept = R.names.every((n) => names.includes(n.key)), held = R.names.filter((n) => !n.leaving).length;
+    await wait(140); pointerOn(glc, 'pointerup', st.view.ox, st.view.oy); stopInertia();
+    await frame2(); const angs = new Map(R.names.map((n) => [n.key, n.ang])); await wait(400); const still = R.state === 'up' && R.names.every((n) => !angs.has(n.key) || n.ang === angs.get(n.key));
+    const went = await gone();
+    ok('the far ring: none zoomed out or after a nudge; a real pan zoomed in brings up 1 to 5 far names (one region at most), apart and inside the open map', outA === 0 && nudgeA === 0 && up && names.length >= 1 && names.length <= RING.maxN && regs <= 1 && apart && inMap && far, [outA, nudgeA, up, names.length, regs, apart, inMap, far]);
+    ok('the far ring is calm: no name joins during the pan, the names hold still at rest, and the ring goes after the map stops', kept && held >= 1 && still && went, [kept, held, still, went]);
+    await pan(-0.3 * w0, 0, 8); await wait(60);
+    const n = R.names.find((q) => !q.leaving && q.a > 0.5), k0 = st.view.k;
+    if (n) { const b = n.p.box; pointerOn(glc, 'pointerdown', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); pointerOn(glc, 'pointerup', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); }
+    const hl = R.hl; await frame2(); const others = !!n && R.names.filter((q) => q !== n).every((q) => q.leaving); await wait(RING.flyMs + 250);
+    const T = n && clampV({ ...st.view, cx: n.x, cy: n.y }), there = !!T && Math.abs(st.view.cx - T.cx) < 1e-6 && Math.abs(st.view.cy - T.cy) < 1e-6;
+    ok('a tap on a ring name flies the map there at the same zoom, and the other names fade at once', !!n && hl === n.key && others && there && st.view.k === k0, [!!n, n && n.txt, hl, others, there, st.view.k]);
+    await gone(); stopFly(); st.view = va; draw(); await frame2(); }
   // 3. the wheel zooms around the pointer
   st.view = homeView(st.view.W, st.view.H); draw();
   const px = st.view.ox + 80, py = st.view.oy - 50, wx0 = WX(st.view, px), wy0 = WY(st.view, py), k0 = st.view.k;

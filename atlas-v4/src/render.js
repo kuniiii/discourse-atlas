@@ -7,7 +7,7 @@
    4. the focus: the dim outside its outline (a stencil of its rings) or the halo; its dots in the side colours; then
       the ops the focus, titles, compass and tools add (circles, lines, sprites), batched in their order
    A pan or a zoom changes uniforms and the sprites' positions; nothing is rastered again.
-   Rare things go on #ov, a 2D canvas: the lens and the debug overlay.
+   Rare things go on #ov, a 2D canvas: the lens, the far ring (ring.js) and the debug overlay.
    Exports: gl, redraw, drawNow, glOK, frames, glRead, glDataURL, dotSlot. */
 const glc = $('gl'), ovc = $('ov'), ovx = ovc.getContext('2d');
 let gl = null, glOK = false, G = null;
@@ -394,6 +394,7 @@ function drawFrame(budget) {
   if (Lnow.fading || Lnow.rast) need.gl = true;
   // the DOM that follows the map, and the 2D overlay (only when it has something)
   placeHoverRing(); placePin();
+  ringPoke();
   drawOverlay(v);
   sceneEnd(v, Lnow, sc);
   if (!phone() && st.tagRect) tagClear();
@@ -407,10 +408,11 @@ function drawFrame(budget) {
 }
 let ovDrawn = false;
 function drawOverlay(v) {
-  const want = (st.tool === 'lens' && LP.on) || st.debug;
+  const want = (st.tool === 'lens' && LP.on) || st.debug || ringState.a > 0.005;
   if (!want && !ovDrawn) return;
   ovx.setTransform(1, 0, 0, 1, 0, 0); ovx.clearRect(0, 0, ovc.width, ovc.height); ovDrawn = false;
   if (LP.on) { drawLens(ovx, v); ovDrawn = true; }
+  if (ringDraw(ovx, v)) ovDrawn = true;   // the far ring (ring.js), over the lens's place: they never show together
   if (st.debug) { drawDebug(ovx, v); ovDrawn = true; }
 }
 /* for checks: draw now and read the pixels (the drawing buffer is read in the same task, before it is presented) */
