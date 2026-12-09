@@ -25,7 +25,8 @@ def _take_area_arg(argv):
 
 
 NAME = (_take_area_arg(sys.argv) or os.environ.get("DAP_AREA") or DEFAULT).strip()
-AREA = os.path.join(ROOT, "areas", NAME)
+# DAP_AREA_DIR: an area folder outside the repository (a private area); its outputs then need DAP_OUT
+AREA = os.path.abspath(os.path.expanduser(os.environ["DAP_AREA_DIR"])) if os.environ.get("DAP_AREA_DIR") else os.path.join(ROOT, "areas", NAME)
 LABELS = os.path.join(AREA, "labels")
 LEXICON = os.path.join(AREA, "lexicon")
 CONFIG = os.path.join(AREA, "area.yaml")
