@@ -61,6 +61,19 @@
    "why": "counts and rates only",
    "sha256": "4e7ef2e231d5095ba348dfd2c195d6f46bff2071282a2092111bd64dc241b0a6"
   },
+  "ai-audit-venues.json": {
+   "what": "precision and recall of the about-AI flag on the venue papers taken whole (CHI, PACM HCI, DIS, IUI, C&C), from a stratified sample",
+   "source": "model verdicts (two judges apart, an adjudicator where they differed) on scripts/corpus/ai_flag_audit_venues.py's sample, summarised by that script",
+   "read_by": [
+    "scripts/launch/build_method.py",
+    "scripts/launch/check_method.py"
+   ],
+   "written_by": "scripts/corpus/ai_flag_audit_venues.py",
+   "keyed_by": "stratum, and venue",
+   "publishable": true,
+   "why": "counts and rates only",
+   "sha256": "91d18d170776afad561d5ce0b273c460c07de3b08ddb7c56a25d869b0114d8d3"
+  },
   "jev-about-ai.json": {
    "what": "Jev's answer to 'Is this item about AI?' (probability of yes) for 7,038 items",
    "source": "model: Jev (TypeSafe) jev-1.14.0, paid (cost_usd in the file), via scripts/corpus/jev_ai_test.py all",
