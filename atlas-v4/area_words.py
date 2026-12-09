@@ -83,7 +83,7 @@ def page_area(cfg, D):
         if x["count"]:
             c = str(x["count"])
             s["count"] = {"many": c, "one": single(c), "verb": x["verb"] or VERB.get(c, "counted"), "rank": "series" if x["rank"] else "",
-                          "of": x["many"] if series_n[j] < 2 else x["many"] + " in {series}", "why": "{count}, {group}" if x["rank"] else "{count}", **({"round": True} if c == "views" else {})}
+                          "of": x["many"] if series_n[j] < 2 else x["many"] + " in {series}", "why": "{count}" if not x["rank"] else "{count} on Hacker News" if k in release and series_n[j] < 2 else "{count}, {group}", **({"round": True} if c == "views" else {})}
         out_streams.append(s)
     used = [j for j in range(len(streams)) if series_n[j]]
     counted = [out_streams[j] for j in used if out_streams[j].get("count")]
