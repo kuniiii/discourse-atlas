@@ -156,15 +156,20 @@ class Area:
             V = embed.embed([(self.items[n]["title"] + ". " + self.items[n]["text"])[:4000] for n in part], prefix=embed.ROW)
             self.E[part] = V
             self.has[part] = True
+            if k % 40 == 38:                  # kept as it goes: a session can end at any time
+                self._keep_feed()
         self._place_feed()
+        self._keep_feed()
+        self._feed_vectors_wanted = []
+        return len(want)
+
+    def _keep_feed(self):
         keep = [n for n in range(self.n_map, len(self.items)) if self.has[n]]
         p = self._cache_file()
         os.makedirs(os.path.dirname(p), exist_ok=True)
         tmp = f"{p}.{os.getpid()}.npz"
         np.savez(tmp, keys=np.array([self.items[n]["key"] for n in keep]), vecs=self.E[keep])
         os.replace(tmp, p)
-        self._feed_vectors_wanted = []
-        return len(want)
 
     def _map(self):
         n = len(self.items)
@@ -257,6 +262,7 @@ class Area:
         self.series_arr = np.array(self.series_of)
         self.month_arr = np.array([r["month"] for r in self.items])
         self.lens_arr = np.array([r["lens"] for r in self.items])
+        self.lenses = sorted(set(self.lens_arr))
         self.series = [s for s, _ in collections.Counter(self.series_of[:self.n_map]).most_common()]
         # a line made of dated events (conferences, batches) moves with which event fell in the window
         self.by_event = {s: len(set(self.month_arr[:self.n_map][self.series_arr[:self.n_map] == s])) < 0.8 * len(self.months) for s in self.series}
@@ -289,7 +295,7 @@ class Area:
         second is what search ranks by, so a lens written in another style is not pushed out by its style alone."""
         s = self.E @ v
         z = np.full(len(s), -9.0, dtype=np.float32)
-        for l in np.unique(self.lens_arr):
+        for l in self.lenses:
             m = (self.lens_arr == l) & self.has
             if m.sum() > 2:
                 z[m] = (s[m] - s[m].mean()) / (s[m].std() + 1e-9)

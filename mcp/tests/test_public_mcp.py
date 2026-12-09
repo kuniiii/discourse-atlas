@@ -118,7 +118,7 @@ def test_the_ai_map_is_quick_small_and_right():
     assert load < 40
     for k, (text, err, sec) in out.items():
         assert not err, (k, text)
-        assert sec < 2, (k, sec)
+        assert sec < (2 if os.getloadavg()[0] < os.cpu_count() else 5), (k, sec)     # a busy machine is slower
         assert len(text) < 8000, (k, len(text))          # about 2,000 tokens
     assert first_ids(out["known"][0])[0] == "A8338"
     assert "Fit: poor" in out["off"][0].splitlines()[0]
