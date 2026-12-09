@@ -24,8 +24,8 @@ been measured on the map before the stranded check that this map came from.
 Some facts are read from the code and the notes, not from the data, so the page's words stay tied to them: how much
 text the about-AI model saw and what counts as a yes (scripts/corpus/jev.py, build_corpus.py), the audits' own bar
 (scripts/corpus/ai_flag_audit_history.py), the shortest talk kept (scripts/corpus/build_spoken.py), and the test
-scores behind the choice of text model and CORAL (research/rich-space/table.md and notes.md; the test scripts are not
-in the repository, so these are read, not recomputed).
+scores behind the choice of text model and CORAL (research/rich-space/table.md and notes.md; the test scripts sit beside
+them but need fetched text the repository leaves out, so these are read, not recomputed).
 
 The page is a short illustrated chapter (method-textbook, 5 Dec 2026). Its pictures are drawn here as inline SVG by
 scripts/launch/method_svg.py: schematics carry no number; figures draw from the facts and from method/data/figures.json,
@@ -179,39 +179,57 @@ def facts(work, raw):
     spoken_src = open(os.path.join(ROOT, "scripts", "corpus", "build_spoken.py")).read()
     (short,) = set(re.findall(r'\(v\.get\("duration"\) or 0\) < (\d+)', spoken_src))
     put("talk_min", n(int(short) / 60), "scripts/corpus/build_spoken.py (a talk shorter than this many minutes is left out)")
-    # an event whose videos went up long after the month its talks sit in: the month is wrong, and the page says so
+    # an AI Engineer event's month: the talk list's, unless the event's first video went up more than LATE_MONTHS months
+    # later; then the month of its first video (build_spoken.py event_months). The page states the rule and each move.
+    (late,) = set(re.findall(r"^LATE_MONTHS = (\d+)", spoken_src, re.M))
+    late = int(late)
+    put("late_gap", n(late), "scripts/corpus/build_spoken.py LATE_MONTHS")
     vid = lambda r: (re.search(r"(?:v=|youtu\.be/)([\w-]{11})", r.get("url") or "") or [None, ""])[1]
-    F["_talk_month_note"] = ""
+    listed = {}
+    for r in seed_aie:
+        listed.setdefault(r["source"], set()).add(r["month"])
+    moved = []
     for s in sorted(names):
         rows = [r for r in aie if r["source"] == s]
         vs = [load(q) for q in (os.path.join(raw, "spoken", "aie-talks", "v", vid(r) + ".json") for r in rows) if os.path.exists(q)]
         ups = sorted(v["upload_date"][:4] + "-" + v["upload_date"][4:6] for v in vs)
         (month,) = {r["month"] for r in rows}
-        gap = (int(ups[0][:4]) - int(month[:4])) * 12 + int(ups[0][5:]) - int(month[5:]) if ups else 0
-        if gap > 3:
-            assert not F["_talk_month_note"], "more than one event sits in a wrong month: the page has room for one"
-            said = collections.Counter(m for v in vs for m in re.findall(
-                r"((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\D{1,3}\d{1,2}, \d{4})",
-                v.get("description") or ""))
-            up_months = sorted(set(ups))
-            assert len(up_months) == 2 and said, "the sentence about the event in a wrong month names two upload months and the dates in the descriptions"
-            (when, k), = said.most_common(1)
-            when = re.sub(r"(\d)\D{1,3}(\d)", r"\1 to \2", when, count=1)
-            src = "corpus/raw/spoken/aie-talks/v/*.json upload_date and description, against the month in " + i_json
-            put("late_event", s, src)
-            put("late_n", n(len(rows)), src)
-            put("late_month", month_name(month), src)
-            put("late_up", f"{month_name(up_months[0]).split()[0]} and {month_name(up_months[1])}", src)
-            put("late_said_n", n(k), src)
-            put("late_said", when, src)
-            F["_talk_month_note"] = (f" One known error: the {F['late_n']} talks of {s} sit in {F['late_month']}. Their videos went up in "
-                                     f"{F['late_up']}, and {F['late_said_n']} of their descriptions give the event's dates as {when}.")
+        (was,) = listed[s]
+        gap = lambda a, b: (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7])
+        assert not ups or gap(month, ups[0]) <= late, f"{s}: its first video went up more than {late} months after the month its talks sit in"
+        if month != was:
+            assert ups and month == ups[0] and gap(was, ups[0]) > late, f"{s}: moved from the list's month by another rule than the page states"
+            moved.append((s, rows, vs, was, month, sorted(set(ups))))
+    put("late_moved", n(len(moved)), seed_file + " months against " + i_json + " months (AI Engineer events)")
+    note = (f" An AI Engineer event's month comes from the talk list, unless the event's first video went up more than "
+            f"{F['late_gap']} months later. Then the event sits in the month of its first video.")
+    if len(moved) == 1:
+        (s, rows, vs, was, month, up_months), = moved
+        said = collections.Counter(m for v in vs for m in re.findall(
+            r"((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\D{1,3}\d{1,2}, \d{4})",
+            v.get("description") or ""))
+        assert len(up_months) == 2 and said, "the sentence about the moved event names two upload months and the dates in the descriptions"
+        (when, k), = said.most_common(1)
+        when = re.sub(r"(\d)\D{1,3}(\d)", r"\1 to \2", when, count=1)
+        src = "corpus/raw/spoken/aie-talks/v/*.json upload_date and description; the month in " + seed_file + " and " + i_json
+        put("late_event", s, src)
+        put("late_n", n(len(rows)), src)
+        put("late_month", month_name(was), src)
+        put("late_to", month_name(month), src)
+        put("late_up", f"{month_name(up_months[0]).split()[0]} and {month_name(up_months[1])}", src)
+        put("late_said_n", n(k), src)
+        put("late_said", when, src)
+        note += (f" That moved one event. The list put the {F['late_n']} talks of {s} in {F['late_month']}. Their videos went up in "
+                 f"{F['late_up']}, and {F['late_said_n']} of their descriptions give the event's dates as {when}. They sit in {F['late_to']}.")
+    elif moved:
+        note += f" That moved {F['late_moved']} events: " + ", ".join(f"{s} from {month_name(w)} to {month_name(m)}" for s, _, _, w, m, _ in moved) + "."
+    F["_talk_month_note"] = note
     assert parts["talks"] == sum(1 for r in design if not r["ai"]), "a talk not about AI is outside Figma Config and Hatch"
     uist = [r for r in items if "UIST" in r["source"]]
     put("uist", n(len(uist)), i_json)
     put("uist_ai", n(sum(1 for r in uist if r["ai"])), i_json)
-    av = load(os.path.join(work, "ai-audit-venues.json"))
-    put("venue_listed", n(av["overall"]["population"]), "corpus/work/ai-audit-venues.json overall.population")
+    av = load(os.path.join(ROOT, "areas", "ai-discourse", "labels", "ai-audit-venues.json"))
+    put("venue_listed", n(av["overall"]["population"]), "areas/ai-discourse/labels/ai-audit-venues.json overall.population")
     venue_kept = sum(1 for r in items if r["lens"] == "research" and r.get("track") == "main" and "UIST" not in r["source"])
     put("venue_kept", n(venue_kept), i_json + " (main-track venue papers other than UIST)")
     # the HCI venues as one row: UIST's main track is taken whole, so what it listed is what is on the map
@@ -219,7 +237,7 @@ def facts(work, raw):
     assert hci_kept == venue_kept + len(uist), "a UIST paper is outside the main track"
     put("hci_kept", n(hci_kept), i_json + " (main-track venue papers, UIST among them)")
     put("hci_listed", n(av["overall"]["population"] + len(uist)),
-        "corpus/work/ai-audit-venues.json overall.population + UIST papers in " + i_json)
+        "areas/ai-discourse/labels/ai-audit-venues.json overall.population + UIST papers in " + i_json)
     ax = {}
     for f in sorted(glob.glob(os.path.join(raw, "arxiv-hc", "2*.json"))):
         for p in load(f)["papers"]:
@@ -309,7 +327,7 @@ def facts(work, raw):
     ah = load(os.path.join(work, "ai-audit-history.json"))
     jev = load(os.path.join(work, "jev-about-ai.json"))
     put("audit_hist_n", n(ah["sample"]), "corpus/work/ai-audit-history.json sample")
-    put("audit_ven_n", n(av["sample"]), "corpus/work/ai-audit-venues.json sample")
+    put("audit_ven_n", n(av["sample"]), "areas/ai-discourse/labels/ai-audit-venues.json sample")
     put("arxiv_p", pc(ah["arxiv"]["precision"]), "ai-audit-history.json arxiv.precision")
     put("arxiv_r", pc(ah["arxiv"]["recall"]), "ai-audit-history.json arxiv.recall")
     put("hn_p", pc(ah["hn"]["precision"]), "ai-audit-history.json hn.precision")

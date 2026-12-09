@@ -112,7 +112,7 @@ def recompute(work, raw):
     if part("talks") + part("podcasts") + part("research") != sum(gap.values()):
         fail("a work not about AI comes from a source the page does not name as taken whole")
     R["hci_kept"] = B.n(g["venue"])
-    av = json.load(open(os.path.join(work, "ai-audit-venues.json")))
+    av = json.load(open(os.path.join(ROOT, "areas", "ai-discourse", "labels", "ai-audit-venues.json")))
     R["hci_listed"] = B.n(sum(x["population"] for x in av["by_stratum"].values()) + g["uist"])
     # the podcast shows: the one taken whole is the one that holds episodes not about AI
     shows = {k.split("|", 1)[1]: v for k, v in rows.items() if k.startswith("podcasts|")}
@@ -142,6 +142,37 @@ def recompute(work, raw):
     R["jev_pods"] = B.n(answered)
     R["pods_no_jev"] = B.n(len(pods) - answered)
     R["jev_cost"] = f"{j1['cost_usd'] + j2['cost_usd']:.2f}"
+    # AI Engineer event months: the seed's month against the corpus month and the first upload of each event's videos
+    (late,) = re.findall(r"^LATE_MONTHS\s*=\s*(\d+)", open(os.path.join(ROOT, "scripts", "corpus", "build_spoken.py")).read(), re.M)
+    R["late_gap"] = late
+    seed = collections.defaultdict(set)
+    for l in open(os.path.join(lab, "seed-2026-11-30.jsonl")):
+        r = json.loads(l)
+        if r["lens"] == "talks" and r["source"].startswith("AI Engineer"):
+            seed[r["source"]].add(r["month"])
+    talks = [json.loads(l) for l in open(os.path.join(ROOT, "corpus", "items.jsonl")) if '"AI Engineer' in l]
+    talks = [r for r in talks if r["lens"] == "talks" and r["source"].startswith("AI Engineer")]
+    first = {}
+    for r in talks:
+        f = os.path.join(raw, "spoken", "aie-talks", "v", r["url"].rsplit("v=", 1)[-1] + ".json")
+        if os.path.exists(f):
+            u = json.load(open(f)).get("upload_date") or ""
+            if u:
+                first[r["source"]] = min(first.get(r["source"], u), u)
+    apart = lambda a, b: (int(b[:4]) - int(a[:4])) * 12 + int(b[4:6] if len(b) == 8 else b[5:7]) - int(a[5:7])
+    moved = []
+    for s in sorted({r["source"] for r in talks}):
+        (mo,) = {r["month"] for r in talks if r["source"] == s}
+        (was,) = seed[s]
+        want = f"{first[s][:4]}-{first[s][4:6]}" if s in first and apart(was, first[s]) > int(late) else was
+        if mo != want:
+            fail(f"{s} sits in {mo}; by the page's rule it sits in {want}")
+        if mo != was:
+            moved.append((s, was, mo, sum(1 for r in talks if r["source"] == s)))
+    R["late_moved"] = B.n(len(moved))
+    if len(moved) == 1:
+        s, was, mo, k = moved[0]
+        R["late_event"], R["late_n"], R["late_month"], R["late_to"] = s, B.n(k), B.month_name(was), B.month_name(mo)
     # the stranded moves, from their own file
     sj = json.load(open(os.path.join(work, "stranded.json")))
     R["st_moved"] = B.n(len(sj["moves"]))
