@@ -1,0 +1,378 @@
+{
+ "sample": 608,
+ "verdicts": {
+  "yes": 251,
+  "no": 356,
+  "unsure": 1
+ },
+ "missing": [],
+ "adjudicated": 20,
+ "by_stratum": {
+  "C&C|Jev only|2025": {
+   "population": 2,
+   "yes": 0,
+   "no": 2,
+   "unsure": 0
+  },
+  "C&C|Jev only|2026": {
+   "population": 5,
+   "yes": 2,
+   "no": 2,
+   "unsure": 1
+  },
+  "C&C|both|2025": {
+   "population": 55,
+   "yes": 13,
+   "no": 1,
+   "unsure": 0
+  },
+  "C&C|both|2026": {
+   "population": 85,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "C&C|neither|2025": {
+   "population": 48,
+   "yes": 0,
+   "no": 25,
+   "unsure": 0
+  },
+  "C&C|neither|2026": {
+   "population": 87,
+   "yes": 0,
+   "no": 25,
+   "unsure": 0
+  },
+  "C&C|word only|2025": {
+   "population": 3,
+   "yes": 0,
+   "no": 3,
+   "unsure": 0
+  },
+  "C&C|word only|2026": {
+   "population": 11,
+   "yes": 0,
+   "no": 11,
+   "unsure": 0
+  },
+  "CHI|Jev only|2025": {
+   "population": 67,
+   "yes": 9,
+   "no": 5,
+   "unsure": 0
+  },
+  "CHI|Jev only|2026": {
+   "population": 102,
+   "yes": 12,
+   "no": 2,
+   "unsure": 0
+  },
+  "CHI|both|2025": {
+   "population": 435,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "CHI|both|2026": {
+   "population": 704,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "CHI|neither|2025": {
+   "population": 712,
+   "yes": 0,
+   "no": 40,
+   "unsure": 0
+  },
+  "CHI|neither|2026": {
+   "population": 822,
+   "yes": 0,
+   "no": 40,
+   "unsure": 0
+  },
+  "CHI|word only|2025": {
+   "population": 35,
+   "yes": 3,
+   "no": 11,
+   "unsure": 0
+  },
+  "CHI|word only|2026": {
+   "population": 74,
+   "yes": 9,
+   "no": 5,
+   "unsure": 0
+  },
+  "DIS|Jev only|2025": {
+   "population": 8,
+   "yes": 7,
+   "no": 1,
+   "unsure": 0
+  },
+  "DIS|Jev only|2026": {
+   "population": 11,
+   "yes": 7,
+   "no": 4,
+   "unsure": 0
+  },
+  "DIS|both|2025": {
+   "population": 65,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "DIS|both|2026": {
+   "population": 117,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "DIS|neither|2025": {
+   "population": 142,
+   "yes": 0,
+   "no": 25,
+   "unsure": 0
+  },
+  "DIS|neither|2026": {
+   "population": 146,
+   "yes": 0,
+   "no": 25,
+   "unsure": 0
+  },
+  "DIS|word only|2025": {
+   "population": 4,
+   "yes": 1,
+   "no": 3,
+   "unsure": 0
+  },
+  "DIS|word only|2026": {
+   "population": 13,
+   "yes": 3,
+   "no": 10,
+   "unsure": 0
+  },
+  "IUI|Jev only|2025": {
+   "population": 11,
+   "yes": 9,
+   "no": 2,
+   "unsure": 0
+  },
+  "IUI|Jev only|2026": {
+   "population": 9,
+   "yes": 7,
+   "no": 2,
+   "unsure": 0
+  },
+  "IUI|both|2025": {
+   "population": 75,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "IUI|both|2026": {
+   "population": 96,
+   "yes": 13,
+   "no": 1,
+   "unsure": 0
+  },
+  "IUI|neither|2025": {
+   "population": 7,
+   "yes": 1,
+   "no": 6,
+   "unsure": 0
+  },
+  "IUI|neither|2026": {
+   "population": 5,
+   "yes": 1,
+   "no": 4,
+   "unsure": 0
+  },
+  "IUI|word only|2025": {
+   "population": 4,
+   "yes": 3,
+   "no": 1,
+   "unsure": 0
+  },
+  "IUI|word only|2026": {
+   "population": 3,
+   "yes": 3,
+   "no": 0,
+   "unsure": 0
+  },
+  "PACM HCI|Jev only|2025": {
+   "population": 46,
+   "yes": 12,
+   "no": 2,
+   "unsure": 0
+  },
+  "PACM HCI|Jev only|2026": {
+   "population": 23,
+   "yes": 12,
+   "no": 2,
+   "unsure": 0
+  },
+  "PACM HCI|both|2025": {
+   "population": 177,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "PACM HCI|both|2026": {
+   "population": 120,
+   "yes": 14,
+   "no": 0,
+   "unsure": 0
+  },
+  "PACM HCI|neither|2025": {
+   "population": 448,
+   "yes": 0,
+   "no": 40,
+   "unsure": 0
+  },
+  "PACM HCI|neither|2026": {
+   "population": 303,
+   "yes": 0,
+   "no": 40,
+   "unsure": 0
+  },
+  "PACM HCI|word only|2025": {
+   "population": 26,
+   "yes": 5,
+   "no": 9,
+   "unsure": 0
+  },
+  "PACM HCI|word only|2026": {
+   "population": 24,
+   "yes": 7,
+   "no": 7,
+   "unsure": 0
+  }
+ },
+ "overall": {
+  "precision": 0.924,
+  "recall": 0.999,
+  "kept": 2410,
+  "ai_estimated": 2229,
+  "population": 5130
+ },
+ "C&C": {
+  "precision": 0.861,
+  "recall": 1.0,
+  "kept": 161,
+  "ai_estimated": 139,
+  "population": 296,
+  "by_year": {
+   "2025": {
+    "precision": 0.851,
+    "recall": 1.0,
+    "kept": 60,
+    "ai_estimated": 51,
+    "population": 108
+   },
+   "2026": {
+    "precision": 0.866,
+    "recall": 1.0,
+    "kept": 101,
+    "ai_estimated": 88,
+    "population": 188
+   }
+  }
+ },
+ "CHI": {
+  "precision": 0.935,
+  "recall": 1.0,
+  "kept": 1417,
+  "ai_estimated": 1325,
+  "population": 2951,
+  "by_year": {
+   "2025": {
+    "precision": 0.904,
+    "recall": 1.0,
+    "kept": 537,
+    "ai_estimated": 486,
+    "population": 1249
+   },
+   "2026": {
+    "precision": 0.953,
+    "recall": 1.0,
+    "kept": 880,
+    "ai_estimated": 839,
+    "population": 1702
+   }
+  }
+ },
+ "DIS": {
+  "precision": 0.917,
+  "recall": 1.0,
+  "kept": 218,
+  "ai_estimated": 200,
+  "population": 506,
+  "by_year": {
+   "2025": {
+    "precision": 0.948,
+    "recall": 1.0,
+    "kept": 77,
+    "ai_estimated": 73,
+    "population": 219
+   },
+   "2026": {
+    "precision": 0.901,
+    "recall": 1.0,
+    "kept": 141,
+    "ai_estimated": 127,
+    "population": 287
+   }
+  }
+ },
+ "IUI": {
+  "precision": 0.94,
+  "recall": 0.989,
+  "kept": 198,
+  "ai_estimated": 188,
+  "population": 210,
+  "by_year": {
+   "2025": {
+    "precision": 0.967,
+    "recall": 0.989,
+    "kept": 90,
+    "ai_estimated": 88,
+    "population": 97
+   },
+   "2026": {
+    "precision": 0.918,
+    "recall": 0.99,
+    "kept": 108,
+    "ai_estimated": 100,
+    "population": 113
+   }
+  }
+ },
+ "PACM HCI": {
+  "precision": 0.907,
+  "recall": 1.0,
+  "kept": 416,
+  "ai_estimated": 377,
+  "population": 1167,
+  "by_year": {
+   "2025": {
+    "precision": 0.906,
+    "recall": 1.0,
+    "kept": 249,
+    "ai_estimated": 226,
+    "population": 697
+   },
+   "2026": {
+    "precision": 0.908,
+    "recall": 1.0,
+    "kept": 167,
+    "ai_estimated": 152,
+    "population": 470
+   }
+  }
+ },
+ "gate": {
+  "passed": true,
+  "fails": []
+ }
+}

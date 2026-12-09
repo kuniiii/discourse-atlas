@@ -1,6 +1,7 @@
 """Spoken sources for corpus/items.jsonl (called by build_corpus.py; see research/spoken.md for the calls).
 
-1. AI Engineer talks gain their YouTube description (cleaned) and chapter titles as text.
+1. AI Engineer talks gain their YouTube description (cleaned) and chapter titles as text. An event whose first video
+   went up more than LATE_MONTHS months after the seed's month for it takes the month of its first video (event_months).
 2. Figma Config 2025-26 and Hatch 2025-26 talks join the talks lens, taken whole, AI flagged by code; Figma's own
    keynotes and deep dives are tagged host_own.
 3. Podcasts become a fifth lens: one item per episode, text from the show's own notes, key points and chapters;
@@ -87,6 +88,40 @@ def youtube_text_check(stats):
     stats["WARNING spoken text missing"] = empty
 
 
+LATE_MONTHS = 3   # an event whose first video went up more than this many months after its listed month is misdated
+
+
+def months_apart(a, b):
+    """Whole months from a to b, both "YYYY-MM"."""
+    return (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7])
+
+
+def event_months(out, aie, stats):
+    """An AI Engineer talk sits in its event's month, as the seed's talk list gives it. That month is checked against the
+    event's own videos: when the first of them went up more than LATE_MONTHS months after it, the listed month is wrong
+    and every talk of the event takes the month its first video went up. A month in the list was never fetched again
+    (the seed is frozen), so the check runs on every build. On 9 Dec 2026 it moves one event: the list put AI Engineer
+    NYC 2026 in 2026-02, and its videos went up in 2026-10 and 2026-11."""
+    rows = collections.defaultdict(list)
+    for r in out:
+        if r["lens"] == "talks" and not r.get("taken_whole") and r["source"].startswith("AI Engineer"):
+            rows[r["source"]].append(r)
+    moved = {}
+    for event, rs in sorted(rows.items()):
+        listed = {r["month"] for r in rs}
+        assert len(listed) == 1, f"{event}: its talks sit in more than one month in the seed ({sorted(listed)})"
+        (listed,) = listed
+        ups = sorted(v["upload_date"] for v in (aie.get((r["url"] or "").split("v=")[-1]) for r in rs) if v and v.get("upload_date"))
+        if not ups:
+            continue
+        first = f"{ups[0][:4]}-{ups[0][4:6]}"
+        if months_apart(listed, first) > LATE_MONTHS:
+            for r in rs:
+                r["date"] = r["month"] = first
+            moved[event] = f"{listed} -> {first} ({len(rs)} talks)"
+    stats["AI Engineer events moved to the month of their first video"] = moved
+
+
 def add_spoken(out, ai_flag, period, stats):
     youtube_text_check(stats)
     # 1. AI Engineer talks: description and chapters
@@ -108,6 +143,7 @@ def add_spoken(out, ai_flag, period, stats):
         r["duration"] = v.get("duration")
         n += 1
     stats["talks with description"] = n
+    event_months(out, aie, stats)
 
     # 2. Conference talks
     k = 0

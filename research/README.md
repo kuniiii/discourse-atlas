@@ -21,8 +21,7 @@ how to get them back.
 | `talk-abstracts/` | Talk abstracts from the conferences' own sites. `fetch.py` fetches them, `match.py` matches them to corpus talks, `notes.md` reports the coverage, `terms.md` records each site's terms. | `scripts/corpus/rich_text.py` reads its output `abstracts.jsonl` for the embedding text; `tests/test_repo_front.py` reads `match.py` |
 
 Local only, not in the public repository: `release-plan.md` (an earlier working note on licences and credits, kept
-as a record), `hn-bar.md` (a working note with a list of quality checks), the first reader persona's two files in
-`map-stability/codebook/v2/personas/`, `podcast-segments/inventory.json` and the data files in `talk-abstracts/` (`abstracts.jsonl`,
+as a record), `podcast-segments/inventory.json` and the data files in `talk-abstracts/` (`abstracts.jsonl`,
 `sessions.jsonl`, `coverage.json`, `unmatched.json`, `compare.json`).
 
 The pipeline reads two caches under this folder and nothing else here: `talk-abstracts/abstracts.jsonl` and

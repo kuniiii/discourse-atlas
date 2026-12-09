@@ -78,7 +78,7 @@ What changed against `data/`:
   series, and pooled views use the venue paper. Audits of the flag (two independent judges per item, whole abstracts):
   on 828 history items, precision 93% and recall 99% for arXiv, 97% and 87% for Hacker News titles (HN's AI share is
   shown as a band); on 608 venue papers, 92% and 99.9% overall, every venue 90% or more on both except C&C at 86%
-  precision (`work/ai-audit-venues.json`).
+  precision (`areas/ai-discourse/labels/ai-audit-venues.json`).
 - **Size cap in pooled views.** In the map fit, the phrase floor and the currents, arXiv and Hacker News count as at
   most 1,500 items each (`in_fit`: a fixed sample spread over quarters, seeded; `pool_weight`: 1,500 / stream size,
   0 for a preprint of a venue paper). Counts and time use every item.
@@ -93,6 +93,12 @@ What changed against `data/`:
   50 titles); for 9 of the 2025 track videos ("AI Engineer World's Fair 2025 - Evals") the topic is kept.
 
 ## Spoken sources (`build_spoken.py`, `spoken_text.py`, `research/spoken.md`)
+
+- **An AI Engineer talk sits in its event's month.** The month comes from the frozen talk list (the seed), unless the
+  event's first video went up more than 3 months later (`LATE_MONTHS`); then every talk of the event takes the month of
+  its first video (`event_months`, on every build). Since 9 Dec 2026 this moves one event: the list put the 160 talks
+  of AI Engineer NYC 2026 in 2026-02, their videos went up in 2026-10 and 2026-11, and they sit in 2026-10. Nothing
+  else about them changed, and no dot moved.
 
 - **AI Engineer talks carry their own words.** All 1,339 talks gained their YouTube description (yt-dlp, free) and
   the chapter titles the channel wrote into it, cleaned by code: links, handles, sponsor blocks and taglines, ticket and event plugs, promo codes

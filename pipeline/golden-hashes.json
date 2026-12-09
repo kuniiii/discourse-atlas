@@ -2,18 +2,18 @@
  "made": "pipeline/parity.py --snapshot: the golden state the migration must keep (taken 5 Dec 2026, after fix_stranded.py). Files over 20 MB are not copied; their sha256 is the record.",
  "files": {
   "corpus/items.jsonl": {
-   "sha256": "c860e28404413e4371e444776f11153a56d6106fc7d2810adb4fa61c810077f3",
+   "sha256": "a3a0cdf7e31f40f120f847bfa167f52a8123d513740cb0258bc097e09f2537eb",
    "bytes": 31625946,
    "copied": false
   },
   "corpus/map.json": {
-   "sha256": "4faf33ad337cf215a86370be82c57d380bb127e1eacdc5d47ce711cf5ec28867",
-   "bytes": 5666313,
+   "sha256": "2e9afaf8b007df9facf5314378f909c65da6812f39dfa8406e86b77cb4653dcc",
+   "bytes": 5666556,
    "copied": true
   },
   "corpus/phrases.json": {
-   "sha256": "ab60da9546aef211219fbf34c8c8accf663a3b7bb92e3e950cee26f65bb8280f",
-   "bytes": 10745456,
+   "sha256": "05250efb8207a96b1cc76ea2ef5474496831123059e345797a4337c171d2d655",
+   "bytes": 10752801,
    "copied": true
   },
   "corpus/item_phrases.json": {
@@ -22,12 +22,12 @@
    "copied": true
   },
   "corpus/currents.json": {
-   "sha256": "541da325eebc81e6f4f007293f6afe7f7cdc342ce053fca18e9355b437143e56",
-   "bytes": 474762,
+   "sha256": "6cfd5848b2d4c3bc53dc8147a6101740ca90cf6eacd102525366e3382502751b",
+   "bytes": 474909,
    "copied": true
   },
   "corpus/counts.json": {
-   "sha256": "31b063a319fd1d842626b1f0b7ecbfae621d762a984f306ddecae5caea7c0151",
+   "sha256": "9dcd177089012812a5d96958b64a40521c5d14c44789ee4b71cb8f037610d2eb",
    "bytes": 6786,
    "copied": true
   },
@@ -57,7 +57,7 @@
    "copied": true
   },
   "atlas-v3/data.json": {
-   "sha256": "09a8fb0c1228da64bac7fc8371060ebb8457ebcb7f13b3cf23fc69e5ed785e4f",
+   "sha256": "8cd538a82e433bcbfc84514f81c11fb9874ccc01bd5bfe387a19634a9b35cf9a",
    "bytes": 3709441,
    "copied": true
   }

@@ -71,7 +71,7 @@
    "reader": "academic",
    "says": "A ten-word HN title and a 200-word abstract cannot be placed on the same scale.",
    "section": "text",
-   "answer": "Each work is placed by more than its title.",
+   "answer": "Nearly every work is placed by more than its title.",
    "limit": "The phrases on the map lean toward what papers spell out."
   },
   {
@@ -84,8 +84,8 @@
    "reader": "academic",
    "says": "Can I reproduce it? Where are the seeds, the code and the data?",
    "section": "rerun",
-   "answer": "with fixed seeds, and its README gives the steps in order.",
-   "limit": "a rerun fetches the sources again and its counts will differ from this page's"
+   "answer": "The README lists the steps and what each one needs.",
+   "limit": "A full rebuild from the public repository alone has not been run end to end"
   },
   {
    "reader": "startup",

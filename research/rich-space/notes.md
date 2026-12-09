@@ -123,6 +123,13 @@ HN "Herdr: agent multiplexer". Not better: the 8 hand-picked "multiplayer with a
 `probe.txt` / `probe.json` (seed as query), `probe-astext.*` (seed embedded like an item), `emb/` (vectors and run
 metadata; `emb/stale/` holds HN runs made before the link_text fix), `logs/`.
 
+In the repository: the scripts (with `map/`), `results.json`, `results_sample.json`, `table.md` and these notes.
+`table.py --lens talks,news,yc` prints `table.md`'s rows from `results.json` exactly. Not in the repository: `emb/`,
+`logs/`, the probe outputs and the outputs in `map/`. The scripts also read fetched text that the public repository
+leaves out (`research/talk-abstracts/`, `research/hn-text/`) and the codebook answers in
+`research/map-stability/codebook/v2/out/`, so they do not run from a public clone. From 5 to 9 Dec 2026 the scripts
+sat in `attic/code/research/rich-space/`.
+
 
 ## How to rerun
 

@@ -1,0 +1,13 @@
+{
+ "what": "the stranded rule with the check's neighbours and with the map's own (scripts/launch/stranded_spaces.py)",
+ "rule": "a work more than 0.15 of the map's width from the median spot of its 15 nearest works by text, with fewer than 20% of them in its region, moves to them and takes their cluster",
+ "embedding": "emb-gemma-rich-full.npy",
+ "space": "space-gemma-rich-full-coral0.3.npy",
+ "input_sha256": "bd65b88b14ed279e95d4f8474b8ce2a837ce95766a309a5306f4fd5a7e499e8b",
+ "moved": 407,
+ "moved_in_fit": 158,
+ "moved_placed_later": 249,
+ "moved_also_stranded_by_map_neighbours": 72,
+ "moved_near_map_neighbours": 231,
+ "stranded_by_map_neighbours": 119
+}

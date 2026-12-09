@@ -79,7 +79,7 @@ def _groups(rng, centres, n, spread):
 
 
 def sch_umap():
-    """UMAP in three panels: ties to nearest neighbours, a random start, the settled layout."""
+    """UMAP in three panels: ties to nearest neighbours, a start, the settled layout."""
     rng = random.Random(11)
     W, H, PW = 640, 250, 196
     # the "true" groups, used only to decide the ties
@@ -98,8 +98,8 @@ def sch_umap():
             settled_c[lab[i]][1] + (base[i][1] - [0.3, 0.28, 0.75][lab[i]]) * 0.9) for i in range(n)]
     cls = ["d-a", "d-b", "d-c"]
     out = []
-    titles = ["First: tie each work", "Then: scatter the dots", "Last: pull ties together"]
-    subs = ["to its nearest works by text", "on a flat sheet, at random", "push the rest apart; repeat"]
+    titles = ["First: tie each work", "Then: lay the dots out", "Last: pull ties together"]
+    subs = ["to its nearest works by text", "on a flat sheet", "push the rest apart; repeat"]
     for p, pts in enumerate((base, start, end)):
         ox = 12 + p * (PW + 20)
         out.append(f'<rect x="{ox}" y="44" width="{PW}" height="190" class="panel"/>')
@@ -113,12 +113,12 @@ def sch_umap():
         out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.2" class="{cls[lab[i]]}"/>' for i, (x, y) in enumerate(P)]
     return svg(W, H, "".join(out), "umap",
                ("Schematic: how UMAP draws a map",
-                "First each work is tied to its nearest works by text. Then the dots are scattered on a sheet. Last, tied dots are "
+                "First each work is tied to its nearest works by text. Then the dots are laid out on a flat sheet. Last, tied dots are "
                 "pulled together and the rest pushed apart until the layout settles. Where each group ends up is not set by the text."))
 
 
 def sch_centring():
-    """Two sources each in their own corner; centring each on its own middle lets topics, not sources, decide."""
+    """Two kinds of source each in their own corner; centring each on its own middle lets topics, not kinds, decide."""
     rng = random.Random(5)
     W, H = 640, 230
     topics = [(-0.5, -0.3), (0.45, -0.25), (0.0, 0.5)]
@@ -126,7 +126,7 @@ def sch_centring():
     for p, shift in enumerate(((-0.22, -0.12), (0.0, 0.0))):
         ox = 20 + p * 330
         out.append(f'<rect x="{ox}" y="40" width="290" height="180" class="panel"/>')
-        out.append(text(ox, 16, ["Before: each source in its own corner", "After: each source centred on its own middle"][p], "cap"))
+        out.append(text(ox, 16, ["Before: each kind of source in its own corner", "After: each kind centred on its own middle"][p], "cap"))
         out.append(text(ox, 32, ["papers near papers, stories near stories", "now a topic decides who is near"][p], "lab mute"))
         for _grp, (sx, sy), cls in ((0, shift, "d-r"), (1, (-shift[0], -shift[1]), "d-bld")):
             for tx, ty in topics:
@@ -137,9 +137,9 @@ def sch_centring():
     out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "Researchers", "lab mute"))
     out.append(f'<circle cx="486" cy="222" r="4" class="d-bld"/>' + text(494, 226, "AI builders", "lab mute"))
     return svg(W, H + 10, "".join(out), "centre",
-               ("Schematic: centring each source",
-                "Before, the researchers' dots and the AI builders' dots each sit in their own corner, whatever their topic. After each source is "
-                "centred on its own middle, dots about the same topic sit together whatever their source."))
+               ("Schematic: centring each kind of source",
+                "Before, the researchers' dots and the AI builders' dots each sit in their own corner, whatever their topic. After each kind is "
+                "centred on its own middle, dots about the same topic sit together whatever their kind."))
 
 
 def sch_tree():
@@ -309,7 +309,7 @@ def sch_two_ways():
 # ---------- figures: data ----------
 
 def fig_sources(rows):
-    """rows: [(label, group 'r'|'b', value int, value text)] works on the map per source"""
+    """rows: [(label, group 'r'|'b', value int, value text)] items on the map per source"""
     W, rowh, left = 640, 26, 210
     H = len(rows) * rowh + 26
     vmax = max(v for _, _, v, _ in rows)
@@ -318,11 +318,11 @@ def fig_sources(rows):
         y = 8 + i * rowh
         w = max(2, (W - left - 70) * v / vmax)
         out.append(text(left - 10, y + 15, lab, "lab", "end"))
-        out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.1f}" height="14" rx="2" class="bar-{grp}"><title>{esc(lab)}: {esc(vt)} works</title></rect>')
+        out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.1f}" height="14" rx="2" class="bar-{grp}"><title>{esc(lab)}: {esc(vt)} items</title></rect>')
         out.append(text(left + w + 6, y + 15, vt, "val"))
     out.append(f'<circle cx="{left + 4}" cy="{H - 8}" r="4" class="d-r"/>' + text(left + 12, H - 4, "Researchers", "lab mute"))
     out.append(f'<circle cx="{left + 100}" cy="{H - 8}" r="4" class="d-bld"/>' + text(left + 108, H - 4, "AI builders", "lab mute"))
-    return svg(W, H, "".join(out), "sources", ("Works on the map by source",
+    return svg(W, H, "".join(out), "sources", ("Items on the map by source",
                                               "A bar per source, longest for arXiv and Hacker News; the researchers' sources in purple, the AI builders' in orange."))
 
 
@@ -465,7 +465,7 @@ def fig_stranded(st, sample, when):
 
 
 def fig_months(rows, months, month_label):
-    """small multiples: works per month per stream, each row its own scale. rows: [(name, group, [counts], total text, max text)]"""
+    """small multiples: items per month per stream, each row its own scale. rows: [(name, group, [counts], total text, max text)]"""
     W, rowh, left = 640, 46, 150
     H = rowh * len(rows) + 24
     n = len(months)
@@ -475,7 +475,7 @@ def fig_months(rows, months, month_label):
         y0 = 6 + r * rowh
         m = max(vals) or 1
         out.append(text(left - 12, y0 + 18, name, "lab", "end"))
-        out.append(text(left - 12, y0 + 32, tot + " works", "val mute", "end"))
+        out.append(text(left - 12, y0 + 32, tot + " items", "val mute", "end"))
         for i, v in enumerate(vals):
             h = 34 * v / m
             if v:
@@ -486,7 +486,7 @@ def fig_months(rows, months, month_label):
     for i, mo in enumerate(months):
         if mo.endswith("-01") or i == n - 1:
             out.append(text(left + (i + .5) * bw, H - 6, month_label(mo), "tick", "end" if i == n - 1 else "middle"))
-    return svg(W, H, "".join(out), "months", ("Works per month, by stream",
+    return svg(W, H, "".join(out), "months", ("Items per month, by stream",
                                               "Six rows of monthly bars. arXiv and Hacker News are steady; venue papers and talks come in "
                                               "a few tall spikes when a conference publishes or an event happens."))
 

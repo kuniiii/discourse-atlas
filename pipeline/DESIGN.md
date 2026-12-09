@@ -59,7 +59,7 @@ Every artifact carries `{"schema":"item.v1","run":RUN_ID,"made_by":STAGE@VERSION
 | 4 | select | `items.jsonl` (item.v1) and `dropped.jsonl` (with reason) | build_corpus.py: topic flag, dedup, twins, exclude list, cap sample | Keep the logic; constants go to config |
 | 5 | text | `texts.jsonl` (embed_text, phrase_text per item) | rich_text.py; item_text in phrase_candidates.py and build_phrases.py | One recipe module; drop embed.py texts() |
 | 6 | embed | `emb.npy` plus `emb.json` (model, revision, prefix, rows) | embed_rich.py | Keep; embed.py goes to the attic |
-| 7 | space | `space.npy` plus `space.json` (centre, coral shrink, fit set) | make_space.py | Keep; research/rich-space copies go to the attic |
+| 7 | space | `space.npy` plus `space.json` (centre, coral shrink, fit set) | make_space.py | Keep; the research/rich-space copies stay as the record of the transform tests |
 | 8 | map | `map.json` (map.v1: xy, levels, neighbours, group stats) | build_map.py, map_cap_check.py | Keep; drop the titles branch |
 | 8b | stranded | `map.json` meta.stranded | scripts/corpus/fix_stranded.py moves works the layout stranded far from their text neighbours (added 5 Dec 2026; corpus/map.json now has meta.stranded; the old map is corpus/work/map.before-stranded.json) | Keep |
 | 9 | phrases | `phrases.json`, `item_phrases.json` | phrase_candidates.py, phrase_review_prep.py, check_review.py, build_phrases.py | Keep; the review becomes a Reviewer step |

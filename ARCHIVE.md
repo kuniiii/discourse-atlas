@@ -12,13 +12,13 @@ The live parts are listed in `README.md`.
 | `atlas/` | 15 | The round-1 page: builder, source, checks, review notes |
 | `atlas-v2/` | 10 | The round-2 page: builder, source, checks, notes |
 | `site/` | 9 | The round-1 start page with its builder and design notes. `site/system/` moved, see below |
-| `attic/code/` | 115 | Code set aside on 4 Dec: the round-1 scripts (14), their checks in `scripts/verify/` (9), the map-stability study code (77), the rich-space study code (13), two earlier copies of pipeline scripts |
+| `attic/code/` | 102 | Code set aside on 4 Dec: the round-1 scripts (14), their checks in `scripts/verify/` (9), the map-stability study code (77), two earlier copies of pipeline scripts |
 | `corpus/page/` | 6 | The round-1 corpus page and its builder |
 | `deploy/public/` | 4 | The build script of the first preview site. That site showed the round-1 page |
 | `morning/` | 1 | One status page from 3 Dec |
 | `NOTES-round1.md` | 1 | Working notes of round 1 |
 | `atlas-v3/checks/` | 6 | Speed and zoom benchmarks (`perf.mjs`, `perf-ops.mjs`, `focus-bench.mjs`, `focus-story.mjs`, `zoom-bench.html`) and one stored self-test result |
-| `research/` | 40 | Study files whose results are written up elsewhere: `data-profile.md`, `directions.md`, `hackertube.md`, `inspiration.md`, `selection.md`, `selection.json`, two link-check tables, `podcasts-2026-12-05/` (13), the scripts and outputs in `podcast-segments/` (11), `map-stability/BRIEF.md`, `map-stability/alternatives/` (5), `map-stability/harness/README.md`, one stale table in `rich-space/` |
+| `research/` | 40 | Study files whose results are written up elsewhere: `data-profile.md`, `directions.md`, `hackertube.md`, `inspiration.md`, `selection.md`, `selection.json`, two link-check tables, `podcasts-2026-12-05/` (13), the scripts and outputs in `podcast-segments/` (11), `map-stability/BRIEF.md`, `map-stability/alternatives/` (5), `map-stability/harness/README.md` |
 | `scripts/` | 4 | `common.py`, `lint_page.py`, `sheet.py`, `check_research_links.py`: helpers that only the round-1 pages used |
 | `scripts/launch/` | 11 | One-off helpers and their outputs: `fresh_candidates.mjs`, `fresh_pairs_eval.mjs`, `og_sheet.mjs`, `og_sheet.py`, `perf.mjs`, `perf-log.json`, `picks_preview.mjs`, `picks-preview/`, `reader_sample.mjs`, `reader-test.json`, `serve.mjs` |
 
@@ -26,7 +26,8 @@ Moved, not archived: `site/system/atlas.css` and `site/system/atlas.js` are now 
 builder reads them, and that builder still makes the page data.
 
 The notes of the studies stay in `research/`: `podcast-segments/notes.md`, `podcasts-2026-12-05.md`,
-`map-stability/codebook/`, `rich-space/notes.md`.
+`map-stability/codebook/`. The rich-space study (the text model and transform tests the Methodology page cites) is back in
+`research/rich-space/` with its scripts and results.
 
 ## Left on 8 Dec 2026 (1,257 files)
 

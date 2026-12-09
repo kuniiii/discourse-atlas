@@ -6,14 +6,18 @@ Reads corpus/work/ai-audit-venues-sample.json (608 papers drawn at random from 4
 with each stratum's population size; the large "neither" strata were drawn larger before judging) and the final
 verdicts SCRATCH_DIR/ven-final-{1,2}.tsv (two independent judges per paper reading the whole abstract, disagreements
 settled by an adjudicator). Copies the verdicts to corpus/work/ai-audit-venues-verdicts.tsv and writes
-corpus/work/ai-audit-venues.json. Estimates are weighted by stratum size: precision is the share of kept papers (word
-rule or Jev) judged about AI, recall the share of papers judged about AI that are kept. Gate: 0.90 or more overall and
+areas/ai-discourse/labels/ai-audit-venues.json (counts and rates only; committed, like ai-audit-history.json).
+Estimates are weighted by stratum size: precision is the share of kept papers (word rule or Jev) judged about AI,
+recall the share of papers judged about AI that are kept. Gate: 0.90 or more overall and
 per venue with 300 or more papers, and no year more than 5 points from its venue's figure.
 """
 import collections, glob, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "corpus", "work")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths  # noqa: E402
+LABELS = paths.LABELS  # committed model and human answers (pipeline/DESIGN.md step 2)
 
 
 def main(sp):
@@ -68,7 +72,7 @@ def main(sp):
                     if e[m] is not None and abs(e[m] - out[ven][m]) > 0.05:
                         gate.append(f"{ven} {y} {m} {e[m]} vs {out[ven][m]}")
     out["gate"] = {"passed": not gate, "fails": gate}
-    json.dump(out, open(os.path.join(W, "ai-audit-venues.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(LABELS, "ai-audit-venues.json"), "w"), indent=1)
     print(json.dumps({k: out[k] for k in ["sample", "verdicts", "adjudicated", "overall"] + venues + ["gate"]}, indent=1))
 
 
