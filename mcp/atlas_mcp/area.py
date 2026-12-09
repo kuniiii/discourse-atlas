@@ -80,7 +80,9 @@ class Area:
         self._currents()
         self._series()
         self._fts = None
-        self._feed_vectors_wanted = [n for n in range(self.n_map, len(self.items)) if not self.has[n]]
+        # feed works, and works added to the map after its vectors were made; not a whole map (that is the pipeline's work)
+        missing = [int(n) for n in np.flatnonzero(~self.has)]
+        self._feed_vectors_wanted = missing if self.E is not None and len(missing) <= 1500 else []
 
     # ---- loading -------------------------------------------------------------------------------------------------
     def _feed(self, path):
@@ -111,7 +113,7 @@ class Area:
 
     def _vectors(self):
         n = len(self.items)
-        self.E, self.has = None, np.zeros(n, bool)
+        self.E, self.has, self.own = None, np.zeros(n, bool), np.zeros(n, bool)
         for stem in self._vector_files():
             ids = _json(stem + ".ids.json")
             V = np.load(stem + ".npy", mmap_mode="r")
@@ -125,11 +127,13 @@ class Area:
             self.E[list(a)] = np.asarray(V[list(b)], dtype=np.float32)
             self.has[list(a)] = True
             break
-        if self.E is not None and n > self.n_map:
+        self.own = self.has.copy()           # the rows the area's own vectors cover; the rest are made here, once
+        if self.E is not None and not self.own.all():
             cached = self._feed_cache()
-            for k in range(self.n_map, n):
-                if self.items[k]["key"] in cached:
-                    self.E[k], self.has[k] = cached[self.items[k]["key"]], True
+            for k in np.flatnonzero(~self.own):
+                v = cached.get(self.items[k].get("key") or self.items[k]["id"])
+                if v is not None:
+                    self.E[k], self.has[k] = v, True
 
     def _cache_file(self):
         d = os.path.expanduser(os.environ.get("ATLAS_CACHE") or "~/.cache/discourse-atlas-mcp")
@@ -146,7 +150,7 @@ class Area:
             return {}
 
     def embed_feed(self):
-        """Vectors for feed works that have none yet, kept for the next start. Public text only."""
+        """Vectors for works that have none yet (the feed's, and any the map's vectors miss), kept for the next start."""
         want = self._feed_vectors_wanted
         if not want or self.E is None:
             return 0
@@ -164,11 +168,11 @@ class Area:
         return len(want)
 
     def _keep_feed(self):
-        keep = [n for n in range(self.n_map, len(self.items)) if self.has[n]]
+        keep = [int(n) for n in np.flatnonzero(self.has & ~self.own)]
         p = self._cache_file()
         os.makedirs(os.path.dirname(p), exist_ok=True)
         tmp = f"{p}.{os.getpid()}.npz"
-        np.savez(tmp, keys=np.array([self.items[n]["key"] for n in keep]), vecs=self.E[keep])
+        np.savez(tmp, keys=np.array([self.items[n].get("key") or self.items[n]["id"] for n in keep]), vecs=self.E[keep])
         os.replace(tmp, p)
 
     def _map(self):
@@ -246,19 +250,23 @@ class Area:
         for r in self.items[:self.n_map]:
             lens_of[r["lens"]][r.get("source")] += 1
             src_months[(r["lens"], r.get("source"))].add(r["month"])
+        labels = collections.defaultdict(set)
+        for r in self.items[:self.n_map]:
+            labels[(r["lens"], r.get("source"))].add(r.get("source_label"))
+        name = lambda l, s: str(next(iter(labels[(l, s)]))) if len(labels[(l, s)]) == 1 and len(str(s)) < 6 else str(s)     # "hn" reads as Hacker News
         own = {}
         for lens, c in lens_of.items():
             if len(c) > 1:
                 for s, n in c.items():
                     if n >= 1000 and len(src_months[(lens, s)]) >= 0.6 * len(self.months):
-                        own[(lens, s)] = str(s)
+                        own[(lens, s)] = name(lens, s)
         self.series_of = []
         for r in self.items:
             s = own.get((r["lens"], r.get("source")))
             if s is None and r.get("feed"):
                 s = next((v for (l, v0), v in own.items() if l == r["lens"]), None)
             only = len(lens_of[r["lens"]]) == 1
-            self.series_of.append(s or (str(r.get("source")) if only else (f"other {r['lens']}" if any(l == r["lens"] for l, _ in own) else r["lens"])))
+            self.series_of.append(s or (name(r["lens"], next(iter(lens_of[r["lens"]]))) if only else (f"other {r['lens']}" if any(l == r["lens"] for l, _ in own) else r["lens"])))
         self.series_arr = np.array(self.series_of)
         self.month_arr = np.array([r["month"] for r in self.items])
         self.lens_arr = np.array([r["lens"] for r in self.items])

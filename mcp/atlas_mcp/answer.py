@@ -368,7 +368,7 @@ def currents(topic=None, area=None, direction="both", source=None, months=3, pag
             if (not src or t[0] == src) and t[1] + t[3] >= 12:
                 rows.append((t[6], c, t))
     ev = lambda r: 0 if src or not a.by_event.get(r[2][0]) else 1      # conferences and batches after the steady sources
-    up = sorted([r for r in rows if r[0] >= 2.5 and r[2][5] >= 1.15], key=lambda r: (ev(r), -r[0]))
+    up = sorted([r for r in rows if r[0] >= 2.5 and r[2][5] >= 1.15 and r[2][1] >= 8], key=lambda r: (ev(r), -r[0]))
     down = sorted([r for r in rows if r[0] <= -2.5 and r[2][5] <= .87], key=lambda r: (ev(r), r[0]))
     out = [f"{a.title}: what moves. {how_counted(a, months)} Listed only when the change is larger than chance usually makes (z of 2.5 or more); "
            f"{len(rows)} pairs of a current and a source were tested. A current is a group of phrases that go together. \"Counted by event\" is weaker: it moves with which conference fell in the window."]
@@ -426,7 +426,7 @@ def find_place(a, what):
             return "current", c["id"]
     part = [(lv, i) for (lv, i), g in a.groups.items() if s in g["name"].lower()]
     part += [("current", c["id"]) for c in a.currents if s in c["name"].lower()]
-    if len(part) == 1:
+    if len(part) == 1 or (part and a.E is None):
         return part[0]
     if a.E is None:
         raise Ask("Name a place: " + "; ".join(f"{g['code']} {g['name']}" for (lv, _), g in a.groups.items() if lv == "region"))
