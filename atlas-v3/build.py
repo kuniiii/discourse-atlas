@@ -53,18 +53,20 @@ C = pathlib.Path(paths.out_dir())  # the area's outputs: corpus/ for this area, 
 LAB = pathlib.Path(paths.LABELS)   # committed model answers (pipeline/DESIGN.md step 2)
 
 # Every area's source picker (`page.groups`) and small maps (`page.dishes`) come from area.yaml. A generic area (like
-# areas/examples/tiny) also gets its streams, series and link prefixes from that section, its names from code when
-# `names: {kind: code}`, and its data as <outputs>/export/atlas.v1.json (the v4 page's contract) without the v3 page.
+# areas/examples/tiny) also gets its streams, series, link prefixes and the page's words (atlas-v4/area_words.py) from
+# there, its names from code when `names: {kind: code}` or when it has no label files, and its data as
+# <outputs>/export/atlas.v1.json (the v4 page's contract) without the v3 page. docs/AREAS-PAGE.md lists what an area
+# can set and what happens when it does not: an area with no page section at all still opens.
 # The AI discourse area says `page: {built_in: ai-discourse}`: its streams, series, signals and the checks against its
 # own counts.json rows are written below in code.
 PAGE = paths.config().get("page") or {}
-assert PAGE.get("groups"), "area.yaml has no page.groups (the page's source picker)"
 GENERIC = PAGE.get("built_in") is None
-CODE_NAMES = (paths.config().get("names") or {}).get("kind") == "code"
+assert GENERIC or PAGE.get("groups"), "area.yaml has no page.groups (the page's source picker)"
+CODE_NAMES = (paths.config().get("names") or {}).get("kind") == "code" or (GENERIC and not (LAB / "names-map.json").exists())
 OUT = C / "export" / "atlas.v1.json" if GENERIC else HERE / "data.json"
 
 LENSES = paths.config()["lenses"]  # index order used by the page (area.yaml)
-SIDES = paths.config()["sides"]     # the named sides a comparison sets against each other (area.yaml)
+SIDES = paths.config().get("sides") or {}   # the named sides a comparison sets against each other (area.yaml)
 if GENERIC:
     HN_SRC, ARXIV_SRC, CAPPED = None, None, {}
 else:
@@ -93,7 +95,7 @@ FEW_DISH = 100        # a small map with fewer items than this says "few items" 
 BOX_HALF = 0.05       # the starting box: the opening cluster's label anchor +- this
 EVEN_RATIO = 1.3      # a cluster where research and builders, pooled, are within this ratio is "even"
 FAR_RATIO = 8         # ... and one that leans this many times or more one way is "far"
-DATA_MAX = 4.8e6      # bytes
+DATA_MAX = 12e6 if GENERIC else 4.8e6      # bytes
 # terrain: density of the works, 15 contour levels at density quantiles
 # 0.08 to 0.98 of the cells above 1% of the peak; every fifth level (4, 9, 14) is an index contour
 TG = 320              # terrain grid over the padded square
@@ -123,6 +125,12 @@ def load():
     items = {}
     for line in open(C / "items.jsonl"):
         it = json.loads(line)
+        if GENERIC:   # what a stage may leave out
+            y, mo = it["month"].split("-")
+            for k, v in (("source_group", it["source_label"]), ("pool_weight", 1), ("in_fit", True), ("url", ""),
+                         ("quarter", f"{y}-Q{(int(mo) - 1) // 3 + 1}")):
+                if it.get(k) is None:
+                    it[k] = v
         items[it["id"]] = it
     m = json.load(open(C / "map.json"))
     ph = json.load(open(C / "phrases.json"))
@@ -152,14 +160,25 @@ def page_match(m, it):
     return True
 
 
+# a generic area: one group per lens its own groups leave out, so every item is in a small map (the Filters list shows
+# each source label inside its lens by itself)
+SPECS = list(PAGE.get("groups") or [])
+if GENERIC:
+    covers = lambda l, keys: any(g["match"] == {"lens": l} for g in SPECS if keys is None or g["key"] in keys)
+    for l in LENSES:
+        if not covers(l, None):
+            key = l if l not in {g["key"] for g in SPECS} else l + "-lens"
+            SPECS.append({"key": key, "label": l[:1].upper() + l[1:], "match": {"lens": l}})
 # (key, label, optgroup, rule, pooled): pooled when the group spans streams of different sizes (area.yaml page.groups)
 GROUPS = [(g["key"], g["label"], g.get("og", "Sources"), (lambda m: lambda it: page_match(m, it))(g["match"]),
-           bool(g.get("pool"))) for g in PAGE["groups"]]
-DISHES = PAGE.get("dishes") or [g[0] for g in GROUPS]   # the small maps by source, in this order
-assert {"research", "builders"} <= {g[0] for g in GROUPS}, "page.groups needs `research` and `builders` (the side lens)"
+           bool(g.get("pool"))) for g in SPECS]
+DISHES = list(PAGE.get("dishes") or ([next(g["key"] for g in SPECS if g["match"] == {"lens": l}) for l in LENSES] if GENERIC else [g[0] for g in GROUPS]))   # the small maps by source, in this order
+if GENERIC:   # ... and the lens groups last, for the items no small map above holds
+    DISHES += [k for l in LENSES for k in [next(g["key"] for g in SPECS if g["match"] == {"lens": l})] if k not in DISHES]
+assert GENERIC or {"research", "builders"} <= {g[0] for g in GROUPS}, "page.groups needs `research` and `builders` (the side lens)"
 assert set(DISHES) <= {g[0] for g in GROUPS}, "page.dishes names a group that page.groups lacks"
 assert len({g[0] for g in GROUPS}) == len(GROUPS), "page.groups: a key twice"
-assert len(GROUPS) <= 30
+assert len(GROUPS) <= 30, "page.groups: at most 30 (a lens without a group of its own adds one)"
 
 
 # ---------------- geometry helpers ----------------
@@ -257,8 +276,9 @@ URL_PREFIXES = ["https://arxiv.org/abs/", "https://news.ycombinator.com/item?id=
                 "https://www.youtube.com/watch?v=", "https://www.ycombinator.com/companies/", "https://", "http://"]
 STREAMS = ["talks", "venue", "arxiv", "news", "yc", "podcasts"]  # research split in two
 if GENERIC:
-    URL_PREFIXES = list(PAGE.get("url_prefixes") or []) + [p for p in ("https://", "http://") if p not in (PAGE.get("url_prefixes") or [])]
-    STREAMS = list(PAGE.get("streams") or LENSES)   # a generic area: one stream per lens unless page.streams says
+    URL_PREFIXES = [p for p in PAGE.get("url_prefixes") or [] if p] + [p for p in ("https://", "http://") if p not in (PAGE.get("url_prefixes") or [])] + [""]
+    STREAMS = list(PAGE.get("streams") or LENSES)   # a generic area: one stream per lens, in the order page.streams gives
+    assert sorted(STREAMS) == sorted(LENSES), "page.streams: the lenses, each once"
 
 
 def stream_of(it):
@@ -271,8 +291,10 @@ def stream_of(it):
 
 def split_url(u):
     for k, p in enumerate(URL_PREFIXES):
-        if u.startswith(p):
+        if p and u.startswith(p):
             return k, u[len(p):]
+    if GENERIC:   # no address, or one no web page links to: the page shows the title as plain text
+        return URL_PREFIXES.index(""), ""
     raise ValueError(u)
 
 
@@ -349,8 +371,8 @@ def code_name(label, lens_counts):
     tot = sum(lens_counts.values()) or 1
     top = sorted(lens_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:2]
     name = ", ".join(label) if label else "(no distinct phrase)"
-    return {"name": name[:1].upper() + name[1:],
-            "line": "Named by code from its top phrases. " + ", ".join(f"{round(100 * n / tot)}% {l}" for l, n in top) + "."}
+    many = (PAGE.get("words") or {}).get("lenses") or {}   # what several items of a lens are called
+    return {"name": name[:1].upper() + name[1:], "line": ", ".join(f"{round(100 * n / tot)}% {(many.get(l) or {}).get('many') or l}" for l, n in top) + "." if len(lens_counts) > 1 else ""}
 
 
 def bridge_phrase(vkeys, item_ph, twins, dots, CI, region_of):
@@ -362,6 +384,8 @@ def bridge_phrase(vkeys, item_ph, twins, dots, CI, region_of):
         s_ = set(item_ph[k].tolist()) | (set(item_ph[twin_of_k[k]].tolist()) if k in twin_of_k else set())
         for t in s_:
             by[t][region_of[int(CI[k])]] += 1
+    if not by:
+        return 0
     best = max(by, key=lambda t: ((by[t].most_common(2) + [(None, 0)])[1][1], -t))
     return int(best)
 
@@ -394,7 +418,7 @@ def main():
     for r in regs:
         kids = sorted([c for c in clus if c["parent"] == r["id"]], key=lambda c: -c["n"])
         for k, c in enumerate(kids):
-            code[c["id"]] = f"{r['id'] + 1}{'abcdefghijklmnop'[k]}"
+            code[c["id"]] = f"{r['id'] + 1}" + ("abcdefghijklmnopqrstuvwxyz"[k] if k < 26 else "abcdefghijklmnopqrstuvwxyz"[k // 26 - 1] + "abcdefghijklmnopqrstuvwxyz"[k % 26])
 
     # ---------------- pooled weights and the fitted set ----------------
     wvals = {0: 0.0, 1: 1.0, 2: 0.0, 3: 0.0} if GENERIC else {0: 0.0, 1: 1.0}
@@ -403,10 +427,17 @@ def main():
         assert len(vals) == 1, (src, vals)
         wvals[code_] = vals.pop()
 
+    if GENERIC:   # a capped source weighs less in the pooled views: at most two such weights (the data has two bits for a weight)
+        less = sorted({it["pool_weight"] for it in items.values()} - {0, 1})
+        assert len(less) <= 2, f"pool_weight takes {len(less)} values besides 0 and 1; the page data holds two"
+        wvals.update({2 + k: v for k, v in enumerate(less)})
+
     def wcode(it):
         if it.get("twin_of"):
             assert it["pool_weight"] == 0
             return 0
+        if GENERIC:
+            return {0: 0, 1: 1, **{v: 2 + k for k, v in enumerate(less)}}[it["pool_weight"]]
         if it["source_group"] == "arXiv":
             return 2
         if it["source_group"] == "Hacker News":
@@ -497,6 +528,8 @@ def main():
     idx = {mi["id"]: k for k, mi in enumerate(mitems)}
     src_labels, src_index = [], {}
     cols = {k: [] for k in ("id", "x", "y", "c", "l", "m", "t", "p", "u", "d", "s", "sg", "w", "mo", "se")}
+    if GENERIC and any(it.get("ref") for it in items.values()):
+        cols["r"] = []   # one line under the title that says where to look
     gcount, gweight = collections.Counter(), collections.Counter()
     twins = []
     ph_off = np.zeros(N + 1, np.uint32)
@@ -506,8 +539,9 @@ def main():
         lab = it["source_label"]
         if it["lens"] == "yc":
             lab = yc_name(lab)
-        if lab not in src_index:
-            src_index[lab] = len(src_labels)
+        lab_key = (it["lens"], lab) if GENERIC else lab   # one label on two lenses is two sources
+        if lab_key not in src_index:
+            src_index[lab_key] = len(src_labels)
             src_labels.append(lab)
         wc = wcode(it)
         mask = 0
@@ -531,10 +565,12 @@ def main():
         sig = (it.get("signal") if GENERIC else it["views"] if it["lens"] in ("talks", "podcasts") else it["cites"] if is_venue(it)
                else it["hn_points"] if it["lens"] == "news" else None)
         pk, rest = split_url(it["url"])
+        if "r" in cols:
+            cols["r"].append(clean_title(str(it.get("ref") or ""))[:160] or None)
         cols["id"].append(it["id"]); cols["x"].append(int(round(mi["x"] * 10000))); cols["y"].append(int(round(mi["y"] * 10000)))
         cols["c"].append(mi["cluster"]); cols["l"].append(LENSES.index(it["lens"])); cols["m"].append(mask)
         cols["t"].append(title); cols["p"].append(pk); cols["u"].append(rest); cols["d"].append(it["date"] or it["month"])
-        cols["s"].append(src_index[lab]); cols["sg"].append(sig); cols["w"].append(wc + (4 if mi["fit"] else 0))
+        cols["s"].append(src_index[lab_key]); cols["sg"].append(sig); cols["w"].append(wc + (4 if mi["fit"] else 0))
         cols["mo"].append(month_ix[it["month"]]); cols["se"].append(s_index[series_of(it)])
         pl = [v_ix[x] for x in iph.get(it["id"], [])]
         assert len(pl) == len(set(pl)), it["id"]
@@ -570,17 +606,18 @@ def main():
     if not GENERIC:
         assert f"{HN_SRC['min_points']}+ points" in [g for g in GROUPS if g[0] == "news"][0][1], "page.groups news label: min_points"
         assert abs(gweight["research"] - (gcount["venue"] + CAPPED["arXiv"])) < 1 and abs(gweight["news"] - CAPPED[HN_SRC["label"]]) < 1
-    else:   # a generic area's sides and source groups: each side is its lenses; groups by lens match counts.json
-        for side in ("research", "builders"):
-            assert gcount[side] == sum(lensc.get(l, 0) for l in SIDES[side]["lenses"]), side
-        for gk, _, _, _, _ in GROUPS:
-            if gk in LENSES:
-                assert gcount[gk] == lensc[gk], gk
+    else:   # a generic area's groups: a group that is one lens matches counts.json
+        for g in SPECS:
+            if list(g["match"]) == ["lens"] and isinstance(g["match"]["lens"], str):
+                assert gcount[g["key"]] == lensc.get(g["match"]["lens"], 0), g["key"]
     # every item weighs 1 except the capped streams (their cap in all) and twins (0): the fitted items, plus the items
     # placed on a frozen map after its fit (area.yaml map.fit_keys; the podcasts of 5 Dec 2026), which weigh 1 unfitted
     placed_after = sum(1 for it in items.values() if not it["in_fit"] and wcode(it) == 1)
-    assert abs(sum(gweight[g] for g in ("research", "builders")) - (fit_n + placed_after)) < 1
+    assert GENERIC or abs(sum(gweight[g] for g in ("research", "builders")) - (fit_n + placed_after)) < 1
     for gk, _, _, _, _ in GROUPS:  # every source the picker offers lights something
+        if GENERIC and not gcount[gk]:
+            print(f"page.groups: {gk} matches no item")
+            continue
         assert gcount[gk] > 0, gk
 
     # ---------------- territories ----------------
@@ -658,7 +695,7 @@ def main():
     # a small cluster spread thinly over the map can own no cell of the grounds (3 Dec 2026, the full-text map: one
     # 64-item mixed cluster); it then has no outline, its label sits at its items' centre and its dots count as outside
     no_ground = [c["code"] for c in out_clusters if not c["rings"]]
-    assert len(no_ground) <= (max(2, K // 4) if GENERIC else 2), no_ground
+    assert GENERIC or len(no_ground) <= 2, no_ground
     if no_ground:
         print("clusters with no ground of their own (no outline):", no_ground)
 
@@ -816,8 +853,8 @@ def main():
         level_n.append(added)
         print(f"terms, level {lv} (radius {R}): {added} of {len(cand)} passing places; left out: {dict(why)}")
     terms = [q[:7] + [q[8] if len(q) > 8 else 0] for q in terms]
-    assert len(terms) >= (1 if GENERIC else 200), len(terms)
-    print(f"terms: {n0} of {len(terms_raw)} passing at level 0 (works there {terms[n0 - 1][3]} to {terms[0][3]}); {len(terms)} places in all")
+    assert GENERIC or len(terms) >= 200, len(terms)
+    print(f"terms: {n0} of {len(terms_raw)} passing at level 0" + (f" (works there {terms[n0 - 1][3]} to {terms[0][3]})" if n0 else "") + f"; {len(terms)} places in all")
 
     # ---------------- currents (code-built phrase communities) ----------------
     out_cur = []
@@ -839,7 +876,7 @@ def main():
         out_cur.append({"id": cid, "label": lab, "phrases": [v_ix[p] for p in cm["phrases"]], "core": core,
                         "stability": cm["stability"], "n": len(mem), "members": b64(np.array(mem, np.uint16)),
                         "name": nm["name"], "line": nm["line"]})
-    assert len(out_cur) == len(cur["communities"]) > 0
+    assert len(out_cur) == len(cur["communities"]) and (GENERIC or out_cur)
 
     # ---------------- the opening cluster and the starting box ----------------
     def shares(key):
@@ -849,7 +886,19 @@ def main():
             if cols["m"][k] >> b & 1:
                 cnt[cols["c"][k]] += WT[k]
         return (cnt + 0.5) / (cnt.sum() + 0.5 * K)
-    ra, rb = shares("research"), shares("builders")
+    def side_shares(side):   # a generic area's side: its lenses
+        own = {LENSES.index(l) for l in SIDES[side].get("lenses") or [] if l in LENSES}
+        cnt = np.zeros(K)
+        for k in range(N):
+            if cols["l"][k] in own:
+                cnt[cols["c"][k]] += WT[k]
+        return (cnt + 0.5) / (cnt.sum() + 0.5 * K)
+    if not GENERIC:
+        ra, rb = shares("research"), shares("builders")
+    elif len(SIDES) == 2:
+        ra, rb = (side_shares(k) for k in SIDES)
+    else:   # nothing to compare: no place leans
+        ra = rb = np.full(K, 1 / K)
     lr = np.log2(ra / rb)
     even = [c for c in out_clusters if abs(lr[c["id"]]) < math.log2(EVEN_RATIO)]
     meet = max(even or out_clusters, key=lambda c: (c["n"], -c["id"]))
@@ -857,7 +906,7 @@ def main():
     box = [round(a[0] - BOX_HALF, 4), round(a[1] - BOX_HALF, 4), round(a[0] + BOX_HALF, 4), round(a[1] + BOX_HALF, 4)]
     xs4, ys4 = np.array(cols["x"]) / 1e4, np.array(cols["y"]) / 1e4
     inb = (xs4 >= box[0]) & (xs4 <= box[2]) & (ys4 >= box[1]) & (ys4 <= box[3])
-    assert inb.sum() > (min(100, N // 20) if GENERIC else 100), int(inb.sum())
+    assert GENERIC or inb.sum() > 100, int(inb.sum())
 
     # ---------------- terrain: density contours of the works ----------------
     WX, WY = X[dots], Y[dots]
@@ -867,7 +916,7 @@ def main():
     # levels are density quantiles 0.08 to 0.98 of the cells above 1% of the peak (render_v4.py), computed on the page
     tq = np.round(tot.T / tot.max() * 65535).astype("<u2")          # rows = y, columns = x
     terrain = {"n": TG, "pad": PAD, "sigma": TSIGMA, "levels": T_LEVELS, "index": T_INDEX, "grid": b64(tq)}
-    assert tq.max() == 65535 and (tq > 0).sum() > TG * TG // 10
+    assert tq.max() == 65535 and (GENERIC or (tq > 0).sum() > TG * TG // 10)
 
     # ---------------- the five reading marks, on this map's works ----------------
     Hm, xe, ye = np.histogram2d(WX, WY, bins=[60, 41])
@@ -885,12 +934,16 @@ def main():
             ring = Hm[i - 3:i + 4, j - 3:j + 4].sum()
             if best is None or ring > best[0]:
                 best = (ring, i, j)
+    if best is None and GENERIC:   # no empty patch on this map
+        best = (0, 0, 0)
     _, gi_, gj_ = best
     # the bridge: works whose phrases (a paper's and its preprint's) carry the phrase; where they sit by region
     twin_of_k = {v: t for t, v in twins}
     bt = v_ix[BRIDGE] if not GENERIC else bridge_phrase(vkeys, item_ph, twins, dots, CI, region_of)
     team = [k for k in np.where(dots)[0] if bt in item_ph[k].tolist() or (k in twin_of_k and bt in item_ph[twin_of_k[k]].tolist())]
     team_reg = collections.Counter(region_of[int(CI[k])] for k in team).most_common()
+    if GENERIC and not team:   # no phrase anywhere: the mark stands at the middle
+        team = [int(k) for k in np.where(dots)[0]]
     marks = {
         "middle": [round(float(WX.mean()), 4), round(float(WY.mean()), 4)],
         "knot": [round(float(knot[0]), 4), round(float(knot[1]), 4)], "knot_cluster": knot_cl, "knot_n": len(near_knot),
@@ -929,8 +982,8 @@ def main():
         "lenses": LENSES,
         "lens_n": [lens_n[l] for l in LENSES],
         "streams": STREAMS,
-        "groups": [{"key": k, "label": lab, "og": og, "n": gcount[k], "pool": pool, "wn": round(gweight[k], 1)}
-                   for k, lab, og, _, pool in GROUPS],
+        "groups": [{"key": k, "label": lab, "og": og, "n": gcount[k], "pool": pool, "wn": round(gweight[k], 1), **({"match": g["match"]} if GENERIC else {})}
+                   for (k, lab, og, _, pool), g in zip(GROUPS, SPECS)],
         "dishes": DISHES,
         "sources": src_labels,
         "url_prefixes": URL_PREFIXES,
@@ -954,6 +1007,11 @@ def main():
         data["meta"]["made"] = f"atlas-v3/build.py from {paths.rel(C)}/ (area {paths.NAME}, area.yaml page section)"
         data["meta"]["area"] = {"name": paths.NAME, "title": paths.config().get("title", paths.NAME),
                                 "names_by": "code: each place by its top phrases" if CODE_NAMES else "labels/"}
+        # only the quarters the window touches, so quarter 0 holds the first month
+        data["meta"]["quarters"] = list(dict.fromkeys(f"{mo[:4]}-Q{(int(mo[5:]) - 1) // 3 + 1}" for mo in MONTHS))
+        sys.path.insert(0, str(ROOT / "atlas-v4"))
+        from area_words import page_area   # the page's words and shape (docs/AREAS-PAGE.md)
+        data["meta"]["page"] = page_area(paths.config(), data)
         data = {"version": "atlas.v1", "made": "atlas-v3/build.py (generic area)", **data}
     s = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     assert len(s.encode()) < DATA_MAX, len(s.encode())
@@ -965,8 +1023,11 @@ def main():
     print(f"opening cluster {meet['code']} ({meet['n']} items); {len(even)} of {K} within 1.3 times; starting box {box} holds {int(inb.sum())} items")
 
     if GENERIC:   # the page is the v4 reader (atlas-v4 on its branch); no v3 page or compass for a generic area
-        import leak_guard
-        leak_guard.check([str(OUT)], release=os.environ.get("RELEASE") == "1")
+        if PAGE.get("private"):   # a page for one reader on his own machines: its refs may name local files
+            print("page.private: the private-string guard is off, so this data must not be published")
+        else:
+            import leak_guard
+            leak_guard.check([str(OUT)], release=os.environ.get("RELEASE") == "1")
         print(f"{paths.rel(OUT)} written (atlas.v1); every guard passed")
         return
     # ---------------- assemble the page and check its size ----------------

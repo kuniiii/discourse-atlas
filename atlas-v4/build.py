@@ -296,9 +296,11 @@ def poster_css():
     return f".poster {{ --px: {a['x']}; --py: {a['y']}; --pw: {a['w']}; --ph: {a['h']}; }}"
 
 
-def page(js, d, raw, compass=False, pk=None, area=AREA, poster=True):
+def page(js, d, raw, compass=False, pk=None, area=AREA, poster=True, shell=lambda p: p):
+    """The page: src/page.html with its blanks filled. build_area.py passes another area's words, no poster, and a
+    `shell` that rewrites the markup before the fills."""
     meta = d["meta"]
-    p = (HERE / "src" / "page.html").read_text()
+    p = shell((HERE / "src" / "page.html").read_text())
     esc = lambda t: escape(str(t), quote=True).replace("\u2011", "&#8209;").replace("&#x27;", "'")
     words, sides = span_words(d, area), area["sides"]
     maker = ('<span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a>'

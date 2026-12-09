@@ -1,6 +1,9 @@
 // Picks for every place on the map, and three findings, by the page's own code (atlas-v4/src/picks.js and model.js).
 //
 //   node scripts/launch/build_picks.mjs [--corpus DIR] [--show c:11,r:2]
+//   node scripts/launch/build_picks.mjs --corpus RUN_DIR --atlas FILE --out FILE     another area (atlas-v4/build_area.py
+//       runs it): its data, its embedding under RUN_DIR/work, its words from the data's meta.page. The findings need
+//       two sides, the rising places 15 months; the echoes are the AI discourse area's alone (they read its second text space)
 //
 // Reads atlas-v4/atlas.v1.json and the text embedding named in corpus/map.json (corpus/work/*.npy, read only;
 // corpus/work is not in git, so in a fresh worktree pass --corpus DIR, a corpus folder that has it). Writes
@@ -73,6 +76,7 @@ import { ROOT, loadAtlas, loadSpace, placeItems } from './atlas_node.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const corpus = opt('--corpus', path.join(ROOT, 'corpus'));
+const atlasFile = path.resolve(opt('--atlas', path.join(ROOT, 'atlas-v4', 'atlas.v1.json'))), outFile = path.resolve(opt('--out', path.join(ROOT, 'atlas-v4', 'picks.v1.json')));
 const N_PICKS = 5;
 
 export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
@@ -124,16 +128,14 @@ export function buildPicks({ D, M, CA, PICKS, urlOf }, space) {
   const F = (key, title, line, list) => ({ key, title, line, places: list.map((p) => ({ place: p.key, name: p.name, works: p.works, share: Math.round(p.share * 1000) / 1000, top: places[p.key].picks[0] || null })) });
   const pc = (x) => Math.round(100 * x) + '%';
   const meet = by((p) => Math.abs(p.share - 0.5)), lb = by((p) => p.share), lr = by((p) => -p.share);
-  const findings = [
-    F('meet', 'Where researchers and AI builders meet', 'Places where research papers are ' + pc(Math.min(...meet.map((p) => p.share))) + ' to ' + pc(Math.max(...meet.map((p) => p.share))) + ' of the works.', meet),
-    F('builders', 'Where AI builders lead', 'Places where research papers are ' + pc(Math.min(...lb.map((p) => p.share))) + ' to ' + pc(Math.max(...lb.map((p) => p.share))) + ' of the works.', lb),
-    F('research', 'Where researchers lead', 'Places where research papers are ' + pc(Math.min(...lr.map((p) => p.share))) + ' to ' + pc(Math.max(...lr.map((p) => p.share))) + ' of the works.', lr)];
+  const A = M.A, words = A.findings, line = (list) => PICKS.fill(words.line, { a: pc(Math.min(...list.map((p) => p.share))), b: pc(Math.max(...list.map((p) => p.share))) });
+  const findings = !M.TWO || !big.length ? [] : [F('meet', words.meet, line(meet), meet), F(A.sides[1].key, words.second, line(lb), lb), F(A.sides[0].key, words.first, line(lr), lr)];
   const counts = { clusters: D.clusters.length, regions: D.regions.length, big: big.length,
     mid: big.filter((p) => p.share >= 0.4 && p.share <= 0.6).length, research80: big.filter((p) => p.share >= 0.8).length, builders80: big.filter((p) => p.share <= 0.2).length,
     allMid: D.clusters.filter((c) => { const s = places['c:' + c.id].share; return s >= 0.4 && s <= 0.6; }).length,
     allR80: D.clusters.filter((c) => places['c:' + c.id].share >= 0.8).length, allB80: D.clusters.filter((c) => places['c:' + c.id].share <= 0.2).length,
-    signalled: { talks: 0, research: 0, yc: 0, news: 0, podcasts: 0 } };
-  for (let v = 0; v < M.N; v++) { if (M.TW[v]) continue; const k = ['talks', 'research', 'news', 'yc', 'podcasts'][M.L[v]]; if (M.SG[v] != null) counts.signalled[k]++; }
+    signalled: Object.fromEntries(D.lenses.map((l) => [l, 0])) };
+  for (let v = 0; v < M.N; v++) { if (M.TW[v]) continue; const k = D.lenses[M.L[v]]; if (M.SG[v] != null) counts.signalled[k]++; }
   return { places, findings, home, homeNear, sameU32, counts, P, nearSeconds };
 }
 
@@ -232,7 +234,7 @@ export function buildFresh({ D, M, CA, PICKS, urlOf }, space, titles, NM = M.NM)
     return D.series[M.SE[v]].name; };
   const work = (v) => ({ id: M.ID[v], title: D.items.t[v], url: urlOf(v), what: what(v), month: month(v), side: research(v) ? 'research' : 'builders' });
   const pairs = keep.map((p) => ({ dir: p.dir, cos: Math.round(p.cos * 1000) / 1000, tcos: Math.round(p.tcos * 1000) / 1000, gap: p.gap,
-    now: work(p.now), then: { ...work(p.then), lead: (research(p.then) ? 'Researchers' : 'AI builders') + ', ' + p.gap + ' months earlier:' }, ...(p.lifted ? { lifted: true } : {}) }));
+    now: work(p.now), then: { ...work(p.then), lead: M.A.sides[research(p.then) ? 0 : 1].name + ', ' + p.gap + ' months earlier:' }, ...(p.lifted ? { lifted: true } : {}) }));
   return { from: D.meta.months[R0], to: D.meta.months[NM - 1], start: D.meta.months[0], candidates: cands.length, rule: { ...FRESH }, pairs };
 }
 
@@ -360,19 +362,21 @@ export function risingRank(works, o) {
 }
 /* "1 in 30": a share as one work in so many; when both round to the same number they are said in percent, with as
    many decimals as it takes, so a line never reads "1 in 54, up from 1 in 54" */
-export function riseLine(share, before) {
+export function riseLine(share, before, many = 'works') {
   const a = Math.round(1 / share), b = Math.round(1 / before);
-  if (a !== b) return '1 in ' + a + ' new works, up from 1 in ' + b;
+  if (a !== b) return '1 in ' + a + ' new ' + many + ', up from 1 in ' + b;
   let d = 1; while (d < 6 && (100 * share).toFixed(d) === (100 * before).toFixed(d)) d++;
-  return (100 * share).toFixed(d) + '% of new works, up from ' + (100 * before).toFixed(d) + '%';
+  return (100 * share).toFixed(d) + '% of new ' + many + ', up from ' + (100 * before).toFixed(d) + '%';
 }
 export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
   const P = PICKS.prepare(M), U = CA.sourceUnits(M), byRank = CA.byRank(M), NM = M.NM, H = 65535;
+  if (NM < RISE.RECENT + RISE.BEFORE) return null;   // too few months to say what rises
+  const newsy = (v) => !!M.A.streams[P.SRCI[v]].release_news;   // a kind whose titles can be release news (Hacker News)
   const works = []; for (let v = 0; v < M.N; v++) if (!M.TW[v]) works.push({ place: 'c:' + M.C[v], source: U.UI[v], month: M.MP[v], v });
   const name = (k) => D.clusters[+k.slice(2)].name;
   const ok = (k) => D.clusters[+k.slice(2)].works >= D.meta.few && !/^Mixed\b/i.test(name(k));
   const res = risingRank(works, { NM, ...RISE, ok, region: (k) => D.clusters[+k.slice(2)].region });
-  const hn = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && P.SRCI[v] === 3) hn.push(D.items.t[v]);
+  const hn = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && newsy(v)) hn.push(D.items.t[v]);
   const release = releaseRule(hn), R0 = NM - RISE.RECENT, E0 = R0 - RISE.BEFORE;
   // the picks' on-topic test, with the shipped per-work values (as the page runs it)
   const passes = (v, c) => home[v] / H < 1 - PICKS.MIN_FIT && !!PICKS.normTitle(D.items.t[v])
@@ -385,21 +389,21 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
     let top = -1;
     for (const v of recent) {
       if (!passes(v, c)) { offTopic.push(M.ID[v]); continue; }
-      const why = P.SRCI[v] === 3 ? release(D.items.t[v]) : '';
+      const why = newsy(v) ? release(D.items.t[v]) : '';
       if (why) { skipped.push({ id: M.ID[v], title: D.items.t[v], why, signal: M.SG[v] }); continue; }
       top = v; break;
     }
     const r6 = (x) => Math.round(x * 1e6) / 1e6;
     return { place: r.place, name: c.name, code: c.code, region: c.region, works: c.works, now: r.now, was: r.was, share: r6(r.share), before: r6(r.before),
-      rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, line: riseLine(r.share, r.before),
+      rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, line: riseLine(r.share, r.before, M.A.item[1]),
       held: r.held, months: { from: month(E0 + RISE.RECENT - 1), to: month(NM - 1), rise: r.series.map((x) => Math.round(x * 1e4) / 1e4) },
-      top: top < 0 ? null : { id: M.ID[top], title: D.items.t[top], url: urlOf(top), source: PICKS.SRC[P.SRCI[top]], date: D.items.d[top], signal: M.SG[top], rank: M.RK[top], of: M.RGN[top] },
+      top: top < 0 ? null : { id: M.ID[top], title: D.items.t[top], url: urlOf(top), source: P.SRC[P.SRCI[top]], date: D.items.d[top], signal: M.SG[top], rank: M.RK[top], of: M.RGN[top] },
       skipped, offTopic: offTopic.length };
   });
   // the calendar, for the Method page: of the places that pass the floors, the one counting over all works at once
   // would lift most, with its rise both ways
   const cal = res.ranked.slice().sort((a, b) => b.naive - a.naive || String(a.place).localeCompare(String(b.place)))[0];
-  const hnNow = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && P.SRCI[v] === 3 && M.MP[v] >= R0) hnNow.push(v);
+  const hnNow = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && newsy(v) && M.MP[v] >= R0) hnNow.push(v);
   const relNow = hnNow.filter((v) => release(D.items.t[v])).sort((a, b) => M.SG[b] - M.SG[a]);
   return { from: month(R0), to: month(NM - 1), beforeFrom: month(E0), beforeTo: month(R0 - 1), rule: { ...RISE, MIN_WORKS: D.meta.few },
     works: res.now, worksBefore: res.before, sources: res.sources, sourcesAll: res.sourcesAll, eligible: res.ranked.length,
@@ -411,35 +415,34 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
-  const A = loadAtlas();
+  const A = loadAtlas(atlasFile), own = atlasFile === path.join(ROOT, 'atlas-v4', 'atlas.v1.json');   // own: the AI discourse area
   const space = loadSpace(A.D, corpus);
   const t0 = Date.now();
   const { places, findings, home, homeNear, sameU32, counts, nearSeconds } = buildPicks(A, space);
-  const fresh = buildFresh(A, space, loadTitleSpace(A.D, corpus));
+  const fresh = own ? buildFresh(A, space, loadTitleSpace(A.D, corpus)) : null;
   const rising = buildRising(A, home, homeNear);
-  const atlasFile = path.join(ROOT, 'atlas-v4', 'atlas.v1.json');
   const out = {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,
     atlas: { version: A.D.version, sha256: crypto.createHash('sha256').update(fs.readFileSync(atlasFile)).digest('hex').slice(0, 16) },
     n: N_PICKS, rule: A.PICKS.RULE, counts, findings, fresh, rising, places, home: Buffer.from(home.buffer).toString('base64'), homeNear: Buffer.from(homeNear).toString('base64'),
     same: Buffer.from(sameU32.buffer).toString('base64') };
-  const file = path.join(ROOT, 'atlas-v4', 'picks.v1.json');
+  const file = outFile;
   fs.writeFileSync(file, JSON.stringify(out));
   const np = Object.values(places).map((p) => p.picks.length);
   console.log(`${file} ${(fs.statSync(file).size / 1e3).toFixed(0)} kB in ${Date.now() - t0} ms: ${np.length} places, picks per place ${Math.min(...np)} to ${Math.max(...np)}, ${np.filter((x) => x < 3).length} under 3`);
   console.log(`text neighbours for homeNear: ${nearSeconds.toFixed(1)} s; peak memory ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB`);
   for (const f of findings) console.log(`${f.title}: ${f.places.map((p) => p.name + ' ' + Math.round(100 * p.share) + '%').join('; ')}`);
   console.log('counts', JSON.stringify(counts));
-  console.log(`echoes ${fresh.from} to ${fresh.to}: ${fresh.candidates} candidate pairs, ${fresh.pairs.length} kept`);
-  for (const p of fresh.pairs) console.log(`  ${p.dir}${p.lifted ? ' (moved up)' : ''} ${p.cos} ${p.tcos} ${p.now.title} (${p.now.what}, ${p.now.month})\n     ${p.then.lead} ${p.then.title} (${p.then.what})`);
-  console.log(`rising ${rising.from} to ${rising.to} against ${rising.beforeFrom} to ${rising.beforeTo}: ${rising.works} new works from ${rising.sources} sources, ${rising.eligible} places pass the floors`);
-  for (const p of rising.places) console.log(`  ${p.name}: ${p.line} (rise ${p.rise}, over all works at once ${p.naive}); ${p.top ? p.top.title + ' [' + p.top.source + ']' : 'no work'}${p.skipped.length ? '; release news passed over: ' + p.skipped.map((x) => x.title).join(' | ') : ''}`);
-  if (rising.calendar) console.log(`  calendar: ${rising.calendar.name} ${rising.calendar.naive} over all works at once, ${rising.calendar.rise} source by source`);
-  console.log(`  release news: ${rising.release.skipped} of ${rising.release.stories} recent Hacker News stories, the top ones: ${rising.release.top.map((x) => x.title + ' (' + x.why + ')').join(' | ')}`);
+  if (fresh) console.log(`echoes ${fresh.from} to ${fresh.to}: ${fresh.candidates} candidate pairs, ${fresh.pairs.length} kept`);
+  for (const p of fresh ? fresh.pairs : []) console.log(`  ${p.dir}${p.lifted ? ' (moved up)' : ''} ${p.cos} ${p.tcos} ${p.now.title} (${p.now.what}, ${p.now.month})\n     ${p.then.lead} ${p.then.title} (${p.then.what})`);
+  if (rising) console.log(`rising ${rising.from} to ${rising.to} against ${rising.beforeFrom} to ${rising.beforeTo}: ${rising.works} new works from ${rising.sources} sources, ${rising.eligible} places pass the floors`);
+  for (const p of rising ? rising.places : []) console.log(`  ${p.name}: ${p.line} (rise ${p.rise}, over all works at once ${p.naive}); ${p.top ? p.top.title + ' [' + p.top.source + ']' : 'no work'}${p.skipped.length ? '; release news passed over: ' + p.skipped.map((x) => x.title).join(' | ') : ''}`);
+  if (rising && rising.calendar) console.log(`  calendar: ${rising.calendar.name} ${rising.calendar.naive} over all works at once, ${rising.calendar.rise} source by source`);
+  if (rising) console.log(`  release news: ${rising.release.skipped} of ${rising.release.stories} recent Hacker News stories, the top ones: ${rising.release.top.map((x) => x.title + ' (' + x.why + ')').join(' | ')}`);
   for (const key of (opt('--show', '') || '').split(',').filter(Boolean)) {
     const p = places[key];
-    console.log(`\n== ${key} ${p.name} (${p.works} works, ${Math.round(100 * p.share)}% research)`);
+    console.log(`\n== ${key} ${p.name} (${p.works} works, ${Math.round(100 * p.share)}% on the first side)`);
     for (const x of p.picks) console.log(`  [${x.source}] ${x.title}\n     ${x.reason}\n     ${x.url}  centre ${x.centre}`);
   }
 }

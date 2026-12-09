@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""The map page of any area: a folder of static files, from the area's output folder and its area.yaml.
+
+  python3 atlas-v4/build_area.py --run RUN_DIR --out SITE_DIR [--area-dir AREA_DIR] [--export] [--no-picks]
+
+  --run       the area's output folder (runs/<area>/): export/atlas.v1.json and what it was made from
+  --area-dir  the folder that holds area.yaml (default: areas/<the area's name>/)
+  --out       the folder to write (its own files are replaced, nothing else in it is touched)
+  --export    make RUN_DIR/export/atlas.v1.json again first (atlas-v3/build.py); it is made by itself when missing
+  --no-picks  leave the picks out (they take minutes on a large map); the page opens without them
+
+docs/AREAS-PAGE.md says what an area can set. The folder holds the page (index.html), its data (atlas.v1.json), the
+picks and the keys, the fonts, and a method page made from the area's own numbers (method/). Every link in it is
+relative, so it opens at any address depth; it needs a web server, because the page fetches its data. It asks nothing
+of any other host (a Content-Security-Policy in the page says so), it is closed to search engines, and it has no link
+to the AI area's place pages, cards or Methodology.
+
+build.py's functions make the page; the AI discourse area's own page is build.py's.
+"""
+import argparse, collections, datetime, hashlib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys
+from html import escape
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+VENV = ROOT / ".venv" / "bin" / "python"
+try:
+    import yaml
+except ImportError:   # a Python without PyYAML: the project's has it
+    if VENV.exists() and pathlib.Path(sys.executable).resolve() != VENV.resolve() and not os.environ.get("BUILD_AREA_VENV"):
+        os.environ["BUILD_AREA_VENV"] = "1"
+        os.execv(str(VENV), [str(VENV), str(pathlib.Path(__file__).resolve()), *sys.argv[1:]])
+    sys.exit("build_area.py needs PyYAML: run it with the project's .venv/bin/python (uv sync --frozen)")
+sys.path.insert(0, str(HERE))
+from area_words import cap, page_area  # noqa: E402
+
+REWRITES = [("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/index.html';"),   # the Methodology link opens the area's own page
+            ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;")]               # no place pages: a place's link is its address on the map
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def area_config(area_dir):
+    """area.yaml with area.local.yaml merged over it, as scripts/corpus/paths.py reads them."""
+    def merge(a, b):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = merge(out[k], v) if isinstance(out.get(k), dict) and isinstance(v, dict) else v
+        return out
+    f = area_dir / "area.yaml"
+    if not f.exists():
+        sys.exit(f"{f} is missing: --area-dir names the folder that holds the area's area.yaml")
+    cfg = yaml.safe_load(f.read_text()) or {}
+    if (area_dir / "area.local.yaml").exists():
+        cfg = merge(cfg, yaml.safe_load((area_dir / "area.local.yaml").read_text()) or {})
+    return cfg
+
+
+def capped(cmd):
+    """cmd under the memory cap, where systemd can set one."""
+    if shutil.which("systemd-run"):
+        return ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=4G", "-p", "MemorySwapMax=0", "nice", "-n", "10", *cmd]
+    return cmd
+
+
+# ---------------- what one dot is called, in the words of the page ----------------
+def renoun(one, many):
+    """text -> text with "work" and "works" replaced by the area's word for one item."""
+    an = one[:1].lower() in "aeiou"
+
+    def swap(t):
+        if an:
+            t = re.sub(r"\b([Aa]) work\b(?![-_])", lambda m: m.group(1) + "n " + one, t)
+        return re.sub(r"(?<![-_#.\w])(W|w)(orks?)\b(?![-_=(])", lambda m: (cap if m.group(1) == "W" else str)(many if m.group(2) == "orks" else one), t)
+    return swap
+
+
+def js_literals(js):
+    """(start, end) of every string literal of a script, quotes included; comments and regexes are passed over."""
+    i, n, prev, out = 0, len(js), "", []
+    while i < n:
+        c = js[i]
+        if js.startswith("//", i):
+            i = js.find("\n", i)
+            i = n if i < 0 else i
+        elif js.startswith("/*", i):
+            i = js.index("*/", i) + 2
+        elif c in "'\"`":
+            j = i + 1
+            while js[j] != c:
+                j += 2 if js[j] == "\\" else 1
+            out.append((i, j + 1))
+            i, prev = j + 1, c
+        elif c == "/" and (prev in "(,=:[!&|?{};+" or prev == "" or re.search(r"\b(return|typeof|case)\s*$", js[max(0, i - 10):i])):
+            j, group = i + 1, False
+            while js[j] != "/" or group:
+                group = True if js[j] == "[" else False if js[j] == "]" else group
+                j += 2 if js[j] == "\\" else 1
+            i, prev = j + 1, "/"
+        else:
+            if not c.isspace():
+                prev = c
+            i += 1
+    return out
+
+
+# literals that hold the word as a verb or as a name in the code
+KEEP = {"work", "Work", "works"}
+
+
+def renoun_js(js, one, many):
+    swap, out, at = renoun(one, many), [], 0
+    for a, b in js_literals(js):
+        lit = js[a:b]
+        if lit[0] != "`" and lit[1:-1] not in KEEP and re.search(r"\b[Ww]orks?\b", lit):
+            q = lit[0]   # the area's word goes in as text of this literal
+            new = swap(lit[1:-1].replace("\\" + q, "\u0000")).replace(q, "\\" + q).replace("\u0000", "\\" + q)
+            out += [js[at:a], q, new, q]
+            at = b
+    return "".join(out) + js[at:]
+
+
+def renoun_html(p, one, many):
+    """The shell's words: text between tags, and the attributes a reader meets."""
+    swap = renoun(one, many)
+    head, body = p.split("<body", 1)
+    body = re.sub(r'((?:aria-label|title|placeholder|alt)=")([^"]*)"', lambda m: m.group(1) + escape(swap(m.group(2))) + '"', body)
+    return head + "<body" + re.sub(r">([^<>]*\b[Ww]orks?\b[^<>]*)<", lambda m: ">" + swap(m.group(1)) + "<", body)
+
+
+# ---------------- the method page ----------------
+MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+METHOD_CSS = """
+:root { --paper: #EEEAE0; --ink: #1E1E2E; --ink-2: #3B372F; --muted: #6B6557; --line: rgba(30, 30, 46, .22); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 28px 16px 72px; }
+h1 { font-weight: 500; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; margin: 26px 0 10px; }
+h2 { font-weight: 600; font-size: 20px; margin: 38px 0 8px; }
+p { margin: 0 0 12px; } a { color: inherit; text-underline-offset: 3px; }
+.back { font-size: 15px; } .sub { color: var(--muted); font-size: 15px; }
+ol { padding-left: 1.3em; margin: 0; } li { margin: 0 0 10px; }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th { text-align: left; font-weight: 600; border-bottom: 1.5px solid var(--ink); padding: 4px 12px 4px 0; }
+td { border-bottom: 1px solid var(--line); padding: 5px 12px 5px 0; vertical-align: top; overflow-wrap: anywhere; }
+.n { text-align: right; font-family: "Spline Sans Mono", ui-monospace, monospace; font-size: 13.5px; white-space: nowrap; }
+"""
+
+
+def method_page(B, cfg, D, area, run):
+    """What is on the map, what was left out, how it was made: from the area's data, method.json and counts.json."""
+    I, MT = D["items"], D["meta"]
+    e = lambda t: escape(str(t))
+    one, many = area["item"]
+    num = lambda n: f"{n:,}"
+    read = lambda f: json.loads((run / f).read_text()) if (run / f).exists() else {}
+    meth, counts = read("method.json"), read("counts.json")
+    month = lambda d: f"{MON[int(d[5:7]) - 1]} {d[:4]}"
+    twins = {t for t, _ in D["twins"]}
+    by = collections.defaultdict(list)
+    for i, s in enumerate(I["s"]):
+        if i not in twins:
+            by[(I["l"][i], s)].append(I["d"][i])
+    rows, SHOWN = [], 25
+    for l in area["kinds_order"]:
+        mine = sorted(((s, v) for (k, s), v in by.items() if k == l), key=lambda x: (-len(x[1]), D["sources"][x[0]]))
+        for s, v in mine[:SHOWN]:
+            rows.append((area["kinds"][l]["name"], D["sources"][s], len(v), f"{month(min(v))} to {month(max(v))}" if min(v)[:7] != max(v)[:7] else month(min(v))))
+        if len(mine) > SHOWN:
+            rows.append((area["kinds"][l]["name"], f"{len(mine) - SHOWN} more", sum(len(v) for _, v in mine[SHOWN:]), ""))
+    many_kinds = len({r[0] for r in rows}) > 1
+    table = ('<div class="tw"><table><thead><tr>' + ("<th>Kind</th>" if many_kinds else "") + f'<th>Source</th><th class="n">{e(cap(many))}</th><th>Dates</th></tr></thead><tbody>'
+             + "".join("<tr>" + (f"<td>{e(k)}</td>" if many_kinds else "") + f'<td>{e(s)}</td><td class="n">{num(n)}</td><td>{e(d)}</td></tr>' for k, s, n, d in rows) + "</tbody></table></div>")
+    left = counts.get("left") or {}
+    lines = []
+    if left:
+        lines.append(f"{num(sum(left.values()))} more were read and left out: " + "; ".join(f"{num(n)} {e(w)}" for w, n in sorted(left.items(), key=lambda x: -x[1])) + ".")
+    for c in counts.get("caps") or []:
+        lines.append(f"{e(c.get('label') or c.get('source'))} is a sample: {num(c['kept'])} of {num(c['of'])}, spread over the months in proportion.")
+    text = (cfg.get("text") or {}).get("fields") or ["title", "text"]
+    model = str(MT.get("model") or "").split("/")[-1]
+    u2, gr = (cfg.get("map") or {}).get("umap2") or {}, (cfg.get("map") or {}).get("grouping") or {}
+    ph = cfg.get("phrases") or {}
+    steps = [f"Each {e(one)} is turned into a list of numbers (a vector) by the model {e(model)}, from its {e(' and '.join(text))}." if model else ""]
+    if len([n for n in D["lens_n"] if n]) > 1:
+        steps.append("Each kind is centred on its own average first, so the kinds mix on the map by what they are about, not by how they are written.")
+    steps.append(f"UMAP lays the vectors out in two dimensions{' (' + num(u2['n_neighbors']) + ' neighbours, ' + e(u2.get('metric', 'cosine')) + ' distance)' if u2.get('n_neighbors') else ''}: near on the map means similar text."
+                 + (f" The layout was found on {num(MT['fit_n'])} of them, and the others were placed on it." if 0 < MT["fit_n"] < MT["total"] else ""))
+    steps.append(f"{'Ward clustering' if gr.get('kind', 'ward') == 'ward' else 'Clustering'} in more dimensions than the two drawn groups them into {len(D['regions'])} regions and {len(D['clusters'])} places.")
+    if D["vocab"]:
+        steps.append(f"The {num(len(D['vocab']))} phrases are {'runs of words' if ph.get('kind') != 'noun_phrases' else 'short noun phrases'} that {num(ph['min_items']) + ' or more ' + e(many) if ph.get('min_items') else 'several ' + e(many)} share. Each is written on the map where its {e(many)} crowd.")
+    if D["currents"]:
+        steps.append(f"Phrases that turn up together form {len(D['currents'])} themes.")
+    outside = MT["works"] - MT["inside_total"]
+    made = meth.get("made") or meth.get("date")
+    when = str(made)[:10] if made and re.match(r"\d{4}-\d\d-\d\d", str(made)) else datetime.date.fromtimestamp((run / "export" / "atlas.v1.json").stat().st_mtime).isoformat()
+    when = f"{int(when[8:])} {MON[int(when[5:7]) - 1]} {when[:4]}"
+    out = ["<!doctype html>", '<html lang="en">', "<head>", '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
+           '<meta name="robots" content="noindex, nofollow">', '<meta name="referrer" content="no-referrer">', f"<title>Methodology, {e(area['title'])}</title>",
+           '<link rel="icon" href="../favicon.svg" type="image/svg+xml">', B.FONTS.replace("fonts/", "../fonts/").replace('<link rel="preload" href="../fonts/source-serif-4-latin-opsz-italic.woff2" as="font" type="font/woff2" crossorigin>', ""),
+           f"<style>{METHOD_CSS}</style>", "</head>", "<body><main>", '<p class="back"><a href="../index.html">Back to the map</a></p>', f"<h1>How {e(area['title'])} is made</h1>",
+           f"<p>{e(area['about']['text'])}</p>" if area["about"].get("text") else "",
+           "<h2>What is on it</h2>", f"<p>{num(MT['works'])} {e(many)} from {month(MT['months'][0])} to {month(MT['months'][-1])}.</p>", table, *[f'<p class="sub" style="margin-top:12px">{x}</p>' for x in lines],
+           "<h2>How it is made</h2>", "<ol>" + "".join(f"<li>{s}</li>" for s in steps if s) + "</ol>",
+           "<h2>What it cannot show</h2>", f"<p>The borders are not exact: {num(outside)} of {num(MT['works'])} dots sit outside their own place’s outline, because places are found in more dimensions than the map can draw.</p>",
+           f'<p class="sub">Made on {when}.</p>', "</main></body>", "</html>"]
+    return "\n".join(x for x in out if x) + "\n"
+
+
+# ---------------- the folder ----------------
+def build(run, area_dir, out, export=False, picks=True):
+    B = load(HERE / "build.py", "v4build")
+    cfg = area_config(area_dir)
+    made = run / "export" / "atlas.v1.json"
+    if export or not made.exists():
+        env = {**os.environ, "DAP_AREA": str(cfg.get("area") or area_dir.name), "DAP_AREA_DIR": str(area_dir), "DAP_OUT": str(run)}
+        subprocess.run(capped([str(VENV if VENV.exists() else sys.executable), "-I", str(ROOT / "atlas-v3" / "build.py")]), env=env, check=True)
+    D = json.loads(made.read_text())
+    assert D.get("version") == "atlas.v1", f"{made} has no version atlas.v1"
+    if (run / "map.json").exists() and made.stat().st_mtime < (run / "map.json").stat().st_mtime:
+        print(f"note: {made} is older than map.json: --export makes it again")
+    D["meta"]["page"] = area = page_area(cfg, D)
+    D["meta"].setdefault("area", {"name": area["name"], "title": area["title"]})
+    out.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(D, ensure_ascii=False, separators=(",", ":")).encode()
+    data = out / "atlas.v1.json"
+    data.write_bytes(raw)
+    dh = B.data_hash(raw)
+
+    pf, pk = out / "picks.v1.json", None
+    emb = json.loads((run / "map.json").read_text())["meta"].get("embedding") if (run / "map.json").exists() else None
+    if picks and not (emb and (run / "work" / emb).exists()):
+        print("no picks: the area's vectors are not under work/" + (f" ({emb})" if emb else ""))
+        picks = False
+    if picks:
+        scripts = [ROOT / "scripts" / "launch" / "build_picks.mjs", HERE / "src" / "picks.js", HERE / "src" / "model.js", run / "work" / emb]
+        kept = json.loads(pf.read_text()) if pf.exists() else {}
+        if not (str((kept.get("atlas") or {}).get("sha256")).startswith(dh) and all(pf.stat().st_mtime > f.stat().st_mtime for f in scripts)):
+            subprocess.run(capped(["node", str(scripts[0]), "--corpus", str(run), "--atlas", str(data), "--out", str(pf)]), check=True)
+        pk = json.loads(pf.read_text())
+        assert pk["atlas"]["sha256"].startswith(dh), "the picks are for other data"
+    else:
+        pf.write_text('{"version":"none"}')   # the page asks for the file and goes on without picks
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "launch" / "build_keys.py"), "--corpus", str(run), "--atlas", str(data), "--out", str(out / "keys.v1.json")], check=True)
+
+    js = B.script(B.MODULES, {"public": True, "worker": "", "test": False, "data": dh, "compass": None, "poster": None})
+    for old, new in REWRITES:
+        assert js.count(old) == 1, f"{old!r} is in the script {js.count(old)} times, expected once"
+        js = js.replace(old, new)
+    one, many = area["item"]
+    shell = lambda p: p
+    if (one, many) != ("work", "works"):
+        js = renoun_js(js, one, many)
+        shell = lambda p: renoun_html(p, one, many)
+        tmp = out / "_check.js"
+        tmp.write_text(js)
+        r = subprocess.run(["node", "--check", str(tmp)], capture_output=True, text=True)
+        tmp.unlink()
+        assert r.returncode == 0, r.stderr[:3000]
+    page = B.page(js, D, raw, False, pk, area=area, poster=False, shell=shell)
+    policy = B.csp(page, "")
+    meta = ('<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n'
+            f'<meta http-equiv="Content-Security-Policy" content="{policy.split("; frame-ancestors")[0]}">\n')
+    assert page.count('<meta charset="utf-8">\n') == 1
+    page = page.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n' + meta)
+    (out / "index.html").write_text(page)
+    shutil.copytree(HERE / "fonts", out / "fonts", dirs_exist_ok=True)
+    shutil.copy(HERE / "favicon.svg", out / "favicon.svg")
+    (out / "method").mkdir(exist_ok=True)
+    (out / "method" / "index.html").write_text(method_page(B, cfg, D, area, run))
+    (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+    (out / "_headers").write_text(f"# for a static host that reads it; the page carries the same policy itself\n/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n")
+    problems = check(out, D, dh)
+    for x in problems:
+        print("PROBLEM: " + x)
+    size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    print(f"{out}/index.html: {area['title']}, {D['meta']['works']:,} {many}, {len(D['regions'])} regions, {len(D['clusters'])} places, "
+          f"{'two sides' if area['sides'] else 'no sides'}, {sum(len(p['picks']) for p in pk['places'].values()) if pk else 0} picks; {size / 1e6:.1f} MB in all")
+    return not problems
+
+
+def check(out, D, dh):
+    """What would break or leak, read from the folder itself. An empty list when clean."""
+    bad, page = [], (out / "index.html").read_text()
+    if f'"data":"{dh}"' not in page or B_hash(out / "atlas.v1.json") != dh:
+        bad.append("index.html was built for other data")
+    for f in (out / "index.html", out / "method" / "index.html"):
+        t = re.sub(r"<script>.*?</script>", "", f.read_text(), flags=re.S)
+        for u in re.findall(r"""(?:href|src)=["']([^"']+)["']""", t):
+            if u.startswith("/"):
+                bad.append(f"{f.relative_to(out)}: {u} starts at the root, so the folder would not open at another address")
+            elif not re.match(r"https?:|#", u):
+                p = (f.parent / u.split("#")[0]).resolve()
+                if not (p.is_dir() or p.exists()):
+                    bad.append(f"{f.relative_to(out)}: {u} is not in the folder")
+        if re.search(r"<(?:link|script|img|iframe)\b[^>]*(?:href|src)=[\"']https?:", t) or re.search(r"url\([\"']?https?:", t):
+            bad.append(f"{f.relative_to(out)} loads something from another host")
+        if 'content="noindex' not in t:
+            bad.append(f"{f.relative_to(out)} does not say noindex")
+    n = len(D["items"]["id"])
+    bad += [f"items.{k} has {len(v)} rows, not {n}" for k, v in D["items"].items() if len(v) != n]
+    if len(json.loads((out / "keys.v1.json").read_text())["keys"]) != n:
+        bad.append("keys.v1.json does not have a key per item")
+    return bad
+
+
+def B_hash(f):
+    return hashlib.sha256(f.read_bytes()).hexdigest()[:12]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--run", type=pathlib.Path, required=True)
+    ap.add_argument("--out", type=pathlib.Path, required=True)
+    ap.add_argument("--area-dir", type=pathlib.Path)
+    ap.add_argument("--export", action="store_true")
+    ap.add_argument("--no-picks", action="store_true")
+    a = ap.parse_args(argv)
+    run = a.run.expanduser().resolve()
+    area_dir = a.area_dir
+    if area_dir is None:
+        f = run / "export" / "atlas.v1.json"
+        name = (json.loads(f.read_text())["meta"].get("area") or {}).get("name") if f.exists() else None
+        if not name:
+            sys.exit("--area-dir is needed: the run does not say which area it is")
+        area_dir = ROOT / "areas" / name
+    out = a.out.expanduser().resolve()
+    if out in (ROOT, HERE, run) or out in HERE.parents or out in run.parents:
+        sys.exit(f"--out {out}: give the site a folder of its own")
+    return 0 if build(run, area_dir.expanduser().resolve(), out, a.export, not a.no_picks) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

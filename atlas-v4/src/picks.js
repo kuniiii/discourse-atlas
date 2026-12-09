@@ -176,7 +176,8 @@ const PICKS = (() => {
     // the preprint's month (M.MP, never later than its own), so a line counts works "first out since" a month.
     const monthOf = (v) => { const [y, m] = M.D.meta.months[M.MO[v]].split('-'); return MONTHS[+m - 1].slice(0, 3) + ' ' + y; };
     // said only of a work with no count at all: a count of zero shows on its row ("0 citations"), so the line adds nothing
-    const noCount = (v) => (M.SG[v] != null ? '' : ' No count for ' + (P.KC[P.SRCI[v]].length ? 'this one' : KINDS[P.SRCI[v]]) + '.');
+    const anyCount = M.A.streams.some((x) => x.count);   // an area whose items carry no counts at all says nothing of them
+    const noCount = (v) => (M.SG[v] != null || !anyCount ? '' : ' No count for ' + (P.KC[P.SRCI[v]].length ? 'this one' : KINDS[P.SRCI[v]]) + '.');
 
     const picks = [], used = new Set();
     const picked = (v) => picks.find((q) => q.i === v);
