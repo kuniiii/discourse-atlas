@@ -276,9 +276,32 @@ def facts(work, raw):
     assert em["hn_mode"] == "self+link+comments", "the page says HN text is the post, the linked page and top comments"
     (coral,) = re.findall(r"coral\s*([\d.]+)", meta["transform"])
     put("coral", coral, a_json + " meta.transform")
+    # the page names the kinds of source that are centred and matched, and says what the CORAL number weighs
+    kinds = ["talks", "research", "news", "yc", "podcasts"]
+    assert A["lenses"] == kinds == yaml.safe_load(open(os.path.join(ROOT, area_yaml)))["lenses"], \
+        "the page names the kinds of source the space centres (talks, research papers, Hacker News stories, YC companies, podcast episodes)"
+    put("kinds_n", n(len(kinds)), a_json + " lenses")
+    space_src = open(os.path.join(ROOT, "scripts", "corpus", "make_space.py")).read()
+    assert "(1 - shrink) * np.cov(Xc[fitmask & (lens == L)].T) + shrink * Call" in space_src, \
+        "the page says each kind's own spread is blended with the shared one, the number being the shared one's weight"
+    assert ("coral" + coral) in sp["tf"], "the space file and the map disagree on the CORAL weight"
     put("fit_n", n(meta["fit_n"]), a_json + " meta.fit_n")
     put("cap", n(meta["cap"]), a_json + " meta.cap")
     put("rest", n(meta["total"] - meta["fit_n"]), a_json + " meta.total - meta.fit_n")
+    # the layout was fitted once; what left and what came since was not fitted again
+    fit_keys = set(load(os.path.join(ROOT, "corpus", "fit-keys.json"))["keys"])
+    gone = fit_keys - {r["key"] for r in items}
+    placed = load(os.path.join(ROOT, "corpus", "map.json"))["meta"]["placed"]
+    assert len(fit_keys) == sp["fitted_on"], "corpus/fit-keys.json and the space file disagree on how many items the layout was fitted on"
+    assert len(fit_keys) - len(gone) == meta["fit_n"] == placed["fitted_on"], "the fitted items still on the map are not meta.fit_n"
+    assert len(gone) == placed["left"] and gone and all(k.startswith("rss:") for k in gone), \
+        "the page says the fitted items that left are podcast episodes"
+    assert placed["placed"] == sum(1 for r in items if r["lens"] == "podcasts" and not r.get("in_fit")), \
+        "the page says the items placed later are podcast episodes"
+    put("fit_orig", n(len(fit_keys)), "corpus/fit-keys.json keys")
+    put("fit_left", n(len(gone)), "corpus/fit-keys.json keys that are not in corpus/items.jsonl")
+    put("placed_later", n(placed["placed"]), "corpus/map.json meta.placed.placed")
+    put("placed_date", day_name(placed["date"]), "corpus/map.json meta.placed.date")
     lay = meta["layout"]
     put("nn", re.search(r"n_neighbors (\d+)", lay).group(1), a_json + " meta.layout")
     put("md", re.search(r"min_dist ([\d.]+)", lay).group(1), a_json + " meta.layout")
@@ -352,6 +375,16 @@ def facts(work, raw):
     put("fit_mixed", n(nf["renamed_mixed"]), nf_src + " renamed_mixed")
     put("currents", n(len(A["currents"])), a_json + " currents")
     put("phrases_vocab", n(len(A["vocab"])), a_json + " vocab")
+    # the phrases: found by code, typed by a model; the type decides which stay
+    ph = load(os.path.join(ROOT, "corpus", "phrases.json"))
+    kept_t = collections.Counter(p["type"] for p in ph["phrases"] if p["keep"])
+    drop_t = collections.Counter(p["type"] for p in ph["phrases"] if not p["keep"])
+    assert set(kept_t) == {"topic", "product", "method", "org"} and set(drop_t) == {"generic", "fragment", "person"}, \
+        f"the page names the phrase types kept and left out; corpus/phrases.json has {sorted(kept_t)} kept, {sorted(drop_t)} left out"
+    assert sum(kept_t.values()) == len(A["vocab"]), "the phrases kept in corpus/phrases.json are not the map's vocabulary"
+    assert "reviewed by a model (Claude" in ph["made_by"], "the page says Claude typed the phrases"
+    put("phrase_cands", n(len(ph["phrases"])), "corpus/phrases.json phrases")
+    put("phrase_dropped", n(sum(drop_t.values())), "corpus/phrases.json phrases with keep false")
 
     # 6. picks: what signal each source has (a preprint of a venue paper is not a work of its own)
     sg = dict(zip(A["items"]["id"], A["items"]["sg"]))

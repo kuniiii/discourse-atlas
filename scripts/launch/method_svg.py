@@ -118,7 +118,7 @@ def sch_umap():
 
 
 def sch_centring():
-    """Two sources each in their own corner; centring each on its own middle lets topics, not sources, decide."""
+    """Two kinds of source each in their own corner; centring each on its own middle lets topics, not kinds, decide."""
     rng = random.Random(5)
     W, H = 640, 230
     topics = [(-0.5, -0.3), (0.45, -0.25), (0.0, 0.5)]
@@ -126,7 +126,7 @@ def sch_centring():
     for p, shift in enumerate(((-0.22, -0.12), (0.0, 0.0))):
         ox = 20 + p * 330
         out.append(f'<rect x="{ox}" y="40" width="290" height="180" class="panel"/>')
-        out.append(text(ox, 16, ["Before: each source in its own corner", "After: each source centred on its own middle"][p], "cap"))
+        out.append(text(ox, 16, ["Before: each kind of source in its own corner", "After: each kind centred on its own middle"][p], "cap"))
         out.append(text(ox, 32, ["papers near papers, stories near stories", "now a topic decides who is near"][p], "lab mute"))
         for _grp, (sx, sy), cls in ((0, shift, "d-r"), (1, (-shift[0], -shift[1]), "d-bld")):
             for tx, ty in topics:
@@ -137,9 +137,9 @@ def sch_centring():
     out.append(f'<circle cx="390" cy="222" r="4" class="d-r"/>' + text(398, 226, "Researchers", "lab mute"))
     out.append(f'<circle cx="486" cy="222" r="4" class="d-bld"/>' + text(494, 226, "AI builders", "lab mute"))
     return svg(W, H + 10, "".join(out), "centre",
-               ("Schematic: centring each source",
-                "Before, the researchers' dots and the AI builders' dots each sit in their own corner, whatever their topic. After each source is "
-                "centred on its own middle, dots about the same topic sit together whatever their source."))
+               ("Schematic: centring each kind of source",
+                "Before, the researchers' dots and the AI builders' dots each sit in their own corner, whatever their topic. After each kind is "
+                "centred on its own middle, dots about the same topic sit together whatever their kind."))
 
 
 def sch_tree():
