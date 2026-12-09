@@ -21,6 +21,16 @@ def test_a_name_whose_works_scattered_is_left_out():
     assert found == {} and len(left) == 2
 
 
+def test_two_groups_that_became_one_lose_both_names():
+    found, left = an.resolve(stamped(), {("regions", 0): OLD[("regions", 0)] + OLD[("regions", 1)]})
+    assert found == {} and len(left) == 2
+
+
+def test_a_group_swallowed_by_a_larger_one_loses_its_name():
+    found, _ = an.resolve(stamped(), {("regions", 0): OLD[("regions", 0)] + [f"c{n}" for n in range(50)], ("regions", 1): OLD[("regions", 1)]})
+    assert {e["name"] for e in found.values()} == {"B works"}
+
+
 def test_names_go_on_and_come_off():
     mp, cur = {"clusters": [{"level": "region", "id": 0}, {"level": "cluster", "id": 0, "name": "old"}]}, {"communities": []}
     an.put(mp, cur, {("regions", 0): {"name": "A", "line": "l"}})

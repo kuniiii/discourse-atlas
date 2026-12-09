@@ -45,45 +45,122 @@ sources:
     lens: posts
     max_text: 1500
     series: event
-    feeds:
+    drop_titles: ["^jobs?:", "^jobs of the week", "podcast transcript", "^(job )?listings?:"]
+    feeds:                     # each opened by its host to any robot; `pages` is as far back as the feed goes in the window
       - {name: Streetsblog USA, url: "https://usa.streetsblog.org/feed/", pages: 60}
       - {name: Strong Towns, url: "https://www.strongtowns.org/journal?format=rss", pages: 1}
       - {name: Human Transit, url: "https://humantransit.org/feed", pages: 12}
       - {name: City Observatory, url: "https://cityobservatory.org/feed/", pages: 25}
       - {name: Pedestrian Observations, url: "https://pedestrianobservations.com/feed/", pages: 15}
       - {name: The Urbanist, url: "https://www.theurbanist.org/feed/", pages: 60}
-      - {name: Greater Greater Washington, url: "https://ggwash.org/feed", pages: 1}
       - {name: BikePortland, url: "https://bikeportland.org/feed", pages: 40}
       - {name: Bicycle Dutch, url: "https://bicycledutch.wordpress.com/feed/", pages: 15}
       - {name: Market Urbanism, url: "https://marketurbanism.com/feed/", pages: 10}
-      - {name: Next City, url: "https://nextcity.org/feed", pages: 1}
-      - {name: Planetizen, url: "https://www.planetizen.com/frontpage/feed", pages: 1}
       - {name: Streets.mn, url: "https://streets.mn/feed/", pages: 30}
-      - {name: Sightline Institute, url: "https://www.sightline.org/feed/", pages: 20}
       - {name: ITDP, url: "https://itdp.org/feed/", pages: 20}
-      - {name: Project for Public Spaces, url: "https://www.pps.org/feed", pages: 1}
       - {name: Momentum Mag, url: "https://momentummag.com/feed/", pages: 20}
-      - {name: CNU Public Square, url: "https://www.cnu.org/publicsquare/rss.xml", pages: 1}
-      - {name: Transit Costs Project, url: "https://transitcosts.com/feed/", pages: 4}
       - {name: The Transport Politic, url: "https://www.thetransportpolitic.com/feed/", pages: 4}
-      - {name: Mobility Lab, url: "https://mobilitylab.org/feed/", pages: 10}
-      - {name: 99% Invisible, url: "https://99percentinvisible.org/feed/", pages: 1}
-      - {name: Smart Cities Dive, url: "https://www.smartcitiesdive.com/feeds/news/", pages: 1}
-      - {name: Copenhagenize, url: "https://copenhagenize.eu/news-archive?format=rss", pages: 1}
-      - {name: Urban Kchoze, url: "https://urbankchoze.blogspot.com/feeds/posts/default", pages: 1}
-      - {name: A City Is Not a Tree, url: "https://acityisnotatree.substack.com/feed", pages: 1}
       - {name: The Corner Side Yard, url: "https://petesaunders.substack.com/feed", pages: 1}
-      - {name: Construction Physics, url: "https://www.construction-physics.com/feed", pages: 1}
       - {name: Urban Proxima, url: "https://www.urbanproxima.com/feed", pages: 1}
       - {name: Changing Lanes, url: "https://www.changinglanesnewsletter.com/feed", pages: 1}
       - {name: The Overhead Wire, url: "https://theoverheadwire.com/feed/", pages: 10}
       - {name: London Reconnections, url: "https://www.londonreconnections.com/feed/", pages: 6}
-      - {name: Reinventing Parking, url: "https://www.reinventingparking.org/feeds/posts/default", pages: 1}
       - {name: Seattle Transit Blog, url: "https://seattletransitblog.com/feed/", pages: 40}
       - {name: Cap'n Transit, url: "https://capntransit.blogspot.com/feeds/posts/default", pages: 1}
-      - {name: Urban Institute Housing, url: "https://www.urban.org/urban-wire/rss.xml", pages: 1}
       - {name: Placemaking Europe, url: "https://placemaking-europe.eu/feed/", pages: 10}
-      - {name: The Conversation Cities, url: "https://theconversation.com/global/topics/cities-222/articles.atom", pages: 1}
-      - {name: The Conversation Urban planning, url: "https://theconversation.com/global/topics/urban-planning-825/articles.atom", pages: 1}
-      - {name: Happy Cities, url: "https://happycities.com/blog-feed.xml", pages: 1}
       - {name: Urban Cycling Institute, url: "https://urbancyclinginstitute.org/feed/", pages: 4}
+  - id: hn
+    kind: hn
+    lens: stories
+    label: Hacker News
+    min_points: 150
+    months_in: corpus/raw/hn
+    query_min_points: 30       # the subject is small on Hacker News, so its searches go below the usual bar
+    queries: [zoning, urban planning, urbanism, urban, public transit, transit, subway, metro, housing, landlord, rent control,
+      YIMBY, NIMBY, bike lane, bicycle, cycling, cyclists, e-bike, pedestrian, sidewalk, walkable, car-free, congestion pricing,
+      high-speed rail, rail, railway, train, trains, tram, bus, buses, parking, city, cities, streets, skyscraper, apartments,
+      suburbs, neighborhood, downtown, public space, homeless, highway, freeway, traffic, speed limit, road deaths, Amtrak,
+      commute, parks, mayor, Jane Jacobs, infrastructure, robotaxi]
+    series: line
+    topic:
+      rule: words
+      fields: [title]
+      include: [zoning, upzon*, urban, urbanis*, "transit", "public transport*", subway*, "metro", "metro system*", "metro line*", housing, landlord*,
+        "rent control", rents, renters, tenant rights, YIMBY*, NIMBY*, "bike lane*", bicycle*, bike*, cycling, cyclist*, cycleway*, "e-bike*", ebike*,
+        pedestrian*, sidewalk*, walkab*, crosswalk*, "car-free", "car free", "car dependen*", "congestion pricing", "congestion charg*",
+        "high-speed rail", "high speed rail", "light rail", "commuter rail", railway*, railroad*, "rail line*", "rail network", "train station*",
+        "train line*", trains, "night train*", "train travel", tram, trams, streetcar*, buses, "bus stop*", "bus lane*", "bus route*", "bus system",
+        "bus network", parking, "city's", "cities", "15-minute city", "smart city", "city life", "city planning", "city council", "city streets",
+        "city center", "city centre", "inner city", "of the city", "in the city", "New York City", NYC, "Mexico City", "streets", "street design", "street grid",
+        streetscape*, skyscraper*, "apartment building*", apartment*, suburb*, neighborhood*, neighbourhood*, downtown, "public space*", "public park*",
+        homeless*, gentrif*, highway*, freeway*, "traffic light*", "traffic death*", "traffic jam*", "traffic signal*", "traffic circle*", roundabout*,
+        "speed limit*", "speed camera*", "road death*", "road safety", Amtrak, Caltrain, "=BART", "London Underground", "=Tube", "Penn Station",
+        commute*, commuting, "Jane Jacobs", "Robert Moses", skyline, "third place*", "architecture of cities", "building code*", "single-stair",
+        "single stair", "elevators", "land value tax", georgis*, megacit*, "infill", "missing middle", townhouse*, "robotaxi*"]
+      exclude: ["wall street", "jane street", "sesame street", subway surfers, "cities: skylines mod*", "parking brake", "domain parking", "parked domain*",
+        "urban dictionary", "train a", "trains a", "trains on", "model trains", "trained", LLM*, "reinforcement learning", "neural", "information highway", "data highway",
+        "=Streets of Rage", "flock*", "ICE", "motorbike*", "exercise bike*", "transit gateway", "in transit", "planetary transit*", "hackathon", "message bus*",
+        "event bus*", "USB", "kernel", "Bun", "Rust", "JavaScript", "housing for", "Kubernetes", "Postgres*", "multi-tenant*", "bike shed*", bikeshed*, "memory bus*"]
+
+# A post's text is often the first paragraphs of a long piece: its title and the start are what it is about.
+text: {fields: [title, text], max_chars: 1100}
+
+embed: {kind: gemma}
+
+phrases:
+  kind: noun_phrases
+  max_words: 3
+  min_items: 5
+  min_items_single: 8
+  max_share: 0.12
+  general_share: 0.45      # abstracts are full of words any paper has
+  # the words of the sources themselves (bylines, series, podcast credits) and of research methods
+  drop: [Overhead Wire, City Observatory, Streetsblog USA, Streetsblog, Headways Podcast, Jeff Wood, Kea Wilson, Midweek Roundup, National Links,
+    Weekend Event Guide, Bike Happy, audio player, notable stories, CBS News, Associated Press, Op-Ed, open access, Strong Towns, Eno Center,
+    Streets.mn newsletter, international news, Reddit, News, Photo, Headlines, Public, Link, South, North, York, County, Department, Institute, Committee,
+    Committee meeting, Mayor Keith, Advisory Committee, executive director, board members, percent, miles, mention, Jonathan, p.m, inter, two-thirds,
+    semi-structured interviews, in-depth interviews, informant interviews, interviews, survey, regression models, panel regression, structural equation,
+    systematic literature, scientific literature, literature, difference-in-differences, mixed-methods, data collection, decision-making, decision-makers,
+    trade-offs, long-term, bottom-up, top-down, co-creation, practical application, descriptive statistics, statistical analysis, spatial patterns,
+    perspective, context, strategies, patterns, conditions, outcomes, mechanisms, dimensions, implementation, understanding, dynamics, structures,
+    initiatives, importance, attention, characteristics, differences, stakeholders, case study, author, scholars, scholarship, hypothesis]
+
+currents:
+  min_items: 5
+  max_items: 400
+  min_shared: 3
+  npmi: 0.1
+  resolution: 2.0
+  runs: 10
+  consensus: 0.6
+  min_phrases: 4
+  voters: {}
+
+map:
+  umap2: {n_neighbors: 25, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 25, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 10, cluster: 44}}
+
+names: {kind: code}
+
+page:
+  words:
+    title: Urbanism Atlas
+    opening: "{works} pieces of writing about cities, on one map."
+    description: "A map of {works} papers, posts and Hacker News stories about cities, {from} to {to}."
+    item: [piece, pieces]
+    lenses:
+      papers: {head: Papers, one: paper, many: papers}
+      posts: {head: Posts, one: post, many: posts}
+      stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
+    sides:
+      research: {name: Journals}
+      builders: {name: Practice}
+    about: "Papers from fifteen journals of urban studies, planning and transport, posts from blogs and news sites about cities, and Hacker News stories on the same subjects. Pieces on the same subject sit together."
+  groups:
+    - {key: research, label: Journal papers, match: {lens: papers}}
+    - {key: builders, label: "Posts and Hacker News stories", match: {lens: [posts, stories]}}
+    - {key: posts, label: Blogs and news sites, match: {lens: posts}}
+    - {key: stories, label: Hacker News stories, match: {lens: stories}}
+  dishes: [research, posts, stories]
+  url_prefixes: ["https://doi.org/", "https://news.ycombinator.com/item?id="]

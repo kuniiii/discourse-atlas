@@ -6,11 +6,13 @@ with no model's review.
    tags them, and every run of up to `max_words` adjectives and nouns that ends in a noun is a candidate (candidates).
 3. Forms of one phrase are joined: plural and singular, a hyphen and a space, upper and lower case (key_of). It is
    shown in its commonest written form.
-4. A candidate stays when it is in `min_items` items or more (`min_items_single` for one word) and at most `max_share` of them; when its words turn up
-   together more than chance would have it; when no longer phrase holds nearly all of its items; and when the items
-   that carry it lie closer together in the embedding than items in general do, by `min_coherence` (a word such as
-   "year" or "result" is in items about anything, so it does not). The area's `stop_words` never start or end a
-   phrase, and `drop` lists whole phrases that are not wanted.
+4. A candidate stays when it is in `min_items` items or more (`min_items_single` for one word) and at most `max_share`
+   of them; when its words turn up together more than chance would have it; when no longer phrase holds nearly all of
+   its items; when, being one word, it stands at the end of its run a quarter of the time or more ("Raspberry" does
+   not, "Raspberry Pi" does); and when the items that carry it lie close together in the embedding. A word such as "year" or "result" is
+   in items about anything: the one-word phrases are put in order of how close their items lie, and the last fifth
+   (`general_share`) goes, with any longer phrase that scores half as much as the last word kept. The area's
+   `stop_words` never start or end a phrase, and `drop` lists whole phrases that are not wanted.
 """
 import collections, math, re
 
@@ -69,9 +71,10 @@ i've we've you're they're what's here's there's didn't wasn't couldn't wouldn't
 jan feb mar apr may jun jul aug sep sept oct nov dec january february march april june july august september october
 november december monday tuesday wednesday thursday friday saturday sunday
 author authors participant participants respondent respondents sample dataset respectively firstly finally furthermore moreover
-deep-dive deep dive year-old built-in real-time brief open pro secure buy die dead inc net
+deep-dive deep dive year-old built-in real-time brief inc net
 however therefore thus hence although though while whereas despite""".split())
 NOT_FIRST = set("e.g i.e thinking using based making getting used let's".split())
+NEW = set("york orleans zealand jersey delhi hampshire mexico england urbanism deal haven".split())   # "new" is part of the name
 SHORT_OK = set("ai ui ux ar vr xr ml db os js go c r 3d 2d 5g tv ip id uk eu us c++ c# f# gc qa pr ci cd".split())
 KEEP_S = set("""analysis basis news physics ethics graphics robotics kubernetes aws status corpus bias canvas access series
 species chess class glass gas lens bus plus thesis hypothesis diagnosis synthesis axis crisis emphasis ios macos windows
@@ -105,7 +108,7 @@ def key_of(words):
 
 
 def candidates(tokens, tags, max_words, stop):
-    """Every candidate of one tagged text: lists of words. A run never crosses punctuation."""
+    """Every candidate of one tagged text: (words, do they end their run?). A run never crosses punctuation."""
     out, run = [], []
     for w, t in [*zip(tokens, tags), (".", "PUNCT")]:
         if t in ("NOUN", "PROPN", "ADJ") and re.search(r"[^\W\d_]", w) and "/" not in w:
@@ -122,7 +125,9 @@ def candidates(tokens, tags, max_words, stop):
                 ws = [x for x, _ in part]
                 lo = [x.lower() for x in ws]
                 last_w, last_t = part[-1]
-                if last_t == "ADJ" or part[0][1] == "VER" or lo[0] in stop or lo[0] in NOT_FIRST:
+                if last_t == "ADJ" or part[0][1] == "VER" or lo[0] in NOT_FIRST:
+                    continue
+                if lo[0] in stop and not (ws[0] == "New" and lo[1:2] and lo[1] in NEW):
                     continue
                 if last_t == "VER":
                     if n < 2 or not re.fullmatch(r"\d{1,3}(\.\d{1,2})?", last_w):   # a bare year or sum is no version
@@ -131,9 +136,9 @@ def candidates(tokens, tags, max_words, stop):
                     continue
                 if any(x in stop for x in lo[1:-1]) or len(set(lo)) < n or any("'" in x for x in lo):
                     continue
-                if n == 1 and len(ws[0]) < 2:
+                if n == 1 and (len(ws[0]) < 2 or ws[0][0].isdigit() and lo[0] not in SHORT_OK):
                     continue
-                out.append(ws)
+                out.append((ws, a + n == len(run) or run[a + n][1] == "VER"))
         run = []
     return out
 
@@ -172,17 +177,20 @@ def lower_form(c):
 
 
 def choose(per_item, P, X=None, order=None):
-    """per_item: {item id: [word lists]}. Returns [(key, display, [ids])] by the rules at the top, and a count of what
+    """per_item: {item id: [(words, do they end their run?)]}. Returns [(key, display, [ids])] by the rules at the top, and a count of what
     each rule left out. X: unit vectors, rows in `order` (item ids); without them the coherence rule is skipped."""
     N = len(per_item)
     lo, hi = int(P.get("min_items", 4)), max(int(P.get("min_items", 4)), float(P.get("max_share", 0.25)) * N)
     drop = {key_of(d.split()) for d in P.get("drop") or []}
     ids, form = collections.defaultdict(set), collections.defaultdict(collections.Counter)
+    ends = collections.defaultdict(set)
     for i, cands in per_item.items():
-        for ws in cands:
+        for ws, at_end in cands:
             k = key_of(ws)
             if k:
                 ids[k].add(i)
+                if at_end:
+                    ends[k].add(i)
                 form[k][" ".join(ws)] += 1
     out = collections.Counter(seen=len(ids))
     df1 = {k: len(v) for k, v in ids.items()}
@@ -194,6 +202,8 @@ def choose(per_item, P, X=None, order=None):
             out["too few items"] += 1
         elif len(v) > hi:
             out["too many items"] += 1
+        elif " " not in k and len(ends[k]) < 0.25 * len(v):
+            out["only the start of longer phrases"] += 1
         elif k in drop:
             out["dropped by name"] += 1
         else:
@@ -209,10 +219,11 @@ def choose(per_item, P, X=None, order=None):
         row = {i: n for n, i in enumerate(order)}
         Y = X - X.mean(0)
         Y /= np.linalg.norm(Y, axis=1, keepdims=True)
-        bar = float(P.get("min_coherence", 0.03))
+        close = {k: coherence(Y, [row[i] for i in sorted(v)]) for k, v in keep.items()}
+        single = sorted(c for k, c in close.items() if " " not in k)
+        bar = single[int(float(P.get("general_share", 0.2)) * len(single))] if len(single) > 20 else -1.0
         for k in list(keep):
-            c = coherence(Y, [row[i] for i in sorted(keep[k])])
-            if c < bar * (1 if " " in k else float(P.get("single_word_factor", 2))):
+            if close[k] < (bar / 2 if " " in k else bar):
                 del keep[k]
                 out["in items about anything"] += 1
     for k in sorted(keep, key=lambda k: -len(k.split())):   # a shorter phrase that a longer one nearly replaces

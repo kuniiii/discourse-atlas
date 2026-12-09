@@ -20,24 +20,34 @@ def test_keys_join_plural_hyphen_and_case():
 def test_candidates_end_in_a_noun_and_skip_stop_words():
     words = ["new", "bike", "lanes", ".", "fast", "Python", "3.14", "in", "2025"]
     tags = ["ADJ", "NOUN", "NOUN", "PUNCT", "ADJ", "PROPN", "NUM", "ADP", "NUM"]
-    got = {" ".join(w) for w in pc.candidates(words, tags, 3, pc.EDGE)}
+    got = {" ".join(w) for w, _ in pc.candidates(words, tags, 3, pc.EDGE)}
     assert got == {"bike", "lanes", "bike lanes", "Python", "fast Python", "Python 3.14", "fast Python 3.14"}
+
+
+def test_new_york_is_a_name_and_a_new_york_thing_is_not_new():
+    got = {" ".join(w) for w, _ in pc.candidates(["New", "York", "subway", "new", "lanes"], ["PROPN", "PROPN", "NOUN", "ADJ", "NOUN"], 2, pc.EDGE)}
+    assert "New York" in got and "new lanes" not in got and "York" in got
 
 
 def test_choose_drops_a_word_that_is_in_items_about_anything():
     rng = np.random.default_rng(0)
-    a, b = np.eye(8)[0], np.eye(8)[1]
-    X = np.vstack([a + rng.normal(0, .05, 8) for _ in range(20)] + [b + rng.normal(0, .05, 8) for _ in range(20)])
+    X = np.vstack([np.eye(8)[n // 30] + rng.normal(0, .05, 8) for n in range(120)])
     X /= np.linalg.norm(X, axis=1, keepdims=True)
-    ids = [f"i{n}" for n in range(40)]
-    per = {i: [["tram"]] if n < 10 else [] for n, i in enumerate(ids)}
-    for n in (0, 1, 2, 3, 4, 20, 21, 22, 23, 24):
-        per[f"i{n}"] = per[f"i{n}"] + [["matter"]]
-    rows, why = pc.choose(per, {"min_items": 4, "max_share": 0.5}, X, ids)
-    assert [r[0] for r in rows] == ["tram"] and why["in items about anything"] == 1
+    ids = [f"i{n}" for n in range(120)]
+    per = {i: [([f"tram{n // 5}"], True)] for n, i in enumerate(ids)}        # 24 words, each in five items of one kind
+    for n in (0, 1, 31, 32, 61, 62, 91, 92):
+        per[f"i{n}"] = per[f"i{n}"] + [(["matter"], True)]                  # and one in items of every kind
+    rows, why = pc.choose(per, {"min_items": 4, "max_share": 0.5, "general_share": 0.04}, X, ids)
+    assert len(rows) == 24 and "matter" not in [r[0] for r in rows] and why["in items about anything"] == 1
 
 
 def test_choose_keeps_the_longer_of_two_phrases_for_the_same_items():
-    per = {f"i{n}": [["language"], ["model"], ["language", "model"]] if n < 6 else [["model"]] if n < 12 else [] for n in range(40)}
+    per = {f"i{n}": [(["language"], False), (["model"], True), (["language", "model"], True)] if n < 6 else [(["model"], True)] if n < 12 else [] for n in range(40)}
     rows, _ = pc.choose(per, {"min_items": 4, "max_share": 0.5})
     assert [r[0] for r in rows] == ["model", "language model"]
+
+
+def test_choose_leaves_out_a_word_that_only_starts_longer_phrases():
+    per = {f"i{n}": [(["raspberry"], False), (["raspberry", "pie"], n % 2 == 0)] if n < 8 else [] for n in range(40)}
+    rows, why = pc.choose(per, {"min_items": 4, "max_share": 0.5})
+    assert [r[0] for r in rows] == ["raspberry pie"] and why["only the start of longer phrases"] == 1

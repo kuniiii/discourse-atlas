@@ -8,8 +8,9 @@ build (apply). stages.py runs both; a person, or a model asked by a person, writ
   names    areas/<area>/labels/names.json, when it is there:
              {"made_by": "...", "regions": {"0": {"name": "...", "line": "..."}}, "clusters": {...}, "currents": {...}}
            `line` (a sentence on what is in it) and any group may be left out. The first run after a naming adds
-           `anchors` to each name: some works of the group it was given to. After a rebuild a name goes to the group
-           that now holds most of its anchors; when none holds 60% of them the group keeps its name by code.
+           to each name its group's size (`n`) and some of its works (`anchors`). After a rebuild a name goes to the
+           group that now holds 60% of its anchors or more, unless that group is under half or over twice the size
+           it was, or is another name's as well (two groups became one): then it is called by its phrases again.
 """
 import collections, hashlib, json, os
 
@@ -55,10 +56,11 @@ def resolve(names, groups):
             here = collections.Counter(g for i in e["anchors"] for g in where.get((lv, i), {}).get("g", []))
             best = max(sorted(here), key=lambda g: here[g], default=None)
             share = here[best] / len(e["anchors"]) if best is not None else 0.0
-            (claims if share >= BAR else left).append((share, lv, best, e))
-    out = {}
-    for share, lv, g, e in sorted(claims, key=lambda c: (-c[0], c[1], c[2], c[3]["name"])):
-        if (lv, g) in out:
+            size = len(groups[(lv, best)]) / e.get("n", len(groups[(lv, best)])) if best is not None else 0.0
+            (claims if share >= BAR and 0.5 <= size <= 2 else left).append((share, lv, best, e))
+    out, per = {}, collections.Counter((lv, g) for _, lv, g, _ in claims)
+    for share, lv, g, e in claims:
+        if per[(lv, g)] > 1:
             left.append((share, lv, g, e))
         else:
             out[(lv, g)] = e
@@ -73,7 +75,7 @@ def stamp(names, groups):
             if isinstance(e, str):
                 e = names[lv][k] = {"name": e}
             if not e.get("anchors") and (lv, int(k)) in groups:
-                e["anchors"] = anchors(groups[(lv, int(k))])
+                e["n"], e["anchors"] = len(groups[(lv, int(k))]), anchors(groups[(lv, int(k))])
                 new = True
     return new
 

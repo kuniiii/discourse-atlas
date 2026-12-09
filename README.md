@@ -228,20 +228,34 @@ writes under `runs/<area>/` (gitignored), so trying another area never touches t
 
 ## Make an atlas for another area
 
-`areas/examples/tiny/` is a whole area that runs from its source files to the map's data offline, in 20 to 40 seconds
-(the first run compiles UMAP's code):
+```
+make atlas AREA=hn        # Hacker News alone: fetch, map and page, in runs/hn/
+```
+
+Each folder under `areas/` is one atlas, and a new one needs only an `area.yaml`: copy `areas/_template/`, change it,
+run `make atlas AREA=<name>`. [docs/NEW-AREA.md](docs/NEW-AREA.md) says how, and [docs/AREAS-PAGE.md](docs/AREAS-PAGE.md)
+what the page reads. The areas here:
+
+| area | what it maps | kinds of source |
+|---|---|---|
+| `hn` | Hacker News, every subject: stories at 150 points or more since January 2025 | `hn` |
+| `hn-ml` | Hacker News stories about AI with papers of NeurIPS 2025, ICLR 2026 and ICML 2026 | `ml_conference`, `frozen_jsonl` |
+| `urbanism` | fifteen journals about cities, with blogs and Hacker News stories on the same subjects | `journals`, `feed`, `hn` |
+| `examples/tiny` | made-up writing about cycling, to try the pipeline offline | `frozen_jsonl` |
+
+Their fetched text is not in the repository, so a first run needs the network and the embedding model (about 2.4 GB).
+To see the pipeline run without either, use the tiny example:
 
 ```
 make demo AREA=examples/tiny      # writes runs/examples/tiny/, ending in export/atlas.v1.json and method.json
 ```
 
-Its items are **fixtures**: 480 made-up titles and one-line descriptions about cycling in cities (bike lanes, winter
+It runs from its source files to the map's data in 20 to 40 seconds (the first run compiles UMAP's code). Its items are **fixtures**: 480 made-up titles and one-line descriptions about cycling in cities (bike lanes, winter
 maintenance, cargo bikes, safety, bike share, school streets), written by `fixtures/make_fixtures.py` (453 stay after
 `select`: 27 repeat a title). The towns, journals, blogs and talks do not exist; every item says `"fixture": true`.
 They are there to show the pipeline, not to say anything about cycling.
 
-To make your own area, copy the folder to `areas/<name>/`, put your items in, edit `area.yaml`, and run
-`make demo AREA=<name>`. What each part of `area.yaml` does, in the tiny example's words:
+What each part of `area.yaml` does, in the tiny example's words:
 
 | part | what it sets | in the tiny example |
 |---|---|---|
@@ -260,37 +274,15 @@ To make your own area, copy the folder to `areas/<name>/`, put your items in, ed
 | `names` | `kind: code` names each region, place and current by its top phrases; the real area commits a model's names under `labels/` instead | by code |
 | `page` | the page's source picker (`groups`, each a `match` on item fields; a list means one of), the small maps (`dishes`) and link prefixes | the three kinds, both groups, the two journals |
 
-A source is a JSON-lines file with one item per line; with `kind: frozen_jsonl` (`scripts/corpus/adapters.py`) nothing
-is fetched. A line of the tiny example's papers:
-
-```
-{"local_id": "paper-033", "title": "Who benefits from charging points? A survey of riders in Old Harbour",
- "description": "The piece covers charging points, speed pedelecs and how last-mile delivery changed the debate.",
- "date": "2025-01-01", "link": "https://example.org/papers/033", "fixture": true, "venue": "Street Design Review (fixture)"}
-```
-
 The stages (`scripts/corpus/stages.py`, one Python process each, every input from `areas/<name>/`, every output under
-`runs/<name>/`): `normalise` (each source through its adapter), `select` (the window, the topic rule, empty and repeated
-titles; why each item left is in `work/dropped.jsonl`), `text`, `phrases`, `embed`, `space` (each kind of source
-centred, then CORAL), `map`, `currents`, `export` (`atlas-v3/build.py` with the area's `page` section), `check` (the
-export's counts, groups, places, phrases and currents recounted from the stage files by other code) and `method` (what
-made each output, with sha256). `tests/test_demo.py` runs them all behind a guard that fails any network connection,
-in under two minutes, and checks that `corpus/` is unchanged.
-
-**Opening the result.** `export/atlas.v1.json` follows the data contract of the map page (`atlas-v4/`), but the page
-does not open another area yet. `atlas-v4/build.py` stops when `picks.v1.json` and `keys.v1.json` were made for other
-data, and the two scripts that remake them (`scripts/launch/build_picks.mjs`, `scripts/launch/build_keys.py`) read the
-AI area's corpus files. Some words on the page are also still written for the AI area and do not come from the data:
-the site title, the opening line, the source units in lists, the Hacker News recall note, and the "named by a model"
-tag on place names (with `names: {kind: code}` the names come from code, which the data says in `meta.area.names_by`).
+`runs/<name>/`) are listed in docs/NEW-AREA.md. `tests/test_demo.py` runs the tiny example behind a guard that fails
+any network connection, in under two minutes, and checks that `corpus/` is unchanged.
 
 What is still fixed in code for the AI discourse area: its fetchers know their own sources (arXiv, Crossref venues,
-Hacker News, YC, podcasts) and are not adapters yet, `build_corpus.py` still builds the AI Engineer seed, UIST and YC
-records by name, its phrases need a model's review (`build_phrases.py`), its page's streams, series, signals and the
-checks against its own counts are written in `atlas-v3/build.py` (`page: {built_in: ai-discourse}`; its source picker
-and small maps are in its area.yaml like any area's), and `atlas-v3/checks/recompute.py` is written for its five kinds
-of source (a generic area has the `check` stage's recount, not yet a recompute of the page's own functions on fixed
-cases).
+Hacker News, YC, podcasts) and are not adapters, `build_corpus.py` builds the AI Engineer seed, UIST and YC records by
+name, its phrases need a model's review (`build_phrases.py`), its page's streams, series, signals and the checks
+against its own counts are written in `atlas-v3/build.py` (`page: {built_in: ai-discourse}`), and
+`atlas-v3/checks/recompute.py` is written for its five kinds of source (any other area has the `check` stage's recount).
 
 ## Data: what is here and what is not
 

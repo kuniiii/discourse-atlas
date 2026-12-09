@@ -75,7 +75,7 @@ phrases:
   max_words: 3
   min_items: 4          # a phrase is in at least this many items (a phrase of one word: min_items_single)
   max_share: 0.1        # and in at most this share of them
-  # min_coherence: 0.03 # lower keeps more general words
+  # general_share: 0.2  # the share of one-word phrases left out as too general; lower keeps more
   # stop_words: city cities     # never the first or last word of a phrase
   # drop: [case study]          # phrases that are not wanted
 

@@ -23,7 +23,8 @@ sources:
     months_in: corpus/raw/hn     # monthly files already on disk (make fetch of the AI area, or data_root in area.local.yaml)
     series: line
 
-text: {fields: [title]}
+# Two of Anthropic's models have the names of other things (a video game, myths): say so to the embedding model.
+text: {fields: [title], explain: {"=Fable": the AI language model Claude Fable, "=Mythos": the AI language model Claude Mythos}}
 
 embed: {kind: gemma}
 
@@ -32,6 +33,7 @@ phrases:
   kind: noun_phrases
   max_words: 3
   min_items: 4
+  min_items_single: 6
   max_share: 0.06
 
 currents:
@@ -48,7 +50,7 @@ currents:
 map:
   umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
   umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
-  grouping: {kind: ward, levels: {region: 16, cluster: 80}}
+  grouping: {kind: ward, levels: {region: 16, cluster: 96}}
   fit_cap: 13000       # the layout and groups are found on a seeded sample spread over the months; the rest are placed on it
 
 names: {kind: code}    # until labels/names.json names them (the names stage)

@@ -216,9 +216,14 @@ def select():
 
 # ---------------- text ----------------
 def text_of(r):
+    """The item's text. area.yaml text.explain adds a few words to a text that has a given word (as in topic_rules:
+    "=Fable" keeps its case), for a name the embedding model takes for something else; no reader sees them."""
+    from topic_rules import hits
     t = CFG.get("text") or {}
     parts = [str(r.get(f) or "").strip() for f in t.get("fields", ["title", "text"])]
-    return t.get("joiner", ". ").join(p for p in parts if p)[:int(t.get("max_chars", 8000))]
+    s = t.get("joiner", ". ").join(p for p in parts if p)[:int(t.get("max_chars", 8000))]
+    more = t.get("explain") or {}
+    return s + "".join(f" ({more[w]})" for w in hits(list(more), s))
 
 
 def text():
@@ -564,7 +569,7 @@ def page():
 READS = {
     "normalise": (["lenses", "sources"], ["raw"], ["adapters.py", "parse_area.py"]),
     "select": (["window", "topic", "sources", "dedup", "map.fit_cap"], ["work/normalised.jsonl"], ["topic_rules.py", "sampling.py"]),
-    "text": (["text"], ["items.jsonl"], []),
+    "text": (["text"], ["items.jsonl"], ["topic_rules.py"]),
     "embed": (["embed"], ["work/text.jsonl"], []),
     "phrases": (["phrases", "text"], ["items.jsonl", "work/text.jsonl", "work/emb-*.npy"], ["phrases_code.py"]),
     "space": ([], ["items.jsonl", "work/emb-*.npy"], ["make_space.py"]),
@@ -605,12 +610,15 @@ def reads(stage):
 
 
 def atlas():
-    """Every stage in order, each in its own process; the ones with nothing new to read are skipped. `--force` (or
-    `make atlas FORCE=1`) runs them all."""
+    """Every stage in order, each in its own process; the ones with nothing new to read are skipped. FORCE=1 runs
+    them all; NO_PAGE=1 stops before the page."""
     import subprocess, time
     path, force = os.path.join(W, "stamps.json"), bool(os.environ.get("FORCE"))
     stamps = json.load(open(path)) if os.path.exists(path) else {}
     for st in ATLAS:
+        if st == "page" and os.environ.get("NO_PAGE"):   # the page's own build takes minutes on a large map
+            print("== page: left out (NO_PAGE)")
+            continue
         key = reads(st) if st in READS else None
         made = paths.out(MAKES[st].format(kind=_kind())) if st in MAKES else None
         if key and not force and stamps.get(st) == key and (made is None or os.path.exists(made)):
