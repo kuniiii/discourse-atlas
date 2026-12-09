@@ -156,7 +156,7 @@ function drawLens(c, v) {
     const C = best.card || cardSlots(Rd, cardTexts(n, nr, K))[0];
     LP.box = { x: C.x, y: C.y, w: C.w, h: C.h };
     c.fillStyle = COL.white; c.fillRect(C.x, C.y, C.w, C.h); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(C.x + 0.5, C.y + 0.5, C.w - 1, C.h - 1);
-    if (n) { const bw = C.w - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(C.x + 8, C.y + 5, rw, 3); c.fillStyle = COL.side[1]; c.fillRect(C.x + 8 + rw, C.y + 5, bw - rw, 3); }
+    if (n && TWO) { const bw = C.w - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(C.x + 8, C.y + 5, rw, 3); c.fillStyle = COL.side[1]; c.fillRect(C.x + 8 + rw, C.y + 5, bw - rw, 3); }
     c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(C.text, C.x + 8, C.y + 18);
     LP.stats = { n, research: nr, shown: K, clusters: clus, R: Rd, reach: R, held: LP.held, line: C.text };
     lensObstacles(cx0, cy0, Rd);
@@ -177,7 +177,7 @@ function drawLens(c, v) {
   LP.box = { x: sx, y: sy, w: lw, h: lh };
   c.fillStyle = COL.ink; c.fillRect(sx + 3, sy + 3, lw, lh);   // the hard 3 px shadow of what floats over the map (page.html --lift)
   c.fillStyle = COL.white; c.fillRect(sx, sy, lw, lh); c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(sx + 0.5, sy + 0.5, lw - 1, lh - 1);
-  if (n) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
+  if (n && TWO) { const bw = lw - 16, rw = bw * nr / n; c.fillStyle = COL.side[0]; c.fillRect(sx + 8, sy + 6, rw, 4); c.fillStyle = COL.side[1]; c.fillRect(sx + 8 + rw, sy + 6, bw - rw, 4); }
   lines.forEach((t, k) => { c.fillStyle = COL.ink; c.font = k ? FONTS.mark : FONTS.markB; c.fillText(t, sx + 8 + ind(k), sy + 20 + 16 * k); });
   if (rule) { c.beginPath(); c.arc(sx + 8 + Math.min(4.5, rd), sy + 36, Math.min(4.5, rd), 0, FULL_TURN); c.lineWidth = 1.3; c.strokeStyle = COL.ink; c.stroke(); c.lineWidth = 1; }
   LP.stats = { n, research: nr, shown: K, clusters: clus, R, reach: R, held: LP.held, line: full, lines: lines.slice(), card: { ...LP.box } };
@@ -258,7 +258,7 @@ function lensLayout(c, v, cx0, cy0) {
      and "all AI builders"), and, when the lens holds more works than it lists, which it lists: "15 nearest the centre listed" (the
      ringed dots). Its shorter form leaves out the share */
   const cardTexts = (n, nr, K) => { const count = int(n) + (n === 1 ? ' work' : ' works'), named = n > K ? ' · ' + int(K) + ' nearest the centre listed' : '';
-    const share = !n ? '' : nr === n ? ' · all researchers' : !nr ? ' · all AI builders' : ' · ' + Math.round(100 * nr / n) + '% researchers';
+    const share = !n || !TWO ? '' : nr === n ? ' · all ' + SIDE_WORDS[0] : !nr ? ' · all ' + SIDE_WORDS[1] : ' · ' + Math.round(100 * nr / n) + '% ' + SIDE_WORDS[0];
     return share ? [count + share + named, count + named] : [count + named]; };
   /* the places the card may take, best first: just under the rim, then just over it; centred on the circle, then
      flush with either side of it, then moved left of what is in the centred one's way, and (edges, when asked) lined

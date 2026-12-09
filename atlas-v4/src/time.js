@@ -8,9 +8,10 @@ const tlEl = $('tl'), qsEl = $('qs'), preSeg = $('presets');
 const TL = { h: 40, top: 2, bot: 11 };   // h: the strip's height off a phone (30 on one, tlGeom.H)
 let tlGeom = null;
 const MONTH_TOT = CA.monthWorks(M);
-const qWin = (q) => [3 * q, Math.min(LASTM, 3 * q + 2)];
 /* the strip's presets */
-const PRESETS = [['All', [0, LASTM]], ['2025', [0, 11]], ['2026', [12, LASTM]], ['Last 6 mo', [LASTM - 5, LASTM]], ['Last 3 mo', [LASTM - 2, LASTM]]];
+/* every month, the last two calendar years (here the whole of the data), the last six and three months; a range as long as the data is All */
+const YEARS2 = [...new Set(MONTHS.map((m) => m.slice(0, 4)))].slice(-2).map((y) => [y, [MONTHS.findIndex((m) => m.startsWith(y)), MONTHS.findLastIndex((m) => m.startsWith(y))]]);
+const PRESETS = [['All', [0, LASTM]], ...YEARS2, ['Last 6 mo', [LASTM - 5, LASTM]], ['Last 3 mo', [LASTM - 2, LASTM]]].filter(([name, w]) => name === 'All' || (w[0] >= 0 && w[1] - w[0] < LASTM));
 PRESETS.forEach(([name, w]) => preSeg.append(E('button', { type: 'button', 'aria-pressed': 'false', dataset: { w: w.join('.') }, text: name, onclick: () => { stopPlay(); setWindow(w); } })));
 function setWindow(w, quiet) {
   if (!w || !w.every(Number.isFinite)) return;
@@ -29,7 +30,7 @@ let lateRaf = 0, lateT = 0;
 function schedulePanel() { cancelAnimationFrame(lateRaf); clearTimeout(lateT); lateRaf = requestAnimationFrame(() => { lateT = setTimeout(() => { lateRaf = 0; renderPanel(true); }, 0); }); }
 function shiftWindow(d) {
   if (TM.tm === 'decay') return;
-  if (TM.tm === 'q') { setWindow(qWin(Math.max(0, Math.min(QLAST, Math.floor(st.win[0] / 3) + d)))); return; }
+  if (TM.tm === 'q') { setWindow(qWin(Math.max(0, Math.min(QLAST, qOf(st.win[0]) + d)))); return; }
   const w = st.win, len = w[1] - w[0]; let a = w[0] + d; a = Math.max(0, Math.min(LASTM - len, a)); setWindow([a, a + len]);
 }
 function setTimeMode(tm, hl) {
@@ -37,7 +38,7 @@ function setTimeMode(tm, hl) {
   TM.tm = TM_OK.tm.includes(tm) ? tm : 'win';
   if (hl && TM_OK.hl.includes(String(hl))) TM.hl = String(hl);
   if (TM.tm === 'decay') st.win = [0, LASTM];
-  else if (TM.tm === 'q' && !(st.win[0] % 3 === 0 && st.win[1] === Math.min(LASTM, st.win[0] + 2))) st.win = qWin(QLAST - 1);
+  else if (TM.tm === 'q' && qWin(qOf(st.win[0])).join() !== st.win.join()) st.win = qWin(Math.max(0, QLAST - 1));
   paintTM(); renderTimeline(); paintLegend(); paintTabs(); countsChanged(); renderPanel(true); scheduleHash();
 }
 function setTM(k, v) {
@@ -87,22 +88,22 @@ function setTimeOpen(on) {
 $('time-open').addEventListener('click', () => setTimeOpen(!st.timeOpen));
 $('time-x').addEventListener('click', () => setTimeOpen(false));
 function renderQuarters() {
-  const qt = MONTH_TOT.map((a) => MT.quarters.map((_, q) => a.slice(3 * q, 3 * q + 3).reduce((x, y) => x + y, 0))), qmax = qt.map((a) => Math.max(1, ...a));
+  const qt = MONTH_TOT.map((a) => MT.quarters.map((_, q) => a.slice(Math.max(0, 3 * q - Q0), Math.max(0, 3 * q - Q0 + 3)).reduce((x, y) => x + y, 0))), qmax = qt.map((a) => Math.max(1, ...a));
   qsEl.replaceChildren(...MT.quarters.map((_, q) => {
     const w = qWin(q), svg = S('svg', { viewBox: '0 0 100 34', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-    [1, 0, 2, 3, 4].forEach((l, k) => { const hh = 30 * qt[l][q] / qmax[l]; svg.append(S('rect', { x: 4 + k * 19, y: 32 - hh, width: 15, height: Math.max(0.5, hh), fill: COL.side[l === 1 ? 0 : 1], stroke: COL.ink, 'stroke-width': 0.8, 'vector-effect': 'non-scaling-stroke' })); });
+    KIND_ORDER.forEach((l, k) => { const hh = 30 * qt[l][q] / qmax[l], step = 95 / KIND_ORDER.length; svg.append(S('rect', { x: 4 + k * step, y: 32 - hh, width: step - 4, height: Math.max(0.5, hh), fill: COL.side[AREA.kinds[l].side], stroke: COL.ink, 'stroke-width': 0.8, 'vector-effect': 'non-scaling-stroke' })); });
     svg.append(S('line', { x1: 0, x2: 100, y1: 32.5, y2: 32.5, stroke: COL.ink, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
     const all = qt.reduce((x, a) => x + a[q], 0), short = qShort && q === QLAST;
     const b = E('button', { class: 'qcell', type: 'button', 'aria-pressed': 'false', dataset: { q }, onclick: () => { stopPlay(); setWindow(w); } },
       E('span', { class: 'qn' }, E('span', { text: qName(q) }), short ? E('span', { class: 'mono', text: 'partial' }) : null), svg);
     b.addEventListener('pointermove', (e) => tip.show([E('div', { text: qName(q) + (short ? ' (' + qMonths + ' only)' : '') + ': ' + int(all) + ' works' }),
-      E('div', { class: 'tip-sub', text: [1, 0, 2, 3, 4].map((l) => int(qt[l][q]) + ' ' + LUNIT[l] + ' (busiest quarter ' + int(qmax[l]) + ')').join(', ') })], e.clientX, e.clientY));
+      E('div', { class: 'tip-sub', text: KIND_ORDER.map((l) => int(qt[l][q]) + ' ' + LUNIT[l] + ' (busiest quarter ' + int(qmax[l]) + ')').join(', ') })], e.clientX, e.clientY));
     b.addEventListener('pointerleave', () => tip.hide());
     return b;
   }));
 }
 function paintWindow() {
-  const mode = TM.tm, q = Math.floor(st.win[0] / 3), P = phone();
+  const mode = TM.tm, q = qOf(st.win[0]), P = phone();
   /* a phone: the range alone, in short words that are never cut ("Mar to May 2025"), and with no range a hint at how to set one */
   $('win-lab').firstChild.textContent = P ? '' : mode === 'decay' ? 'Recency ' : mode === 'q' ? 'Quarter ' : 'Time range ';
   $('win-hint').hidden = !(P && mode === 'win' && !timeOn());
@@ -135,8 +136,9 @@ function fitPresets() {
   preSeg.hidden = TM.tm !== 'win';   // the presets are a range's (recency and quarters have none)
   if (phone() || !row.offsetWidth || preSeg.hidden) return;
   const over = () => preSeg.scrollWidth > preSeg.clientWidth + 1 || row.scrollWidth > row.clientWidth + 1 || kids.some((b) => !b.hidden && b.offsetHeight > kids[0].offsetHeight + 2);
-  for (let k = kids.length - 1; k >= 3 && over(); k--) kids[k].hidden = true;
-  if (over()) kids.slice(1, 3).forEach((b) => { b.hidden = true; });
+  const years = kids.filter((b) => /^\d/.test(b.textContent)), first = 1 + years.length;
+  for (let k = kids.length - 1; k >= first && over(); k--) kids[k].hidden = true;
+  if (over()) years.forEach((b) => { b.hidden = true; });
   if (over()) preSeg.hidden = true;   // not even All fits (a phone on its side): the strip keeps its range and Play
 }
 const tlMonth = (e) => { const r = tlEl.getBoundingClientRect(), W = r.width || (tlGeom ? tlGeom.W : 800); return Math.max(0, Math.min(LASTM, Math.floor((e.clientX - r.left) / W * NM))); };
@@ -153,7 +155,7 @@ tlEl.addEventListener('pointermove', (e) => {
     if (dx < 6) return; brush.wait = false; }
   if (brush) { if (st.win[0] !== Math.min(brush.m0, m) || st.win[1] !== Math.max(brush.m0, m)) setWindow([brush.m0, m]); return; }
   if (e.pointerType !== 'mouse') return;
-  const parts = [0, 1, 2, 3, 4].map((l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);
+  const parts = MONTH_TOT.map((_, l) => (MONTH_TOT[l][m] ? int(MONTH_TOT[l][m]) + ' ' + LUNIT[l] : null)).filter(Boolean);
   tip.show([E('div', { text: monthName(m) + ': ' + int(MONTH_TOT.reduce((s, a) => s + a[m], 0)) + ' works' }), E('div', { class: 'tip-sub', text: parts.join(', ') }),
     !isEmpty(st.focus) ? E('div', { class: 'tip-sub', text: int(fStats().months[m]) + ' of them in the focus' }) : null], e.clientX, e.clientY);
 });
@@ -166,10 +168,12 @@ function renderTimeline() {
   preSeg.hidden = mode !== 'win'; $('play').hidden = mode === 'decay';
   if (mode === 'q') { renderQuarters(); paintWindow(); return; }
   tlEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-  const sideM = [MONTH_TOT[1], MONTH_TOT[0].map((_, m) => MONTH_TOT[0][m] + MONTH_TOT[2][m] + MONTH_TOT[3][m] + MONTH_TOT[4][m])];
+  const sideM = [0, 1].map((sd) => MONTHS.map((_, m) => MONTH_TOT.reduce((n, a, l) => n + (AREA.kinds[l].side === sd ? a[m] : 0), 0)));
   const tot = sideM[0].map((v, m) => v + sideM[1][m]), mx = Math.max(...tot), cw = W / NM, ph = H - TL.top - TL.bot, y = (v) => TL.top + ph - ph * v / mx;
   tlGeom = { W, cw, H };
   const kids = [S('rect', { class: 'band', x: 0, y: 0, width: 0, height: H - TL.bot + 1, fill: mode === 'win' ? COL.band : 'transparent' })], mw = MW();
+  /* many months in a narrow strip: the years alone, then every second or fifth year */
+  const every = cw * 12 >= 34 ? 1 : cw * 24 >= 34 ? 2 : 5, labelled = (m, mo) => cw * 3 >= 24 || (mo === 1 && +MONTHS[m].slice(0, 4) % every === 0);
   for (let m = 0; m < NM; m++) {
     const g = S('g', { dataset: { m } });
     let acc = 0;
@@ -179,7 +183,7 @@ function renderTimeline() {
     const mo = +MONTHS[m].slice(5);
     /* a phone's months are narrower than the first year's label: it starts at the edge, not half outside it */
     const edge = m === 0 && phone();
-    if (mo % 3 === 1) kids.push(S('text', { x: edge ? 0 : m * cw + cw / 2, y: H - 2, 'text-anchor': edge ? 'start' : 'middle', class: mo === 1 ? 'yr' : null, text: mo === 1 ? MONTHS[m].slice(0, 4) : MSHORT[mo - 1] }));
+    if (mo % 3 === 1 && labelled(m, mo)) kids.push(S('text', { x: edge ? 0 : m * cw + cw / 2, y: H - 2, 'text-anchor': edge ? 'start' : 'middle', class: mo === 1 ? 'yr' : null, text: mo === 1 ? MONTHS[m].slice(0, 4) : MSHORT[mo - 1] }));
   }
   kids.push(S('line', { x1: 0, x2: W, y1: y(0) + 0.5, y2: y(0) + 0.5, stroke: COL.ink, 'stroke-width': 1 }));
   if (mw) kids.push(S('polyline', { points: Array.from(mw).map((v, m) => (m * cw + cw / 2) + ',' + (TL.top + ph - ph * v)).join(' '), fill: 'none', stroke: COL.ink, 'stroke-width': 1.5 }));

@@ -16,8 +16,10 @@
 How the bundle works: src/page.html holds the markup and CSS. The modules in src/ (MODULES, in this order) are joined
 into one script inside one async closure, so each module sees every top-level name the modules before it declare.
 There are no imports between modules; the README lists which module declares what. A BUILD constant comes first:
-{worker, test, data, compass} (the Jev Worker URL or '', whether this is the test page, a hash of atlas.v1.json, the
-compass's two files or null when it is off).
+{worker, test, data, compass, poster, area} (the Jev Worker URL or '', whether this is the test page, a hash of
+atlas.v1.json, the compass's two files or null when it is off, where the poster sits, the area's words from area.json).
+
+Another area: build_area.py makes its page with the functions here.
 
 The data is a separate file, atlas.v1.json ({"version": "atlas.v1", ...}), fetched by the page.
 
@@ -26,12 +28,14 @@ file and switches its page steps off, so the data code lives in one place until 
 The compass files are copied from jev-compass/ (compass.js, compass.json), which owns them.
 """
 import math
+from html import escape
 import base64, gzip, hashlib, importlib.util, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
 PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
+AREA = json.loads((HERE / "area.json").read_text())   # the AI discourse area's words and shape; another area's come from its area.yaml (area_words.py, build_area.py)
 MODULES = ["model", "picks", "slug", "ui", "poster", "data", "state", "view", "geom", "sprites", "regstyle", "labels", "render", "focus", "scene", "cards", "panel",
            "entry", "share", "jev", "sources", "find", "time", "jig", "lens", "ring", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
@@ -135,9 +139,6 @@ def kfmt(n):
     return str(int(n))
 
 
-START_HOW = "Each dot is one work and links to its source. Works with similar text sit close together."
-
-
 def spark(rise, recent, mx):
     """entry.js's sparkSvg: the month line of a rising place (its rise 3 months at a time; the hairline is the year
     before), the same markup"""
@@ -163,46 +164,55 @@ def js_fixed1(x):
 START_CLIP = 64
 
 
-def static_entry(d, pk, start=True):
+def fill(t, **v):
+    """picks.js's fill: {name} in an area's words."""
+    return re.sub(r"\{(\w+)\}", lambda m: str(v.get(m.group(1), m.group(0))), t)
+
+
+def span_words(d, area):
+    """What an area's title, opening line and description can name."""
+    m = d["meta"]
+    return {"works": f"{m['works']:,}", "from": month_name(m["months"][0]), "to": month_name(m["months"][-1]), "title": area["title"]}
+
+
+def static_entry(d, pk, start=True, area=AREA):
     """The start as plain HTML, so the first paint has its links before the script and the data. The self test checks
     that the script renders the same words over it. The start is the first part of the About tab (entry.js's
     startParts): what this is, how to use it, and the places rising in the last months, each with its strongest new
     work (picks.v1.json rising). With start=False it is one of the
     older starts, kept to compare (entry.js's entryParts: the echoes, entry e, else the findings, entry a)."""
     if not pk:
-        return ""
+        if not (start and d["meta"].get("area")):   # an area with no picks still says what it is
+            return ""
+        pk = {}
     it, ser, groups = d["items"], d["series"], [g["key"] for g in d["groups"]]
     idx = {i: k for k, i in enumerate(it["id"])}
-    ev = [("aie", "AI Engineer "), ("config", "Figma "), ("hatch", "")]
-    shows = [k for k in groups if k.startswith("pod_")]   # every show area.yaml lists
+    ev = area.get("group_prefix") or []
+    shows = [k for k in groups if k.startswith(area["count_groups"])] if area.get("count_groups") else []   # every show area.yaml lists
     show_name = {g["key"]: g.get("label", g["key"]) for g in d["groups"]}
     def why(i):
         se = ser[it["se"][i]]
         s, x, m = se["stream"], it["sg"][i], it["m"][i]
-        if x is None or not x > 0:
+        kind = area["streams"][s]
+        c = kind.get("count")
+        if not c or x is None or not x > 0:
             # as entry.js's shortWhy: a work with no count is named by its kind, no more
-            return ("an " if s == 2 else "a ") + ["talk", "venue paper", "arXiv preprint", "Hacker News story", "YC company", "podcast episode"][s]
-        if s == 3:
-            return f"{x:,} points on Hacker News"
-        if s == 1:
-            return f"{x:,} citation{'' if x == 1 else 's'}, {se['name']}"
+            return kind["a"] + " " + kind["one"]
+        count = (kfmt(x) if c.get("round") else f"{int(x):,}") + " " + (c["one"] if x == 1 and c.get("one") else c["many"])
         g = se["name"]
-        if s == 0:
-            for k, pre in ev:
-                if k in groups and m & (1 << groups.index(k)):
-                    g = pre + g
-                    break
-        elif s == 5:
-            for k in shows:
-                if k in groups and m & (1 << groups.index(k)):
-                    g = show_name[k]
-                    break
-        return f"{kfmt(x)} views, {g}"
+        if c["rank"] == "group":
+            g = next((show_name[k] for k in shows if m & (1 << groups.index(k))), g)
+        else:
+            g = next((pre for k, pre in ev if k in groups and m & (1 << groups.index(k))), "") + g
+        return fill(c["why"], count=count, group=g)
     esc = lambda t: (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
     url = lambda i: d["url_prefixes"][it["p"][i]] + it["u"][i]
+    line = esc(fill(area["opening"], **span_words(d, area)))
     if start:
-        out = [f'<section class="sec start" id="entry" data-entry="start"><p class="entry-line">{d["meta"]["works"]:,} works by HCI researchers and AI builders, on one map.</p>',
-               f'<p class="small start-how">{esc(START_HOW)}</p>']
+        out = [f'<section class="sec start" id="entry" data-entry="start"><p class="entry-line">{line}</p>',
+               f'<p class="small start-how">{esc(area["how"])}</p>']
+        if area["about"].get("text"):
+            out.append(f'<p class="small" id="start-about">{esc(area["about"]["text"])}</p>')
         R = pk.get("rising") or {}
         rows = []
         # as entry.js's RISING: a place with a work in the data, never a grab-bag place; one scale for their month lines
@@ -215,7 +225,8 @@ def static_entry(d, pk, start=True):
                         f'<a class="placelink" href="#pl=c{esc(g["code"])}" data-place="{p["place"]}">{esc(p["name"])}</a>'
                         f'<div class="rise-body"><p class="rise-line"><span class="spark" role="img" aria-label="Its rise, {R["rule"]["RECENT"]} months at a time, {when}. The line across is the year before.">'
                         f'{spark(p["months"]["rise"], R["rule"]["RECENT"], mx)}</span><span>{esc(p["line"])}</span></p>'
-                        f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>'
+                        + (f'<a class="item-title" href="{esc(url(i))}" target="_blank" rel="noopener">{esc(clip(it["t"][i], START_CLIP))}</a>' if url(i) else
+                           f'<span class="item-title">{esc(clip(it["t"][i], START_CLIP))}</span>') +
                         f'<p class="door-why">{esc(why(i))}</p></div></li>')
         if rows:
             out.append(f'<h3 class="rise-head">Rising in the last {R["rule"]["RECENT"]} months, against the {"year" if R["rule"]["BEFORE"] == 12 else str(R["rule"]["BEFORE"]) + " months"} before</h3><ul class="start-doors">' + "".join(rows) + '</ul>')
@@ -238,8 +249,8 @@ def static_entry(d, pk, start=True):
                '<path d="M6 0v2.4M6 9.6V12M0 6h2.4M9.6 6H12" stroke="currentColor" stroke-width="1.4"/></svg>')
         kick = "ECHOES, " + month_name(fresh["from"])[:3].upper() + " TO " + month_name(fresh["to"]).upper()
         # a phone's first line (hidden on a laptop): the count is the data's, as entry.js writes it
-        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="entry-line">{d["meta"]["works"]:,} works by HCI researchers and AI builders, on one map.</p><p class="eyebrow">{kick}</p>',
-               '<p class="small entry-lede">An echo pairs a recent work with the older work nearest to it in text from the other group, researchers or AI builders. Near in text does not mean one led to the other.</p><ol class="entry-echoes">']
+        out = [f'<section class="sec entry" id="entry" data-entry="e"><p class="entry-line">{line}</p><p class="eyebrow">{kick}</p>',
+               f'<p class="small entry-lede">An echo pairs a recent work with the older work nearest to it in text from the other group, {" or ".join(s["words"] for s in area["sides"])}. Near in text does not mean one led to the other.</p><ol class="entry-echoes">']
         for k, q in enumerate(pairs):
             n, t = q["now"], q["then"]
             out.append(f'<li class="echo"{" hidden" if k >= show else ""} data-dir="{q["dir"]}" data-now="{esc(n["id"])}" data-then="{esc(t["id"])}" title="How near the two are in text (cosine similarity, 1 is the same text): {q["cos"]:.3f} by text, {q["tcos"]:.3f} by title">'
@@ -257,7 +268,7 @@ def static_entry(d, pk, start=True):
         if not places:
             continue
         sh = [round(100 * p["share"]) for p in places]
-        rng = (str(min(sh)) if min(sh) == max(sh) else f"{min(sh)}\u2013{max(sh)}") + "% by researchers"
+        rng = (str(min(sh)) if min(sh) == max(sh) else f"{min(sh)}\u2013{max(sh)}") + f"% {area['by']} {area['sides'][0]['words']}"
         links = []
         for k, p in enumerate(places):
             g = (d["clusters"] if p["place"][0] == "c" else d["regions"])[int(p["place"][2:])]
@@ -285,17 +296,26 @@ def poster_css():
     return f".poster {{ --px: {a['x']}; --py: {a['y']}; --pw: {a['w']}; --ph: {a['h']}; }}"
 
 
-def page(js, d, raw, compass=False, pk=None):
+def page(js, d, raw, compass=False, pk=None, area=AREA, poster=True):
     meta = d["meta"]
     p = (HERE / "src" / "page.html").read_text()
+    esc = lambda t: escape(str(t), quote=True).replace("\u2011", "&#8209;").replace("&#x27;", "'")
+    words, sides = span_words(d, area), area["sides"]
+    maker = ('<span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a>'
+             '<span class="at-more" id="attrib-more" hidden> · <a id="attrib-lic">Licences</a></span>')
     fills = {
+        "{{TITLE}}": esc(area["title"]),
+        "{{HEADING}}": ' <span class="x">&times;</span> '.join(esc(fill(x, **words)) for x in area["heading"]),
+        "{{MAKER}}": maker if area.get("maker") else esc("Made by " + area["made_by"]) if area.get("made_by") else "",
+        "{{MONTHS_LABEL}}": esc("Works per month" + ("".join((", " if k == 0 else " and ") + area["by"] + " " + s["words"] for k, s in enumerate(sides)) if len(sides) == 2 else "")),
+        "{{POSTER_PRELOAD}}": '<link rel="preload" href="poster.webp" as="image" fetchpriority="high">\n' if poster else "",
+        "{{POSTER}}": '  <img class="poster" id="poster" src="poster.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async">\n' if poster else "",
         "{{FONTS}}": FONTS,
         "{{WORKS}}": f"{meta['works']:,}",
-        "{{ENTRY}}": static_entry(d, pk),
-        "{{POSTER_CSS}}": poster_css(),
+        "{{ENTRY}}": static_entry(d, pk, area=area),
+        "{{POSTER_CSS}}": poster_css() if poster else ".poster { display: none; }",
         "{{MB}}": f"{len(gzip.compress(raw, 6)) / 1e6:.1f}",
-        "{{DESC}}": (f"A map of {meta['works']:,} works from {month_name(meta['months'][0])} to {month_name(meta['months'][-1])}: HCI "
-                     "papers beside AI talks, Hacker News stories, YC companies and podcast episodes. Every dot links to its source."),
+        "{{DESC}}": esc(fill(area["description"], **words)),
         "{{SPAN}}": f"{month_name(meta['months'][0])} to {month_name(meta['months'][-1])}",
     }
     for k, v in fills.items():
@@ -339,7 +359,7 @@ def bundle(compass, live):
     assert ky.get("version") == "keys.v1" and ky["atlas"]["sha256"].startswith(dh) and len(ky["keys"]) == len(d["items"]["id"]), \
         f"keys.v1.json was made for data {ky.get('atlas')}, this is {dh}: run python3 scripts/launch/build_keys.py"
     poster = json.loads((HERE / "poster.json").read_text()) if (HERE / "poster.json").exists() else None
-    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles, "poster": poster}), d, raw, compass, pk)
+    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles, "poster": poster, "area": AREA}), d, raw, compass, pk)
     if not compass:
         for word in COMPASS_OFF:
             assert word not in html, f"the compass is off, yet the page names {word!r}"
@@ -347,7 +367,7 @@ def bundle(compass, live):
         assert word not in html, f"the page says {word!r}: a visitor never sees an internal word"
     (HERE / "index.html").write_text(html)
     fixture = json.loads(FIXTURE.read_text()) if FIXTURE.exists() else {}
-    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles, "poster": poster})
+    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles, "poster": poster, "area": AREA})
     (HERE / "index.test.html").write_text(page(test_js, d, raw, compass, pk))
     (HERE / "_headers").write_text("# written by build.py: the inline script's hash changes with every build\n/*\n"
                                    f"  Content-Security-Policy: {csp(html, worker)}\n"

@@ -33,7 +33,9 @@ const D = await (async () => {
     throw e;
   }
 })();
-const MT = D.meta, M = CA.model(D);
+/* the area's words and shape: its title, its sides, what one item of each kind is called (atlas-v4/area_words.py writes
+   them into an area's data; the AI discourse area's are area.json, which build.py puts in BUILD) */
+const MT = D.meta, AREA = MT.page = MT.page || BUILD.area, M = CA.model(D), TWO = M.TWO;   // TWO: the area compares two sides
 const PK = await picksP.then((p) => (p && p.version === 'picks.v1' && p.atlas && String(p.atlas.sha256).startsWith(BUILD.data) ? p : null));
 /* the live picks of any set: each work's closeness to its own cluster's centre by text and its text neighbours there */
 const PICK_OPTS = PK ? (() => { const h = CA.b64u8(PK.home), u = new Uint16Array(h.length / 2); new Uint8Array(u.buffer).set(h); const sm = PK.same ? CA.b64u8(PK.same) : null; return PICKS.fromArrays(u, CA.b64u8(PK.homeNear), sm && new Uint32Array(sm.buffer, sm.byteOffset, sm.length / 4)); })() : null;
@@ -43,23 +45,27 @@ const gByKey = new Map(GR.map((g) => [g.key, g]));
 const codeToId = new Map(CL.map((c) => [c.code, c.id]));
 /* the sources a visitor can filter to (model.js: sourceUnits, read from the data); kinds by lens, papers first */
 const SRC = CA.sourceUnits(M);
-const KIND_NAME = ['Talks', 'Papers', 'Hacker News', 'YC', 'Podcasts'], KIND_ORDER = [1, 0, 2, 3, 4];
-const SNAME = ['Talks', 'Venue papers', 'arXiv preprints', 'Hacker News', 'YC companies', 'Podcasts'];
-const SUNIT = ['talks', 'venue papers', 'arXiv preprints', 'Hacker News stories', 'YC companies', 'podcast episodes'];
-const LUNIT = ['talks', 'research papers', 'Hacker News stories', 'YC companies', 'podcast episodes'];
-const SIDE_NAME = ['Researchers', 'AI builders'];   // the two groups as a visitor reads them (papers and preprints; talks, Hacker News, YC, podcasts)
+const KIND_NAME = AREA.kinds.map((k) => k.name), KIND_ORDER = AREA.kinds_order, STREAM = AREA.streams;
+const SNAME = STREAM.map((s) => s.name), SUNIT = STREAM.map((s) => s.many), LUNIT = AREA.kinds.map((k) => k.many);
+const SIDE_NAME = TWO ? AREA.sides.map((s) => s.name) : [null, null];   // the two groups as a visitor reads them (here Researchers: papers and preprints; AI builders: talks, Hacker News, YC, podcasts)
+const SIDE_WORDS = TWO ? AREA.sides.map((s) => s.words) : ['', ''], fill = PICKS.fill;   // the same inside a sentence ("researchers")
 const MSHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const int = fmt.int;
 const monthName = (m) => { const s = MONTHS[m]; return MSHORT[+s.slice(5) - 1] + ' ' + s.slice(0, 4); };
 const winText = (w) => (w[0] === w[1] ? monthName(w[0]) : monthName(w[0]) + ' to ' + monthName(w[1]));
-const QLAST = Math.floor(LASTM / 3), qShort = LASTM % 3 !== 2;
-const qMonths = Array.from({ length: LASTM - 3 * QLAST + 1 }, (_, k) => MSHORT[+MONTHS[3 * QLAST + k].slice(5) - 1]).join(' and ');
+/* quarters of the calendar: Q0 months of the first one lie before the data's first month */
+const Q0 = (+MONTHS[0].slice(5) - 1) % 3, qOf = (m) => Math.floor((m + Q0) / 3), qWin = (q) => [Math.max(0, 3 * q - Q0), Math.min(LASTM, 3 * q - Q0 + 2)];
+const QLAST = qOf(LASTM), qShort = (LASTM + Q0) % 3 !== 2;
+const qMonths = MONTHS.slice(qWin(QLAST)[0]).map((m) => MSHORT[+m.slice(5) - 1]).join(' and ');
 const qName = (q) => MT.quarters[q].replace('-', ' ');
 const phDisp = (t) => VOC[t][1] || VOC[t][0];
 const urlOf = (i) => D.url_prefixes[IT.p[i]] + IT.u[i];
+/* a title: a link to the work, or plain text when the item has no address (an area's own records) */
+const hasUrl = (i) => !!urlOf(i), refOf = (i) => (IT.r && IT.r[i]) || '';
+const titleLink = (i, attrs, text) => (hasUrl(i) ? E('a', { class: 'item-title', href: urlOf(i), target: '_blank', rel: 'noopener', ...attrs, text }) : E('span', { class: 'item-title', ...attrs, text }));
 const titleOf = (i) => IT.t[i] || (M.TWOF[i] >= 0 ? IT.t[M.TWOF[i]] : '') || 'Untitled';
 const byRank = CA.byRank(M);
-const sideOf = (i) => (M.L[i] === 1 ? 0 : 1);
+const sideOf = (i) => M.SIDE[i];
 const VKEY = new Map(VOC.map((v, t) => [v[0], t]));
 const ID_INDEX = new Map(); for (let i = 0; i < N; i++) ID_INDEX.set(M.ID[i], i);
 const toIndex = (x) => (typeof x === 'number' ? x : ID_INDEX.has(x) ? ID_INDEX.get(x) : -1);
@@ -122,7 +128,7 @@ function measure(text, font) {
 /* the words on the map: build.py's terms, a phrase where its works crowd. Levels 1 to 3 are finer places that join
    the placement from zoom 2.25, 5 and 11.4. Size by the works there; ink by the same weight. */
 const TERMS = D.terms, TN = TERMS.length;
-const TLV = TERMS.map((q) => q[7] || 0), NLV = Math.max(...TLV) + 1;
+const TLV = TERMS.map((q) => q[7] || 0), NLV = Math.max(0, ...TLV) + 1;
 const LV_N = Array.from({ length: NLV }, (_, l) => TLV.filter((x) => x === l).length), TN0 = LV_N[0];
 const TRANK = (() => { const seen = new Array(NLV).fill(0); return TLV.map((l) => seen[l]++ / Math.max(1, LV_N[l])); })();
 const LV_BAND = [0, 2, 4, 6];

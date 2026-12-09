@@ -7,7 +7,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const v4 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CA = new Function(fs.readFileSync(path.join(v4, 'src', 'model.js'), 'utf8') + '\nreturn CA;')();
-const D = JSON.parse(fs.readFileSync(path.join(v4, 'atlas.v1.json'), 'utf8')), M = CA.model(D), last = M.NM - 1;
+const D = JSON.parse(fs.readFileSync(path.join(v4, 'atlas.v1.json'), 'utf8'));
+D.meta.page ||= JSON.parse(fs.readFileSync(path.join(v4, 'area.json'), 'utf8'));
+const M = CA.model(D), last = M.NM - 1;
 let all = 0, sum = 0, bars = 0, split = 0;
 for (let v = 0; v < M.N; v++) {
   if (M.TW[v]) continue;

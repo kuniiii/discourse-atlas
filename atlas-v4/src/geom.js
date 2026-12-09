@@ -48,7 +48,7 @@ function onePeak(r) {
    that the paper shows (a 2x start tinted most of the map, so the tint stopped marking anything) */
 const LEAN_X = 3;
 function leanLayer() {
-  if (!J.lean || !(J.leanS > 0)) return null;
+  if (!TWO || !J.lean || !(J.leanS > 0)) return null;
   const key = [J.pal, J.smooth, J.leanS, wkey()].join('|');
   if (leanCache && leanCache.key === key) return leanCache;
   const R = new Float32Array(LG * LG), B = new Float32Array(LG * LG), tmp = new Float32Array(LG * LG), mw = MW(), w = st.win;
@@ -58,7 +58,7 @@ function leanLayer() {
     if (mw) wt *= mw[M.MP[i]]; else if (!CA.dotInW(M, i, w)) continue;
     const gx = Math.floor((M.X[i] + TPAD) / TSPAN * LG), gy = Math.floor((M.Y[i] + TPAD) / TSPAN * LG);
     if (gx < 0 || gy < 0 || gx >= LG || gy >= LG) continue;
-    if (M.L[i] === 1) { R[gy * LG + gx] += wt; sr += wt; } else { B[gy * LG + gx] += wt; sb += wt; }
+    if (sideOf(i) === 0) { R[gy * LG + gx] += wt; sr += wt; } else { B[gy * LG + gx] += wt; sb += wt; }
   }
   const r = { none: 2, soft: 4, strong: 7 }[J.smooth] || 4;
   blur3(R, LG, LG, r, tmp); blur3(B, LG, LG, r, tmp);

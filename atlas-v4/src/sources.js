@@ -12,17 +12,13 @@ const SRC_KINDS = KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAME[k], dishes: 
   .filter((K) => K.dishes.length).map((K) => ({ ...K, units: K.dishes.flatMap((d) => d.units) }));
 const SRC_ORDER = SRC_KINDS.flatMap((K) => K.units);   // units in the list's order
 const unitsWhere = (f) => SRC.units.map((u, k) => k).filter((k) => f(SRC.units[k], k));
-/* named sets: every source, Research and Builders (the buttons over the list: top), then sets the list holds as rows
+const sideOfKind = (k) => AREA.kinds[k].side;
+/* named sets: every source, the area's two sides (the buttons over the list: top), then sets the list holds as rows
    (venue papers, arXiv, talks, ...), named here so a filter says them in words; a set no data fills is left out */
 const SRC_PRESETS = [
   { key: 'all', name: 'All', words: '', units: [], top: true },
-  { key: 'research', name: 'Researchers', words: 'researchers', units: unitsWhere((u) => u.kind === 1), title: 'HCI researchers: venue papers and arXiv cs.HC preprints', top: true },
-  { key: 'builders', name: 'AI builders', words: 'AI builders', units: unitsWhere((u) => u.kind !== 1), title: 'AI builders: talks, Hacker News stories, YC companies, podcast episodes', top: true },
-  { key: 'venues', name: 'Venues', words: 'venue papers', units: unitsWhere((u, k) => SRC_STREAM[k] === 1), title: 'Venue papers, without arXiv preprints' },
-  { key: 'arxiv', name: 'arXiv', words: 'arXiv', units: unitsWhere((u, k) => SRC_STREAM[k] === 2) },
-  { key: 'talks', name: 'Talks', words: 'talks', units: unitsWhere((u) => u.kind === 0) },
-  { key: 'hn', name: 'Hacker News', words: 'Hacker News', units: unitsWhere((u) => u.kind === 2) },
-  { key: 'podcasts', name: 'Podcasts', words: 'podcasts', units: unitsWhere((u) => u.kind === 4) },
+  ...AREA.sides.map((s, k) => ({ key: s.key, name: s.name, words: s.words, units: unitsWhere((u) => sideOfKind(u.kind) === k), title: s.title, top: true })),
+  ...AREA.presets.map((p) => ({ key: p.key, name: p.name, words: p.words, units: unitsWhere((u, k) => (p.stream != null ? SRC_STREAM[k] === p.stream : u.kind === p.kind)), title: p.title })),
 ].filter((p) => p.key === 'all' || p.units.length);
 /* a set of units, in the data's order; every source is the same as none (no filter) */
 const normUnits = (idx) => { const a = [...new Set(idx.filter((k) => k >= 0 && k < SRC.units.length))].sort((x, y) => x - y); return a.length === SRC.units.length ? [] : a; };
@@ -49,7 +45,7 @@ function srcWords(idx) {
    source with "only" (Hacker News only), any other set by its count (3 sources) */
 function srcChip() {
   const idx = normUnits(srcIdx()), p = SRC_PRESETS.find((q) => q.key !== 'all' && sameSet(normUnits(q.units), idx));
-  if (p) return p.key === 'research' || p.key === 'builders' ? p.name : p.name + ' only';
+  if (p) return AREA.sides.some((s) => s.key === p.key) ? p.name : p.name + ' only';
   return idx.length === 1 ? unitName(idx[0]) + ' only' : idx.length + ' sources';
 }
 /* ---------- the address: #src=chi,uist; a data group's key stands for its sources when all of them are in ---------- */
@@ -70,8 +66,8 @@ function srcFromAddr(src, sd) {
     else if (M.gBit.has(t)) want.push(...CA.unitsOfGroup(M, t));
   }
   let idx = normUnits(want);
-  if (sd === 'r' || sd === 'b') {
-    const p = SRC_PRESETS.find((q) => q.key === (sd === 'r' ? 'research' : 'builders'));   // not there when the data has no source of that group: then sd narrows nothing
+  if (TWO && (sd === 'r' || sd === 'b')) {
+    const p = SRC_PRESETS.find((q) => q.key === AREA.sides[sd === 'r' ? 0 : 1].key);   // not there when the data has no source of that group: then sd narrows nothing
     if (p) { const side = p.units; idx = idx.length ? idx.filter((k) => side.includes(k)) : side.slice(); if (!idx.length) idx = side.slice(); }
   }
   return normUnits(idx);
@@ -118,7 +114,7 @@ function srcListEl(where) {
   const streamSets = (K) => { const by = new Map(); for (const k of K.units) { const s = SRC_STREAM[k]; if (!by.has(s)) by.set(s, []); by.get(s).push(k); }
     return by.size < 2 || K.dishes.some((d) => d.split) ? null : [...by.values()].map((us) => ({ us, p: us.length > 1 ? SRC_PRESETS.find((q) => !q.top && sameSet(normUnits(q.units), normUnits(us))) : null })); };
   const block = (K) => {
-    const rows = [box(K.units, 'srcl-h srcl-l1', K.name, K.kind === 1 ? 0 : 1)], ss = K.units.length > 1 ? streamSets(K) : null;
+    const rows = [box(K.units, 'srcl-h srcl-l1', K.name, sideOfKind(K.kind))], ss = K.units.length > 1 ? streamSets(K) : null;
     if (ss) for (const { us, p } of ss) {
       if (p) { rows.push(box(us, 'srcl-d srcl-l2', p.name)); for (const k of us) rows.push(box([k], 'srcl-u srcl-l3', rowName(k))); }
       else for (const k of us) rows.push(box([k], 'srcl-u srcl-l2', rowName(k)));
@@ -129,7 +125,7 @@ function srcListEl(where) {
     }
     return E('div', { class: 'srcl-kind', dataset: { kind: String(K.kind) } }, rows);
   };
-  const cols = [SRC_KINDS.filter((K) => K.kind === 1), SRC_KINDS.filter((K) => K.kind !== 1)].filter((c) => c.length);
+  const cols = [0, 1].map((sd) => SRC_KINDS.filter((K) => sideOfKind(K.kind) === sd)).filter((c) => c.length);
   const el = E('div', { class: 'srcl', dataset: { where } },
     E('div', { class: 'srcl-pre', role: 'group', 'aria-label': 'Presets' }, SRC_PRESETS.filter((p) => p.top).map((p) => E('button', { type: 'button', class: 'srcp', dataset: { preset: p.key }, title: p.title || null, text: p.name, onclick: (e) => { e.stopPropagation(); setSources(p.units, 'preset ' + p.key); } }))),
     E('div', { class: 'srcl-cols' }, cols.map((c) => E('div', { class: 'srcl-col' }, c.map(block)))),
@@ -147,7 +143,7 @@ function paintSrcList(only) {
       r.querySelector('.n').textContent = fmtW(n); r.dataset.zero = n ? '0' : '1';
     }
     for (const b of el.querySelectorAll('.srcp')) b.setAttribute('aria-pressed', String(sameSet(normUnits(SRC_PRESETS.find((p) => p.key === b.dataset.preset).units), idx)));
-    el.querySelector('.srcl-note').textContent = (weighted() ? 'Works, newer weigh more.' : 'Works in ' + winShort(st.win) + '.') + ' None checked: every source. A paper and its preprint count under both.';
+    el.querySelector('.srcl-note').textContent = (weighted() ? 'Works, newer weigh more.' : 'Works in ' + winShort(st.win) + '.') + ' None checked: every source.' + (D.twins.length ? ' A paper and its preprint count under both.' : '');
   }
   /* the Filters tab: a plain dot while a sources filter is on (a number there reads as a count of filters) */
   const tb = $('tab-sources'); if (tb) { tb.dataset.on = idx.length ? '1' : '0'; tb.setAttribute('aria-label', idx.length ? 'Filters, a sources filter is on' : 'Filters'); }

@@ -34,12 +34,12 @@
    4. A job that lands on a work that is already a pick adds words to that pick ("Also ..."), no second pick. A set
       with a closest job and fewer than MIN picks takes its 2nd or 3rd closest (DEEP). "Most ..." lines come first.
    Every number in a line is counted here from the works handed in, so a line is true of the list a reader sees. A
-   line says the fact a reader can check (a count, a rank, a month), not the rule that chose it. */
+   line says the fact a reader can check (a count, a rank, a month), not the rule that chose it.
+
+   The words for the kinds and their counts are the area's (M.A, the data's meta.page; the AI discourse area's are
+   atlas-v4/area.json). RULE is written for that area, whose Method page prints it. In an area with no two sides the
+   kind with the most counted works takes the first turn and the next kind the second. */
 const PICKS = (() => {
-  const SRC = ['talk', 'venue paper', 'arXiv preprint', 'Hacker News story', 'YC company', 'podcast episode'];
-  const KINDS = ['talks', 'venue papers', 'arXiv preprints', 'Hacker News stories', 'YC companies', 'podcast episodes'];
-  const VERB = ['viewed', 'cited', '', 'upvoted', '', 'viewed'];
-  const EVENT_BY = [['aie', 'AI Engineer '], ['config', 'Figma '], ['hatch', '']];
   const MIN = 3, MAX = 5, MIN_FIT = 0.2, TOPIC = 14, NN = 15, NEAR_WIDE = 10 / 15, SAME = 0.75, COUNTED = 3, SMALL_SHARE = 0.2, THIRD_KIND = 10, TOP_N = 5, MIDDLE = 1 / 3, TWO_MIN = 5, SHOWN = 8, RECENT = 3, STRONG = 0.5, DEEP = 3;
   const WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   const PART = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth' };
@@ -60,27 +60,31 @@ const PICKS = (() => {
   const kS = (v) => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(v)));
   const ord = (n) => { const t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };   // 1st, 2nd, 3rd, 4th, 11th
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const WITH = (s) => ' with ' + (s === 1 ? 'citations' : s === 3 ? 'points' : 'views');   // "of the 25 venue papers with citations here": a count of zero is no count
   const LINE = 140;   // a reason is one line of plain words; a second job ("Also ...") is said only where it fits the line
-  const countWords = (s, x) => (s === 1 ? intS(x) + (x === 1 ? ' citation' : ' citations') : s === 3 ? intS(x) + ' points' : kS(x) + ' views');
+  const fill = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 
   /* once per model: each item's source (its kind), its signal group (and the group's name), its rank in the group (the
      echoes and the entry read those), and per kind the counts of every counted work on the map, sorted, for "more
      than 94% of the 4,696 Hacker News stories on this map" (KC), next to how many works the kind has at all (KN) */
   function prepare(M) {
     if (M.picks) return M.picks;
-    const D = M.D, N = M.N, SER = D.series;
+    const D = M.D, N = M.N, SER = D.series, ST = M.A.streams;
+    const SRC = ST.map((s) => s.one), KINDS = ST.map((s) => s.many), VERB = ST.map((s) => (s.count ? s.count.verb : ''));
+    const EVENT_BY = M.A.group_prefix || [], SIDE_KEY = M.TWO ? ST.map((s) => M.A.sides[M.A.kinds[s.kind].side].key) : ST.map(() => '');
+    const ranked = (s, how) => !!ST[s].count && ST[s].count.rank === how;
+    const WITH = (s) => ' with ' + ST[s].count.many;   // "of the 25 venue papers with citations here": a count of zero is no count
+    const countWords = (s, x) => { const c = ST[s].count; return (c.round ? kS(x) : intS(x)) + ' ' + (x === 1 && c.one ? c.one : c.many); };
     const SRCI = new Uint8Array(N), GRP = new Int32Array(N).fill(-1), RK = new Int32Array(N), RGN = new Int32Array(N);
     const bit = (k) => M.gBit.get(k);
-    const SHOWS = D.groups.map((g) => g.key).filter((k) => k.startsWith('pod_'));   // every show area.yaml lists
+    const SHOWS = M.A.count_groups ? D.groups.map((g) => g.key).filter((k) => k.startsWith(M.A.count_groups)) : [];   // every show area.yaml lists
     const showName = SHOWS.map((k) => (D.groups.find((g) => g.key === k) || {}).label || k);
     const groups = new Map(), first = new Map(), all = new Map();   // all: every item of the group, with a count or not
     for (let i = 0; i < N; i++) {
       const s = SER[M.SE[i]].stream;
       SRCI[i] = s;
       let g = null;
-      if (s === 0 || s === 1 || s === 3) g = 'se' + M.SE[i];
-      else if (s === 5) { const b = SHOWS.findIndex((k) => bit(k) != null && (M.MASK[i] & (1 << bit(k)))); if (b >= 0) g = 'pod' + b; }
+      if (ranked(s, 'series')) g = 'se' + M.SE[i];
+      else if (ranked(s, 'group')) { const b = SHOWS.findIndex((k) => bit(k) != null && (M.MASK[i] & (1 << bit(k)))); if (b >= 0) g = 'pod' + b; }
       if (g != null) all.set(g, (all.get(g) || 0) + 1);
       if (g == null || M.SG[i] == null) continue;
       if (!groups.has(g)) { groups.set(g, []); first.set(g, i); }
@@ -90,7 +94,7 @@ const PICKS = (() => {
     for (const [g, list] of groups) {
       const gi = gNames.length, i0 = first.get(g);
       let name = g.startsWith('pod') ? showName[+g.slice(3)] : SER[+g.slice(2)].name;
-      if (SRCI[i0] === 0) for (const [k, pre] of EVENT_BY) if (bit(k) != null && (M.MASK[i0] & (1 << bit(k)))) { name = pre + name; break; }
+      for (const [k, pre] of EVENT_BY) if (bit(k) != null && (M.MASK[i0] & (1 << bit(k)))) { name = pre + name; break; }
       gNames.push(name); gAll.push(all.get(g));
       const sigs = list.map((i) => M.SG[i]).sort((a, b) => b - a);
       for (const i of list) {
@@ -102,11 +106,9 @@ const PICKS = (() => {
     const kc = SRC.map(() => []), KN = SRC.map(() => 0);
     for (let i = 0; i < N; i++) { if (M.TW[i]) continue; KN[SRCI[i]]++; if (M.SG[i] > 0) kc[SRCI[i]].push(M.SG[i]); }
     const KC = kc.map((a) => Float64Array.from(a).sort());
-    M.picks = { SRCI, GRP, RK, RGN, gNames, gAll, KC, KN };
+    M.picks = { SRCI, GRP, RK, RGN, gNames, gAll, KC, KN, SRC, KINDS, VERB, SIDE_KEY, WITH, countWords };
     return M.picks;
   }
-
-  const sideOfSrc = (s) => (s === 1 || s === 2 ? 'research' : 'builders');
 
   /* how many of a place's top phrases (its phrases list: [phrase, count, lift], best first) work v carries, and which;
      a paper with a preprint carries both items' phrases */
@@ -127,7 +129,7 @@ const PICKS = (() => {
      opts.same(a, b) -> true for two works whose texts are SAME or closer (no opts.same: only titles are compared).
      opts.alsoOut(v) -> true for a work that is out on a second count; a region passes the farthest fifth of the
      work's own cluster.
-     opts.share -> the share of research among the works (default: counted here from the works).
+     opts.share -> the first side's share (research) of the works (default: counted here from the works).
      opts.noun -> what a whole set is called: 'region' gives "in this region" (default 'place'). Words only.
      opts.here -> for a set that is not a whole place (a box, a phrase, works under a sources filter): the words for
      it, as in "Most upvoted Hacker News story in this box". Words only.
@@ -137,7 +139,7 @@ const PICKS = (() => {
      'most', 'smaller group', 'closest', 'new and strong', 'new here' or 'fill'; rank and of are the work's place
      among the counted works of its kind in the set. */
   function picksFor(M, ids, n = MAX, opts = {}) {
-    const P = prepare(M);
+    const P = prepare(M), { SRC, KINDS, VERB, WITH, countWords } = P, [ONE, MANY] = M.A.item, sideOfSrc = (s) => P.SIDE_KEY[s];
     const works = CA.worksOf(M, ids).filter((v) => !M.TW[v]);
     if (!works.length || n <= 0) return [];
     if (typeof opts.centre !== 'function') throw new Error('picksFor needs opts.centre');
@@ -160,16 +162,16 @@ const PICKS = (() => {
     for (const k of kinds.values()) { k.cnt.sort((a, b) => M.SG[b] - M.SG[a] || byFit(a, b)); k.byFit = k.all.slice().sort(byFit); }
     const order = [...kinds.values()].sort((a, b) => b.all.length - a.all.length || a.s - b.s);
     const rank = (v) => 1 + kinds.get(P.SRCI[v]).cnt.filter((w) => M.SG[w] > M.SG[v]).length;
-    const share = opts.share != null ? opts.share : works.filter((v) => sideOfSrc(P.SRCI[v]) === 'research').length / works.length;
-    const big = share > 0.5 ? 'research' : 'builders', small = big === 'research' ? 'builders' : 'research';
+    const share = opts.share != null ? opts.share : works.filter((v) => M.SIDE[v] === 0).length / works.length;
+    const [A0, A1] = M.TWO ? M.A.sides.map((s) => s.key) : [null, null], big = share > 0.5 ? A0 : A1, small = big === A0 ? A1 : A0;   // no sides: no group to hold a turn for
     // the words for the set and for its middle
     const NOUN = opts.noun || 'place', here = opts.here || '', own = !!opts.own;
     const IN = here || 'in this ' + NOUN, HERE = here || 'here';
     const MID = own ? 'its place\'s middle' : 'this ' + NOUN + '\'s middle';
-    const these = / these works$/.test(here);
-    const worksOf = (m) => (!here ? null : 'the ' + (these ? intS(m) + ' of these works' : intS(m) + ' works ' + here));   // "the 15 works in this box", "the 15 of these works"
-    const onlyWork = !here ? null : 'the only ' + (these ? 'one of these works' : 'work ' + here);
-    const oneOf = (m) => (!here ? 'one of its ' + intS(m) + ' works' : these ? 'one of ' + intS(m) + ' of these works' : 'one of the ' + intS(m) + ' works ' + here);   // "one of its 39 works", "one of 39 of these works"
+    const these = here.endsWith(' these ' + MANY);
+    const worksOf = (m) => (!here ? null : 'the ' + (these ? intS(m) + ' of these ' + MANY : intS(m) + ' ' + MANY + ' ' + here));   // "the 15 works in this box", "the 15 of these works"
+    const onlyWork = !here ? null : 'the only ' + (these ? 'one of these ' + MANY : ONE + ' ' + here);
+    const oneOf = (m) => (!here ? 'one of its ' + intS(m) + ' ' + MANY : these ? 'one of ' + intS(m) + ' of these ' + MANY : 'one of the ' + intS(m) + ' ' + MANY + ' ' + here);   // "one of its 39 works", "one of 39 of these works"
     // the month a line names is the work's own month, the one its row shows. A paper with an earlier preprint is new by
     // the preprint's month (M.MP, never later than its own), so a line counts works "first out since" a month.
     const monthOf = (v) => { const [y, m] = M.D.meta.months[M.MO[v]].split('-'); return MONTHS[+m - 1].slice(0, 3) + ' ' + y; };
@@ -213,7 +215,7 @@ const PICKS = (() => {
     const byCnt = (a, b) => b.cnt.length - a.cnt.length || a.s - b.s;
     const counted = (min, group) => order.filter((k) => k.cnt.length >= min && !used.has(k.s) && (!group || sideOfSrc(k.s) === group)).sort(byCnt);
     most(counted(COUNTED, big), 'most');
-    if (Math.min(share, 1 - share) >= SMALL_SHARE) {
+    if (M.TWO && Math.min(share, 1 - share) >= SMALL_SHARE) {
       if (!most(counted(1, small), 'smaller group') && !full()) {
         const k = order.find((x) => sideOfSrc(x.s) === small), v = k && k.byFit[0];
         if (v != null && free(v)) {
@@ -240,14 +242,14 @@ const PICKS = (() => {
       // one line: at most LINE characters. Two phrases that would run past it give way to the first, "among them"
       closeLine = (v, pos) => {
         const n = (two ? 'two' : 'one') + ' or more ';
-        const head = m === 1 ? 'Closest to what this ' + NOUN + ' is about: ' + (onlyWork || 'the only work here') + ' that carries ' + n + 'of its top phrases ('
-          : (pos === 1 ? 'Closest' : ord(pos) + ' closest') + ' to this ' + NOUN + '\'s middle of ' + (worksOf(m) || 'the ' + intS(m) + ' works here') + ' with ' + n + 'top phrases (';
+        const head = m === 1 ? 'Closest to what this ' + NOUN + ' is about: ' + (onlyWork || 'the only ' + ONE + ' here') + ' that carries ' + n + 'of its top phrases ('
+          : (pos === 1 ? 'Closest' : ord(pos) + ' closest') + ' to this ' + NOUN + '\'s middle of ' + (worksOf(m) || 'the ' + intS(m) + ' ' + MANY + ' here') + ' with ' + n + 'top phrases (';
         const nm = named(v), line = head + (two && nm.length === 1 ? 'among them ' : '') + nm.join(', ') + ').';
         return line.length > LINE && nm.length > 1 ? head + 'among them ' + nm[0] + ').' : line;
       };
       const held = cands.length ? picked(cands[0]) : null;
       // a set cut down by a filter or a phrase: the pick is the closest of those works, not of the whole place
-      if (held) held.tails.push(' Also the closest' + (!here ? '' : these ? ' of these works' : ' ' + here) + ' to what this ' + NOUN + ' is about.');
+      if (held) held.tails.push(' Also the closest' + (!here ? '' : these ? ' of these ' + MANY : ' ' + here) + ' to what this ' + NOUN + ' is about.');
       else if (!full()) { const v = cands.find(free); if (v != null) { const pos = cands.indexOf(v) + 1; take(v, 'closest', () => closeLine(v, pos)); } }
     }
 
@@ -273,7 +275,7 @@ const PICKS = (() => {
             if (w != null) {
               // the recent work nearest the middle that is free; its line says it is new, and of how many
               const since = MONTHS[+M.D.meta.months[Math.max(0, from)].split('-')[1] - 1];
-              take(w, 'new here', () => 'New here (' + monthOf(w) + '): ' + (cand.length === 1 ? onlyWork || 'this ' + NOUN + '\'s only work' : oneOf(cand.length)) + ' out since ' + since + '.' + noCount(w));
+              take(w, 'new here', () => 'New here (' + monthOf(w) + '): ' + (cand.length === 1 ? onlyWork || 'this ' + NOUN + '\'s only ' + ONE : oneOf(cand.length)) + ' out since ' + since + '.' + noCount(w));
             }
           }
         }
@@ -312,6 +314,6 @@ const PICKS = (() => {
       topic: (v, M) => topicCount(M, M.D.clusters[M.C[v]].phrases, v), same: sameU32 ? (a, b) => same.has(a + ':' + b) : null };
   };
 
-  return { prepare, picksFor, fromArrays, topicCount, normTitle, RULE, SRC, KINDS,
+  return { prepare, picksFor, fromArrays, topicCount, normTitle, RULE, fill,
     MIN, MAX, MIN_FIT, TOPIC, NN, NEAR_WIDE, SAME, COUNTED, SMALL_SHARE, THIRD_KIND, TOP_N, MIDDLE, TWO_MIN, SHOWN, RECENT, STRONG, DEEP };
 })();

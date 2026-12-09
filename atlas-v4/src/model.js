@@ -8,15 +8,20 @@ const CA = (() => {
   function stemsOf(key) { return new Set(String(key).toLowerCase().split(/[\s\-/]+/).filter(Boolean).map((w) => w.slice(0, 5))); }
 
   /* ---------- the model: columns decoded once ----------
-     A work is a venue paper with its arXiv preprint (one dot, indexed by the paper), or any other item. */
+     A work is a venue paper with its arXiv preprint (one dot, indexed by the paper), or any other item.
+     D.meta.page holds the area's words and shape (which side each lens is on, what its counts count): an area's data
+     carries its own (atlas-v4/area_words.py); the AI discourse area's are atlas-v4/area.json, set by the page (data.js)
+     and by scripts/launch/atlas_node.mjs. */
   function model(D) {
+    const A = D.meta.page;
+    if (!A) throw new Error('the data has no page words (meta.page; the AI discourse area has them in atlas-v4/area.json)');
     const IT = D.items, N = IT.id.length, K = D.clusters.length, NM = D.meta.months.length, WV = D.meta.weights;
     const X = new Float64Array(N), Y = new Float64Array(N), C = new Int16Array(N), L = new Uint8Array(N), MO = new Uint8Array(N),
-      SE = new Uint16Array(N), MASK = new Int32Array(N), WC = new Uint8Array(N), WT = new Float64Array(N), STR = new Uint8Array(N);
+      SE = new Uint16Array(N), MASK = new Int32Array(N), WC = new Uint8Array(N), WT = new Float64Array(N), STR = new Uint8Array(N), SIDE = new Uint8Array(N);
     for (let i = 0; i < N; i++) {
       X[i] = IT.x[i] / 1e4; Y[i] = IT.y[i] / 1e4; C[i] = IT.c[i]; L[i] = IT.l[i]; MO[i] = IT.mo[i]; SE[i] = IT.se[i]; MASK[i] = IT.m[i];
       WC[i] = IT.w[i] & 3; WT[i] = WV[WC[i]];
-      STR[i] = L[i] === 0 ? 0 : L[i] === 1 ? (WC[i] === 1 ? 1 : 2) : L[i] + 1;
+      STR[i] = D.series[SE[i]].stream; SIDE[i] = A.kinds[L[i]].side;
     }
     const TW = new Uint8Array(N), TWON = new Int32Array(N).fill(-1), TWOF = new Int32Array(N).fill(-1);
     for (const [t, v] of D.twins) { TW[t] = 1; TWON[v] = t; TWOF[t] = v; }
@@ -39,13 +44,15 @@ const CA = (() => {
       WPH.set(v, a);
     }
     const M = {
-      D,                  // the data as loaded (atlas.v1.json)
+      D, A,               // the data as loaded (atlas.v1.json); the area's words and shape (meta.page)
+      TWO: A.sides.length === 2,   // does the area compare two sides?
       N, K, NM, V,        // counts: items, clusters, months, phrases in the vocabulary
       X, Y,               // an item's place on the map, 0..1
-      C, L,               // its cluster; its lens (0 talks, 1 research, 2 Hacker News, 3 YC, 4 podcasts)
+      C, L,               // its cluster; its lens, by its place in D.lenses (here: 0 talks, 1 research, 2 Hacker News, 3 YC, 4 podcasts)
       MO, MP,             // its month; the pooled month (a venue paper with a preprint: the earlier of the two)
       SE, MASK,           // its series (a venue and year, an event, a show); the bit mask of its groups
-      WC, WT, STR,        // its weight class and weight (Research and Builders pooled); its stream (0 talks, 1 venue, 2 arXiv, 3 HN, 4 YC, 5 podcasts)
+      WC, WT, STR,        // its weight class and weight (Research and Builders pooled); its stream, by its place in D.streams (here: 0 talks, 1 venue, 2 arXiv, 3 HN, 4 YC, 5 podcasts)
+      SIDE,               // its side: 0 the first (Researchers), 1 the second; 0 for all where the area has no two sides
       TW, TWON, TWOF,     // 1 for a preprint folded into its paper; the paper's preprint (or -1); the preprint's paper (or -1)
       off, flat,          // the phrases of item i: flat[off[i] .. off[i + 1]]
       pn, pitems,         // the items carrying phrase t: pitems[pn[t] .. pn[t + 1]]
@@ -63,7 +70,8 @@ const CA = (() => {
     const RK = new Int32Array(M.N), RGN = new Int32Array(M.N), by = new Map();
     for (let i = 0; i < M.N; i++) {
       const s = M.D.series[M.SE[i]].stream;
-      if (!(s === 0 || s === 1 || s === 3) || M.SG[i] == null) continue;
+      const c = M.A.streams[s].count;
+      if (!c || c.rank !== 'series' || M.SG[i] == null) continue;
       if (!by.has(M.SE[i])) by.set(M.SE[i], []);
       by.get(M.SE[i]).push(i);
     }
@@ -122,14 +130,14 @@ const CA = (() => {
   function decayWeights(NM, h) { const a = new Float64Array(NM); for (let m = 0; m < NM; m++) a[m] = Math.pow(2, -(NM - 1 - m) / h); return a; }
   /* works per lens per month, each at its first public appearance; with a set, only its works */
   function monthWorks(M, lm) {
-    const out = Array.from({ length: 5 }, () => new Array(M.NM).fill(0));
+    const out = Array.from({ length: M.D.lenses.length }, () => new Array(M.NM).fill(0));
     for (let v = 0; v < M.N; v++) if (!M.TW[v] && (!lm || dotLit(M, lm, v))) out[M.L[v]][M.MP[v]]++;
     return out;
   }
 
   /* ---------- what a box holds in a window: every item in its own series at its own month ---------- */
   function boxStats(M, B, w, mw) {
-    const n = new Float64Array(6), stTot = new Float64Array(6), nRaw = new Int32Array(6), inside = [];
+    const SN = M.A.streams.length, n = new Float64Array(SN), stTot = new Float64Array(SN), nRaw = new Int32Array(SN), inside = [];
     for (let i = 0; i < M.N; i++) {
       if (!inW(M.MO[i], w)) continue;
       const s = M.STR[i], a = mw ? mw[M.MO[i]] : 1;
@@ -168,22 +176,24 @@ const CA = (() => {
     }
     return res;
   }
-  /* the box finding, by code: which source is over-represented, the box's share of the map in 2025 against 2026, and a
+  /* the box finding, by code: which source is over-represented, the box's share of the map in the window's last calendar year against the one before (2025 and 2026 here), and a
      bridge (a distinct phrase whose works outside the box gather in another region) */
   const FIND_MIN = 10, BRIDGE_LIFT = 1.5;
   function boxFinding(M, S, B, w, mw, terms) {
-    const wm = (m) => (mw ? mw[m] : 1), yEnd = 11;
+    const wm = (m) => (mw ? mw[m] : 1), mo = M.D.meta.months, y2 = mo[M.NM - 1].slice(0, 4), y1 = String(+y2 - 1);
+    const yEnd = mo.findIndex((x) => x.slice(0, 4) === y2) - 1, yFrom = Math.max(0, mo.findIndex((x) => x.slice(0, 4) === y1));   // the months of the year before: yFrom to yEnd (none when the data is one year)
     let Wall = 0, Wbox = 0;
-    const yr = { a25: 0, b25: 0, a26: 0, b26: 0 };
+    const yr = { a25: 0, b25: 0, a26: 0, b26: 0, y1, y2 };
     for (let i = 0; i < M.N; i++) {
       if (!M.WT[i]) continue;
       const m = M.MP[i], inb = inBox(M.X[i], M.Y[i], B), wt = M.WT[i];
       if (inW(m, w)) { const a = wt * wm(m); Wall += a; if (inb) Wbox += a; }
+      if (m < yFrom) continue;
       if (m <= yEnd) { yr.a25 += wt; if (inb) yr.b25 += wt; } else { yr.a26 += wt; if (inb) yr.b26 += wt; }
     }
     const boxShare = Wall ? Wbox / Wall : 0;
     const streams = [];
-    for (let j = 0; j < 6; j++) if (S.stTot[j] > 0) streams.push({ j, n: S.n[j], N: S.stTot[j], nRaw: S.nRaw[j], ratio: boxShare ? (S.n[j] / S.stTot[j]) / boxShare : 0 });
+    for (let j = 0; j < S.stTot.length; j++) if (S.stTot[j] > 0) streams.push({ j, n: S.n[j], N: S.stTot[j], nRaw: S.nRaw[j], ratio: boxShare ? (S.n[j] / S.stTot[j]) / boxShare : 0 });
     const elig = streams.filter((r) => r.nRaw >= FIND_MIN);
     const over = elig.length ? elig.reduce((a, b) => (b.ratio > a.ratio ? b : a)) : null;
     const under = elig.length ? elig.reduce((a, b) => (b.ratio < a.ratio ? b : a)) : null;
@@ -327,7 +337,7 @@ const CA = (() => {
     const months = new Array(M.NM).fill(0);
     for (let v = 0; v < M.N; v++) {
       if (M.TW[v] || (lm && !lm[v])) continue;
-      const inw = mw ? true : dotInW(M, v, w), a = mw ? mw[M.MP[v]] : 1, res = M.L[v] === 1;
+      const inw = mw ? true : dotInW(M, v, w), a = mw ? mw[M.MP[v]] : 1, res = M.SIDE[v] === 0;
       if (inw) { mapN += a; if (res) mapR += a; }
       if (fm && !fm[v]) continue;
       nAll++; months[M.MP[v]]++;

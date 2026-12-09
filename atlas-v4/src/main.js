@@ -15,8 +15,10 @@ $('jig-open').setAttribute('aria-pressed', String(st.jig)); $('intro').dataset.o
 buildJig(); paintTM();
 /* the intro (page.html): the map's title, its time span (build.py), the two groups with their dot colour, name and count,
    a key of the marks and the controls as key and verb. The controls are a finger's on a touch screen */
-$('intro-sides').replaceChildren(...[[1, 'talks, Hacker News, YC, podcasts'], [0, 'papers and preprints']].map(([k, what]) =>
-  E('div', { class: 'sd' }, E('i', { style: { background: COL.side[k] } }), E('span', { class: 'nm', text: SIDE_NAME[k] }), E('b', { text: int(SIDE_WORKS[k]) }), E('span', { class: 'what', text: what }))));
+/* an area with no two sides names its kinds there instead, at most four */
+const introRow = (k, name, n, what) => E('div', { class: 'sd' }, E('i', { style: { background: COL.side[k] } }), E('span', { class: 'nm', text: name }), E('b', { text: int(n) }), E('span', { class: 'what', text: what || '' }));
+$('intro-sides').replaceChildren(...(TWO ? AREA.sides_order.map((k) => introRow(k, SIDE_NAME[k], SIDE_WORKS[k], AREA.sides[k].what))
+  : KIND_ORDER.map((l) => [l, ORDER.reduce((n, i) => n + (M.L[i] === l ? 1 : 0), 0)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l, n]) => introRow(0, KIND_NAME[l], n))));
 $('how-to').replaceChildren(...(matchMedia('(pointer: coarse)').matches
   ? [['Drag', 'pan'], ['Pinch', 'zoom'], ['Tap', 'a phrase'], ['Hold', 'lens']]
   : [['Drag', 'pan'], ['Scroll', 'zoom'], ['Click', 'a phrase'], ['Shift|Drag', 'a box'], ['L', 'lens']]).map(([k, verb]) =>

@@ -10,6 +10,7 @@ if (/document\.|window\.|getComputedStyle/.test(block)) throw new Error('the mod
 const CA = new Function(block + '\nreturn CA;')();
 const D = JSON.parse(fs.readFileSync(path.join(v4, 'atlas.v1.json'), 'utf8'));
 if (D.version !== 'atlas.v1') throw new Error('not atlas.v1');
+D.meta.page ||= JSON.parse(fs.readFileSync(path.join(v4, 'area.json'), 'utf8'));
 const cases = JSON.parse(fs.readFileSync(path.join(v4, '..', 'atlas-v3', 'checks', 'cases.json'), 'utf8'));
 const t0 = Date.now(), M = CA.model(D), r9 = (x) => Math.round(x * 1e9) / 1e9, byRank = CA.byRank(M);
 const out = { boxes: [], ranks: {}, months: {}, order: {}, decay: [], finding: [] };

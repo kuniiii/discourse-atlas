@@ -29,7 +29,7 @@ function renderPanel(keepScroll) {
       PLACE_PAGES ? E('a', { class: 'foot-link', id: 'foot-places', href: 'p/', text: 'Every place, as text' }) : null,
       METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Methodology' })
         : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Methodology', onclick: (ev) => { ev.preventDefault(); showAbout('how-h'); } }),   // a build without the method page: the About tab's part on it
-      E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies')));
+      AREA.maker ? E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies') : AREA.made_by ? E('p', { class: 'foot-maker', text: 'Made by ' + AREA.made_by }) : null));
   }
   scrollEl.replaceChildren(...parts);
   if (keepScroll) scrollEl.scrollTop = scroll;
@@ -122,7 +122,7 @@ const tagCount = (S, short) => {
      named in its chip */
   return (S.n ? fmtW(S.n) + ' of ' + int(S.nAll) : 'None of ' + int(S.nAll)) + (phone() || short ? '' : w(S.nAll) + ' in ' + winShort(st.win));
 };
-const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(Math.floor(st.win[0] / 3)) : timeOn() ? winText(st.win) : 'All time');
+const timeLabel = () => (TM.tm === 'decay' ? 'Recency, ' + TM.hl + ' mo half-life' : TM.tm === 'q' ? qName(qOf(st.win[0])) : timeOn() ? winText(st.win) : 'All time');
 const lensWords = () => (lensOn() ? srcWords() + ' only' : '');
 /* the filters that are on, in a visitor's words ("this time range and these sources"); '' with none */
 const filtWords = () => [timeOn() ? 'this time range' : '', lensOn() ? 'these sources' : ''].filter(Boolean).join(' and ');
@@ -130,12 +130,12 @@ const wTag = () => (weighted() ? E('span', { class: 'wtag', title: 'Each work we
 /* the lean: within 5 points of the whole map in the same window is "about as common" */
 function leanText(S) {
   const r = S.share, m = S.mapShare;
-  if (!S.n) return '';
-  if (Math.abs(r - m) < 0.05) return 'Researchers hold about the same share here as on the whole map (' + fmt.pc(r) + ' against ' + fmt.pc(m) + ').';   // kept short: a place's first screen has a word budget (checks/j1.mjs)
+  if (!S.n || !TWO) return '';
+  if (Math.abs(r - m) < 0.05) return fill(AREA.lean_same, { side: SIDE_WORDS[0], Side: SIDE_NAME[0], a: fmt.pc(r), b: fmt.pc(m) });   // kept short: a place's first screen has a word budget (checks/j1.mjs)
   const res = r > m, a = res ? r : 1 - r, b = res ? m : 1 - m;
   /* "lean", not "lead": the share is set against the whole map's, so the group that leans here can still be the
      fewer (a time range or a source filter can move the map's share far from half) */
-  return (res ? 'Researchers lean' : 'AI builders lean') + ' here: ' + fmt.pc(a) + ' of these works, against ' + fmt.pc(b) + ' on the whole map.';
+  return fill(AREA.lean, { side: SIDE_WORDS[res ? 0 : 1], Side: SIDE_NAME[res ? 0 : 1], a: fmt.pc(a), b: fmt.pc(b) });
 }
 /* the what's works outside the where, by region, under the filters */
 function elsewhere(f) {
@@ -152,13 +152,14 @@ function elsewhere(f) {
   });
 }
 function sidesBar(S) {
+  if (!TWO) return '';   // one side: nothing to compare
   const r = S.share, m = S.mapShare;
   /* a sources filter that keeps one group: a 100 to 0 bar says nothing, one line names what the filter keeps */
   if (lensOn() && S.mapN && (m === 0 || m === 1)) return E('p', { class: 'small', id: 'fx-sides', text: 'The sources filter keeps ' + lensWords() + '.' });
   /* what the bar and its mark mean, for a screen reader and on hover: the header numbers and the lean sentence carry it on screen */
-  const barWords = 'By researchers ' + fmt.pc(r) + ' of these works; the mark is the whole map' + (timeOn() ? ' in the same time range' : '') + ', ' + fmt.pc(m) + ' by researchers';
+  const by = AREA.by + ' ' + SIDE_WORDS[0], barWords = by.charAt(0).toUpperCase() + by.slice(1) + ' ' + fmt.pc(r) + ' of these works; the mark is the whole map' + (timeOn() ? ' in the same time range' : '') + ', ' + fmt.pc(m) + ' ' + by;
   return E('div', { class: 'fx-sides', id: 'fx-sides' },
-    E('div', { class: 'rw' }, E('span', null, E('b', { text: 'Researchers ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: 'AI builders ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
+    E('div', { class: 'rw' }, E('span', null, E('b', { text: SIDE_NAME[0] + ' ' + fmt.pc(r) }), ' ', E('span', { class: 'mono', text: fmtW(S.r) })), E('span', null, E('b', { text: SIDE_NAME[1] + ' ' + fmt.pc(1 - r) }), ' ', E('span', { class: 'mono', text: fmtW(S.b) }))),
     E('div', { class: 'fx-bar', role: 'img', 'aria-label': barWords, title: barWords },
       E('span', { style: { width: (100 * r).toFixed(2) + '%', background: COL.side[0] } }), E('span', { style: { flex: '1', background: COL.side[1] } }), E('i', { style: { left: (100 * m).toFixed(2) + '%' } })));
 }
@@ -231,7 +232,7 @@ function boxFindingSents(B) {
   if (S.nItems === 0) return out;
   if (F.over && F.over.ratio >= 1.25) out.push(cap(SUNIT[F.over.j]) + ' are ' + x(F.over.ratio) + ' times as common here as across the map' + (F.under && F.under.ratio <= 0.8 ? ', ' + SUNIT[F.under.j] + ' ' + x(1 / F.under.ratio) + ' times less.' : '.'));
   const y = F.yr, r = y.s25 ? y.s26 / y.s25 : 0;
-  if (y.s25 && y.s26) out.push(r >= 1.1 ? 'Its share of the map rose from ' + fmt.pct(y.s25) + ' in 2025 to ' + fmt.pct(y.s26) + ' in 2026.' : r <= 1 / 1.1 ? 'Its share of the map fell from ' + fmt.pct(y.s25) + ' in 2025 to ' + fmt.pct(y.s26) + ' in 2026.' : 'Its share of the map held at about ' + fmt.pct(y.s26) + ' from 2025 to 2026.');
+  if (y.s25 && y.s26) out.push(r >= 1.1 ? 'Its share of the map rose from ' + fmt.pct(y.s25) + ' in ' + y.y1 + ' to ' + fmt.pct(y.s26) + ' in ' + y.y2 + '.' : r <= 1 / 1.1 ? 'Its share of the map fell from ' + fmt.pct(y.s25) + ' in ' + y.y1 + ' to ' + fmt.pct(y.s26) + ' in ' + y.y2 + '.' : 'Its share of the map held at about ' + fmt.pct(y.s26) + ' from ' + y.y1 + ' to ' + y.y2 + '.');
   if (F.bridge) out.push('It shares “' + phDisp(F.bridge.t) + '” with ' + REG[F.bridge.r].name + ', which holds ' + fmtW(F.bridge.n) + ' of the phrase’s ' + fmtW(F.bridge.tot) + ' works outside the box.');
   return out;
 }
@@ -297,7 +298,7 @@ function viewParts(f) {
     E('ul', { class: 'items', id: 'fx-view-list' }, shownG.map((G) => E('li', { class: 'item pick view-place', dataset: { id: M.ID[G.best] } },
       E('button', { type: 'button', class: 'vp-name', title: 'Open ' + (whole ? 'the region' : 'the place'), onclick: () => openPlace(whole ? 'r' : 'c', G.g, 'panel') }, E('span', { text: whole ? REG[G.g].name : CL[G.g].name }), E('span', { class: 'mono sub', text: ' ' + fmtW(G.n) + (whole ? '' : ' in view') })),
       E('span', { class: 'side-dot', style: { background: COL.side[sideOf(G.best)] }, title: SIDE_NAME[sideOf(G.best)] }),
-      E('a', { class: 'item-title', href: urlOf(G.best), target: '_blank', rel: 'noopener', text: titleOf(G.best) }),
+      titleLink(G.best, null, titleOf(G.best)),
       E('div', { class: 'pick-why', text: [D.sources[IT.s[G.best]] || '', fmt.day(M.DT[G.best]), signalText(G.best)].filter(Boolean).join(' · ') })))),
     E('p', { class: 'small', text: (whole ? 'Each region with the work nearest its middle on the map; the most works first.' : 'Each place with the work in view nearest its middle on the map; the most works in view first.') + ' ' + (touchy() ? 'Tap' : 'Click') + ' a name to open it.' })));
   if (!whole) {
@@ -352,9 +353,9 @@ function renderFocus() {
   const works = panelWorks(f), shown = st.open.fx || 8;
   /* with picks, the long list waits behind one button */
   if (!works.length) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('p', { class: 'empty', text: 'No works to list' + (filtWords() ? ' with ' + filtWords() : '') + '.' })));   // no "All 0 works" button
-  else if (picks && !st.open.all) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('button', { class: 'btn more', type: 'button', id: 'fx-all', text: 'All ' + fmtW(works.length) + (works.length === 1 ? ' work' : ' works') + ', most viewed, cited or upvoted first', onclick: () => { st.open.all = true; renderPanel(true); } })));
-  else secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works, most viewed, cited or upvoted first', E('span', { class: 'mono sub', text: fmtW(works.length) })),
-    E('p', { class: 'small', text: 'Ranked within their own group (views within a talk event, citations within a venue and year, points on Hacker News); arXiv, YC and podcasts newest first. ' + (timeOn() ? winText(st.win) + '.' : 'All months.') }),
+  else if (picks && !st.open.all) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('button', { class: 'btn more', type: 'button', id: 'fx-all', text: 'All ' + fmtW(works.length) + (works.length === 1 ? ' work' : ' works') + ', ' + AREA.sorted, onclick: () => { st.open.all = true; renderPanel(true); } })));
+  else secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works, ' + AREA.sorted, E('span', { class: 'mono sub', text: fmtW(works.length) })),
+    E('p', { class: 'small', text: AREA.rank_note + ' ' + (timeOn() ? winText(st.win) + '.' : 'All months.') }),
     E('ul', { class: 'items', id: 'fx-items' }, works.slice(0, shown).map((i) => itemRow(i))),
     works.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: works.length - shown <= 12 ? 'Show the last ' + int(works.length - shown) : 'Show 12 more of ' + int(works.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
   if (isEmpty(f) && COMPASS) secs.push(E('section', { class: 'sec' }, E('p', { class: 'eyebrow', text: 'Or ask the Jev compass' }),
@@ -389,40 +390,39 @@ function aboutParts() {
   const num = (re, t, d) => { const m = re.exec(t || ''); return m ? m[1] : d; };
   const dims = num(/UMAP (\d+)D/, MT.clusters, 'more'), nb = num(/n_neighbors (\d+)/, MT.layout, null);
   const model = String(MT.model || '').split('/').pop();
-  /* the six sources: the researchers' two in their colour, the AI builders' four in theirs, each as wide as its count */
-  const SRC = { talks: ['talks', 1], venue: ['papers', 0], arxiv: ['preprints', 0], news: ['HN', 1], yc: ['YC', 1], podcasts: ['podcasts', 1] };
-  const srcs = (D.streams || []).map((k, j) => ({ k, n: (MT.stream_n || [])[j] || 0, name: (SRC[k] || [k])[0], side: (SRC[k] || [0, 1])[1] }))
+  /* the sources, each as wide as its count: one side's in its colour, then the other's (here the researchers' two, the AI builders' four) */
+  const A = AREA.about, srcs = STREAM.map((s, j) => ({ k: s.key, n: (MT.stream_n || [])[j] || 0, name: s.short, side: AREA.kinds[s.kind].side })).filter((x) => x.n)
     .sort((x, y) => x.side - y.side || y.n - x.n);
   const total = srcs.reduce((t, x) => t + x.n, 0);
-  const shade = (x) => { const same = srcs.filter((y) => y.side === x.side); return 1 - 0.18 * same.indexOf(x); };
-  const ph = [['Paper', phAvg(1)], ['Preprint', phAvg(2)], ['Hacker News story', phAvg(3)]], phMax = Math.max(...ph.map((r) => r[1]));
+  const shade = (x) => { const same = srcs.filter((y) => y.side === x.side); return Math.max(0.2, 1 - 0.18 * same.indexOf(x)); };
+  const ph = (A.lengths || []).map(([name, j]) => [name, phAvg(j)]), phMax = Math.max(...ph.map((r) => r[1]));
   const glyph = (cls, kids) => E('dt', null, E('span', { class: cls }, ...kids));
   return [
-    PK ? startParts() : null,
+    PK || MT.area ? startParts() : null,
     sec('onmap-h', 'Read the map',
       E('dl', { class: 'marks' },
-        glyph('g-dots', [E('i', { class: 'g-b' }), E('i', { class: 'g-r' }), E('i', { class: 'g-b' })]), E('dd', null, E('b', { text: 'A dot' }), ' is one work: a paper, a preprint, a talk, a Hacker News story, a YC company or a podcast episode. Near means similar text.'),
+        glyph('g-dots', [E('i', { class: TWO ? 'g-b' : 'g-r' }), E('i', { class: 'g-r' }), E('i', { class: TWO ? 'g-b' : 'g-r' })]), E('dd', null, E('b', { text: 'A dot' }), A.dot),
         glyph('g-ph', ['agents']), E('dd', null, E('b', { text: 'A phrase' }), ' from the works’ text, set where its works crowd. More come up as you zoom in.'),
         glyph('g-reg', ['REGION']), E('dd', null, E('b', { text: 'A region' }), ', ', String(REG.length), ' in all, holds works with related text. Zoom in for its ', String(CL.length), ' places.'),
         E('dt', null, E('span', { class: 'g-fog' })), E('dd', null, E('b', { text: 'Fog' }), ' is where works are dense.'))),
     sec('how-h', 'How it is made',
       E('ol', { class: 'steps' },
-        E('li', null, E('span', null, E('b', { text: 'Gather' }), ' ' + int(total) + ' records from six sources.',
+        E('li', null, E('span', null, E('b', { text: 'Gather' }), ' ' + int(total) + ' records from ' + A.sources + '.',
           E('span', { class: 'srcbar', 'aria-hidden': 'true' }, srcs.map((x) => E('i', { style: { flexGrow: String(x.n), background: COL.side[x.side], opacity: String(shade(x)) } }))),
           E('span', { class: 'srcleg' }, srcs.map((x) => E('span', null, E('b', { text: int(x.n) }), ' ' + x.name))),
-          E('span', { class: 'm', text: int(MT.twins_n || 0) + ' papers and their preprints count once: ' + int(MT.works) + ' dots.' }))),
-        E('li', null, E('span', null, E('b', { text: 'Read' }), ' each work’s full text and turn it into a vector with ', E('code', { text: model }), '.')),
+          MT.twins_n ? E('span', { class: 'm', text: int(MT.twins_n || 0) + ' papers and their preprints count once: ' + int(MT.works) + ' dots.' }) : null)),
+        E('li', null, E('span', null, E('b', { text: 'Read' }), A.read, E('code', { text: model }), '.')),
         E('li', null, E('span', null, E('b', { text: 'Place' }), ' the works in two dimensions with UMAP' + (nb ? ' (cosine distance, ' + nb + ' neighbours)' : '') + '.')),
         E('li', null, E('span', null, E('b', { text: 'Group' }), ' them with Ward clustering in ' + dims + ' UMAP dimensions, cut at ' + REG.length + ' regions and ' + CL.length + ' places.')),
-        E('li', null, E('span', null, E('b', { text: 'Find phrases' }), ': noun phrases from spaCy, each set where its works crowd.'))),
+        E('li', null, E('span', null, E('b', { text: 'Find phrases' }), A.phrases))),
       METHOD_PAGE ? P('Every step in detail, with the numbers behind it: ', E('a', { href: METHOD_PAGE, text: 'the Methodology page' }), '.') : null),
     sec('about-h', 'What it cannot show',
       E('div', { class: 'cav' },
         E('p', null, E('b', { text: 'Exact borders.' }), ' ' + int(MT.works - MT.inside_total) + ' of ' + int(MT.works) + ' dots sit outside their own place’s outline. Places are found in ' + dims + ' dimensions and the map has 2.'),
-        E('div', null, E('p', null, E('b', { text: 'Sources of different length.' }), ' The words lean toward what papers spell out. Phrases per work:'),
-          E('div', { class: 'bars' }, ph.flatMap(([name, v]) => [E('span', { text: name }), E('i', { style: { width: (100 * v / phMax).toFixed(1) + '%' } }), E('b', { text: fmt.one(v) })]))),
+        ph.length ? E('div', null, E('p', null, E('b', { text: 'Sources of different length.' }), A.lengths_why),
+          E('div', { class: 'bars' }, ph.flatMap(([name, v]) => [E('span', { text: name }), E('i', { style: { width: (100 * v / phMax).toFixed(1) + '%' } }), E('b', { text: fmt.one(v) })]))) : null,
         E('p', null, E('b', { text: 'Time in the words.' }), ' The words are placed using all months. A time range changes the dots and the counts, not the words.'),
-        E('p', null, E('b', { text: 'What a talk or an episode said.' }), ' A talk is its title, the conference abstract where one was found, and the channel’s description. A podcast episode is one dot, however many topics it covers.'))),
+        A.said ? E('p', null, E('b', { text: A.said[0] }), A.said[1]) : null)),
     touchy() ? sec('keys-h', 'Gestures',
       E('div', { class: 'keys2' },
         E('span', { text: 'Pan' }), E('span', { class: 'k' }, ...kbd('Drag')), E('span', { text: 'Zoom' }), E('span', { class: 'k' }, ...kbd('Pinch')),
@@ -446,7 +446,7 @@ function aboutParts() {
         E('span', { text: 'Step the range' }), E('span', { class: 'k' }, ...kbd(',', '.')),
         E('span', { text: 'Play' }), E('span', { class: 'k' }, ...kbd('P'))),
       lensCredit()),
-    sec('method-h', 'Code, data and contact',
+    !AREA.maker ? null : sec('method-h', 'Code, data and contact',
       E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
       E('dl', { class: 'kv' },
         E('dt', { text: 'Code' }), E('dd', { id: 'about-code' }, 'Apache 2.0, ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas')),

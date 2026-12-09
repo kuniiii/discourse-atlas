@@ -1,28 +1,22 @@
 /* cards.js: the DOM around the map: item rows, the hover cards (a work, a word, a spot, a region name, a mark), the
    pinned card beside its dot, the hover ring, the legend top right and the wayfinding line.
    Exports: itemRow, rankText, tipFor, renderPin, placePin, placeHoverRing, tipOffTag, paintLegend, crumbSoon. */
-const UNIT = { 0: 'views', 1: 'citations', 3: 'points', 5: 'views' };
 /* a work's standing in its own group, in words, and only when it is high: the most viewed, cited or upvoted of its
    group, or in its top tenth ("Top 4% of 880 CHI 2026 papers by citations"). No rank lines for the rest. */
-const RANK_WHAT = { 0: (s) => 'talks at ' + s.name, 1: (s) => s.name + ' papers', 3: () => 'Hacker News stories', 5: (s) => 'episodes in ' + s.name.replace(/^Podcasts /, '') };
-const RANK_VERB = { 0: 'viewed', 1: 'cited', 3: 'upvoted', 5: 'viewed' };
 /* the hover cards of a word, a spot and a region count every source and every month: with a filter on they say so */
 const allNote = () => { const a = [lensOn() ? 'all sources' : '', timeOn() ? 'all months' : ''].filter(Boolean).join(' and '); return a ? ' Counted over ' + a + '.' : ''; };
 const rankText = (i) => {
   if (!M.RK[i]) return null;
-  const s = SER[M.SE[i]], what = RANK_WHAT[s.stream], n = M.RGN[i];
-  if (!what || n < 10) return null;
-  if (M.RK[i] === 1) return 'Most ' + RANK_VERB[s.stream] + ' of ' + int(n) + ' ' + what(s);
+  const s = SER[M.SE[i]], c = STREAM[s.stream].count, n = M.RGN[i];
+  if (!c || n < 10) return null;
+  const what = fill(c.of, { series: s.name });
+  if (M.RK[i] === 1) return 'Most ' + c.verb + ' of ' + int(n) + ' ' + what;
   if (M.RK[i] / n > 0.1) return null;
-  return 'Top ' + Math.max(1, Math.ceil(100 * M.RK[i] / n)) + '% of ' + int(n) + ' ' + what(s) + ' by ' + UNIT[s.stream];
+  return 'Top ' + Math.max(1, Math.ceil(100 * M.RK[i] / n)) + '% of ' + int(n) + ' ' + what + ' by ' + c.many;
 };
 function signalText(i) {
-  const l = M.L[i], v = M.SG[i];
-  if (v == null) return '';
-  if (l === 0 || l === 4) return fmt.k(v) + ' views';
-  if (l === 1) return int(v) + (v === 1 ? ' citation' : ' citations');
-  if (l === 2) return int(v) + ' points';
-  return '';
+  const c = STREAM[M.STR[i]].count, v = M.SG[i];
+  return v == null || !c ? '' : (c.round ? fmt.k(v) : int(v)) + ' ' + (v === 1 && c.one ? c.one : c.many);
 }
 function itemRow(i) {
   const extra = [];
@@ -31,9 +25,9 @@ function itemRow(i) {
   if (M.TWOF[i] >= 0) extra.push(E('a', { href: urlOf(M.TWOF[i]), target: '_blank', rel: 'noopener', text: 'the paper it became' }));
   return E('li', { class: 'item', dataset: { id: M.ID[i] } },
     E('span', { class: 'side-dot', style: { background: COL.side[sideOf(i)] }, title: SIDE_NAME[sideOf(i)] }),
-    E('a', { class: 'item-title', href: urlOf(i), target: '_blank', rel: 'noopener', text: titleOf(i) }),
+    titleLink(i, null, titleOf(i)),
     E('div', { class: 'item-meta' }, E('span', { text: D.sources[IT.s[i]] || '' }), E('span', { text: fmt.day(M.DT[i]) }),
-      signalText(i) ? E('span', { text: signalText(i) }) : null, ...extra));
+      signalText(i) ? E('span', { text: signalText(i) }) : null, refOf(i) ? E('span', { class: 'ref', text: refOf(i) }) : null, ...extra));
 }
 /* the hover cards */
 function tipItem(i) {
@@ -41,6 +35,7 @@ function tipItem(i) {
   return [E('div', { style: { fontWeight: 600 }, text: titleOf(i) }),
     E('div', { class: 'tip-sub' }, E('span', { class: 'tip-side' }, E('i', { style: { background: COL.side[sd] } }), SNAME[M.STR[i]]), ' · ' + [src === 'HN' || src === SNAME[M.STR[i]] ? null : src, fmt.day(M.DT[i]), signalText(i)].filter(Boolean).join(' · ')),
     rankText(i) ? E('div', { class: 'tip-sub', text: rankText(i) }) : null,
+    refOf(i) ? E('div', { class: 'tip-sub', text: refOf(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
     E('div', { class: 'tip-sub', text: 'In ' + g.name + '.' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
     E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : 'Click to pin' })];
@@ -65,7 +60,7 @@ function regionHits() {
 function tipRegion(id) {
   const r = REG[id], hits = regionHits();
   return [E('div', { style: { fontWeight: 600 }, text: r.name }), E('div', { text: (hits ? int(hits[id]) + ' of ' : '') + int(r.works) + ' works' + (hits ? ' say “' + whatName(st.focus.what, 30) + '”' : '') }),
-    E('div', { class: 'tip-sub', text: int(r.wlens[1]) + ' by researchers, ' + int(r.wlens[0] + r.wlens[2] + r.wlens[3] + r.wlens[4]) + ' by AI builders.' + allNote() }),
+    TWO || allNote() ? E('div', { class: 'tip-sub', text: (TWO ? [0, 1].map((k) => int(r.wlens.reduce((n, x, l) => n + (AREA.kinds[l].side === k ? x : 0), 0)) + ' ' + AREA.by + ' ' + SIDE_WORDS[k]).join(', ') + '.' : '') + allNote() }) : null,
     E('div', { class: 'tip-sub', text: CL.filter((c) => c.region === r.id).length + ' places.' }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
@@ -191,11 +186,11 @@ function paintLegend() {
   /* the key of the three marks (the two groups, their colours and counts stand in the intro under the title, main.js) */
   const mk = (glyph, text) => E('span', { class: 'sw' }, E('span', { text }), E('span', { class: 'gl' }, glyph));
   const parts = [E('div', { class: 'lg lg-key', id: 'legend-key' },
-    mk(E('span', { class: 'g-dots' }, E('i', { class: 'g-b' }), E('i', { class: 'g-r' }), E('i', { class: 'g-r' })), 'One work each. Near means similar text.'),
+    mk(E('span', { class: 'g-dots' }, E('i', { class: TWO ? 'g-b' : 'g-r' }), E('i', { class: 'g-r' }), E('i', { class: 'g-r' })), 'One work each. Near means similar text.'),
     mk(E('span', { class: 'g-ph', text: 'agents' }), 'A phrase, set where its works crowd'),
     mk(E('span', { class: 'g-reg', text: 'REGION' }), 'A region of related works'))];
   const extra = [];
-  if (J.lean) extra.push('Tint: where researchers or AI builders lead, ' + LEAN_X + ' times or more');
+  if (J.lean && TWO) extra.push('Tint: where ' + SIDE_WORDS.join(' or ') + ' lead, ' + LEAN_X + ' times or more');
   if (TM.tm === 'decay') extra.push('Fainter dots are older (half-life ' + TM.hl + ' months)');
   else if (st.win[0] > 0 || st.win[1] < LASTM) extra.push('Faded: outside ' + winText(st.win));
   if (lensOn()) extra.push('Faded: all but ' + srcWords());

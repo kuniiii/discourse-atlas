@@ -288,7 +288,7 @@ $('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').
 /* the Method link: the Method page when the public build has it (build_site.py sets METHOD_PAGE), else the About tab */
 const METHOD_PAGE = '';
 /* the maker line's Licences link: the Method page's licences and credits, in a build that has that page */
-if (METHOD_PAGE) { $('attrib-lic').href = METHOD_PAGE + '#rights'; $('attrib-more').hidden = false; }
+if (METHOD_PAGE && AREA.maker) { $('attrib-lic').href = METHOD_PAGE + '#rights'; $('attrib-more').hidden = false; }
 for (const b of document.querySelectorAll('.topbar nav.about a[data-about]')) if (METHOD_PAGE) b.href = METHOD_PAGE;   // a plain link: a new tab and Copy link work on it
 else b.addEventListener('click', (e) => {
   e.preventDefault(); setPanelOpen(true); showAbout(b.dataset.about);
