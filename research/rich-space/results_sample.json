@@ -1,0 +1,807 @@
+{
+ "_n": 3784,
+ "_random": {
+  "research": {
+   "other_lens": 0.624,
+   "region": 0.049,
+   "phrase": 0.035
+  },
+  "all": {
+   "other_lens": 0.741,
+   "region": 0.076,
+   "phrase": 0.034
+  }
+ },
+ "bge-base title centre": {
+  "src": "bge-base-title",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.639,
+    "phrase": 0.245,
+    "region": 0.406,
+    "region_xlens": 0.354,
+    "phrase_xlens": 0.189,
+    "useful_mix": 0.223,
+    "region_lift": 2.89
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.272,
+    "phrase": 0.313,
+    "region": 0.384,
+    "region_xlens": 0.245,
+    "phrase_xlens": 0.166,
+    "useful_mix": 0.066,
+    "region_lift": 5.1
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.437,
+    "phrase": 0.141,
+    "region": 0.407,
+    "region_xlens": 0.331,
+    "phrase_xlens": 0.198,
+    "useful_mix": 0.143,
+    "region_lift": 3.37
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.536,
+    "phrase": 0.273,
+    "region": 0.483,
+    "region_xlens": 0.333,
+    "phrase_xlens": 0.201,
+    "useful_mix": 0.176,
+    "region_lift": 2.32
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.845,
+    "phrase": 0.219,
+    "region": 0.409,
+    "region_xlens": 0.392,
+    "phrase_xlens": 0.197,
+    "useful_mix": 0.328,
+    "region_lift": 3.07
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.445,
+    "phrase": 0.266,
+    "region": 0.411,
+    "region_xlens": 0.323,
+    "phrase_xlens": 0.188,
+    "useful_mix": 0.142,
+    "region_lift": 3.37
+   }
+  }
+ },
+ "bge-base full centre": {
+  "src": "bge-base-full",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.591,
+    "phrase": 0.351,
+    "region": 0.494,
+    "region_xlens": 0.416,
+    "phrase_xlens": 0.271,
+    "useful_mix": 0.247,
+    "region_lift": 3.62
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.139,
+    "phrase": 0.39,
+    "region": 0.454,
+    "region_xlens": 0.289,
+    "phrase_xlens": 0.194,
+    "useful_mix": 0.04,
+    "region_lift": 5.61
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.276,
+    "phrase": 0.129,
+    "region": 0.419,
+    "region_xlens": 0.361,
+    "phrase_xlens": 0.251,
+    "useful_mix": 0.099,
+    "region_lift": 3.43
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.615,
+    "phrase": 0.286,
+    "region": 0.455,
+    "region_xlens": 0.337,
+    "phrase_xlens": 0.209,
+    "useful_mix": 0.206,
+    "region_lift": 2.52
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.839,
+    "phrase": 0.247,
+    "region": 0.448,
+    "region_xlens": 0.426,
+    "phrase_xlens": 0.232,
+    "useful_mix": 0.353,
+    "region_lift": 3.41
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.361,
+    "phrase": 0.324,
+    "region": 0.452,
+    "region_xlens": 0.366,
+    "phrase_xlens": 0.233,
+    "useful_mix": 0.131,
+    "region_lift": 3.8
+   }
+  }
+ },
+ "bge-base full coral": {
+  "src": "bge-base-full",
+  "tf": "coral",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.807,
+    "phrase": 0.29,
+    "region": 0.419,
+    "region_xlens": 0.368,
+    "phrase_xlens": 0.237,
+    "useful_mix": 0.296,
+    "region_lift": 3.84
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.33,
+    "phrase": 0.354,
+    "region": 0.405,
+    "region_xlens": 0.244,
+    "phrase_xlens": 0.162,
+    "useful_mix": 0.079,
+    "region_lift": 5.73
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.532,
+    "phrase": 0.169,
+    "region": 0.388,
+    "region_xlens": 0.305,
+    "phrase_xlens": 0.216,
+    "useful_mix": 0.161,
+    "region_lift": 3.71
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.826,
+    "phrase": 0.228,
+    "region": 0.356,
+    "region_xlens": 0.3,
+    "phrase_xlens": 0.182,
+    "useful_mix": 0.246,
+    "region_lift": 2.94
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.973,
+    "phrase": 0.214,
+    "region": 0.368,
+    "region_xlens": 0.36,
+    "phrase_xlens": 0.211,
+    "useful_mix": 0.345,
+    "region_lift": 3.41
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.572,
+    "phrase": 0.288,
+    "region": 0.393,
+    "region_xlens": 0.31,
+    "phrase_xlens": 0.199,
+    "useful_mix": 0.175,
+    "region_lift": 4.12
+   }
+  }
+ },
+ "nomic-v1.5 title centre": {
+  "src": "nomic-v1.5.sample-title",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.655,
+    "phrase": 0.249,
+    "region": 0.379,
+    "region_xlens": 0.32,
+    "phrase_xlens": 0.191,
+    "useful_mix": 0.208,
+    "region_lift": 2.76
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.356,
+    "phrase": 0.275,
+    "region": 0.332,
+    "region_xlens": 0.197,
+    "phrase_xlens": 0.138,
+    "useful_mix": 0.069,
+    "region_lift": 4.71
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.473,
+    "phrase": 0.147,
+    "region": 0.366,
+    "region_xlens": 0.297,
+    "phrase_xlens": 0.197,
+    "useful_mix": 0.139,
+    "region_lift": 3.12
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.547,
+    "phrase": 0.253,
+    "region": 0.451,
+    "region_xlens": 0.294,
+    "phrase_xlens": 0.192,
+    "useful_mix": 0.16,
+    "region_lift": 2.22
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.881,
+    "phrase": 0.21,
+    "region": 0.365,
+    "region_xlens": 0.348,
+    "phrase_xlens": 0.192,
+    "useful_mix": 0.303,
+    "region_lift": 2.92
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.492,
+    "phrase": 0.247,
+    "region": 0.369,
+    "region_xlens": 0.279,
+    "phrase_xlens": 0.175,
+    "useful_mix": 0.136,
+    "region_lift": 3.14
+   }
+  }
+ },
+ "nomic-v1.5 full centre": {
+  "src": "nomic-v1.5.sample-full",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.565,
+    "phrase": 0.367,
+    "region": 0.495,
+    "region_xlens": 0.405,
+    "phrase_xlens": 0.28,
+    "useful_mix": 0.23,
+    "region_lift": 3.56
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.188,
+    "phrase": 0.393,
+    "region": 0.441,
+    "region_xlens": 0.292,
+    "phrase_xlens": 0.225,
+    "useful_mix": 0.054,
+    "region_lift": 5.57
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.379,
+    "phrase": 0.154,
+    "region": 0.387,
+    "region_xlens": 0.34,
+    "phrase_xlens": 0.244,
+    "useful_mix": 0.127,
+    "region_lift": 3.22
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.589,
+    "phrase": 0.3,
+    "region": 0.488,
+    "region_xlens": 0.35,
+    "phrase_xlens": 0.231,
+    "useful_mix": 0.204,
+    "region_lift": 2.67
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.821,
+    "phrase": 0.263,
+    "region": 0.439,
+    "region_xlens": 0.412,
+    "phrase_xlens": 0.232,
+    "useful_mix": 0.333,
+    "region_lift": 3.27
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.395,
+    "phrase": 0.334,
+    "region": 0.444,
+    "region_xlens": 0.357,
+    "phrase_xlens": 0.245,
+    "useful_mix": 0.14,
+    "region_lift": 3.74
+   }
+  }
+ },
+ "nomic-v1.5 full coral": {
+  "src": "nomic-v1.5.sample-full",
+  "tf": "coral",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.759,
+    "phrase": 0.316,
+    "region": 0.426,
+    "region_xlens": 0.363,
+    "phrase_xlens": 0.252,
+    "useful_mix": 0.274,
+    "region_lift": 3.71
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.362,
+    "phrase": 0.36,
+    "region": 0.394,
+    "region_xlens": 0.246,
+    "phrase_xlens": 0.188,
+    "useful_mix": 0.088,
+    "region_lift": 5.63
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.589,
+    "phrase": 0.179,
+    "region": 0.364,
+    "region_xlens": 0.296,
+    "phrase_xlens": 0.215,
+    "useful_mix": 0.172,
+    "region_lift": 3.5
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.773,
+    "phrase": 0.255,
+    "region": 0.406,
+    "region_xlens": 0.321,
+    "phrase_xlens": 0.201,
+    "useful_mix": 0.246,
+    "region_lift": 3.06
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.949,
+    "phrase": 0.228,
+    "region": 0.374,
+    "region_xlens": 0.361,
+    "phrase_xlens": 0.219,
+    "useful_mix": 0.337,
+    "region_lift": 3.43
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.58,
+    "phrase": 0.303,
+    "region": 0.393,
+    "region_xlens": 0.31,
+    "phrase_xlens": 0.214,
+    "useful_mix": 0.178,
+    "region_lift": 4.01
+   }
+  }
+ },
+ "gemma-300m title centre": {
+  "src": "gemma-300m.sample-title",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.576,
+    "phrase": 0.236,
+    "region": 0.424,
+    "region_xlens": 0.368,
+    "phrase_xlens": 0.184,
+    "useful_mix": 0.21,
+    "region_lift": 2.9
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.219,
+    "phrase": 0.29,
+    "region": 0.402,
+    "region_xlens": 0.272,
+    "phrase_xlens": 0.157,
+    "useful_mix": 0.058,
+    "region_lift": 5.19
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.409,
+    "phrase": 0.12,
+    "region": 0.426,
+    "region_xlens": 0.355,
+    "phrase_xlens": 0.169,
+    "useful_mix": 0.142,
+    "region_lift": 3.53
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.54,
+    "phrase": 0.235,
+    "region": 0.494,
+    "region_xlens": 0.352,
+    "phrase_xlens": 0.181,
+    "useful_mix": 0.187,
+    "region_lift": 2.43
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.829,
+    "phrase": 0.218,
+    "region": 0.479,
+    "region_xlens": 0.459,
+    "phrase_xlens": 0.198,
+    "useful_mix": 0.376,
+    "region_lift": 3.43
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.408,
+    "phrase": 0.245,
+    "region": 0.43,
+    "region_xlens": 0.351,
+    "phrase_xlens": 0.177,
+    "useful_mix": 0.141,
+    "region_lift": 3.5
+   }
+  }
+ },
+ "gemma-300m full centre": {
+  "src": "gemma-300m.sample-full",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.44,
+    "phrase": 0.375,
+    "region": 0.57,
+    "region_xlens": 0.502,
+    "phrase_xlens": 0.294,
+    "useful_mix": 0.222,
+    "region_lift": 3.69
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.12,
+    "phrase": 0.374,
+    "region": 0.5,
+    "region_xlens": 0.367,
+    "phrase_xlens": 0.24,
+    "useful_mix": 0.043,
+    "region_lift": 6.15
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.27,
+    "phrase": 0.117,
+    "region": 0.442,
+    "region_xlens": 0.414,
+    "phrase_xlens": 0.219,
+    "useful_mix": 0.11,
+    "region_lift": 3.54
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.439,
+    "phrase": 0.305,
+    "region": 0.594,
+    "region_xlens": 0.454,
+    "phrase_xlens": 0.251,
+    "useful_mix": 0.197,
+    "region_lift": 2.72
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.692,
+    "phrase": 0.344,
+    "region": 0.573,
+    "region_xlens": 0.539,
+    "phrase_xlens": 0.284,
+    "useful_mix": 0.366,
+    "region_lift": 3.71
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.291,
+    "phrase": 0.329,
+    "region": 0.516,
+    "region_xlens": 0.454,
+    "phrase_xlens": 0.261,
+    "useful_mix": 0.131,
+    "region_lift": 3.97
+   }
+  }
+ },
+ "gemma-300m full coral": {
+  "src": "gemma-300m.sample-full",
+  "tf": "coral",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.708,
+    "phrase": 0.318,
+    "region": 0.524,
+    "region_xlens": 0.466,
+    "phrase_xlens": 0.262,
+    "useful_mix": 0.33,
+    "region_lift": 4.29
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.288,
+    "phrase": 0.355,
+    "region": 0.469,
+    "region_xlens": 0.306,
+    "phrase_xlens": 0.196,
+    "useful_mix": 0.087,
+    "region_lift": 6.4
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.527,
+    "phrase": 0.154,
+    "region": 0.419,
+    "region_xlens": 0.354,
+    "phrase_xlens": 0.193,
+    "useful_mix": 0.184,
+    "region_lift": 3.85
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.688,
+    "phrase": 0.273,
+    "region": 0.508,
+    "region_xlens": 0.409,
+    "phrase_xlens": 0.214,
+    "useful_mix": 0.278,
+    "region_lift": 3.19
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.92,
+    "phrase": 0.275,
+    "region": 0.51,
+    "region_xlens": 0.5,
+    "phrase_xlens": 0.261,
+    "useful_mix": 0.453,
+    "region_lift": 4.35
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.514,
+    "phrase": 0.304,
+    "region": 0.474,
+    "region_xlens": 0.395,
+    "phrase_xlens": 0.224,
+    "useful_mix": 0.201,
+    "region_lift": 4.46
+   }
+  }
+ },
+ "mxbai-large title centre": {
+  "src": "mxbai-large.sample-title",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.632,
+    "phrase": 0.239,
+    "region": 0.418,
+    "region_xlens": 0.365,
+    "phrase_xlens": 0.179,
+    "useful_mix": 0.228,
+    "region_lift": 3.04
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.253,
+    "phrase": 0.315,
+    "region": 0.389,
+    "region_xlens": 0.245,
+    "phrase_xlens": 0.164,
+    "useful_mix": 0.061,
+    "region_lift": 5.14
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.461,
+    "phrase": 0.137,
+    "region": 0.401,
+    "region_xlens": 0.323,
+    "phrase_xlens": 0.181,
+    "useful_mix": 0.147,
+    "region_lift": 3.39
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.535,
+    "phrase": 0.267,
+    "region": 0.487,
+    "region_xlens": 0.326,
+    "phrase_xlens": 0.192,
+    "useful_mix": 0.173,
+    "region_lift": 2.36
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.883,
+    "phrase": 0.214,
+    "region": 0.42,
+    "region_xlens": 0.408,
+    "phrase_xlens": 0.198,
+    "useful_mix": 0.357,
+    "region_lift": 3.26
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.445,
+    "phrase": 0.264,
+    "region": 0.414,
+    "region_xlens": 0.325,
+    "phrase_xlens": 0.181,
+    "useful_mix": 0.143,
+    "region_lift": 3.44
+   }
+  }
+ },
+ "mxbai-large full centre": {
+  "src": "mxbai-large.sample-full",
+  "tf": "centre",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.552,
+    "phrase": 0.36,
+    "region": 0.523,
+    "region_xlens": 0.436,
+    "phrase_xlens": 0.282,
+    "useful_mix": 0.242,
+    "region_lift": 3.77
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.113,
+    "phrase": 0.402,
+    "region": 0.472,
+    "region_xlens": 0.308,
+    "phrase_xlens": 0.231,
+    "useful_mix": 0.034,
+    "region_lift": 5.77
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.334,
+    "phrase": 0.141,
+    "region": 0.424,
+    "region_xlens": 0.367,
+    "phrase_xlens": 0.235,
+    "useful_mix": 0.122,
+    "region_lift": 3.51
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.609,
+    "phrase": 0.298,
+    "region": 0.487,
+    "region_xlens": 0.361,
+    "phrase_xlens": 0.23,
+    "useful_mix": 0.219,
+    "region_lift": 2.72
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.809,
+    "phrase": 0.286,
+    "region": 0.485,
+    "region_xlens": 0.465,
+    "phrase_xlens": 0.253,
+    "useful_mix": 0.371,
+    "region_lift": 3.6
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.357,
+    "phrase": 0.336,
+    "region": 0.472,
+    "region_xlens": 0.387,
+    "phrase_xlens": 0.249,
+    "useful_mix": 0.137,
+    "region_lift": 3.96
+   }
+  }
+ },
+ "mxbai-large full coral": {
+  "src": "mxbai-large.sample-full",
+  "tf": "coral",
+  "scores": {
+   "talks": {
+    "n": 600,
+    "other_lens": 0.771,
+    "phrase": 0.302,
+    "region": 0.452,
+    "region_xlens": 0.393,
+    "phrase_xlens": 0.244,
+    "useful_mix": 0.302,
+    "region_lift": 4.03
+   },
+   "research": {
+    "n": 1363,
+    "other_lens": 0.295,
+    "phrase": 0.372,
+    "region": 0.424,
+    "region_xlens": 0.261,
+    "phrase_xlens": 0.188,
+    "useful_mix": 0.076,
+    "region_lift": 5.84
+   },
+   "news": {
+    "n": 900,
+    "other_lens": 0.574,
+    "phrase": 0.168,
+    "region": 0.393,
+    "region_xlens": 0.322,
+    "phrase_xlens": 0.202,
+    "useful_mix": 0.183,
+    "region_lift": 3.84
+   },
+   "yc": {
+    "n": 600,
+    "other_lens": 0.808,
+    "phrase": 0.249,
+    "region": 0.396,
+    "region_xlens": 0.327,
+    "phrase_xlens": 0.201,
+    "useful_mix": 0.262,
+    "region_lift": 3.17
+   },
+   "podcasts": {
+    "n": 184,
+    "other_lens": 0.963,
+    "phrase": 0.23,
+    "region": 0.394,
+    "region_xlens": 0.385,
+    "phrase_xlens": 0.22,
+    "useful_mix": 0.366,
+    "region_lift": 3.71
+   },
+   "all": {
+    "n": 3647,
+    "other_lens": 0.56,
+    "phrase": 0.303,
+    "region": 0.415,
+    "region_xlens": 0.333,
+    "phrase_xlens": 0.211,
+    "useful_mix": 0.185,
+    "region_lift": 4.29
+   }
+  }
+ }
+}
