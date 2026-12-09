@@ -275,6 +275,7 @@ window.atlasDo = {
   sheet: (n) => { setSheet(n); return st.sheet; },
   /* the ring now, audited against the map: each name's place in the map's own list for this band, off the open map, its
      phrase not labelled on the open map, its middle on the circle at the place's bearing (deg off; clamped ones apart) */
+  ringLook(m) { return ringLook(m); },
   ring() { const R = ringState, v = st.view, g = ringGeom(v), P = new Set(placement(bandOf(v.k)).terms), on = ringOnMap(g);
     const sv = R.stepV; return { fresh: !!sv && sv[0] === v.cx && sv[1] === v.cy && sv[2] === v.k, drag: st.drag ? [st.drag.kind, Math.round(st.drag.moved), !!st.drag.long] : null, glide: !!st.glide, tool: st.tool, lens: !!LP.on, a: +R.a.toFixed(3), state: R.state, hand: R.hand, hl: R.hl, joins: R.joins, leaves: R.leaves, drops: R.drops, k: v.k, cx: v.cx, cy: v.cy, R: g.R, ox: g.cx, oy: g.cy, onMap: [...on],
       names: R.names.map((n) => { const sx = VX(v, n.x), sy = VY(v, n.y), tb = ringBearing(g, sx, sy), pb = n.p ? Math.atan2(n.p.cx - g.cx, -(n.p.cy - g.cy)) : 0, ex = n.p ? Math.hypot(n.p.cx - g.cx - Math.sin(n.ang) * g.R, n.p.cy - g.cy + Math.cos(n.ang) * g.R) : 0;
