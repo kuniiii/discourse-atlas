@@ -1,14 +1,16 @@
 # The page's part of an area
 
 What an area gives the map page (`atlas-v4/`). Everything here is optional: an area with no `page:` section at all
-still opens, with one filter per source and one colour for every dot. The page is made from the area's output folder:
+still opens, with a filter for every source and one colour for every dot. The page is made from the area's output folder:
 
 ```
-python3 atlas-v4/build_area.py --run RUN_DIR --area-dir AREA_DIR --out SITE_DIR
+python3 atlas-v4/build_area.py --run RUN_DIR --area-dir AREA_DIR --out SITE_DIR [--export] [--no-picks]
 ```
 
 `--area-dir` is the folder that holds `area.yaml`. The result is a folder of static files that opens at any address
-depth. It needs a web server (it fetches its data), and no network.
+depth. It needs a web server (it fetches its data), and no network. The words are read from `area.yaml` each time, so a
+changed word needs only this command; `--export` first makes the data again (`atlas-v3/build.py`), and `--no-picks`
+skips the one slow part, the picks (some minutes on a map of 16,000 items; kept when nothing they read has changed).
 
 ## area.yaml: `page.words`
 
@@ -32,15 +34,20 @@ page:
 | key | what it is | default |
 |---|---|---|
 | `title` | the name in the bar and the browser tab | area.yaml `title`, else the area's name |
+| `heading` | the large heading on the map: one text, or a list of two that a small cross joins | the title |
 | `opening` | the first line of the About tab. `{works}`, `{from}`, `{to}` and `{title}` are filled in | `{works} <items>, on one map.` |
 | `description` | the page's meta description, same fill-ins | `A map of {works} <items> from {from} to {to}.` |
-| `item` | what one dot is called: `[one, many]` | `[work, works]` |
+| `item` | what one dot is called: `[one, many]`. Every sentence of the page uses it ("12 stories in view") | `[work, works]` |
 | `lenses.<lens>.head` | the kind's name in the Filters tab | the lens key, first letter a capital |
-| `lenses.<lens>.one`, `.many` | one item of this lens, and several ("commit", "commits"), in lists and reasons | `one`: the lens key without a final s; `many`: the lens key |
+| `lenses.<lens>.one`, `.many` | one item of this lens, and several ("commit", "commits"), in lists and reasons | from the lens key: `commits` gives commit, commits; `research` and `papers` give paper, papers; `news` gives story, stories |
 | `lenses.<lens>.a` | the article before `one`, when the guess (an before a vowel) is wrong | guessed |
 | `lenses.<lens>.count` | what the item's `signal` number counts: `points`, `views`, `citations`, or any plural word | none: the number is not shown or ranked |
-| `lenses.<lens>.rank` | `false` shows the count but says no rank from it | `true` when `count` is set |
+| `lenses.<lens>.verb` | the word for a high count: "Most *upvoted* story in this place" | points: upvoted, views: viewed, citations: cited, stars: starred, else "counted" |
+| `lenses.<lens>.rank` | `false` shows the count but ranks nothing by it | `true` when `count` is set |
+| `lenses.<lens>.release_news` | `true`: a title that only announces a release is not shown as the work of a rising place | `true` for Hacker News sources |
 | `sides.<side>.name` | a side's name as a reader sees it | the side's `label` in `sides` below |
+| `sides.<side>.what` | the few words beside its count on the map | the heads of its lenses |
+| `by` | the word before a side's name: "12 *from* researchers, 4 *from* practitioners" | `from` |
 | `about` | a short paragraph for the About tab, plain text | none |
 | `made_by` | the name in the corner line "Made by ..."; empty hides the line | empty |
 
@@ -56,8 +63,9 @@ under 20 (they sit in narrow places on a phone).
 | `lenses` | the kinds of item, in order. 1 to 12 of them | required |
 | `sides` | two named sets of lenses the page compares (two colours, shares, the "By" filters). Exactly two sides covering every lens once gives the comparison. One side, or no `sides`: no comparison anywhere and one colour. Any keys will do; the first side takes the violet, the second the orange | none |
 | `sources[].series` | `line`: one line on the time charts for the source. `event`: one per source label | `event` |
-| `page.groups` | the named sets the Filters tab can pick: `{key, label, match}` on item fields (a list means one of) | one group per lens, plus one per source label when a lens has 2 to 12 of them. The sides' groups are added by themselves, so an area need not list `research` and `builders` |
-| `page.dishes` | which of those groups are the leaves of the Filters list | the groups by source label, or by lens where a lens has none |
+| `page.groups` | named sets of items, `{key, label, match}` on item fields (a list means one of). They head the Filters list and shorten an address | one group per lens is added for each lens that has none. The sides need no group: an area need not list `research` and `builders` |
+| `page.dishes` | which of those groups head the Filters list; inside one, each source label is a row | the lens groups (any lens group left out comes last, for the items nothing above it holds) |
+| `page.private` | `true` for a page only its maker sees: the guard that stops local paths and private hosts in the data is off. Never publish such a page | `false` |
 | `page.url_prefixes` | link prefixes the data file stores once. Only saves space | `https://`, `http://` |
 | `names` | `{kind: code}` names places by their top phrases; `{kind: labels}` reads `labels/names-map.json` and `labels/names-currents.json` | `code` when the label files are missing |
 
@@ -73,7 +81,12 @@ under 20 (they sit in narrow places on a phone).
 | `project` | nothing by itself; a `page.groups` `match` can use it (`{project: atlas}`) | nothing |
 | `source_group`, `quarter`, `pool_weight`, `in_fit` | as the stages write them | `pool_weight` 1, `in_fit` true |
 
+A lens on no side, or a side with no items, means no comparison, with a note in the build's output.
+
 Sizes: up to about 20,000 items; `lens` up to 12; page groups up to 30 in all.
+
+In the data (`export/atlas.v1.json`) `meta.page` holds all of this, worked out; `atlas-v4/area_words.py` is the code.
+Each entry of `groups` carries its `match`, so a check can recount the groups the page added by itself.
 
 ## What else comes out of RUN_DIR
 

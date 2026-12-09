@@ -38,6 +38,8 @@ precompute, loaded the first time the find field is used); `--compass --live` ad
 | `src/page.html` | markup and CSS; build.py puts the fonts block, the computed loading line and the script in it |
 | `src/*.js` | the modules (below), joined in order into one script |
 | `atlas.v1.json` | the data: `{"version": "atlas.v1", ...}`, fetched by the page |
+| `area.json` | the words and the shape of the AI discourse area: its title, its two sides, what one item of each kind is called and what its counts count. Another area's come from its `area.yaml` |
+| `area_words.py`, `build_area.py` | the page of any other area: `python3 build_area.py --run RUN_DIR --area-dir AREA_DIR --out SITE_DIR` (`../docs/AREAS-PAGE.md`) |
 | `picks.v1.json` | the picks of every place, the three findings and the echoes of the start (`scripts/launch/build_picks.mjs`), fetched beside the data |
 | `keys.v1.json` | the stable corpus key of every work (`scripts/launch/build_keys.py`), fetched only to make or open a link to one work |
 | `favicon.svg` | the tab's icon |
@@ -55,8 +57,8 @@ There are no imports. build.py joins the modules **in the order of `MODULES`** i
 share one scope: each module sees every top-level name declared by the modules before it, and a name may be declared
 only once (build.py checks). A function can call a name declared later, because it runs after everything is loaded.
 `data.js` awaits the data, so everything after it can use it at once. A `BUILD` constant comes first:
-`{worker, test, data, compass, poster}` (the Jev Worker's URL or empty, whether this is the test page, a hash of the
-data, the compass's two files or null when it is off, where the first paint's poster sits).
+`{worker, test, data, compass, poster, area}` (the Jev Worker's URL or empty, whether this is the test page, a hash of
+the data, the compass's two files or null when it is off, where the first paint's poster sits, the words of `area.json`).
 
 | module | what it holds |
 |---|---|
