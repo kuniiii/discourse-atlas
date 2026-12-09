@@ -123,6 +123,7 @@ the data, the compass's two files or null when it is off, where the first paint'
 |---|---|---|
 | `python3 build.py` | Python 3, node | bundles; names declared once; `node --check`; no private hosts, no Google fonts, no Inter |
 | `node checks/windows.mjs` | node | how window counts treat a paper and its preprint (see the About tab) |
+| `JSDOM_AT=DIR node checks/boot.mjs SITE_DIR` | node, jsdom under DIR | starts a built page without a browser (no WebGL, so not its look) and walks every place, theme, filter and time range; `--same OTHER_DIR` compares two builds word for word |
 | `node checks/pure.mjs` | node, `../atlas-v3/checks/cases.json` | prints the model's numbers for fixed cases |
 | `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected); the sources per window and a CHI and UIST filter from the corpus's own fields |
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
