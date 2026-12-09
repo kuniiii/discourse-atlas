@@ -263,7 +263,7 @@ function prefetchLabels() {
    right of its dot, then the left, above, below and the four diagonals (a title left of its dot is set flush right,
    toward it); never over another title, a word of the step or any dot (an occupancy grid of every drawn dot's disc,
    its radius at the step plus 2 px, in map units): a title that fits nowhere is dropped, never drawn over a dot
-   (Peter, 5 Dec 2026: "needs some prevent overlap algo"). A step keeps every title of the step before on the same
+   (5 Dec 2026: titles must not overlap). A step keeps every title of the step before on the same
    side (the map grows, titles do not) unless a dot now sits under it, and adds what now fits, so a pan never moves
    a title and a zoom in only adds. Steps are built in slices: a frame's budget, then idle time.
    Each frame a title fades out (LFADE) when it would cover a word, a region name, a callout, the tag or the lens, or

@@ -1,5 +1,5 @@
-"""Podcast segments: the topics of one episode, from the show's own chapters (5 Dec 2026, Peter: "podcasts cover
-potentially more topic than a single one").
+"""Podcast segments: the topics of one episode, from the show's own chapters (5 Dec 2026: an episode often covers
+more than one topic).
 
   .venv/bin/python -I scripts/corpus/podcast_segments.py inventory [--write]   # what text each show gives per episode
   .venv/bin/python -I scripts/corpus/podcast_segments.py label --allow-paid [--budget-usd 0.50]   # Jev, cents

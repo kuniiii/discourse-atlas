@@ -211,7 +211,7 @@ function layoutOverlays(W) {
   } else {
     const tw = Math.max(260, Math.min(640, aw - 110));
     ts.style.left = (i.l + 16 + Math.max(0, (aw - 92 - tw) / 2)) + 'px'; ts.style.width = tw + 'px'; ts.style.bottom = '14px';
-    /* the buttons and the maker line keep the screen's corner when the panel opens (Peter, 9 Dec 2026: not pushed out
+    /* the buttons and the maker line keep the screen's corner when the panel opens (9 Dec 2026: not pushed out
        with the panel): the buttons stand in a row there and the panel ends above them */
     const row = !!i.r; z.classList.toggle('row', row);
     z.style.right = '14px'; z.style.bottom = (14 + ATTRIB_BAND) + 'px';

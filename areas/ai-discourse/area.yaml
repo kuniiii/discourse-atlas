@@ -149,7 +149,7 @@ spoken:
         PLHaM8N04zP9w: Hatch 2026
   # Each show is its own source group. AI episodes only (flag by code), at most `cap` per show per quarter (default 6),
   # a seeded draw; `taken_whole` keeps every episode in the window (the AI flag is still set, as for the conference
-  # talks). How I AI left on 5 Dec 2026 (Peter: too small; its raw files stay in corpus/raw/spoken/howiai). The shows
+  # talks). How I AI left on 5 Dec 2026 (too small; its raw files stay in corpus/raw/spoken/howiai). The shows
   # added on 5 Dec 2026 (research/podcasts-2026-12-05.md) are placed on the 3 Dec map, not fitted (map.fit_keys).
   podcasts:
     lenny:
@@ -166,7 +166,7 @@ spoken:
       family: Latent Space
       rss: https://podcast.latent.space/feed.xml
       youtube: https://www.youtube.com/@LatentSpacePod/videos
-      taken_whole: true   # Peter, 5 Dec 2026: the podcast in full
+      taken_whole: true   # 5 Dec 2026: the podcast in full
     pragmatic:
       label: The Pragmatic Engineer
       family: Pragmatic Engineer   # its source group since 1 Dec (kept, so its draw seed stays)

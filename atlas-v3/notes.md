@@ -5,10 +5,10 @@ Built 4 Dec 2026 as a copy of `atlas-v2/` (Atlas, converged), which is untouched
 
 ## Why
 
-Peter, 4 Dec, after using atlas-v2: State of Neuroscience's term map is "infinitely nicer than ours"; go with what they
-did and layer in a bit more of our detail. Five source colours are "just too much however we blur them". atlas-v2 is
-"a box in a box in a box"; the map is the main point; no width limit; Google Maps gestures by default, because content
-under the map makes him scroll. What was below the map goes right, the jig goes left. Colour by academia against
+4 Dec, after a session with atlas-v2: State of Neuroscience's term map reads far better than ours; follow what they
+did and layer in a bit more of our detail. Five source colours are too many, however much they are blurred. atlas-v2
+nests boxes in boxes; the map is the main point; no width limit; Google Maps gestures by default, because content
+under the map forces a scroll. What was below the map goes right, the jig goes left. Colour by academia against
 industry. Cut the fiddly jig. No titles on the map. Hover on a dot shows the item.
 
 The brief taken from State of Neuroscience: the page is the map (full bleed, fog for an edge); words are the marks
@@ -232,7 +232,7 @@ Pictures: `checks/v3c-1-default.png` (before the panel colour fix), `v3c-2-compa
 - The overview still shows dots (quiet, two colours); the SoN brief has none at the overview.
 - The pause preview flies the map while the reader is still typing; a reader who types slowly sees it move.
 
-## Four fixes from Peter (agent v3-fix, 4 Dec 2026)
+## Four fixes after a review (agent v3-fix, 4 Dec 2026)
 
 ### What changed
 
@@ -314,10 +314,10 @@ Words placed on the whole map per band: 74, 118, 228, 325, 497, 600, 978, 1,162,
 
 ## One focus, not four (agent v3-focus, 4 Dec 2026)
 
-Peter on atlas-v3: a box, a clicked place and pink search hits all showed at once and nothing said which one was in
-focus; "it should be just one"; Box / Place / Found needed a full cleanup. Built board 41's model (design/round-2/canvas
-boards 36 to 41), with each open choice as a live jig switch, because of board 41's "choices that are yours": "that
-would make sense for the jig. I need to see how they feel."
+The problem on atlas-v3: a box, a clicked place and pink search hits all showed at once and nothing said which one was
+in focus. There should be one focus; Box / Place / Found needed a full cleanup. Built board 41's model
+(design/round-2/canvas boards 36 to 41), with each open choice as a live jig switch, so each choice can be tried by
+feel.
 
 ### The model (board 41's rules), as built
 
@@ -431,8 +431,8 @@ the finding for a plain box.
 
 ## Debugging (agent H, 4 Dec 2026)
 
-Peter, on "visualizations" in Society, social media, law and governance (22 works): "i don't understand what shows up
-for what reason now, it makes no sense compared to what you write." The page now says why everything is drawn, checks
+The problem, on "visualizations" in Society, social media, law and governance (22 works): what the page drew, and why,
+did not match what the notes said. The page now says why everything is drawn, checks
 itself after every change, and a loop walks 21 states in a real Chrome.
 
 ### The trace
@@ -487,7 +487,7 @@ when off, draw() does not call it.
     node atlas-v3/checks/verify.mjs [--run NAME] [--only 01,05]
 
 It opens a fresh agent-browser session (`h-verify`, 1280 x 800), walks 21 states through the page's own handlers
-(`window.atlasDo`: real pointer events for clicks and hovers, the find field for phrases): Peter's URL, a hover on
+(`window.atlasDo`: real pointer events for clicks and hovers, the find field for phrases): the reported URL, a hover on
 "Inference, open models…", a hover just above the tag, Zoom into it; board 41's story (whole map, a click on the region
 name "Design, creativity and generative images", "designers" from ⌘K, the box, Back, Jun to Nov 2026); cluster 3a;
 the compass on "designers" and a hop; "visualizations" alone; outline, halo, a work as the focus, replace, compare; a
@@ -495,11 +495,11 @@ large region (12) and a small cluster (9c). Each state goes to `checks/runs/<run
 `inv.json`, `state.json` (with the debug log and the trace bench), `map.jpg` and `map-debug.jpg` (canvas reads, no
 screenshot budget). It prints a one-screen table and writes `summary.txt`; exit 1 on any warn. About 25 s.
 
-Before (`checks/runs/before`, 20 states): 22 warns. Peter's state: the tag on piece 2 of 3 (that piece holds 2 of 22),
+Before (`checks/runs/before`, 20 states): 22 warns. The reported state: the tag on piece 2 of 3 (that piece holds 2 of 22),
 13 of 22 inside the outline (59%), "visualizations" underlined at its whole-map spot outside the region. The same in
 outline and halo. Designers in the region, the box, Back and Jun to Nov: a second "designers" underlined outside. Cluster
 3a with designers: the tag on the wrong piece. Region 12: tag on piece 8 of 9. Cluster 9c: 69% inside.
-After (`checks/runs/after`, 21 states): 0 warns. Contact sheet: `checks/runs/sheet-before-after.jpg` (Peter's state
+After (`checks/runs/after`, 21 states): 0 warns. Contact sheet: `checks/runs/sheet-before-after.jpg` (the reported state
 before and after, zoomed, the phrase alone, halo, a small cluster; all with the overlay).
 
 ### What was fixed, and why
@@ -509,7 +509,7 @@ before and after, zoomed, the phrase alone, halo, a small cluster; all with the 
   0.03 x (n / 200)^-0.2 map units, clamped to 0.025 to 0.05, the contour at the density the 90th percentile work sits
   at, so about nine in ten fall inside). Why: a model's clusters do not sit in one blob. Measured over 77 places and 83
   phrase-in-place focuses: the region's ground (the cells its clusters own) held under 80% for 20 of 77 places and 5
-  of 83 narrowed focuses (Peter's: 59%); the own contour holds 90% in all 160, with 1.2 to 1.3 pieces on average, at
+  of 83 narrowed focuses (the reported one: 59%); the own contour holds 90% in all 160, with 1.2 to 1.3 pieces on average, at
   most 3. A box is still the box and a work's neighbourhood its circle (exact). A phrase alone is still its dots, no
   outline; its unstroked contour only places the tag. Cost: 5 to 20 ms once per focus and window (memoised).
   `focusGeom(f)` holds the rule; switching back to ground pieces is one branch there.
@@ -534,7 +534,7 @@ before and after, zoomed, the phrase alone, halo, a small cluster; all with the 
 
 ## Performance (agent P, 4 Dec 2026)
 
-Peter: "the frontend is sluggish like hell now, especially compared to previous versions" (v2). Measured, found,
+The problem: the page had become much slower than v2. Measured, found,
 fixed one step at a time; every attempt, kept or not, is in `checks/perf/log.md`, old code in `checks/perf/attempts/`.
 
 ### How to measure
@@ -546,10 +546,10 @@ fixed one step at a time; every attempt, kept or not, is in `checks/perf/log.md`
   a Chrome trace: main-thread work per frame (all frames, and the frames that drew), frame interval, longest task,
   frames over 16.7 ms, dropped frames, JS heap, and the GPU process's work. `--prof` adds a V8 profile per phase (self
   time by function, and what the longest stretches are made of). Results: `checks/perf/NAME/` (`summary.txt`).
-  Targets: `v2` (Peter's v2 link), `v3` (whole map), `v3f` (Peter's focus state), `v3b` / `v3fb` (the page before this
+  Targets: `v2` (the reported v2 link), `v3` (whole map), `v3f` (the reported focus state), `v3b` / `v3fb` (the page before this
   work, built into `checks/perf/v3-before/`).
-- `--cdp 9340 --dpr 2` runs it on Peter's Mac instead (start `laptop-browser open about:blank` first; the port is in
-  `~/.local/state/laptop-browser.json`): Chrome 158 on the M4 Pro with a GPU canvas, closest to what Peter sees. The
+- `--cdp 9340 --dpr 2` runs it on the maintainer's Mac instead (start `laptop-browser open about:blank` first; the port is in
+  `~/.local/state/laptop-browser.json`): Chrome 158 on the M4 Pro with a GPU canvas, closest to what the maintainer sees. The
   box has no GPU for Chrome, so there every drawing call is paid on the main thread.
 - `--exp CODE` runs code in the page before its own (an experiment: `CanvasRenderingContext2D.prototype.strokeText =
   function () {}` turns the halos off).
@@ -605,7 +605,7 @@ states 0 warns, look: at most 16 of 963,000 pixels differ by more than 8 levels 
 
 ## Clicking a word: two models to feel (5 Dec 2026, board 44)
 
-Peter clicked "chain of thought" with 12b open and got 1 work, while the 9 works under the word sat in 12a. A click on
+A click on "chain of thought" with 12b open gave 1 work, while the 9 works under the word sat in 12a. A click on
 a word used to keep the open place and add the phrase everywhere (place AND phrase). That crossing is gone for word
 clicks. The jig's "Focus (to feel)" has a new first row, "Clicking a word", kept in the address as `wc`:
 
@@ -651,10 +651,10 @@ frame brings them back. A pan draws them each frame.
 - Self test steps: both models on the first drawn word, the spot rule for all words, chain of thought with 12b under
   both (Back returns to 12b), transparency's other spots and a hop, a 100+ spot's titles, and titles hidden in a zoom.
 - Gate after the work (`node atlas-v3/checks/perf-gate.mjs`): self test 98 of 98, recompute exit 0, verify 27 states
-  0 warns, look: the three views without a focus as before (0, 9 and 16 pixels over 8 levels); the two with Peter's
+  0 warns, look: the three views without a focus as before (0, 9 and 16 pixels over 8 levels); the two with the reported
   focus differ by about 1% of pixels, the titles now drawn.
 - Speed (`perf.mjs --only v3,v3f --runs 2 --name wc-after`, the box): zoom work median 5.4 ms without a focus and 5.4
-  with Peter's focus and its titles (p95 33.4 and 34.5); pan 3.9 without, 5.7 with (5.0 before the titles).
+  with the reported focus and its titles (p95 33.4 and 34.5); pan 3.9 without, 5.7 with (5.0 before the titles).
 
 ### Still reads wrong
 - At the whole map a spot of a few works is a knot: 5 rings on dots 2 to 5 px apart, titles round it.
@@ -664,9 +664,9 @@ frame brings them back. A pan draws them each frame.
   levels first); "chain of thought" shows from zoom 5, the Games and play "transparency" from zoom 7.6.
 - Leaders up to 180 px in a crowded place; a title may cover a faint word outside the outline.
 
-## Round 16 (4 Dec 2026, Peter's notes on spots)
+## Round 16 (4 Dec 2026, review notes on spots)
 
-- Defaults are Peter's jig settings: Latte mauve and peach, lean tint, dot size 0.85, grow on zoom 1, no smoothing,
+- Defaults are the jig settings chosen in review: Latte mauve and peach, lean tint, dot size 0.85, grow on zoom 1, no smoothing,
   fog, 10 contour lines, word density 0.45, region boxes. A word click opens its spot (A); a phrase replaces the place.
 - The jig's Compare is gone (it was judged not useful).
 - A spot is named "PHRASE near REGION" (the region holding most of its works). When two spots of one phrase sit in the

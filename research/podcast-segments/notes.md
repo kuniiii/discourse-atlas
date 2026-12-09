@@ -1,7 +1,7 @@
 # Podcasts across topics (5 Dec 2026)
 
-Peter: "about podcasts, i'm a bit unsure: they cover potentially more topic than a single one. any way to go around
-this problem? you have my GO for jev". Page: "Podcasts across topics" on the shelf (`page/index.html`, made by
+The question: a podcast episode often covers more than one topic, so one dot per episode can mislead. Is there a way
+around it? Jev calls were allowed for this study. Page: "Podcasts across topics" on the shelf (`page/index.html`, made by
 `build_page.py`; every number on it is computed there).
 
 ## Outcome

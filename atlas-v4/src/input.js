@@ -236,7 +236,7 @@ glc.addEventListener('gesturechange', (e) => { e.preventDefault(); if (!pinch0 |
 glc.addEventListener('gestureend', (e) => { e.preventDefault(); if (!pinch0) return; pinch0 = null; trace('input', 'pinch end', 'zoom ' + st.view.k.toFixed(2)); scheduleHash(); });
 /* the page itself never zooms: a pinch that starts on the name, the find field, a chip or the sheet would zoom the whole
    page in Safari (it does not honour touch-action there), and a page zoomed in or out leaves the map's own zoom broken
-   (Peter, 9 Dec 2026, on an iPhone). Safari's gesture events and a second finger's touchmove are stopped everywhere;
+   (seen on an iPhone, 9 Dec 2026). Safari's gesture events and a second finger's touchmove are stopped everywhere;
    the map keeps its own pinch (pointers above, gesture events on the canvas) */
 for (const ty of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ty, (e) => { if (e.target !== glc) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.target !== glc) e.preventDefault(); }, { passive: false });

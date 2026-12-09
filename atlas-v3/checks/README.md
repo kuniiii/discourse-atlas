@@ -9,13 +9,14 @@ A change to the page or its data is done when these pass.
 | `recompute.py` | Every number the page shows, recomputed in Python from `corpus/` and compared with what the page's own code computes: it runs `pure.mjs` (the page's pure block, between `PURE START` and `PURE END` in `src/page.html`, on `data.json` and the fixed cases in `cases.json`). `pipeline/parity.py` runs it. | `.venv/bin/python atlas-v3/checks/recompute.py` |
 | `verify.mjs` | The page in a real Chrome at 1280 x 800: a list of states, each with its invariants (tag on the main piece, drawn = counted, no stale layer, ...). Exit 1 on any warning. | `node atlas-v3/checks/verify.mjs` |
 
-`perf-gate.mjs` runs the page's self test, `recompute.py`, `verify.mjs` and the look compare in one go.
+`perf-gate.mjs` runs the page's self test, `recompute.py`, `verify.mjs` and the look compare in one go. The look
+compare needs a saved look (below); `--skip look` leaves it out.
 
 ## Benchmarks (not gates)
 
-`perf.mjs` (frame times per interaction), `perf-ops.mjs` (canvas time per drawing call), `perf-look.mjs` (pixel
-compare against a saved look), `focus-bench.mjs` (frame intervals in a laptop's Chrome), `focus-story.mjs` (the
-counts of one design story), `zoom-bench.html`. Their results live in `perf/` and `focus/`.
+`perf-look.mjs` (pixel compare against a saved look). `--save NAME` writes a look into `perf/look/NAME/` and
+`--compare NAME` compares with it. No saved look is in the tree, so save one first. The other benchmarks (frame
+times, canvas time, focus, zoom) and their results left the tree; `ARCHIVE.md` at the root lists them.
 
 ## Where the page comes from
 
@@ -29,5 +30,5 @@ Every browser check opens the page at `--url URL`, or `ATLAS_BASE_URL`, or else 
 - agent-browser on the PATH (the npm package; the checks were run with 0.39.2, pinned in `package.json`); it
   drives a headless Chrome. `recompute.py` needs only the project's Python environment.
 
-The screenshots in this folder, `drafts/` and `v2-copied/` are records of earlier rounds (`notes.md` links them), not
-checks.
+The screenshots and drafts of earlier rounds that `notes.md` links are not in this folder any more; `ARCHIVE.md` at
+the root says how to get them back.

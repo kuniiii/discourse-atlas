@@ -69,7 +69,7 @@ def main():
         (out / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / f, out / f)
     rel = ROOT / "release" / RELEASE
-    for name in ("LICENSE", "NOTICE", "LICENSE-data.md"):   # Apache 2.0 for the code, CC BY-NC 4.0 for the data (Peter, 5 Dec 2026)
+    for name in ("LICENSE", "NOTICE", "LICENSE-data.md"):   # Apache 2.0 for the code, CC BY-NC 4.0 for the data (decided 5 Dec 2026)
         shutil.copy2(ROOT / name, out / name)
     for name in ("CREDITS.md", "LICENCE.md"):
         if (rel / name).exists():

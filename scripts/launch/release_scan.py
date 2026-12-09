@@ -30,7 +30,7 @@ csv.field_size_limit(10_000_000)
 
 PRIVATE = {
     "tailnet host": r"t[s]\.net\b",
-    "box name": r"pk-optipl[e]x|pk-mb[p]-m4",
+    "box name": r"\bpk-[a-z][a-z0-9]{2,}(?:-[a-z0-9]+)*",   # by shape: the names themselves are not spelled here
     "workers host": r"worker[s]\.dev\b",
     "private tool path": r"dot[c]laude",
     "Jev key path": r"\.config/je[v]\b",

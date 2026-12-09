@@ -10,13 +10,13 @@ reason is rights: the fetched text is not this project's to republish.
 
 | what | where |
 |---|---|
-| Code: the pipeline, the map page, the Method page, the tests, earlier versions of the page | `scripts/`, `pipeline/`, `atlas-v4/`, `method/`, `tests/`, `atlas/`, `atlas-v2/`, `atlas-v3/` |
+| Code: the pipeline, the map page, the Method page, the tests, the earlier page whose builder still makes the page data | `scripts/`, `pipeline/`, `atlas-v4/`, `method/`, `tests/`, `atlas-v3/` |
 | Configuration: the sources, the word lists, the venue tracks | `areas/ai-discourse/area.yaml`, `areas/ai-discourse/lexicon/` |
 | Model answers: the phrase review, the names of regions, places and currents, and Jev's answers | `areas/ai-discourse/labels/` |
 | For each work: title, link, date, source, the count its source gives (views, citations or points), position on the map, place, phrases and currents | `atlas-v4/atlas.v1.json`, `corpus/map.json`, `corpus/item_phrases.json`, `corpus/currents.json` |
 | The phrases and their counts, the counts per source | `corpus/phrases.json`, `corpus/phrase_map.json`, `corpus/counts.json` |
 | The picks of each place and the stable key of each work | `atlas-v4/picks.v1.json`, `atlas-v4/keys.v1.json` |
-| The first round's frozen seed, with its text field emptied | `areas/ai-discourse/labels/seed-2026-11-30.jsonl` |
+| The first round's frozen seed, with its text field emptied and its newsletter rows left out | `areas/ai-discourse/labels/seed-2026-11-30.jsonl` |
 | A made-up example area: no real items | `areas/examples/tiny/` |
 
 A Y Combinator company's title is its name and its one-line description from the directory.
@@ -58,7 +58,8 @@ what needs a rebuild). The sources change, so a rebuild gives a close but not id
 ## How the public copy is made
 
 The public repository is a filtered copy of the project's history. The files left out were taken out of every
-commit, not only the newest one, and the seed's text field was emptied in every version.
+commit, not only the newest one. In every version of the seed the text field was emptied and the newsletter rows
+(titles and links of posts from a personal feed list) were taken out; the label MANIFEST carries the seed's new hash.
 
 `scripts/export_public.py` (`make export`) makes a narrower thing: a fresh folder with one first commit, from the
 allow list in that script, with a leak scan. `scripts/launch/repo-allowlist.txt` is the list for a dry run of such a

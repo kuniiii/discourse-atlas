@@ -20,7 +20,7 @@ would sort the works the same way.
 "Two separate AI readers, blind to the classifier, sorted a stratified sample of 300 works by the written codebook; the
 classifier's region was one they chose for 93% of works (91 to 96%) and their first choice for 84% (80 to 88%)."
 
-If Peter wants "checked by hand", it needs people: 50 to 100 works coded by two humans would do (see the end).
+A check by hand needs people: 50 to 100 works coded by two humans would do (see the end).
 
 ## What was done
 
@@ -186,7 +186,7 @@ platforms for studying people's use of AI go to research tools, and scope the ag
 - **Small regions** have under 10 works each; their precision and recall are not known.
 - **One sample of 300.** The interval covers sampling error, not the choice of readers.
 
-## Next step, if Peter wants a human check
+## Next step, if a human check is wanted
 
 Take 60 works from `gold/sample.json` (every fifth), have two people code them from `gold/packet/codebook.md` and
 `gold/packet/items.jsonl` in about 45 minutes each, and run `score.py` against their answers. That gives a human

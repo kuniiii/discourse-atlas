@@ -13,9 +13,7 @@ atlas-v4/atlas.v1.json
 atlas-v3/build.py
 
 # the pipeline (stages fetch to labels, as today)
-scripts/common.py
 scripts/corpus/*.py
-scripts/corpus/spoken_sources.json
 # enrich stage still lives in research/ (pipeline/DESIGN.md stage 3)
 research/hn-text/fetch.py
 research/talk-abstracts/fetch.py

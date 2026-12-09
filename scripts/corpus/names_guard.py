@@ -1,7 +1,7 @@
 """Ties a model's names to the build they were checked on (2 Dec 2026, review S11 and S10).
 
-Every page build that shows the names (atlas/build.py, corpus/page/build.py, corpus/table/build.py,
-scripts/context/context_feed.py) calls check(). It fails when:
+Every page build that shows the names (atlas-v3/build.py, corpus/table/build.py, scripts/context/context_feed.py)
+calls check(). It fails when:
   1. a region, cluster or current has no name, or a name has no group;
   2. a named group's members now match the members it was named on (labels/names-members.json) at Jaccard under 0.6
      (map groups: item ids; currents: phrases), the same bar the names rule uses, so a name never rides on a changed

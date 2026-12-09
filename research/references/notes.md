@@ -1,8 +1,7 @@
 # References as a deeper layer: a measured verdict
 
-3 Dec 2026. Advisor probe. Question (Peter): "a deeper layer connection though is references from papers,
-including to companies -- in what way could it enrich the map or would just complicate the pipeline without
-real impact?"
+3 Dec 2026. Advisor probe. The question: papers cite other papers and companies. Would that layer of references
+enrich the map, or only complicate the pipeline without real impact?
 
 Every number here comes from a script in this folder. Corpus: `corpus/items.jsonl`, 16,967 items, of which
 9,226 research items (8,316 works once a preprint and its venue twin count as one).

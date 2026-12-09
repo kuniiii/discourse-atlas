@@ -76,6 +76,9 @@ These go to the attic (git mv, never deleted):
 - jev_score.py
 - the corpus/work/*.before-* code copies
 
+Done another way on 8 and 9 Dec 2026: the old rounds left the working tree and stay in the history. `ARCHIVE.md` lists
+them and how to get them back. `attic/` now holds only the parity baseline.
+
 The context feed (`scripts/context/context_feed.py`) becomes `dap run ai-discourse --incremental --sources hn,arxiv_rss --to s04` plus a "place" step. That removes its copied HN, arXiv and Jev code.
 
 ## 2. Source adapter interface

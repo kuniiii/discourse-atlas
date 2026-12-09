@@ -69,7 +69,7 @@ Read then rank, one after the other, takes 390 ms at the median. Fast enough for
    probability of 0.52. Twice it picked a fact that only restated the filter ("100 of 100 are from 2026").
    Not needed: map intent to fact type in code.
 
-**The flaneur test (Peter's seed: "interfaces for agentic development environments").** Jev does not make
+**The flaneur test (seed query: "interfaces for agentic development environments").** Jev does not make
 "multiplayer" pop out on its own. Neither the free side's 60 candidates nor the sweep had it. On the free side
 "multiplayer agents" ranks 148 of 3,475 phrases by nearness to the seed's 30 nearest works ("agent collaboration"
 56, "human-agent collaboration" 76, "multiplayer" 196); the rank call saw only the nearest 80. When shown to Jev
@@ -125,7 +125,7 @@ You type a term or pick one. The map pins its place, and around the pin three ri
 
 - inner ring: same topic (Jev 0.5 or more on "same");
 - middle ring: neighbours: the nearest 250 phrases by meaning, kept where Jev says "neighbouring" (this is where
-  "multiplayer agents" would sit for Peter's seed);
+  "multiplayer agents" would sit for that seed);
 - outer ring, quieter, marked "from the whole vocabulary": the sweep's terms that the embedding did not offer.
 
 Each chip's weight is its probability. Click a chip to hop: the pin moves, the rings recompute, the trail stays as a
@@ -146,7 +146,7 @@ When Jev reads a question with confidence (0.8 or more), the results change shap
 
 The reading line from design 1 heads it, so a wrong reading is one click to fix.
 
-**The one I would pick: the compass, with the reading line as its header.** Peter's own case is the flaneur, and
+**The one I would pick: the compass, with the reading line as its header.** The main use case is the flaneur, and
 the trial says the reliable gain is Jev sorting the embedding's neighbourhood into same, neighbouring and junk
 (21 of 30). The compass is that gain made visible and walkable. The reading line costs one small call and fixes the
 "who" and "compare" questions on the way. Design 3 can come later as two of its shapes (compare, who), since only

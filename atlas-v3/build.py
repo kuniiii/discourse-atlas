@@ -990,8 +990,8 @@ def assemble():
     sys.path.insert(0, str(ROOT / "scripts"))
     import assemble as A
     src = (HERE / "src" / "page.html").read_text()
-    css = (ROOT / "site/system/atlas.css").read_text().replace('"Inter Tight", ', "")
-    js = (ROOT / "site/system/atlas.js").read_text()
+    css = (ROOT / "atlas-v3/system/atlas.css").read_text().replace('"Inter Tight", ', "")
+    js = (ROOT / "atlas-v3/system/atlas.js").read_text()
     data = json.loads(OUT.read_text())
     page = (src.replace("/*{{ATLAS_CSS}}*/", css).replace("/*{{ATLAS_JS}}*/", js)
                .replace("/*{{DATA}}*/", "window.DATA = " + A.safe_json(data) + ";").replace("{{FONTS}}", FONTS))

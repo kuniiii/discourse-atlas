@@ -40,7 +40,7 @@ ALLOW = [  # path patterns (fnmatch on the repo-relative path of tracked files)
     "pipeline/determinism-refit.json",
     "areas/*/area.yaml", "areas/*/lexicon/*", "areas/*/exclude_orgs.example.txt", "areas/*/labels/*",
     "areas/examples/*",                   # the example areas: made-up fixture items, their vectors and generator
-    "atlas-v3/build.py", "atlas-v3/src/*", "site/system/*",
+    "atlas-v3/build.py", "atlas-v3/src/*", "atlas-v3/system/*",
     "atlas-v3/checks/*.py", "atlas-v3/checks/*.mjs", "atlas-v3/checks/cases.json", "atlas-v3/checks/package.json",
     "atlas-v3/checks/package-lock.json", "atlas-v3/checks/README.md",
     "jev-compass/precompute.py", "jev-compass/compass.js", "jev-compass/worker/src/index.ts",
@@ -50,7 +50,7 @@ ALLOW = [  # path patterns (fnmatch on the repo-relative path of tracked files)
     "tests/*", "tests/fixtures/*", "corpus/README.md",
 ]
 DENY = [  # kept out: tooling for a private setup, local files, built files with page data, the corpus files
-    "scripts/context/*", "scripts/sheet.py", "scripts/common.py", "scripts/lint_page.py", "scripts/check_research_links.py",
+    "scripts/context/*",
     "areas/*/exclude_orgs.local.txt", "areas/*/area.local.yaml", "areas/*/leak_patterns.local.txt",
     "jev-compass/compass.json", "jev-compass/worker/src/fixed.json", "atlas-v3/data.json", "atlas-v3/index.html",
     "atlas-v3/compass.json", "corpus/*.json", "corpus/*.jsonl",

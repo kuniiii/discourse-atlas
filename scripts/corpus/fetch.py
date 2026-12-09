@@ -2,7 +2,7 @@
 
   .venv/bin/python -I scripts/corpus/fetch.py uist   all UIST 2025 and 2026 papers (Semantic Scholar bulk search)
   .venv/bin/python -I scripts/corpus/fetch.py yc     Y Combinator companies (yc-oss public mirror of the YC directory)
-The round-1 modes (abstracts and arxiv, for the papers in data/) are kept in attic/code/scripts/corpus/fetch-with-round1-modes.py.
+The round-1 modes (abstracts and arxiv, for the papers in data/) left the tree with attic/code (see ARCHIVE.md).
 Every request goes through polite (scripts/net/polite.py): it keeps each host's gap, retries 429/503 and stops for good on 403.
 """
 import json, os, sys, urllib.parse

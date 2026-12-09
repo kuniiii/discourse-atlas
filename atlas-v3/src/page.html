@@ -183,7 +183,7 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; }
 .jig, .side { position: fixed; z-index: 30; top: var(--bar); bottom: 0; background: var(--white); display: flex; flex-direction: column; min-height: 0; }
 .jig { left: 0; width: var(--jig-w); border-right: 1.5px solid var(--ink); font-family: var(--font-mono); font-size: 11px; }
 .side { right: 0; width: var(--panel-w); border-left: 1.5px solid var(--ink); }
-/* the panel floats: an island over the map (Peter, 4 Dec 2026) */
+/* the panel floats: an island over the map (4 Dec 2026) */
 .side { right: 12px; top: calc(var(--bar) + 12px); bottom: auto; max-height: calc(100vh - var(--bar) - 24px); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 body:not(.jig-on) .jig, body:not(.panel-on) .side { display: none; }
 .dock-tab { position: fixed; z-index: 29; top: calc(var(--bar) + 14px); writing-mode: vertical-rl; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em;
@@ -299,7 +299,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .ca-lit { font-size: 13px; background: var(--hit); border: 1.5px solid var(--ink); padding: 8px 10px; display: grid; gap: 6px; }
 .ca-lit .btn { justify-self: start; }
 .ca-card { background: var(--sel); }
-/* the pinned work: the hover card, pinned on the map beside its dot (Peter, 4 Dec 2026) */
+/* the pinned work: the hover card, pinned on the map beside its dot (4 Dec 2026) */
 .pin-card { position: fixed; z-index: 26; width: 330px; max-width: calc(100vw - 32px); background: var(--white); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 34px 9px 12px; font-size: 13px; line-height: 1.4; }
 .pin-card .items { margin: 0; padding: 0; list-style: none; }
 .pin-card .item, .pin-card .item.is-picked { border-top: 0; padding: 0; background: none; }
@@ -1296,7 +1296,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   /* wc, "Clicking a word" (5 Dec 2026, board 44): 'spot' opens the works under the word (model A), 'place' opens the
      cluster under the word, as a click on the ground there would (model C). Default 'place' (a ruling; notes.md) */
   const FDEF = { wc: 'spot', phr: 'replace', work: 'card', draw: 'dim', cmp: 'later' };
-  const FOK = { wc: ['spot', 'place'], phr: ['narrow', 'replace', 'ask'], work: ['card', 'focus'], draw: ['dim', 'outline', 'halo'], cmp: ['later'] };   // compare removed (Peter, 4 Dec 2026)
+  const FOK = { wc: ['spot', 'place'], phr: ['narrow', 'replace', 'ask'], work: ['card', 'focus'], draw: ['dim', 'outline', 'halo'], cmp: ['later'] };   // compare removed (4 Dec 2026)
   const FJ = { ...FDEF };
   const xSets = new Map();
   let xSeq = 0;
@@ -1767,7 +1767,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   const regionWorks = REG.map((r) => r.works);
 
   /* ---------------- the jig: about a dozen controls that change the picture ---------------- */
-  const JDEF = { pal: 'mauve', r: 0.85, emph: 1, smooth: 'none', lean: true, leanS: 0.5, fog: true, lev: 10, ld: 0.45, rbox: true, marks: false };   // Peter's settings, 4 Dec 2026
+  const JDEF = { pal: 'mauve', r: 0.85, emph: 1, smooth: 'none', lean: true, leanS: 0.5, fog: true, lev: 10, ld: 0.45, rbox: true, marks: false };   // the settings chosen in review, 4 Dec 2026
   const J = { ...JDEF };
   const JSPEC = [
     ['COLOUR: RESEARCH AGAINST INDUSTRY', [
@@ -1799,7 +1799,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
      map again: it scales a copy of the last full picture (one image draw, done by the GPU), the way a map app scales
      its tiles. A full frame is drawn when the scale has drifted too far (blur zooming in, bare edges zooming out),
      and 90 ms after the zoom stops, then the words settle to their exact size as before. A full frame at 3600 x 1980
-     device pixels took 15 to 40 ms in Peter's Chrome, with stalls up to 220 ms; the scaled copy takes under 2.
+     device pixels took 15 to 40 ms in the maintainer's Chrome, with stalls up to 220 ms; the scaled copy takes under 2.
      window.atlasNoSnap = true turns it off. (speed, 4 Dec 2026; checks/perf/log.md, attempt 11) */
   const snap = { cv: null, ctx: null, stale: true, view: null, last: null, gestureAt: 0, settleT: 0, force: false, n: 0, full: 0, titled: false, held: 0 };
   const snapGesture = () => { snap.gestureAt = performance.now(); };
@@ -1812,7 +1812,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     let kind = 'snap';
     if (how === 'refresh' && ctx) {
       // a full frame in the middle of a zoom: the words without their halos (a stroked word at a new size cost 50 to
-      // 120 ms in Peter's Chrome; fills alone keep the frame near 10 ms). The halos are back 90 ms after the zoom stops.
+      // 120 ms in the maintainer's Chrome; fills alone keep the frame near 10 ms). The halos are back 90 ms after the zoom stops.
       ctx.strokeText = noStroke; kind = 'lite'; liteFrame = true;   // small dots as squares too, in motion only
       try { drawFull(); } finally { delete ctx.strokeText; liteFrame = false; }
     } else if (!how) { drawFull(); kind = 'full'; }
@@ -1902,7 +1902,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
      ==== CLOSEST-ZOOM HOOK ====
      Concepts for the closest zoom (core / to-read / fringe rings, a magnifier, wayfinding words on the ground) are being
      designed separately; a later build replaces or extends this function. It must never put work titles on the map
-     by itself: the only titles on the map are drawTitles' (5 at most, with a place open; Peter's ask, 5 Dec 2026).
+     by itself: the only titles on the map are drawTitles' (5 at most, with a place open; decided 5 Dec 2026).
      Outside code can listen for the 'atlas:deepzoom' event, or set window.atlasDeepZoom = (entering, view, api) => {}. */
   function onDeepZoom(entering, view) {
     st.deep = entering; st.deepCalls++;
@@ -2027,7 +2027,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     if (buckets) { const named = new Map(); for (const [key, b] of buckets) named.set((key >= 4096 ? '2' : '1') + '|' + COL.side[(key % 4096) >> 5] + '|' + ((key % 32) / 20), b); buckets = named; }
     return { nd, focusDots, buckets };
   }
-  /* the lens (4 Dec 2026, Peter, after GUESS's lens at cond.org/guess): a circle at the pointer for a close look. The
+  /* the lens (4 Dec 2026, after GUESS's lens at cond.org/guess): a circle at the pointer for a close look. The
      works inside it (in the window and under the side and source filters) are listed around it: the first LOUPE_N by
      their own signal, in two columns left and right of the rim, each on a leader from its dot, in its dot's top-to-
      bottom order (excentric labels, Fekete and Plaisant 1999). Under the rim: how many works, the research and industry
@@ -2422,8 +2422,8 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
       st.spotMarks.push({ j, n: o.ids.length, x, y, rp, head: { x: x - w / 2 - 3, y: ty - 9, w: w + 6, h: 18 } });
     }
   }
-  /* titles in place, as callouts (4 Dec 2026, Peter: "a better no overlap algorithm", "computed once when shown up
-     ... and then not move elsewhere"). With a place open, the panel's first TITLE_N works get their source and title
+  /* titles in place, as callouts (4 Dec 2026: titles must not overlap, and are placed once when shown and then do
+     not move). With a place open, the panel's first TITLE_N works get their source and title
      on the map; with a spot open, each other spot of the phrase in view gets its first work too ("the highest signal
      items from the other clusters"). Each group lays its labels out in two columns, left and right of its works:
      a work left of the group's middle gets a label on the left, right-aligned, the others on the right. The column
@@ -2651,7 +2651,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   /* The rule (agent H's ruling, 4 Dec 2026): a box is the box and a work's neighbourhood its circle (exact); a region
      or a cluster, alone or narrowed by a what, is outlined where its counted works are (ownShape), because a model's
      cluster does not sit in one blob: its ground held under 80% of its works for 20 of 77 places, and 13 of 22 in
-     Peter's "visualizations in Society" (4 Dec). A what alone is its dots, no outline; its unstroked contour only
+     the reported "visualizations in Society" state (4 Dec). A what alone is its dots, no outline; its unstroked contour only
      places the tag. The tag goes on the piece that holds most of the counted works. */
   function focusGeom(f) {
     return remember('geo|' + focusKey(f) + '|' + lensKey() + '|' + wkey(), () => {
@@ -2921,7 +2921,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
   const clusterName = (c, short) => (c >= 0 ? CA.clip(CL[c].code + ' ' + (st.names ? CL[c].name : clLabel(c)), short || 60) : 'none');
   /* the cluster that holds most of a spot's works (ties: the lower index) */
   /* where a spot is, in words: the region holding most of its works ("collaboration near Model training, evals,
-     reasoning and trust", Peter, 4 Dec 2026). When another spot of the same phrase is in the same region, the cluster
+     reasoning and trust", 4 Dec 2026). When another spot of the same phrase is in the same region, the cluster
      names both, so no two spots of a phrase read the same. */
   function spotRegion(j) { const c = spotCluster(j); return c >= 0 ? M.REGOF[c] : -1; }
   function spotPlace(j) {
@@ -3991,7 +3991,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     } else pick(i);
   }
   /* Esc: the question, then a card, then a menu, then the what, then the where */
-  /* Esc closes the latest opened thing (Peter, 4 Dec 2026): a menu first, then whichever of the lens and the pinned
+  /* Esc closes the latest opened thing (4 Dec 2026): a menu first, then whichever of the lens and the pinned
      card opened last, then the question, then the what, then the where */
   function escape() {
     if (closePop()) return;
@@ -4477,7 +4477,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     const done = () => { const b = $('cmp-copy'); b.textContent = 'copied'; setTimeout(() => { b.textContent = 'link'; }, 1200); };
     try { navigator.clipboard.writeText(location.href).then(done, done); } catch (e) { done(); }
   });
-  // the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on Peter's Mac); debug: Cmd+Shift+D (Ctrl on Linux)
+  // the jig: ` alone (never with Cmd, Ctrl or Alt: Cmd+` switches windows on a Mac); debug: Cmd+Shift+D (Ctrl on Linux)
   document.addEventListener('keydown', (e) => { if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); setJigOpen(!st.jig); } });
   document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); setDebug(!st.debug); } });
   $('intro-x').addEventListener('click', () => { st.intro = !st.intro; $('intro').dataset.open = st.intro ? '1' : '0'; $('intro-x').textContent = st.intro ? 'Hide' : 'Show'; $('intro-x').setAttribute('aria-expanded', String(st.intro)); relayout(); });
@@ -5027,7 +5027,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     // places to 4 decimals may move a work across the edge: 1% of the words at most)
     let spotOff = 0; for (let j = 0; j < TN; j++) if (spotWhere(j).ids.length !== TERMS[j][3]) spotOff++;
     ok('a spot holds the works the tooltip counts (all ' + int(TN) + ' words, 1% may differ by rounding)', spotOff <= TN * 0.01, spotOff + ' differ');
-    // 15c. Peter's clicks (board 44): "chain of thought" with 12b open, under both
+    // 15c. the reported clicks (board 44): "chain of thought" with 12b open, under both
     const jCT = TERMS.findIndex((q) => VOC[q[0]][0] === 'chain of thought'), c12b = codeToId.get('12b');
     st.view = homeView(st.view.W, st.view.H);
     setF('wc', 'spot'); commit({ where: { k: 'c', id: c12b, how: 'map' }, what: null }, {});
@@ -5060,7 +5060,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     await wait(160); await frame();
     ok('titles hide while the zoom moves (a lite frame, then snapshots) and come back when it stops', frameLog.length > fl0 && kA2 === 'lite' && tA2 === 0 && kB2 === 'snap' && st.titles.length >= 1, [kA2, tA2, kB2, st.titles.length, dbgScene]);
     setF('wc', FDEF.wc); commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H); draw();
-    // 15f. the lens (Peter, 4 Dec 2026): follows the pointer on the hover layer, scroll resizes it, a title pins its work
+    // 15f. the lens (4 Dec 2026): follows the pointer on the hover layer, scroll resizes it, a title pins its work
     {
       commit({ where: null, what: null }, {}); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 4 }); draw(); await frame();
       const full0 = snap.full;
@@ -5194,13 +5194,13 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
     const t0 = performance.now(); for (let k = 0; k < 10; k++) { st.view = panPx(st.view, 3, 0); draw(); } const ms = (performance.now() - t0) / 10;
     commit({ where: null, what: null }, {}); st.view = homeView(st.view.W, st.view.H); draw();
     ok('a frame draws in under 30 ms (with a region and phrase focus)', ms < 30, ms.toFixed(1) + ' ms');
-    // the trace, the invariants and the debug overlay (agent H, 4 Dec 2026): Peter's "visualizations in Society" state
+    // the trace, the invariants and the debug overlay (agent H, 4 Dec 2026): the reported "visualizations in Society" state
     const hVZ = VKEY.get('visualization'), hSOC = REG.findIndex((g) => g.code === '9');
     commit({ where: { k: 'r', id: hSOC, how: 'address' }, what: { k: 'p', t: hVZ, how: 'address' } }, {}); st.view = homeView(st.view.W, st.view.H); draw(); await wait(90);
     const hKinds = new Set(window.atlasTrace.entries().map((e) => e.kind));
     ok('the trace holds inputs, state changes, frames and panel renders', ['input', 'state', 'draw', 'panel'].every((k) => hKinds.has(k)) && window.atlasTrace.count > 0, [...hKinds]);
     const hIv = window.atlasInv(), hG = focusGeom(st.focus);
-    ok('Peter’s state: every invariant holds (tag on the piece with most works, 80% inside, the word only inside)', hIv.every((r) => r.pass !== false) && hIv.length >= 7, hIv.filter((r) => r.pass === false).map((r) => r.rule + ': ' + r.detail));
+    ok('the reported state: every invariant holds (tag on the piece with most works, 80% inside, the word only inside)', hIv.every((r) => r.pass !== false) && hIv.length >= 7, hIv.filter((r) => r.pass === false).map((r) => r.rule + ': ' + r.detail));
     ok('the outline is where the works are: 90% of the 21 inside, the tag on the piece that holds most', hG.n === 21 && hG.share >= 0.8 && tagPiece(hG, st.scene.focus) === 0, [hG.n, hG.inside, hG.pieces.map((p) => p.n)]);
     ok('“visualizations” is not drawn as the focus’s word outside the outline', ulAll(st.scene).every((u) => insideRings(hG.rings, u.x, u.y)), ulAll(st.scene).length);
     const hWhy = window.atlasWhy();
