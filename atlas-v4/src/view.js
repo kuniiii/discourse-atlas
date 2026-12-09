@@ -211,15 +211,19 @@ function layoutOverlays(W) {
   } else {
     const tw = Math.max(260, Math.min(640, aw - 110));
     ts.style.left = (i.l + 16 + Math.max(0, (aw - 92 - tw) / 2)) + 'px'; ts.style.width = tw + 'px'; ts.style.bottom = '14px';
-    z.style.right = (i.r + 14) + 'px'; z.style.bottom = (14 + ATTRIB_BAND) + 'px';
+    /* the buttons and the maker line keep the screen's corner when the panel opens (Peter, 9 Dec 2026: not pushed out
+       with the panel): the buttons stand in a row there and the panel ends above them */
+    const row = !!i.r; z.classList.toggle('row', row);
+    z.style.right = '14px'; z.style.bottom = (14 + ATTRIB_BAND) + 'px';
+    document.body.style.setProperty('--corner-h', row ? (ATTRIB_BAND + z.offsetHeight + 12) + 'px' : '0px');
     /* the maker line shares its band with the time strip: the longest form that fits between the strip's shadow (3 px)
        and the corner, 8 px clear, or nothing when even the name does not fit */
-    const room = (W - i.r - 14) - (parseFloat(ts.style.left) + tw + 3) - 8;
+    const room = (W - 14) - (parseFloat(ts.style.left) + tw + 3) - 8;
     let fit = 2;
     at.hidden = false;
     for (; fit >= 0; fit--) { at.dataset.fit = fit; if (at.offsetWidth <= room) break; }
     at.hidden = fit < 0;
-    at.style.right = (i.r + 14) + 'px'; at.style.bottom = '10px';
+    at.style.right = '14px'; at.style.bottom = '10px';
     fitPresets();
   }
   $('crumb').style.left = (i.l + aw / 2) + 'px';

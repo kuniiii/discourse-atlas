@@ -396,11 +396,11 @@ function attribLook() {
   const rel = (a.getAttribute('rel') || '').split(/\s+/);
   const link = /^https:\/\/peterkun\.com\/?$/.test(a.href) && a.getAttribute('href') === 'https://peterkun.com' && a.target === '_blank' && rel.includes('noopener') && rel.includes('author') && at.querySelector('a') === a;
   const quiet = at.tagName === 'P' && at.parentElement === mapEl && cs.pointerEvents === 'none' && getComputedStyle(a).pointerEvents === 'auto' && parseFloat(cs.fontSize) >= 10 && parseFloat(cs.fontSize) <= 12 && !/\bInter\b/.test(cs.fontFamily) && cs.fontFamily === getComputedStyle(document.body).fontFamily && cs.backgroundColor === 'rgba(0, 0, 0, 0)';
-  const o = { there: true, shown, text, fit: at.dataset.fit, link, quiet, href: a.getAttribute('href'), box: rnd(r), room: Math.round(m[2] - i.r - 14 - (ts[2] + 3) - 8) };
+  const o = { there: true, shown, text, fit: at.dataset.fit, link, quiet, href: a.getAttribute('href'), box: rnd(r), room: Math.round(m[2] - 14 - (ts[2] + 3) - 8) };
   if (!shown) return { ...o, good: link && quiet, clear: true };
   o.form = ATTRIB_FORMS.includes(text) && !/\d/.test(text) && r[3] - r[1] <= 16;
-  o.inside = r[0] >= m[0] + i.l && r[2] <= m[2] - i.r && r[1] >= m[1] && r[3] <= m[3];
-  o.corner = phone() || (Math.abs(m[2] - i.r - 14 - r[2]) < 1 && Math.abs(m[3] - 10 - r[3]) < 1);
+  o.inside = r[0] >= m[0] + i.l && r[2] <= m[2] && r[1] >= m[1] && r[3] <= m[3];   // beside an open panel too: the screen's corner, under the panel (view.js)
+  o.corner = phone() || (Math.abs(m[2] - 14 - r[2]) < 1 && Math.abs(m[3] - 10 - r[3]) < 1);
   o.touches = [];
   for (const sel of ATTRIB_CHROME) for (const el of document.querySelectorAll(sel)) { if (!shows(el)) continue; const q = R(el); if (r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 3 && r[3] > q[1] - 3) o.touches.push(sel); }
   const ar = R(a), top = document.elementFromPoint((ar[0] + ar[2]) / 2, (ar[1] + ar[3]) / 2), pre = at.querySelector('.at-pre');
@@ -432,7 +432,9 @@ window.atlasSelfTest = async function () {
   ok('visitor mode: the tab is called Discourse Atlas, with a description', document.title === 'Discourse Atlas' && (document.querySelector('meta[name=description]') || {}).content.length > 60, document.title);
   // the maker line on the first screen, before the test touches the layout (the jig closed, the panel open on the start)
   { const a0 = attribLook(), wide = innerWidth >= 1280 && !st.jig && st.panel;
-    ok('the maker line on the first screen: one quiet line in the bottom right corner of the open map, its first link Peter Kun to https://peterkun.com in a new tab, on no other chrome, the map still under its plain words', a0.good && a0.shown && (!wide || a0.text.startsWith('Made by Peter Kun')), a0); }
+    ok('the maker line on the first screen: one quiet line in the bottom right corner of the screen, under an open panel, its first link Peter Kun to https://peterkun.com in a new tab, on no other chrome, the map still under its plain words', a0.good && a0.shown && (!wide || a0.text.startsWith('Made by Peter Kun')), a0); }
+  { const z = $('zoomctl').getBoundingClientRect(), pn = $('panel').getBoundingClientRect(), m = mapEl.getBoundingClientRect();
+    if (!phone() && st.panel) ok('beside an open panel the map\u2019s buttons keep the screen\u2019s corner, in one row, and the panel ends above them (Peter, 9 Dec 2026)', Math.abs(m.right - 14 - z.right) < 1 && z.top >= pn.bottom + 6 && z.height < 40, [Math.round(z.right), Math.round(z.top), Math.round(pn.bottom), Math.round(z.height)]); }
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
@@ -526,6 +528,7 @@ window.atlasSelfTest = async function () {
       ok('a place link in the start opens the place on the Focus tab', !!key && focusKey(st.focus) === key[0] + key.slice(2) + '|' && st.tab === 'focus' && !!$('fx-picks'), [key, focusKey(st.focus), st.tab]);
       commit({ where: null, what: null }, {}); setTab('focus', true); await frame2(); }
     // the echoes (#entry=e, kept to compare): each a recent work and an older one on the other side, both real links, months apart
+    stopFly(); st.view = homeView(st.view.W, st.view.H);   // the starts are the whole map's
     st.entry = 'e'; commit({ where: null, what: null }, {}); await frame2();
     { const rows = [...document.querySelectorAll('#entry .echo')], shown = rows.filter((li) => !li.hidden), F = PK.fresh;
       const sane = rows.every((li, k) => { const p = ECHOES[k], a = li.querySelectorAll('a.item-title'); return a.length === 2 && a[0].href === p.now.url && a[1].href === p.then.url && /^https?:/.test(a[0].href) && /^https?:/.test(a[1].href)
@@ -540,9 +543,16 @@ window.atlasSelfTest = async function () {
       ok('a pair’s pin frames both works on the map (a box around the two)', f0 && f0.k === 'b' && mk[p0.i] && mk[p0.j], f0 && f0.B);
       { const cw = calloutWorks(st.focus); ok('a pair’s box names its two works first on the map, ahead of the box’s picks', cw[0] === CA.workOf(M, p0.i) && cw[1] === CA.workOf(M, p0.j), cw.slice(0, 3)); }
       window.atlasDo.back(); await frame2(); }
-    st.entry = 'a'; commit({ where: null, what: null }, {}); await frame2();
+    st.entry = 'a'; stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); await frame2();   // the start is the whole map's: zoomed in, the Focus tab tells the view
     const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
     ok('the start a (#entry=a): three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
+    { // nothing open, zoomed in: the Focus tab tells the view and follows the map once it rests (Peter, 9 Dec 2026)
+      setTab('focus', true); stopFly(); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 40, cx: 0.6225, cy: 0.4425 }); commit({ where: null, what: null }, {}); draw(); await frame2(); renderPanel();
+      const k0 = $('fx-kick') && $('fx-kick').textContent, t0 = $('fx-title') && $('fx-title').textContent, n0 = $('fx-count') && $('fx-count').textContent, rows = document.querySelectorAll('#fx-view-list li').length;
+      st.view = clampV({ ...st.view, cx: st.view.cx + 0.03 }); draw(); await new Promise((r) => setTimeout(r, 450)); await frame2();
+      const n1 = $('fx-count') && $('fx-count').textContent, all = $('scroll').textContent;
+      ok('nothing open and zoomed in: the Focus tab says the view (In view, the place at the middle, its places each with a work) and follows the map once it rests; nothing in it is ranked by views, citations or points', k0 === 'In view' && !!t0 && rows > 0 && !!n1 && n0 !== n1 && !/most viewed|cited or upvoted/.test(all), [k0, t0, rows, n0, n1]);
+      stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); renderPanel(); }
     const pl = document.querySelector('#entry .placelink'), key = pl.dataset.place; pl.click(); await frame2();
     const P = picksOf(st.focus), rows = [...document.querySelectorAll('#fx-picks-list .pick')], sec = $('fx-picks'), head = $('fx-head');
     ok('a place link opens the place: its picks come first, 3 to 5 with a reason each, as picks.v1.json has them, and the long list waits behind one button', focusKey(st.focus) === key[0] + key.slice(2) + '|' && rows.length >= 3 && rows.length <= 5 && rows.every((li, k) => li.querySelector('.pick-why').textContent === PK.places[key].picks[k].reason && li.dataset.id === PK.places[key].picks[k].id) && head.nextElementSibling === sec && !!$('fx-all') && !$('fx-items'), [key, rows.length]);
@@ -555,10 +565,11 @@ window.atlasSelfTest = async function () {
     const b1 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join();
     setWindow([NM - 6, LASTM]); await frame2(); const b2 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join(); setWindow([0, LASTM]);
     ok('a box gets live picks by the same rule (picks.js), and they stay still when the window moves', b1.split(',').length >= 3 && b1 === b2, b1);
+    stopFly(); st.view = homeView(st.view.W, st.view.H);   // the starts are the whole map's
     st.entry = 'c'; commit({ where: null, what: null }, {}); await frame2();
-    const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-items'); st.entry = 'a'; renderPanel(); const fa = document.querySelectorAll('#entry .finding').length; st.entry = ENTRY_DEF; renderPanel();
+    const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-view-list'); st.entry = 'a'; renderPanel(); const fa = document.querySelectorAll('#entry .finding').length; st.entry = ENTRY_DEF; renderPanel();
     st.entry = 'e'; renderPanel(); const fe = !!$('entry') && $('entry').dataset.entry === 'e'; st.entry = ENTRY_DEF; renderPanel();
-    ok('the four entries of the Focus tab for the comparison: b (the whole map, the default), e (echoes), a (findings), c (six places by signal)', ENTRY_DEF === 'b' && !$('entry') && !!$('fx-items') && fe && fa === 3 && six === 6 && old, [six, old, fa, fe]);
+    ok('the four entries of the Focus tab for the comparison: b (the whole map, the default), e (echoes), a (findings), c (six places by signal)', ENTRY_DEF === 'b' && !$('entry') && !!$('fx-view-list') && fe && fa === 3 && six === 6 && old, [six, old, fa, fe]);
     commit({ where: null, what: null }, { fromHist: true });
     { // a place opened from the start on About: Back returns to the start there, not to an empty Focus tab
       setTab('about', true); renderPanel(); await frame2();
@@ -794,6 +805,7 @@ window.atlasSelfTest = async function () {
   // 10b. the sources filter: any set of sources, every count recomputed the long way
   { commit({ where: null, what: null }, {}); setWindow([NM - 6, LASTM]);
     const names = ['CHI', 'UIST'], two = SRC.units.map((u, k) => k).filter((k) => names.includes(SRC.units[k].label));
+    stopFly(); st.view = homeView(st.view.W, st.view.H); draw();   // the whole map: zoomed in, the Focus tab counts the view
     setSources(two, 'self test'); await frame2();
     /* the long way: an item whose source, year dropped, is CHI or UIST; a preprint counts as its paper; in the window
        when either of the two appeared in it */
@@ -1406,11 +1418,11 @@ window.atlasSelfTest = async function () {
     setPanelOpen(false); const folded = await at();
     setJigOpen(true); setPanelOpen(true); const both = await at();
     ok('the maker line with a place open in the panel: in the corner of the open map, on no other chrome', place.good && place.shown && (!wide || place.text.startsWith('Made by Peter Kun')), place);
-    ok('the maker line with the panel folded: it moves to the corner of the wider map, on no other chrome', folded.good && folded.shown && folded.box[2] > place.box[2] + 100 && (!wide || folded.text.startsWith('Made by Peter Kun')), folded);
-    ok('the maker line with the jig beside the panel: the name alone, or nothing when even that does not fit; never on the time strip or the zoom buttons', both.good && both.clear && (!both.shown || !wide || both.text === 'Peter Kun'), both);
+    ok('the maker line with the panel folded: it stays in the screen\u2019s corner, on no other chrome', folded.good && folded.shown && Math.abs(folded.box[2] - place.box[2]) < 1 && (!wide || folded.text.startsWith('Made by Peter Kun')), folded);
+    ok('the maker line with the jig beside the panel: the longest form that fits, or nothing; never on the time strip or the zoom buttons', both.good && both.clear, both);
     more.hidden = false; setJigOpen(false); setPanelOpen(false); layoutOverlays(st.view.W); const full = await at();
     setPanelOpen(true); layoutOverlays(st.view.W); const part = await at();
-    ok('the maker line with the Licences link: the whole line where it fits beside the time strip (the panel folded), the shorter form where it does not', full.good && part.good && (!wide || (full.text === ATTRIB_FORMS[0] && part.text === ATTRIB_FORMS[1] && part.room < full.room)), { full, part });
+    ok('the maker line with the Licences link: the whole line where it fits beside the time strip, a shorter form where it does not', full.good && part.good && (!wide || full.text === ATTRIB_FORMS[0]), { full, part });
     more.hidden = h0; setJigOpen(j0); setPanelOpen(p0); layoutOverlays(st.view.W); commit({ where: null, what: null }, {}); renderPanel(); await frame2(); }
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };

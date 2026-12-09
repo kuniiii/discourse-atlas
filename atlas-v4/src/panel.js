@@ -2,7 +2,7 @@
    for any focus: the trail with Back and Forward, how it was made, the sentence, the count, Research and Builders with a
    mark for the whole map, the finding by code, its buttons, the compass's rings when the what came from the compass,
    the phrases that set it apart, and its works ranked within their own group.
-   Exports: renderPanel, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, winShort, lensWords, showAbout. */
+   Exports: renderPanel, viewSoon, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, winShort, lensWords, showAbout. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
   t = ['focus', 'about', 'sources'].concat(COMPASS ? ['compass'] : []).includes(t) ? t : 'focus';
@@ -27,8 +27,8 @@ function renderPanel(keepScroll) {
     if (st.tab === 'focus' && timeOn() && TM.tm === 'win') parts.unshift(E('div', { class: 'sec range-line', id: 'range-line' }, E('span', { text: winShort(st.win) }), E('button', { class: 'quiet', type: 'button', id: 'range-all', text: 'All time', onclick: () => { stopPlay(); setWindow([0, LASTM]); } })));
     parts.push(E('div', { class: 'sec sheet-foot', id: 'sheet-foot' },
       PLACE_PAGES ? E('a', { class: 'foot-link', id: 'foot-places', href: 'p/', text: 'Every place, as text' }) : null,
-      METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Method' })
-        : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Method', onclick: (ev) => { ev.preventDefault(); showAbout('how-h'); } }),   // a build without the method page: the About tab's part on it
+      METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Methodology' })
+        : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Methodology', onclick: (ev) => { ev.preventDefault(); showAbout('how-h'); } }),   // a build without the method page: the About tab's part on it
       E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies')));
   }
   scrollEl.replaceChildren(...parts);
@@ -250,12 +250,79 @@ function phrasesOf(f, k) {
     return CA.distinctPhrases(M, works, st.win, { prior: MT.cells.prior, minIn: MT.cells.min_in, z: MT.cells.z, k: k + 1 }, MW()).filter((p) => p.t !== skip).slice(0, k);
   });
 }
+/* nothing open: the Focus tab tells the view and follows it as the map moves, as the crumb does (Peter, 9 Dec 2026:
+   "dynamically refreshed based on the area", in the same layout as a place). Zoomed out (under the crumb's VIEW_K)
+   the view is the whole map and its parts are the regions; zoomed in, the works in view and the places they belong
+   to. Nothing here is ranked by views, citations or points (Peter: not the top of the long tail): a place is listed by
+   how many of the works in view it holds, its work is the one in view nearest the place's middle on the map, and the
+   works start at the middle of the screen */
+const VIEW_K = 1.8, VIEW_PLACES = 6;
+const viewF = () => { const v = st.view; return v && v.k >= VIEW_K ? { where: { k: 'b', B: visRect(v).map((x) => Math.round(x * 1e4) / 1e4) }, what: null } : { where: null, what: null }; };
+/* each place's and each region's middle on the map: the mean of its works */
+const placeMid = (() => { let o = null; return (reg) => {
+  if (!o) { const a = (n) => ({ x: new Float64Array(n), y: new Float64Array(n), n: new Float64Array(n) }); o = [a(CL.length), a(REG.length)];
+    for (let i = 0; i < N; i++) { const c = M.C[i]; if (c < 0) continue; for (const [P, g] of [[o[0], c], [o[1], M.REGOF[c]]]) { P.x[g] += M.X[i]; P.y[g] += M.Y[i]; P.n[g]++; } }
+    for (const P of o) for (let g = 0; g < P.n.length; g++) if (P.n[g]) { P.x[g] /= P.n[g]; P.y[g] /= P.n[g]; } }
+  return o[reg ? 1 : 0]; }; })();
+let viewKey = '', viewT = 0;
+/* the map moved: once it rests 250 ms, the Focus tab says the new view (only while it shows the view) */
+function viewSoon() {
+  if (st.tab !== 'focus' || !isEmpty(st.focus) || (!phone() && !st.panel) || compassStatus() || st.ask) return;
+  if (focusKey(viewF()) === viewKey) return;
+  clearTimeout(viewT);
+  viewT = setTimeout(() => { viewT = 0; if (st.tab === 'focus' && isEmpty(st.focus) && focusKey(viewF()) !== viewKey) renderPanel(false); }, 250);
+}
+function viewParts(f) {
+  const v = st.view, whole = !f.where, S = fCount(f), works = countedWorks(f), mid = placeMid(whole), secs = [];
+  viewKey = focusKey(f);
+  const by = new Map();
+  for (const i of works) { const c = M.C[i]; if (c < 0) continue; const g = whole ? M.REGOF[c] : c; let o = by.get(g); if (!o) by.set(g, (o = { g, n: 0, best: -1, d: Infinity })); o.n++;
+    const d = Math.hypot(M.X[i] - mid.x[g], M.Y[i] - mid.y[g]); if (d < o.d) { o.d = d; o.best = i; } }
+  const groups = [...by.values()].sort((a, b) => b.n - a.n || a.g - b.g), shownG = whole ? groups : groups.slice(0, VIEW_PLACES);
+  const o = whole ? -1 : ownerAtWorld(v.cx, v.cy);
+  const head = E('section', { class: 'sec', id: 'fx-head' },
+    E('p', { class: 'fx-kick', id: 'fx-kick', text: whole ? 'Nothing open' : 'In view' }),
+    E('h2', { class: 'fx-title', id: 'fx-title', text: whole ? 'The whole map' : o >= 0 ? CL[o].name : 'Open sea' }),
+    !whole && o >= 0 ? E('p', { class: 'small fx-where', id: 'fx-where' }, 'At the middle of the screen, in ', E('button', { type: 'button', class: 'linkish', text: REG[CL[o].region].name, onclick: () => openPlace('r', CL[o].region, 'panel') }), '. It changes as you move the map.') : null);
+  secs.push(head);
+  const unit = (x) => (x === 1 ? ' work' : ' works');
+  const stats = E('section', { class: 'sec', id: 'fx-stats' },
+    E('p', { class: 'fx-count', id: 'fx-count' }, E('b', { text: fmtW(S.n) }), unit(S.n) + (whole ? '' : ' in view') + (timeOn() ? ' in ' + winShort(st.win) : whole ? ', ' + winText([0, LASTM]) : '') + (whole ? '' : ' · ' + fmt.one(100 * S.n / Math.max(1, S.mapN)) + '% of the map') + (lensWords() ? ', ' + lensWords() : '')),
+    sidesBar(S));
+  const lean = whole ? '' : leanText(S);
+  if (lean) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, E('span', { text: lean })));
+  secs.push(stats);
+  if (shownG.length) secs.push(E('section', { class: 'sec picks', id: 'fx-view-places' },
+    E('h3', null, whole ? 'Regions' : 'Places in view', E('span', { class: 'mono sub', text: whole ? '' : groups.length > shownG.length ? ' the ' + shownG.length + ' with most works in view, of ' + groups.length : '' })),
+    E('ul', { class: 'items', id: 'fx-view-list' }, shownG.map((G) => E('li', { class: 'item pick view-place', dataset: { id: M.ID[G.best] } },
+      E('button', { type: 'button', class: 'vp-name', title: 'Open ' + (whole ? 'the region' : 'the place'), onclick: () => openPlace(whole ? 'r' : 'c', G.g, 'panel') }, E('span', { text: whole ? REG[G.g].name : CL[G.g].name }), E('span', { class: 'mono sub', text: ' ' + fmtW(G.n) + (whole ? '' : ' in view') })),
+      E('span', { class: 'side-dot', style: { background: COL.side[sideOf(G.best)] }, title: SIDE_NAME[sideOf(G.best)] }),
+      E('a', { class: 'item-title', href: urlOf(G.best), target: '_blank', rel: 'noopener', text: titleOf(G.best) }),
+      E('div', { class: 'pick-why', text: [D.sources[IT.s[G.best]] || '', fmt.day(M.DT[G.best]), signalText(G.best)].filter(Boolean).join(' · ') })))),
+    E('p', { class: 'small', text: (whole ? 'Each region with the work nearest its middle on the map; the most works first.' : 'Each place with the work in view nearest its middle on the map; the most works in view first.') + ' ' + (touchy() ? 'Tap' : 'Click') + ' a name to open it.' })));
+  if (!whole) {
+    const ph = phrasesOf(f, 6);
+    if (ph.length) secs.push(E('section', { class: 'sec', id: 'fx-phrases' }, E('h3', { text: 'Phrases that set it apart' }),
+      E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of the works in view. ' + (touchy() ? 'Tap' : 'Click') + ' to open this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('span', { class: 'mono sub', text: ' ' + p.c })))),
+      E('p', { class: 'small', text: 'Phrases far more common in the works in view than in the others. The number is how many of them use it.' })));
+    const near = works.slice().sort((a, b) => Math.hypot(M.X[a] - v.cx, M.Y[a] - v.cy) - Math.hypot(M.X[b] - v.cx, M.Y[b] - v.cy)), shown = st.open.fx || 8;
+    if (near.length) secs.push(E('section', { class: 'sec', id: 'fx-works' }, E('h3', null, 'Works in view, from the middle of the screen out', E('span', { class: 'mono sub', text: fmtW(near.length) })),
+      E('ul', { class: 'items', id: 'fx-items' }, near.slice(0, shown).map((i) => itemRow(i))),
+      near.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: near.length - shown <= 12 ? 'Show the last ' + int(near.length - shown) : 'Show 12 more of ' + int(near.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
+  }
+  secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: touchy() ? 'Tap a place, a word or a dot to open it here.' : 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag) to open it here.' })));
+  return secs;
+}
 function renderFocus() {
   const f = st.focus, S = fStats(), wh = f.where, secs = [];
   const status = compassStatus();
   /* the start (entry.js): e, a or c in place of the whole map's panel, unless the compass or a question is speaking, or
      a sources filter is on (then the whole map shows its picks from those sources) */
-  if (isEmpty(f) && PK && st.entry !== 'b' && !status && !st.ask && !lensOn()) return entryParts();
+  if (isEmpty(f) && !status && !st.ask) {
+    const vf = viewF();
+    if (!vf.where && PK && st.entry !== 'b' && !lensOn()) { viewKey = focusKey(vf); return entryParts(); }
+    if (vf.where || !lensOn()) return viewParts(vf);   // under a sources filter the whole map keeps its picks
+  }
   const head = E('section', { class: 'sec', id: 'fx-head' });
   if (status) head.append(...[].concat(status));
   if (st.ask) head.append(askBox());
@@ -348,7 +415,7 @@ function aboutParts() {
         E('li', null, E('span', null, E('b', { text: 'Place' }), ' the works in two dimensions with UMAP' + (nb ? ' (cosine distance, ' + nb + ' neighbours)' : '') + '.')),
         E('li', null, E('span', null, E('b', { text: 'Group' }), ' them with Ward clustering in ' + dims + ' UMAP dimensions, cut at ' + REG.length + ' regions and ' + CL.length + ' places.')),
         E('li', null, E('span', null, E('b', { text: 'Find phrases' }), ': noun phrases from spaCy, each set where its works crowd.'))),
-      METHOD_PAGE ? P('Every step in detail, with the numbers behind it: ', E('a', { href: METHOD_PAGE, text: 'the Method page' }), '.') : null),
+      METHOD_PAGE ? P('Every step in detail, with the numbers behind it: ', E('a', { href: METHOD_PAGE, text: 'the Methodology page' }), '.') : null),
     sec('about-h', 'What it cannot show',
       E('div', { class: 'cav' },
         E('p', null, E('b', { text: 'Exact borders.' }), ' ' + int(MT.works - MT.inside_total) + ' of ' + int(MT.works) + ' dots sit outside their own place’s outline. Places are found in ' + dims + ' dimensions and the map has 2.'),

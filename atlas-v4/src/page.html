@@ -160,7 +160,9 @@ body:not(.jig-avail) .jigbtn, body:not(.jig-avail) #jig-tab { display: none; }
 .ring svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
 .ring circle { fill: none; stroke: var(--ink); stroke-width: 1.5px; }
 .ov { position: absolute; z-index: 5; }
-.intro { top: 12px; width: 344px; display: grid; gap: 0; padding: 2px 0; background: rgba(238, 234, 224, .88); box-shadow: 0 0 22px 16px rgba(238, 234, 224, .88); }
+/* the intro is a plate of the map's own paper with a hairline edge, not a soft glow (Peter, 9 Dec 2026: the gradient was
+   weak): the map stops cleanly under it, and on the empty paper of the whole map it all but disappears */
+.intro { top: 12px; width: 364px; display: grid; gap: 0; padding: 6px 10px 8px; margin: -6px 0 0 -10px; background: var(--mapbg); box-shadow: 0 0 0 1px rgba(30, 30, 46, .22); border-radius: 2px; }
 .intro h1 { font-weight: 500; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; margin: 0; }
 .intro h1 .x { font-weight: 300; color: var(--muted); padding: 0 .06em; }
 .intro .when { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-1); letter-spacing: .04em; color: var(--muted-2); }
@@ -181,7 +183,6 @@ kbd + kbd { margin-left: -1px; }
 .intro .row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
 .intro button { font-size: var(--fs-2); background: none; border: 0; padding: 0; color: var(--muted-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 /* folded (after the first move, or Hide): the title, the time span and the two groups stay; the key and the keys go */
-.intro[data-open="0"] { background: rgba(238, 234, 224, .7); box-shadow: 0 0 14px 10px rgba(238, 234, 224, .7); }
 .intro[data-open="0"] h1 { font-size: var(--fs-4); }
 .intro[data-open="0"] .ctl, .intro[data-open="0"] .when { display: none; }
 @media (max-height: 520px) { .intro[data-open="0"] .sides { display: none; } }   /* a short window (a phone on its side): the folded intro is its title alone */
@@ -204,6 +205,7 @@ kbd + kbd { margin-left: -1px; }
 .where .wv { color: var(--muted-2); }
 .where .mono { font-size: var(--fs-1); color: var(--muted-2); }
 .zoomctl { display: grid; gap: 6px; justify-items: end; }
+.zoomctl.row { grid-auto-flow: column; align-items: end; }   /* beside an open panel: one row in the corner, under the panel (view.js) */
 .sq { width: 32px; height: 32px; border: 1.5px solid var(--ink); background: var(--white); box-shadow: var(--lift); font-size: var(--fs-4); cursor: pointer; padding: 0; }
 .sq.wide { width: auto; padding: 0 9px; font-size: var(--fs-2); }
 .sq:active, .sq[aria-pressed="true"] { background: var(--sel); box-shadow: none; transform: translate(3px, 3px); }
@@ -242,7 +244,7 @@ kbd + kbd { margin-left: -1px; }
 
 /* ---------- the jig (left) and the panel island (right) ---------- */
 .jig { position: fixed; z-index: 30; top: var(--bar); bottom: 0; left: 0; width: var(--jig-w); background: var(--white); border-right: 1.5px solid var(--ink); display: flex; flex-direction: column; min-height: 0; font-family: var(--font-mono); font-size: var(--fs-1); }
-.side { position: fixed; z-index: 30; right: 12px; top: calc(var(--bar) + 12px); width: var(--panel-w); max-height: calc(100vh - var(--bar) - 24px); background: var(--white); border: 1.5px solid var(--ink); box-shadow: var(--lift); display: flex; flex-direction: column; min-height: 0; }
+.side { position: fixed; z-index: 30; right: 12px; top: calc(var(--bar) + 12px); width: var(--panel-w); max-height: calc(100vh - var(--bar) - 24px - var(--corner-h, 0px)); background: var(--white); border: 1.5px solid var(--ink); box-shadow: var(--lift); display: flex; flex-direction: column; min-height: 0; }
 body:not(.jig-on) .jig, body:not(.panel-on) .side { display: none; }
 .dock-tab { position: fixed; z-index: 29; top: calc(var(--bar) + 14px); writing-mode: vertical-rl; font-family: var(--font-mono); font-size: var(--fs-1); letter-spacing: .08em; background: var(--white); border: 1.5px solid var(--ink); box-shadow: var(--lift); padding: 10px 4px; cursor: pointer; }
 .dock-tab.left { left: 0; border-left: 0; transform: rotate(180deg); box-shadow: -3px -3px 0 var(--ink); }
@@ -349,6 +351,11 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 .pick .item-title { font-size: var(--fs-3); line-height: 1.38; }
 .pick .pick-why { grid-column: 2; font-size: var(--fs-2); line-height: 1.45; color: var(--muted-2); }
 .sec.picks h3 { font-size: var(--fs-2); }
+/* the view's places (panel.js viewParts): each name a link on its own row, its work under it */
+.view-place .vp-name { grid-column: 1 / -1; justify-self: start; background: none; border: 0; padding: 0; font: 500 var(--fs-2)/1.35 var(--font-body); color: var(--ink); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.view-place .vp-name .sub { text-decoration: none; display: inline-block; margin-left: 4px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.fx-where { margin: 4px 0 0; }
 .about p { font-size: var(--fs-2); line-height: 1.5; color: var(--ink-2); }
 /* the About tab is where a visit starts: what this is, how to use it and three works to open; the long sections wait closed under it */
 .start .entry-line { display: block; font-size: var(--fs-3); font-weight: 600; line-height: 1.3; color: var(--ink); }
@@ -513,7 +520,7 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .legend, .where { display: none; }
   /* the intro under the name, until the first move: the title, the span, the two groups and the finger words. No key
      and no Hide (the first move folds it); it gives way to the chips, the field and a full sheet */
-  .intro { top: calc(env(safe-area-inset-top, 0px) + 58px); left: 12px; width: min(250px, calc(100vw - 110px)); background: none; box-shadow: none; text-shadow: var(--halo); }
+  .intro { top: calc(env(safe-area-inset-top, 0px) + 58px); left: 12px; width: min(250px, calc(100vw - 110px)); padding: 2px 0; margin: 0; background: none; box-shadow: none; text-shadow: var(--halo); }
   .intro h1 { font-size: var(--fs-4); line-height: 1.12; }
   .intro .when { margin-top: 4px; font-size: var(--fs-1); }
   .intro .key, .intro .row, .intro .sides .what { display: none; }
@@ -732,7 +739,7 @@ body:not(.loading) .loading-note { display: none; }
   .pin-card .pin-meta, .tab .num, .small, .sub, .chip, .chip b, .entry-top, .pick .pick-why, .fx-kick, .fx-trail, .fx-sides .rw, .btn, .seg button, .sq.wide, .intro p, .intro button, .intro .howto { font-size: var(--fs-2); }
 }
 /* a touch screen with the laptop layout (a phone on its side): the panel ends at the visible screen, also with Safari's bars showing */
-@supports (height: 1dvh) { @media (min-width: 701px) { .side { max-height: calc(100dvh - var(--bar) - 24px); } } }
+@supports (height: 1dvh) { @media (min-width: 701px) { .side { max-height: calc(100dvh - var(--bar) - 24px - var(--corner-h, 0px)); } } }
 </style>
 </head>
 <body class="loading">
@@ -748,7 +755,7 @@ body:not(.loading) .loading-note { display: none; }
     </div>
     <ul class="opts" id="opts" role="listbox" aria-label="Things to find" tabindex="-1" hidden></ul>
   </div>
-  <nav class="about" aria-label="About the map"><a href="#" data-about="how-h" id="method-link">Method</a></nav>
+  <nav class="about" aria-label="About the map"><a href="#" data-about="how-h" id="method-link">Methodology</a></nav>
   <button class="jigbtn" type="button" id="jig-open" aria-pressed="false" title="Open or close the jig (key `, alone)">Jig</button>
 </header>
 <div class="chiprow" id="chips" role="group" aria-label="What is applied: a tap removes one" hidden></div>
