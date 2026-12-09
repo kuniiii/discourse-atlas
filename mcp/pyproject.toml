@@ -1,0 +1,14 @@
+[project]
+name = "discourse-atlas-mcp"
+version = "0.1.0"
+description = "An MCP server over built atlases: search a map of a field, see what rises and falls, read the works."
+license = "Apache-2.0"
+requires-python = ">=3.12"
+# numpy, fastembed and onnxruntime at the versions the map's vectors were made with (the repository's pyproject.toml)
+dependencies = ["mcp==2.3.0", "numpy==2.5.5", "fastembed==0.9.1", "onnxruntime==1.32.0", "pyyaml==6.0.4"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
