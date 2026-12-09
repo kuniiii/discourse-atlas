@@ -21,6 +21,15 @@ def test_conference_paper_once_with_its_abstract():
     assert [(r["id"], r["text"], r["url"]) for r in rows] == [("2", "We show.", "https://conf.example/virtual/poster/2")]
 
 
+def test_latex_in_a_title():
+    for a, b in [("D$^2$GS: Dense Depth", "D²GS: Dense Depth"), ("$\\texttt{G1}$: Teaching LLMs", "G1: Teaching LLMs"),
+                 ("On the $O(\\frac{\\sqrt{d}}{K^{1/4}})$ Rate by $\\ell_1$ Norm", "On the O(√d/K^(1/4)) Rate by ℓ₁ Norm"),
+                 ("Schr\\\"{o}dinger Bridge", "Schrödinger Bridge"), ("via $\\mu$P", "via μP"), ("$\\mathcal O(n \\log n)$ Attention", "O(n log n) Attention"),
+                 ("Layers:\\\\ Exact", "Layers: Exact")]:
+        assert pa.unlatex(a) == b, (a, pa.unlatex(a))
+    assert pa.unlatex("Nothing to do") == "Nothing to do"
+
+
 def test_crossref_dates_and_abstracts():
     r = {"DOI": "10.1/ABC", "title": ["Streets <i>and</i> lanes"], "ISSN": ["1"], "is-referenced-by-count": 3,
          "abstract": "<jats:title>Abstract</jats:title><jats:p>Abstract: A city &amp; its lanes.</jats:p>",

@@ -37,6 +37,35 @@ def hn_rows(answer):
     return out
 
 
+# ---------------- LaTeX in a title ----------------
+GREEK = dict(zip("alpha beta gamma delta epsilon varepsilon zeta eta theta lambda mu nu pi rho sigma tau phi varphi chi psi omega ell infty "
+                 "nabla times circ to rightarrow leq geq approx sim cdot pm Delta Gamma Lambda Omega Phi Psi Sigma Theta partial infinity".split(),
+                 "α β γ δ ε ε ζ η θ λ μ ν π ρ σ τ φ φ χ ψ ω ℓ ∞ ∇ × ° → → ≤ ≥ ≈ ~ · ± Δ Γ Λ Ω Φ Ψ Σ Θ ∂ ∞".split()))
+UP, DOWN = str.maketrans("0123456789+-n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ"), str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋")
+ACCENT = {'"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303"}
+
+
+def unlatex(t):
+    """A title's LaTeX as plain characters: "D$^2$GS" is D²GS, "$\\texttt{G1}$" is G1, "$\\mu$P" is μP."""
+    if "\\" not in t and "$" not in t and "{" not in t:
+        return t
+    import unicodedata
+    t = re.sub(r"\\\\|\\[,;!: ]", " ", t)
+    t = re.sub(r"\^\{?\\circ\}?", "°", t)
+    t = re.sub(r"\\([A-Za-z]+)", lambda m: GREEK.get(m.group(1)) or (m.group(1) if m.group(1) in ("log", "exp", "min", "max") else f"\\{m.group(1)}"), t)
+    t = re.sub(r"\\[()\[\]]|(?<!\\)\$", "", t).replace("\\$", "$").replace("\\%", "%").replace("\\&", "&")
+    t = re.sub(r"\\([\"'`^~])\{?(\w)\}?", lambda m: unicodedata.normalize("NFC", m.group(2) + ACCENT[m.group(1)]), t)
+    for _ in range(4):   # commands from the inside out
+        t = re.sub(r"\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"\1/\2", t)
+        t = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"√\1", t)
+        t = re.sub(r"\\(?!frac|sqrt)[A-Za-z]+\s*\{([^{}]*)\}", r"\1", t)
+        t = re.sub(r"\^(?:\{([0-9+\-n]+)\}|([0-9]))", lambda m: (m.group(1) or m.group(2)).translate(UP), t)
+        t = re.sub(r"_(?:\{([0-9+\-]+)\}|([0-9]))", lambda m: (m.group(1) or m.group(2)).translate(DOWN), t)
+        t = re.sub(r"([\^_])\{([^{}]*)\}", lambda m: m.group(1) + (m.group(2) if len(m.group(2)) < 2 else f"({m.group(2)})"), t)
+    t = re.sub(r"\\[A-Za-z]+\s*", "", t)
+    return re.sub(r"\s+", " ", t.replace("{", "").replace("}", "").replace("_∞", "∞")).strip()
+
+
 # ---------------- machine learning conferences (the list their own site loads) ----------------
 def conference_rows(answer, site, abstracts=None, drop_events=()):
     """One row per paper from a conference site's list: a paper shown as a poster and as a talk counts once. `abstracts`
@@ -44,7 +73,7 @@ def conference_rows(answer, site, abstracts=None, drop_events=()):
     rows, seen = [], {}
     abstracts = abstracts or {}
     for r in answer.get("results") or []:
-        title, when = plain(r.get("name")), str(r.get("starttime") or "")[:10]
+        title, when = unlatex(plain(r.get("name"))), str(r.get("starttime") or "")[:10]
         if not title or str(r.get("event_type") or r.get("eventtype")) in drop_events:
             continue
         rec = {"id": str(r["id"]), "title": title, "date": when, "text": plain(r.get("abstract") or abstracts.get(str(r["id"]))),
