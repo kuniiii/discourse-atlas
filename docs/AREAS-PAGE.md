@@ -10,7 +10,7 @@ python3 atlas-v4/build_area.py --run RUN_DIR --area-dir AREA_DIR --out SITE_DIR 
 `--area-dir` is the folder that holds `area.yaml`. The result is a folder of static files that opens at any address
 depth. It needs a web server (it fetches its data), and no network. The words are read from `area.yaml` each time, so a
 changed word needs only this command; `--export` first makes the data again (`atlas-v3/build.py`), and `--no-picks`
-skips the one slow part, the picks (some minutes on a map of 16,000 items; kept when nothing they read has changed).
+leaves the picks out (they are kept as they are when nothing they read has changed).
 
 ## area.yaml: `page.words`
 

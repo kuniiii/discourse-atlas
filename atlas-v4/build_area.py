@@ -7,7 +7,7 @@
   --area-dir  the folder that holds area.yaml (default: areas/<the area's name>/)
   --out       the folder to write (its own files are replaced, nothing else in it is touched)
   --export    make RUN_DIR/export/atlas.v1.json again first (atlas-v3/build.py); it is made by itself when missing
-  --no-picks  leave the picks out (they take minutes on a large map); the page opens without them
+  --no-picks  leave the picks out; the page opens without them
 
 docs/AREAS-PAGE.md says what an area can set. The folder holds the page (index.html), its data (atlas.v1.json), the
 picks and the keys, the fonts, and a method page made from the area's own numbers (method/). Every link in it is
@@ -240,7 +240,11 @@ def build(run, area_dir, out, export=False, picks=True):
         scripts = [ROOT / "scripts" / "launch" / "build_picks.mjs", HERE / "src" / "picks.js", HERE / "src" / "model.js", run / "work" / emb]
         kept = json.loads(pf.read_text()) if pf.exists() else {}
         if not (str((kept.get("atlas") or {}).get("sha256")).startswith(dh) and all(pf.stat().st_mtime > f.stat().st_mtime for f in scripts)):
-            subprocess.run(capped(["node", str(scripts[0]), "--corpus", str(run), "--atlas", str(data), "--out", str(pf)]), check=True)
+            near = run / "work" / "neighbours.u32"
+            env = {**os.environ, "OMP_NUM_THREADS": os.environ.get("THREADS", "4")}
+            r = subprocess.run(capped([str(VENV if VENV.exists() else sys.executable), "-I", str(HERE / "neighbours.py"), str(run), str(data), str(near)]), env=env)
+            subprocess.run(capped(["node", str(scripts[0]), "--corpus", str(run), "--atlas", str(data), "--out", str(pf),
+                                   *(["--neighbours", str(near)] if r.returncode == 0 else [])]), check=True)   # without numpy: the slow way, in node
         pk = json.loads(pf.read_text())
         assert pk["atlas"]["sha256"].startswith(dh), "the picks are for other data"
     else:

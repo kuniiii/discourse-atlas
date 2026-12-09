@@ -1,7 +1,7 @@
 // Picks for every place on the map, and three findings, by the page's own code (atlas-v4/src/picks.js and model.js).
 //
 //   node scripts/launch/build_picks.mjs [--corpus DIR] [--show c:11,r:2]
-//   node scripts/launch/build_picks.mjs --corpus RUN_DIR --atlas FILE --out FILE     another area (atlas-v4/build_area.py
+//   node scripts/launch/build_picks.mjs --corpus RUN_DIR --atlas FILE --out FILE [--neighbours FILE]     another area (atlas-v4/build_area.py
 //       runs it): its data, its embedding under RUN_DIR/work, its words from the data's meta.page. The findings need
 //       two sides, the rising places 15 months; the echoes are the AI discourse area's alone (they read its second text space)
 //
@@ -417,6 +417,11 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
 if (import.meta.url === 'file://' + process.argv[1]) {
   const A = loadAtlas(atlasFile), own = atlasFile === path.join(ROOT, 'atlas-v4', 'atlas.v1.json');   // own: the AI discourse area
   const space = loadSpace(A.D, corpus);
+  if (opt('--neighbours', '')) {   // the 15 nearest works of every work, found ahead (atlas-v4/neighbours.py, in seconds): uint32, 15 per item
+    const b = fs.readFileSync(opt('--neighbours', '')), t = new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    if (t.length !== A.M.N * A.PICKS.NN) throw new Error('--neighbours holds ' + t.length + ' numbers, not ' + A.M.N * A.PICKS.NN);
+    space.neighbours = (v) => Array.from(t.subarray(v * A.PICKS.NN, (v + 1) * A.PICKS.NN)).filter((w) => w < A.M.N);
+  }
   const t0 = Date.now();
   const { places, findings, home, homeNear, sameU32, counts, nearSeconds } = buildPicks(A, space);
   const fresh = own ? buildFresh(A, space, loadTitleSpace(A.D, corpus)) : null;
