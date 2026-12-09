@@ -28,6 +28,47 @@ This writes `index.html` beside the data file it reads (`atlas.v1.json`). It nee
 From the repository root, `make serve` does both steps with Python's own file server: it builds the page when it is
 missing and serves `atlas-v4/` at http://127.0.0.1:8000/.
 
+## Where things are
+
+- **The app** (the map page): `atlas-v4/`. Start at `atlas-v4/README.md`.
+- **The data pipeline**: the stages in `scripts/corpus/`, run by the `Makefile` (see [Run](#run)). `areas/` holds what
+  defines an area. `pipeline/` holds the parity check and `pipeline/DESIGN.md`, a design plan that is not built yet.
+- **The data docs**: `corpus/README.md` (the long method note), `pipeline/PUBLISHED.md` (what is published and what
+  is not), `LICENSE-data.md` (the data licence) and `research/rights.md` (what each source's terms allow a public
+  atlas to show).
+- **The Methodology page**: its source is in `method/`. `scripts/launch/build_method.py` builds it,
+  `scripts/launch/check_method.py` checks it and `scripts/launch/build_site.py` puts it on the site.
+
+| folder | what it is | start at |
+|---|---|---|
+| `atlas-v4/` | The map page. `build.py` joins the modules in `src/` into one `index.html`; `atlas.v1.json` is its data. | `atlas-v4/README.md` |
+| `scripts/` | `scripts/corpus/` is the pipeline, one script per stage. `scripts/launch/` makes the public site from the map page: a page per place, the share cards, the Method page. `scripts/net/polite.py` is the rate limiter every fetch goes through (per-host gaps, a hard stop on 403). | `scripts/README.md` |
+| `areas/` | What defines an area, as data. `areas/ai-discourse/` has `area.yaml` (window, sources, parameters), the word lists in `lexicon/`, and `labels/`, the model and human answers the build reuses, with `MANIFEST.json` (what made each file, and its sha256). `areas/examples/tiny/` is a small made-up area that runs the whole pipeline offline. | `areas/README.md` |
+| `corpus/` | The built map, phrases and currents, by id, without fetched text. | `corpus/README.md` |
+| `pipeline/` | What the repository publishes and what it does not (`PUBLISHED.md`), the parity check (`parity.py`) and the design plan (`DESIGN.md`). | `pipeline/README.md` |
+| `method/` | The Method page: its template, the facts it shows, the data behind its figures and the built page. | the list above |
+| `atlas-v3/` | The page before `atlas-v4/`. Its `build.py` still turns the corpus into the page data and its `checks/` recompute the numbers. | `atlas-v3/README.md` |
+| `jev-compass/` | An optional free-text search: a precompute and a small Cloudflare Worker. The default page build leaves it out. | `jev-compass/README.md` |
+| `research/` | Working notes behind the method's choices, and two caches the pipeline reads. | `research/README.md` |
+| `tests/` | The offline unit tests (`make test`). | `tests/README.md` |
+
+Why there are two page folders: `atlas-v4/` is the app. `atlas-v3/` stays because `atlas-v4/build.py --data` imports
+`atlas-v3/build.py` to make the page data, `pipeline/parity.py` and `make demo` run it, and the checks in
+`atlas-v4/checks/` read `atlas-v3/checks/cases.json`.
+
+At the root: the `Makefile` (every target), `pyproject.toml` and `uv.lock` (the Python environment), `.env.example`
+(the one key the paid steps need), `LICENSE`, `LICENSE-data.md` and `NOTICE`.
+
+The notes in `research/` were written while the project was private, so they use older names and describe states
+that no longer hold. The pipeline reads two caches under `research/` (`hn-text/`, which `make enrich` writes, and
+`talk-abstracts/`, both described below) and nothing else there.
+
+Earlier rounds of the page, the design proposals and finished one-off studies are not in the tree. `ARCHIVE.md` lists
+what left, when, and how to get a file back.
+
+The maintainer's working copy also holds `attic/`, `context/`, `data/`, `deploy/` and `launch-checks/`. They are local
+only: the public repository does not carry them.
+
 ## What the map holds
 
 17,248 public items: 9,226 research papers (arXiv cs.HC, CHI, UIST, IUI, DIS, C&C, PACM HCI), 1,539 conference talks,
@@ -44,29 +85,6 @@ page tags them "named by a model"), the review of which phrases count, and the "
 The Method page says how each was made. In code and data a place is called a `cluster`.
 
 `corpus/README.md` is the long method note: sources, rules, what was dropped and why, and the limits.
-
-## What is in this repository
-
-- `atlas-v4/` the map page. `build.py` joins the modules in `src/` into one `index.html`; `atlas.v1.json` is its data
-  (see `atlas-v4/README.md`).
-- `scripts/corpus/` the pipeline, one script per stage (the run order is below and in the `Makefile`).
-- `scripts/net/polite.py` the rate limiter every fetch goes through (per-host gaps, a hard stop on 403).
-- `scripts/launch/` what makes the public site from the map page: a page per place, the share cards, the Method page.
-- `areas/ai-discourse/` the area: `area.yaml` (window, sources, parameters), the word lists in `lexicon/`, and
-  `labels/`, the model and human answers the build reuses, with `MANIFEST.json` (what made each file, and its sha256).
-- `areas/examples/tiny/` a small made-up area that runs the whole pipeline offline.
-- `atlas-v3/` the code that turns the corpus into the page's data (`build.py`) and recomputes its numbers (`checks/`).
-- `corpus/` the built map, phrases and currents, by id, without fetched text.
-- `jev-compass/` an optional free-text search: a precompute and a small Cloudflare Worker. The default page build
-  leaves it out.
-- `pipeline/` what the repository publishes and what it does not (`PUBLISHED.md`), the parity check, and a design plan
-  that is not built yet (`DESIGN.md`).
-- `method/` the Method page: its template, the facts it shows and the data behind its figures.
-- `tests/` the offline unit tests.
-- `research/`, `design/`, `proposals/`, `sketches/`, `attic/`, `atlas/`, `atlas-v2/`, `atlas-v4-spike/`, `site/`:
-  working notes and earlier rounds, kept as history. They were written while the project was private, so they use
-  older names and describe states that no longer hold. The pipeline reads two caches under `research/`
-  (`hn-text/` and `talk-abstracts/`, both described below) and nothing else there.
 
 ## What works from a clone, and what needs a rebuild
 
@@ -156,6 +174,7 @@ make build       # corpus, phrases, embedding (about 95 min on CPU), space, map,
 make update      # new items on the frozen map: corpus, phrases, embed and place only the new ones, stranded, currents, segments, check
 make page        # the page data and its checks (the same as make check); needs the built corpus
 make check       # the page data, an independent recompute of every number it shows, the label hashes and guards
+make poster-check    # the map's poster pictures against the hashes of what they were taken from (make check runs it first)
 make parity      # make check, then the page data against the maintainer's own copy
 make browser-check   # the browser checks of the atlas-v3 page (Node 22)
 make launch-check    # the step before a deploy: the launch tests and checks in order, stopping at the first failure
@@ -294,5 +313,6 @@ License 1.1 (the licence texts are beside them).
 
 ## History
 
-The project started on 30 Nov 2026 as nine design proposals over a smaller corpus (`proposals/`, folders 01 to
-09, each with its notes). The map, the phrases and the currents replaced it from 1 Dec 2026.
+The project started on 30 Nov 2026 as nine design proposals over a smaller corpus. The map, the phrases and the
+currents replaced them from 1 Dec 2026. The proposals and the earlier rounds of the page are no longer in the tree:
+`ARCHIVE.md` lists them and says how to get a file back.
