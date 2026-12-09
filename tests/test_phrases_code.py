@@ -29,6 +29,11 @@ def test_new_york_is_a_name_and_a_new_york_thing_is_not_new():
     assert "New York" in got and "new lanes" not in got and "York" in got
 
 
+def test_a_word_may_end_a_phrase_and_not_be_one():
+    got = {" ".join(w) for w, _ in pc.candidates(["climate", "change", "process"], ["NOUN", "NOUN", "NOUN"], 2, pc.EDGE)}
+    assert got == {"climate", "climate change"}
+
+
 def test_choose_drops_a_word_that_is_in_items_about_anything():
     rng = np.random.default_rng(0)
     X = np.vstack([np.eye(8)[n // 30] + rng.normal(0, .05, 8) for n in range(120)])

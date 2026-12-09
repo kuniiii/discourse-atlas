@@ -53,18 +53,17 @@ latest good better best bad worse worst big bigger biggest small smaller little 
 long longer short full whole entire single multiple different overall additional further certain able available
 one two three four five six seven eight nine ten hundred thousand million billion half zero top only just even still yet
 now today yesterday tomorrow here there back never always ever once really actually simply likely
-year years month months week weeks day days hour hours minute minutes time times decade decades century moment
+year years month months week weeks hour hours minute minutes decade decades century moment
 thing things something anything everything nothing way ways lot lots kind kinds sort sorts type types part parts piece
-bit set sets number numbers amount group list line lines case cases example examples fact point points end ends start side
-place places people person man men woman women someone anyone everyone nobody guy guys
-paper papers work works study studies research article articles post posts piece result results finding findings
-approach approaches method methods technique framework analysis experiment experiments evaluation evidence insight insights
+bit amount list case cases example examples fact end ends start side
+person man woman someone anyone everyone nobody guy guys
+paper papers article articles post posts piece result results finding findings
+approach approaches method methods technique framework experiment experiments evaluation evidence insight insights
 contribution contributions implication implications conclusion aim aims objective purpose focus question questions answer
-problem problems issue issues challenge challenges solution solutions opportunity limitation limitations
-role effect effects impact impacts influence relationship factor factors aspect aspects level levels degree range extent
-scale form forms process processes practice practices need needs use uses usage using way change changes
-performance improvement state-of-the-art sota significantly effectively efficient effective robust comprehensive extensive
-proposed propose based use used making made get getting go going goes see seeing let know think thinking want say says said
+issue issues challenge challenges solution solutions opportunity limitation limitations
+impact impacts influence relationship factor factors aspect aspects degree range extent
+form forms usage using way performance improvement state-of-the-art sota significantly effectively efficient effective robust comprehensive extensive
+proposed propose based used making made get getting go going goes see seeing let know think thinking want say says said
 show shows shown review thread comment update updates thanks idea ideas reason reasons sense kind stuff
 show hn ask hn tell hn via vs etc e.g i.e et al ie eg pdf video hn part i'm it's don't doesn't isn't can't won't let's
 i've we've you're they're what's here's there's didn't wasn't couldn't wouldn't
@@ -73,7 +72,10 @@ november december monday tuesday wednesday thursday friday saturday sunday
 author authors participant participants respondent respondents sample dataset respectively firstly finally furthermore moreover
 deep-dive deep dive year-old built-in real-time brief inc net
 however therefore thus hence although though while whereas despite""".split())
-NOT_FIRST = set("e.g i.e thinking using based making getting used let's".split())
+# no phrase alone and never its first word, but a good last one: "climate change", "Markov decision process"
+NOT_ALONE = set("""process processes practice practices analysis people women men time times place places change changes problem problems group line lines day days set sets scale point points need needs work works use uses effect effects""".split())
+EDGE |= set("study studies research level levels role roles number numbers".split())
+NOT_FIRST = NOT_ALONE | set("e.g i.e thinking using based making getting used let's".split())
 NEW = set("york orleans zealand jersey delhi hampshire mexico england urbanism deal haven".split())   # "new" is part of the name
 SHORT_OK = set("ai ui ux ar vr xr ml db os js go c r 3d 2d 5g tv ip id uk eu us c++ c# f# gc qa pr ci cd".split())
 KEEP_S = set("""analysis basis news physics ethics graphics robotics kubernetes aws status corpus bias canvas access series
@@ -136,7 +138,7 @@ def candidates(tokens, tags, max_words, stop):
                     continue
                 if any(x in stop for x in lo[1:-1]) or len(set(lo)) < n or any("'" in x for x in lo):
                     continue
-                if n == 1 and (len(ws[0]) < 2 or ws[0][0].isdigit() and lo[0] not in SHORT_OK):
+                if n == 1 and (lo[0] in NOT_ALONE or singular(ws[0]).lower() in NOT_ALONE or len(ws[0]) < 2 or ws[0][0].isdigit() and lo[0] not in SHORT_OK):
                     continue
                 out.append((ws, a + n == len(run) or run[a + n][1] == "VER"))
         run = []

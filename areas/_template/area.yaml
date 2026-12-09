@@ -7,7 +7,8 @@ title: My Atlas
 window: {start: 2025-01-01, end: 2026-12-08}
 
 # Who asks: the name every request carries. No email and no personal name.
-fetch: {user_agent: "my-atlas/0.1"}
+fetch:
+  user_agent: "my-atlas/0.1"
 
 # The kinds of item, in the order the page lists them (1 to 12).
 lenses: [papers, posts]

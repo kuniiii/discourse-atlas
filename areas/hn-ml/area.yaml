@@ -5,7 +5,8 @@ title: Machine Learning and Hacker News
 
 window: {start: 2025-01-01, end: 2026-11-30}    # the AI area's Hacker News months, so its vectors fit
 
-fetch: {user_agent: "discourse-atlas/0.5"}
+fetch:
+  user_agent: "discourse-atlas/0.5"
 
 lenses: [papers, stories]
 sides:
@@ -68,7 +69,17 @@ phrases:
   kind: noun_phrases
   max_words: 3
   min_items: 6
+  min_items_single: 10
   max_share: 0.08
+  general_share: 0.45      # abstracts are full of words any paper has
+  # the praise and the furniture of abstracts: never the first or last word of a phrase
+  stop_words: >-
+    remarkable diverse promising strong significant broad challenging complex deeper valuable solid powerful underlying consistent
+    substantial advanced fundamental standard practical average unseen extensive rigorous superior notable minimal excessive severe
+    two-stage plug-and-play end-to-end trade-off trade-offs out-of-distribution black-box in-context real-world high-quality large-scale
+    state-of-the-art long-term decision-makers downstream importance nature lack ability advances gains promise details benefits
+    capabilities tasks domains scenarios baselines benchmarks settings datasets applications directions con inter comprising retain
+    motivates detecting project code-base codebase url page github
 
 currents:
   min_items: 6

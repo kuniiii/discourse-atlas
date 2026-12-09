@@ -8,8 +8,8 @@ cp -r areas/_template areas/my-area      # then edit areas/my-area/area.yaml
 make atlas AREA=my-area                  # fetch, map, names, page data: runs/my-area/
 ```
 
-The first run needs the network, `uv sync --frozen`, and the embedding model (about 2.4 GB, downloaded once). Titles embed at about
-35 a second on 5 threads, abstracts at 3 to 5 a second. A run that is cut goes on from where it was: a fetched answer is
+The first run needs the network, `uv sync --frozen`, and the embedding model (about 2.4 GB, downloaded once). On 5 threads of a small
+desktop, titles embed at about 30 a second and abstracts at 2 to 4. A run that is cut goes on from where it was: a fetched answer is
 not fetched again, an embedded text is not embedded again, and a stage with nothing new to read is skipped. `make atlas
 AREA=my-area FORCE=1` runs every stage.
 
@@ -70,8 +70,8 @@ write `areas/<area>/labels/names.json`:
 ```
 
 Names are plain noun phrases that say what the works are about. `line` is optional, and so is any group. `make atlas` then puts them
-on and adds `anchors` (some works of each group) to the file, so after a rebuild a name follows its works; a group
-whose works scattered goes back to its phrases.
+on and adds `anchors` (some works of each group) to the file, so after a rebuild a name follows its works. A group
+whose works scattered, or that joined another, goes back to its phrases, and the names stage says which.
 
 A model can write the file: `make names AREA=my-area` sends `work/naming-prompt.txt` to `claude -p` (another command:
 `NAMER=...`). Nothing depends on it. It sends the titles to the model's maker, so do not use it on private writing.

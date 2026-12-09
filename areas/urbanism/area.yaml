@@ -5,7 +5,8 @@ title: Urbanism Atlas
 
 window: {start: 2025-01-01, end: 2026-12-08}
 
-fetch: {user_agent: "discourse-atlas/0.5"}
+fetch:
+  user_agent: "discourse-atlas/0.5"
 
 lenses: [papers, posts, stories]
 sides:
@@ -114,6 +115,7 @@ phrases:
   min_items_single: 8
   max_share: 0.12
   general_share: 0.45      # abstracts are full of words any paper has
+  stop_words: notable unedited significant critical strong diverse complex theoretical empirical practical systematic thematic
   # the words of the sources themselves (bylines, series, podcast credits) and of research methods
   drop: [Overhead Wire, City Observatory, Streetsblog USA, Streetsblog, Headways Podcast, Jeff Wood, Kea Wilson, Midweek Roundup, National Links,
     Weekend Event Guide, Bike Happy, audio player, notable stories, CBS News, Associated Press, Op-Ed, open access, Strong Towns, Eno Center,

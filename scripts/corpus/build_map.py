@@ -17,7 +17,7 @@ source, with arXiv and Hacker News capped at a fixed quarter-balanced sample); e
 map (UMAP transform; its cluster is the majority of its 10 nearest fitted items in the 10D layout). An arXiv preprint
 of a venue paper takes its venue paper's place. Neighbours are computed over all items, in chunks.
 """
-import json, os, sys, collections, math, time
+import hashlib, json, os, sys, collections, math, time
 import numpy as np
 import umap
 from scipy.cluster.hierarchy import linkage, fcluster
@@ -36,6 +36,28 @@ LAYOUT = f"UMAP 2D, {U2['metric']}, n_neighbors {U2['n_neighbors']}, min_dist {U
 GROUPS = (f"UMAP {U10['n_components']}D then Ward linkage, cut at "
           + " and ".join(f"{k} {lv}s" if not lv.endswith("s") else f"{k} {lv}" for lv, k in LEVELS.items())
           + "; found by code, named later by a model")
+
+
+def laid_out(E, fi, ri):
+    """The 2D and the 10D layout of every row: fitted on the rows fi, the rows ri placed on them. An area other than the
+    AI one keeps its layout (work/layout.npz), so a change to its phrases or its levels does not fit it again."""
+    keep = os.path.join(W, "layout.npz") if paths.out_dir() != os.path.join(ROOT, "corpus") else None
+    key = hashlib.sha256(json.dumps([U2, U10, umap.__version__], sort_keys=True).encode() + E.tobytes() + fi.tobytes()).hexdigest()
+    if keep and os.path.exists(keep):
+        old = np.load(keep)
+        if str(old["key"]) == key:
+            print("map: the layout of the same vectors is kept")
+            return old["xy"], old["z"]
+    u2 = umap.UMAP(n_components=2, n_neighbors=U2["n_neighbors"], min_dist=U2["min_dist"], metric=U2["metric"], random_state=U2["seed"]).fit(E[fi])
+    u10 = umap.UMAP(n_components=U10["n_components"], n_neighbors=U10["n_neighbors"], min_dist=U10["min_dist"],
+                    metric=U10["metric"], random_state=U10["seed"]).fit(E[fi])
+    xy, z = np.zeros((len(E), 2)), np.zeros((len(E), 10))
+    xy[fi], z[fi] = u2.embedding_, u10.embedding_
+    if len(ri):
+        xy[ri], z[ri] = u2.transform(E[ri]), u10.transform(E[ri])
+    if keep:
+        np.savez(keep, key=key, xy=xy, z=z)
+    return xy, z
 
 
 def main():
@@ -59,17 +81,12 @@ def main():
             E[lens == L] -= E[(lens == L) & fit].mean(0)  # the centre comes from the fitted items
         E /= np.linalg.norm(E, axis=1, keepdims=True)
     fi, ri = np.where(fit)[0], np.where(~fit)[0]
-    u2 = umap.UMAP(n_components=2, n_neighbors=U2["n_neighbors"], min_dist=U2["min_dist"], metric=U2["metric"], random_state=U2["seed"]).fit(E[fi])
-    u10 = umap.UMAP(n_components=U10["n_components"], n_neighbors=U10["n_neighbors"], min_dist=U10["min_dist"],
-                    metric=U10["metric"], random_state=U10["seed"]).fit(E[fi])
-    xy, z = np.zeros((len(items), 2)), np.zeros((len(items), 10))
-    xy[fi], z[fi] = u2.embedding_, u10.embedding_
+    xy, z = laid_out(E, fi, ri)
     Z = linkage(z[fi], method="ward")
     labs = {lv: np.zeros(len(items), dtype=int) for lv in LEVELS}
     for lv, k in LEVELS.items():
         labs[lv][fi] = fcluster(Z, k, criterion="maxclust") - 1
     if len(ri):
-        xy[ri], z[ri] = u2.transform(E[ri]), u10.transform(E[ri])
         zf = z[fi]
         for a in range(0, len(ri), 500):
             part = ri[a:a + 500]
