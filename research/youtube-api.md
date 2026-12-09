@@ -112,7 +112,7 @@ So views shown "frozen on a date" are allowed only within the 30-day storage lim
 ## 6. Verdict
 
 **Effort:**
-- About 3 to 4 hours: a new `fetch_spoken_api.py` that writes the same per-video JSON, so `build_spoken.py` stays unchanged. It also needs its own listing of the 12 AI Engineer playlists, because today's list comes from the social media agent.
+- About 3 to 4 hours: a new `fetch_spoken_api.py` that writes the same per-video JSON, so `build_spoken.py` stays unchanged. It also needs its own listing of the 12 AI Engineer playlists, because today's list comes from another project.
 - Plus 1 to 2 hours to rebuild and recheck the corpus, map and currents.
 - Plus 2 to 3 hours for public duties: a monthly refresh timer, dropping deleted videos, a terms and privacy page, and YouTube attribution.
 - About 1 day in all. Peter's part is about 15 minutes.
@@ -161,4 +161,4 @@ So views shown "frozen on a date" are allowed only within the 30-day storage lim
 - https://www.getphyllo.com/post/is-the-youtube-api-free-in-2026-quota-limits-costs-when-to-pay (third-party, billing claim only)
 - Project files: `scripts/corpus/fetch_spoken.py`, `build_spoken.py`, `spoken_sources.json`, `spoken_text.py`, `research/rights.md`, `research/spoken.md`, `corpus/README.md`, `data/README.md`
 
-Downloaded pages are kept in `/tmp/claude-1000/-home-pk-Development-ai-canon-atlas/4326fa90-9f98-4989-9e3f-e9c55cb68641/scratchpad/yt/`.
+Downloaded pages were kept in a scratch folder. They are not in the repository.

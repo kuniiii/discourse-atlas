@@ -1,16 +1,13 @@
 # About AI: the flag and the clean-up (1 Dec 2026, evening)
 
-Peter, inspecting the page "Corpus table": the "not about AI" filter showed many items that are about AI, and the
-Bluesky posts in news did not seem to belong. Both were true. Numbers below come from
+An inspection of the page "Corpus table" showed two things: the "not about AI" filter held many items that are about
+AI, and the Bluesky posts in news did not belong. Both were true. Numbers below come from
 `scripts/corpus/ai_flag_eval.py` (`corpus/work/ai-flag-eval.json`) unless a line says otherwise.
 
 ## What the Bluesky posts were
 
-135 posts from 29 accounts. They came from Peter's follow-list project in the social media agent: `fresh.py` there
-collects fresh posts by the people on his lists, for his weekly replies, with no topic filter. The groups were five of his
-8 crowds (Ink & Switch, Observable, tldraw, GitHub Next, a wider circle) and "What the crowds read", accounts those
-people follow (Paul Frazee, Molly White, Dan Abramov, Gergely Orosz, xkcd and others). 13 were about AI by the word
-rule. Peter's network and taste, not the field, and close to the line that keeps his own records out. All dropped.
+135 posts from 29 accounts. They came from a personal follow list, collected with no topic filter. 13 were about AI by
+the word rule. A personal network, not the field. All dropped.
 
 ## How wrong the word rule was
 

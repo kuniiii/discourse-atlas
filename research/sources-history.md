@@ -17,7 +17,7 @@ method. Items already in the corpus keep their ids; new stories get H ids and ne
 | --- | --- | --- |
 | Hacker News | last 90 days; per week the top 200 stories with more than 150 points from Algolia's relevance search (its 13 weeks held 205 to 255, so about 11% were cut), then titles containing one of 12 strings, matched inside words ("Spain", "again" and "aircraft" got in; Qwen or DeepSeek did not) | every story with 150+ points, Show HN and Ask HN included, one UTC day per Algolia query; 20,565 stories (20,568 after the November refetch, in the corpus since the 2 Dec rebuild); every month matches Algolia's own count, no empty day, all 726 old stories present |
 | arXiv | last 120 days; cs.HC (primary or cross-listed) whose abstract matched one of 4 phrases | every paper filed under cs.HC first (primary category), by first-version date; 8,968 of the 13,725 listed in cs.HC; all 957 old papers present in the fetch |
-| Newsletters | RSS feeds from Peter's own daily feed list, 90 days, 75 posts | dropped (see below) |
+| Newsletters | RSS feeds from a personal feed list, 90 days, 75 posts | dropped (see below) |
 | Venue papers (not UIST) | an OpenAlex search of 9 AI terms | unchanged for now; to be taken whole later, as UIST is |
 
 Scripts: `scripts/corpus/fetch_history.py` (raw files in `corpus/raw/hn/` and `corpus/raw/arxiv-hc/`),
