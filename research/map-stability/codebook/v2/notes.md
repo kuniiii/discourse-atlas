@@ -1,8 +1,7 @@
 # Codebook v2: a persona round on the written regions
 
-Built on the night of 2 Dec 2026, on Peter's words: "about the regions, do a round with adversarial profiles like random
-visitor from Hacker News, academia person, startup innovation person, etc - what would make most sense. just to tune a
-little. you can use jev up to 5 dollar."
+Built on the night of 2 Dec 2026: a round with adversarial reader profiles (a random visitor from Hacker News, an
+academic, a startup person and others) to tune the written regions a little, with a Jev budget of up to 5 dollars.
 
 Page: Codebook Map, https://private-shelf.invalid/pages/canon-codebook-map/ (v2 is the default;
 `#v1` or the switch in the head shows v1). Every number below comes from code: `compare.py`, `../build.py`,

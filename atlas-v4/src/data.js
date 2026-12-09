@@ -146,7 +146,7 @@ const termR = (j) => (D.term_levels ? D.term_levels[TLV[j]][0] : D.term_r);
 const tw10 = new Map();
 /* a phrase is the name of a place, and names of places are spaced (the region names widely, REG_LOOK.track); a work's
    title is text and is set tight. PH_TRACK em between the letters keeps the two apart at the deep zooms, where both are
-   small (Peter, 9 Dec 2026: "the styles of item titles and phrases labels are not distinct enough") */
+   small, where without it the two styles were too alike to tell apart (9 Dec 2026) */
 const PH_TRACK = 0.04;
 function termW10(j) {   // the word's width at 10 px in its own weight and spacing (canvas spaces after the last letter too: left out)
   let w = tw10.get(j);

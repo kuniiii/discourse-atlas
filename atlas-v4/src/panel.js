@@ -250,10 +250,10 @@ function phrasesOf(f, k) {
     return CA.distinctPhrases(M, works, st.win, { prior: MT.cells.prior, minIn: MT.cells.min_in, z: MT.cells.z, k: k + 1 }, MW()).filter((p) => p.t !== skip).slice(0, k);
   });
 }
-/* nothing open: the Focus tab tells the view and follows it as the map moves, as the crumb does (Peter, 9 Dec 2026:
-   "dynamically refreshed based on the area", in the same layout as a place). Zoomed out (under the crumb's VIEW_K)
+/* nothing open: the Focus tab tells the view and follows it as the map moves, as the crumb does (9 Dec 2026:
+   it refreshes with the area in view, in the same layout as a place). Zoomed out (under the crumb's VIEW_K)
    the view is the whole map and its parts are the regions; zoomed in, the works in view and the places they belong
-   to. Nothing here is ranked by views, citations or points (Peter: not the top of the long tail): a place is listed by
+   to. Nothing here is ranked by views, citations or points (the long tail is not cut to its top): a place is listed by
    how many of the works in view it holds, its work is the one in view nearest the place's middle on the map, and the
    works start at the middle of the screen */
 const VIEW_K = 1.8, VIEW_PLACES = 6;

@@ -434,7 +434,7 @@ window.atlasSelfTest = async function () {
   { const a0 = attribLook(), wide = innerWidth >= 1280 && !st.jig && st.panel;
     ok('the maker line on the first screen: one quiet line in the bottom right corner of the screen, under an open panel, its first link Peter Kun to https://peterkun.com in a new tab, on no other chrome, the map still under its plain words', a0.good && a0.shown && (!wide || a0.text.startsWith('Made by Peter Kun')), a0); }
   { const z = $('zoomctl').getBoundingClientRect(), pn = $('panel').getBoundingClientRect(), m = mapEl.getBoundingClientRect();
-    if (!phone() && st.panel) ok('beside an open panel the map\u2019s buttons keep the screen\u2019s corner, in one row, and the panel ends above them (Peter, 9 Dec 2026)', Math.abs(m.right - 14 - z.right) < 1 && z.top >= pn.bottom + 6 && z.height < 40, [Math.round(z.right), Math.round(z.top), Math.round(pn.bottom), Math.round(z.height)]); }
+    if (!phone() && st.panel) ok('beside an open panel the map\u2019s buttons keep the screen\u2019s corner, in one row, and the panel ends above them (9 Dec 2026)', Math.abs(m.right - 14 - z.right) < 1 && z.top >= pn.bottom + 6 && z.height < 40, [Math.round(z.right), Math.round(z.top), Math.round(pn.bottom), Math.round(z.height)]); }
   setJigOpen(true); setPanelOpen(true); applyJ(JDEF); applyF(FDEF); forgetAsk(); pick(-1); setTimeMode('win'); setWindow([0, LASTM]); setSources([], 'self test');
   commit({ where: null, what: null }, {}); setTab('focus', true); st.treatMax = 0;
   st.noFade = true;
@@ -546,7 +546,7 @@ window.atlasSelfTest = async function () {
     st.entry = 'a'; stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); await frame2();   // the start is the whole map's: zoomed in, the Focus tab tells the view
     const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
     ok('the start a (#entry=a): three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
-    { // nothing open, zoomed in: the Focus tab tells the view and follows the map once it rests (Peter, 9 Dec 2026)
+    { // nothing open, zoomed in: the Focus tab tells the view and follows the map once it rests (9 Dec 2026)
       setTab('focus', true); stopFly(); st.view = clampV({ ...homeView(st.view.W, st.view.H), k: 40, cx: 0.6225, cy: 0.4425 }); commit({ where: null, what: null }, {}); draw(); await frame2(); renderPanel();
       const k0 = $('fx-kick') && $('fx-kick').textContent, t0 = $('fx-title') && $('fx-title').textContent, n0 = $('fx-count') && $('fx-count').textContent, rows = document.querySelectorAll('#fx-view-list li').length;
       st.view = clampV({ ...st.view, cx: st.view.cx + 0.03 }); draw(); await new Promise((r) => setTimeout(r, 450)); await frame2();
