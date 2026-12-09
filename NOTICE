@@ -9,8 +9,10 @@ Titles, links, citation counts and other fields taken from a source keep that so
 The lens follows the excentric lens in GUESS by Eytan Adar (https://www.cond.org/guess/), after
 Fekete and Plaisant, Excentric Labeling, CHI 1999 (https://doi.org/10.1145/302979.303148).
 
-The page's two fonts ship in atlas-v4/fonts/ under the SIL Open Font License, Version 1.1:
+The pages' three fonts ship in atlas-v4/fonts/ under the SIL Open Font License, Version 1.1:
 Schibsted Grotesk, Copyright 2023 The Schibsted-Grotesk Project Authors
 (https://github.com/schibsted/schibsted-grotesk), licence text in atlas-v4/fonts/schibsted-grotesk-OFL.txt;
 Spline Sans Mono, Copyright 2022 The Spline Sans Mono Project Authors
-(https://github.com/SorkinType/SplineSansMono), licence text in atlas-v4/fonts/spline-sans-mono-OFL.txt.
+(https://github.com/SorkinType/SplineSansMono), licence text in atlas-v4/fonts/spline-sans-mono-OFL.txt;
+Source Serif 4, © 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name
+‘Source’, licence text in atlas-v4/fonts/source-serif-4-OFL.txt.
