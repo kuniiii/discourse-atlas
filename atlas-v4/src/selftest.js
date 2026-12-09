@@ -273,7 +273,15 @@ window.atlasDo = {
   clickDot() { const d = dotOnScreen(); if (!d) return false; this.clickAt(d[1] + 0.5, d[2] + 0.5); return M.ID[d[0]]; },
   dot() { const d = dotOnScreen(); return d ? { id: M.ID[d[0]], x: d[1], y: d[2] } : null; },
   sheet: (n) => { setSheet(n); return st.sheet; },
-  ring: () => { const R = ringState; return { a: +R.a.toFixed(3), state: R.state, hand: R.hand, hl: R.hl, picks: R.picks, swaps: R.swaps, names: R.names.map((n) => ({ s: n.s, key: n.key, type: n.type, t: n.txt, a: +n.a.toFixed(3), side: n.side, leaving: !!n.leaving, ang: +(n.ang * 180 / Math.PI).toFixed(2), box: n.p ? [n.p.cx, n.p.cy, n.p.w, n.p.h].map((x) => +x.toFixed(1)) : null, x: n.x, y: n.y })) }; },
+  /* the ring now, audited against the map: each name's place in the map's own list for this band, off the open map, its
+     phrase not labelled on the open map, its middle on the circle at the place's bearing (deg off; clamped ones apart) */
+  ring() { const R = ringState, v = st.view, g = ringGeom(v), P = new Set(placement(bandOf(v.k)).terms), on = ringOnMap(g);
+    const sv = R.stepV; return { fresh: !!sv && sv[0] === v.cx && sv[1] === v.cy && sv[2] === v.k, drag: st.drag ? [st.drag.kind, Math.round(st.drag.moved), !!st.drag.long] : null, glide: !!st.glide, tool: st.tool, lens: !!LP.on, a: +R.a.toFixed(3), state: R.state, hand: R.hand, hl: R.hl, joins: R.joins, leaves: R.leaves, drops: R.drops, k: v.k, cx: v.cx, cy: v.cy, R: g.R, ox: g.cx, oy: g.cy, onMap: [...on],
+      names: R.names.map((n) => { const sx = VX(v, n.x), sy = VY(v, n.y), tb = ringBearing(g, sx, sy), pb = n.p ? Math.atan2(n.p.cx - g.cx, -(n.p.cy - g.cy)) : 0, ex = n.p ? Math.hypot(n.p.cx - g.cx - Math.sin(n.ang) * g.R, n.p.cy - g.cy + Math.cos(n.ang) * g.R) : 0;
+        return { key: n.key, j: n.j, t: n.txt, a: +n.a.toFixed(3), want: !!n.want, why: n.why, d: +ringDout(g, sx, sy).toFixed(3), placed: P.has(n.j), keyOn: on.has(n.key),
+          err: +(Math.abs(ringWrap(tb - n.ang)) * 180 / Math.PI).toFixed(2), off: +(Math.abs(ringWrap(tb - pb)) * 180 / Math.PI).toFixed(2), clamped: ex > 0.5, box: n.p ? n.p.box.map((x) => +x.toFixed(1)) : null, x: n.x, y: n.y }; }) };
+  },
+  ringProbe() { const v = st.view, g = ringGeom(v, true), c = ringCands(v, g); return { k: v.k, band: bandOf(v.k), cands: [...c.best.values()].map((q) => [termText(q.j), +q.d.toFixed(2)]).sort((p, q) => p[1] - q[1]), on: [...c.on] }; },
   view(k, x, y) { stopFly(); st.view = clampV({ ...st.view, k, cx: x == null ? st.view.cx : x, cy: y == null ? st.view.cy : y }); draw(); scheduleHash(); },
   zoomFocus() { if (st.focus.where) flyToWhere(st.focus.where); },
   /* a word on the map, clicked with a real pointer where the hit test gives the word. When it is not drawn in the open
@@ -598,35 +606,49 @@ window.atlasSelfTest = async function () {
     const still = st.view.cx === vb.cx; pointerOn(glc, 'pointerdown', x0, y0, { ctrlKey: true }); const noCtrl = !st.drag; pointerOn(glc, 'pointerup', x0, y0);
     stopInertia(); dropHover('self test'); st.view = va; draw(); await frame2();
     ok('a drag ends on a move with no button down, and Ctrl and click starts none', dragging && ended && still && noCtrl, [dragging, ended, still, noCtrl]); }
-  // 2b. the street signs (ring.js): zoomed in, they come up only after a real pan, one per direction at most, each the
-  // nearest phrase past the edge; they never move, hold still at rest and go; zoomed out or after a nudge none shows;
-  // a tap on a sign flies there
-  { const va = st.view, R = ringState, gone = async () => { for (let k = 0; k < 40 && (R.a > 0 || R.state === 'up'); k++) await wait(50); return R.a === 0; };
-    const pan = async (dx, dy, n, hold) => { const x = st.view.ox, y = st.view.oy; pointerOn(glc, 'pointerdown', x, y); for (let k = 1; k <= n; k++) { pointerOn(glc, 'pointermove', x + dx * k / n, y + dy * k / n); await wait(30); } if (hold) return; await wait(140); pointerOn(glc, 'pointerup', x + dx, y + dy); stopInertia(); };
+  // 2b. the ring of names (ring.js): zoomed in, while the map moves under the hand, the phrases the map labels at this
+  // zoom that lie just off the open map, each on the circle at its place's bearing; the hand-over to the map's own
+  // label; still at rest, gone after; a tap flies there
+  { const va = st.view, R = ringState, gone = async () => { for (let k = 0; k < 60 && (R.a > 0 || R.state === 'up'); k++) await wait(50); return R.a === 0; };
+    let px0 = 0, py0 = 0;
+    const down = () => { px0 = st.view.ox; py0 = st.view.oy; pointerOn(glc, 'pointerdown', px0, py0); };
+    const move = async (dx, dy, n) => { for (let k = 1; k <= n; k++) { px0 += dx / n; py0 += dy / n; pointerOn(glc, 'pointermove', px0, py0); await wait(30); } };
+    const up = () => { pointerOn(glc, 'pointerup', px0, py0); stopInertia(); };
     const at = (k, cx, cy) => { stopFly(); stopInertia(); st.view = clampV({ ...va, k, cx, cy }); draw(); };
     const g = () => ringGeom(st.view), w0 = g().w;
+    const audit = () => { const v = st.view, G = g(), P = new Set(placement(bandOf(v.k)).terms), on = ringOnMap(G), bad = [];
+      const shown = R.names.filter((n) => n.want), boxes = shown.map((n) => n.p.box);
+      for (const n of shown) { const sx = VX(v, n.x), sy = VY(v, n.y), d = ringDout(G, sx, sy), tb = ringBearing(G, sx, sy), pb = Math.atan2(n.p.cx - G.cx, -(n.p.cy - G.cy)), onC = Math.abs(Math.hypot(n.p.cx - G.cx, n.p.cy - G.cy) - G.R) < 0.5;
+        if (!P.has(n.j)) bad.push(n.txt + ': not a label of this zoom'); if (!(d <= RING.out)) bad.push(n.txt + ': d ' + d.toFixed(2)); if (on.has(n.key)) bad.push(n.txt + ': labelled on the map');
+        if (onC && Math.abs(ringWrap(tb - pb)) > 0.5 * Math.PI / 180) bad.push(n.txt + ': ' + (ringWrap(tb - pb) * 180 / Math.PI).toFixed(1) + ' deg off'); }
+      if (!boxes.every((b, i) => boxes.every((q, j) => j <= i || !ringTouch(b, q, 0, 0)))) bad.push('overlap');
+      if (!boxes.every((b) => b[0] >= G.l && b[2] <= G.r && b[1] >= G.t && b[3] <= G.b && !G.obs.some((o) => ringTouch(b, o, 0, 0)))) bad.push('off the open map or under chrome');
+      return { n: shown.length, bad }; };
     at(1.5, 0.5, 0.5); await frame2(); await gone();
-    await pan(-0.4 * w0, 0, 8, true); await wait(250); const outA = R.a; pointerOn(glc, 'pointerup', st.view.ox, st.view.oy); stopInertia();
-    at(8, 0.265, 0.585); await frame2(); await gone();
-    await pan(-0.05 * w0, 0, 3); await wait(300); const nudgeA = R.a; await gone();
-    await pan(-0.3 * w0, 0, 8, true); await wait(300);
-    const up = R.a > 0 && R.state === 'up', shown = R.names.filter((n) => !n.leaving), G = g(), boxes = shown.map((n) => n.p.box), band = bandOf(st.view.k);
-    const apart = boxes.every((b, i) => boxes.every((q, j) => j <= i || !ringTouch(b, q, 0, 0))), inMap = boxes.every((b) => b[0] >= G.l && b[2] <= G.r && b[1] >= G.t && b[3] <= G.b);
-    const off = shown.every((n) => ringPhraseDout(G, st.view, n.key, band) > 0), dirs = new Set(shown.map((n) => n.s)).size === shown.length;
-    const where = new Map(shown.map((n) => [n, n.p.box.join(',')]));
-    for (let k = 1; k <= 4; k++) { pointerOn(glc, 'pointermove', st.view.ox - 0.3 * w0 - 12 * k, st.view.oy); await wait(30); }
-    const kept = [...where].every(([n, b]) => n.p.box.join(',') === b), held = R.names.filter((n) => !n.leaving).length;
-    await wait(140); pointerOn(glc, 'pointerup', st.view.ox, st.view.oy); stopInertia();
-    await frame2(); const angs = new Map(R.names.map((n) => [n.key, n.ang])); await wait(400); const still = R.state === 'up' && R.names.every((n) => !angs.has(n.key) || n.ang === angs.get(n.key));
+    down(); await move(-0.4 * w0, 0, 8); await wait(250); const outA = R.a; up();
+    at(40, 0.6225, 0.4425); await frame2(); await gone();
+    down(); await move(-6, 0, 3); await wait(300); const nudgeA = R.a; up(); await gone();
+    down(); await move(-0.12 * w0, 0, 4); await wait(200); const upA = R.a > 0 && R.state === 'up';
+    const audits = []; for (let k = 0; k < 12; k++) { await move(-0.04 * w0, (k % 4 - 1.5) * 6, 1); await frame2(); audits.push(audit()); }
+    const nMin = Math.min(...audits.map((q) => q.n)), bad = audits.flatMap((q) => q.bad);
+    ok('ring of names: none zoomed out or after a nudge; a pan zoomed in brings it up; every name is a phrase the map labels at this zoom, off the open map, not labelled on it, on the circle at its exact bearing, apart and off the chrome', outA === 0 && nudgeA === 0 && upA && nMin >= 1 && !bad.length, [outA, nudgeA, upA, nMin, bad.slice(0, 4)]);
+    // the hand-over: drag towards the nearest name's place until it is on the open map; the name goes, the map labels it
+    const n = R.names.filter((q) => q.want).sort((p, q) => p.d - q.d)[0];
+    let handed = false, labelled = false;
+    if (n) { for (let k = 0; k < 40 && !handed; k++) { const sx = VX(st.view, n.x), sy = VY(st.view, n.y), L = Math.hypot(sx - st.view.ox, sy - st.view.oy) || 1; await move((st.view.ox - sx) / L * 24, (st.view.oy - sy) / L * 24, 1); handed = !n.want && n.why === 'gone'; }
+      await frame2(); await wait(LFADE + 50);
+      labelled = ringOnMap(g()).has(n.key); }
+    up(); await frame2();
+    const snap = () => new Map(R.names.map((q) => [q.key, q.p && q.p.box.join(',') + (q.want ? '+' : '-')])), s0 = snap(); await wait(400); const s1 = snap();
+    const still = R.state === 'up' && [...s1].every(([k2, b]) => !s0.has(k2) ? false : s0.get(k2) === b || b.endsWith('-'));   // nothing joins, nothing moves (a name may finish fading)
     const went = await gone();
-    ok('street signs: none zoomed out or after a nudge; a real pan zoomed in brings up one sign per direction at most, each a phrase off screen, apart and inside the open map', outA === 0 && nudgeA === 0 && up && shown.length >= 1 && shown.length <= RING.dirs && dirs && off && apart && inMap, [outA, nudgeA, up, shown.length, dirs, off, apart, inMap]);
-    ok('street signs are calm: a sign never moves while it shows, nothing moves at rest, and the ring goes after the map stops', kept && held >= 1 && still && went, [kept, held, still, went]);
-    await pan(-0.3 * w0, 0, 8); await wait(60);
-    const n = R.names.find((q) => !q.leaving && q.a > 0.5), k0 = st.view.k;
-    if (n) { const b = n.p.box; pointerOn(glc, 'pointerdown', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); pointerOn(glc, 'pointerup', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); }
-    const hl = R.hl; await frame2(); const others = !!n && R.names.filter((q) => q !== n).every((q) => q.leaving); await wait(RING.flyMs + 250);
-    const T = n && clampV({ ...st.view, cx: n.x, cy: n.y }), there = !!T && Math.abs(st.view.cx - T.cx) < 1e-6 && Math.abs(st.view.cy - T.cy) < 1e-6;
-    ok('a tap on a sign flies the map there at the same zoom, and the other signs fade at once', !!n && hl === n.key && others && there && st.view.k === k0, [!!n, n && n.txt, hl, others, there, st.view.k]);
+    ok('ring of names: pan towards a name and, when its phrase comes on the open map, the name goes and the map labels it; at rest nothing moves; the ring goes after the map stops', !!n && handed && labelled && still && went, [n && n.txt, handed, labelled, still, went]);
+    down(); await move(-0.3 * w0, 0, 8); up(); await wait(60);
+    const m = R.names.find((q) => q.want && q.a > 0.5), k0 = st.view.k;
+    if (m) { const b = m.p.box; pointerOn(glc, 'pointerdown', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); pointerOn(glc, 'pointerup', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2); }
+    const hl = R.hl; await frame2(); await frame2(); const others = !!m && R.names.filter((q) => q !== m).every((q) => !q.want); await wait(RING.flyMs + 250);
+    const T = m && clampV({ ...st.view, cx: m.x, cy: m.y }), there = !!T && Math.abs(st.view.cx - T.cx) < 1e-6 && Math.abs(st.view.cy - T.cy) < 1e-6;
+    ok('a tap on a ring name flies the map there at the same zoom, and the other names fade at once', !!m && hl === m.key && others && there && st.view.k === k0, [!!m, m && m.txt, hl, others, there, st.view.k]);
     await gone(); stopFly(); st.view = va; draw(); await frame2(); }
   // 3. the wheel zooms around the pointer
   st.view = homeView(st.view.W, st.view.H); draw();
