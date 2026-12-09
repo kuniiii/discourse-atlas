@@ -108,6 +108,7 @@ def main():
         base = json.load(open(keep))
     else:
         base = cur   # a map as build_map.py or this script wrote it
+    prior = base   # the placed map this run repeats, when it is one
     if "placed" in base["meta"]:   # this script made it: start again from the fitted map it started from
         bp = os.path.join(ROOT, base["meta"]["placed"]["base"])
         assert sha256(bp) == base["meta"]["placed"]["base_sha256"], f"{bp} changed since the items were placed on it"
@@ -200,10 +201,15 @@ def main():
                          "phrases": [{"key": k, "n": v, "z": round(s, 2)} for s, k, v in scored],
                          "central": dict(by_lens)})
     meta = {k: v for k, v in base["meta"].items() if k != "stranded"}
+    # a rerun that puts every item on the spot and in the group it had (only counts changed, such as a month put right)
+    # keeps the date of the placement it repeats
+    spots = lambda L: [(o["id"], o["x"], o["y"], o["region"], o["cluster"]) for o in L]
+    was = prior["meta"].get("placed")
+    same = bool(was) and was["placed"] == len(placed) and was["left"] == len(left) and spots(prior["items"]) == spots(out_items)
     meta["placed"] = {"how": f"items not in the fit are placed without refitting: the saved lens centre and CORAL map put "
                              f"each in the map's space; it takes the cluster most of its {K} nearest fitted items are in, "
                              f"and the median spot of those of them in that cluster (scripts/corpus/place_new.py)",
-                      "date": time.strftime("%Y-%m-%d"), "placed": len(placed), "left": len(left),
+                      "date": was["date"] if same else time.strftime("%Y-%m-%d"), "placed": len(placed), "left": len(left),
                       "fitted_on": N, "script": "scripts/corpus/place_new.py",
                       "base": base_rel, "base_sha256": sha256(os.path.join(ROOT, base_rel))}
     if os.path.exists(keep):   # fix_stranded.py will copy this map there; keep the old base beside it
