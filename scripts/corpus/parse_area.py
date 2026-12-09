@@ -1,0 +1,133 @@
+"""Reading the raw answers a generic area's fetch stage keeps (fetch_area.py). No network here: tests run on fixtures.
+
+Each function takes what a service sent and gives plain rows; adapters.py turns the rows into records.
+"""
+import datetime, html, re
+import xml.etree.ElementTree as ET
+
+TAG = re.compile(r"<(script|style)\b.*?</\1>|<[^>]+>", re.S | re.I)
+
+
+def plain(s):
+    """Text from HTML or XML: tags and entities gone, spaces closed up."""
+    s = html.unescape(TAG.sub(" ", str(s or "")))
+    if "<" in s and ">" in s:   # text that was escaped twice
+        s = html.unescape(TAG.sub(" ", s))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+# ---------------- Hacker News (Algolia) ----------------
+HN_TAIL = re.compile(r"\s*\[(pdf|video|audio|flagged|dead|pdf, video)\]\s*$", re.I)
+
+
+def hn_title(t):
+    """A story's title as it is shown, without a "[pdf]" at its end. A title may name an HTML tag, so tags stay."""
+    return re.sub(r"\s+", " ", HN_TAIL.sub("", html.unescape(str(t)))).strip()
+
+
+def hn_rows(answer):
+    """Rows from one Algolia answer, or from one of v1's monthly files ({"stories": [...]})."""
+    out = []
+    for h in answer.get("hits") or answer.get("stories") or []:
+        if not h.get("title") or not h.get("created_at"):
+            continue
+        out.append({"id": str(h["objectID"]), "title": hn_title(h["title"]), "date": h["created_at"][:10],
+                    "url": f"https://news.ycombinator.com/item?id={h['objectID']}", "ext_url": h.get("url"),
+                    "signal": h.get("points"), "text": plain(h.get("story_text"))})
+    return out
+
+
+# ---------------- machine learning conferences (the list their own site loads) ----------------
+def conference_rows(answer, site, abstracts=None, drop_events=()):
+    """One row per paper from a conference site's list: a paper shown as a poster and as a talk counts once. `abstracts`
+    is the site's second file, {id: abstract}, when the list has none."""
+    rows, seen = [], {}
+    abstracts = abstracts or {}
+    for r in answer.get("results") or []:
+        title, when = plain(r.get("name")), str(r.get("starttime") or "")[:10]
+        if not title or str(r.get("event_type") or r.get("eventtype")) in drop_events:
+            continue
+        rec = {"id": str(r["id"]), "title": title, "date": when, "text": plain(r.get("abstract") or abstracts.get(str(r["id"]))),
+               "url": site.rstrip("/") + r["virtualsite_url"] if str(r.get("virtualsite_url") or "").startswith("/") else r.get("virtualsite_url"),
+               "topic": r.get("topic"), "decision": r.get("decision")}
+        k = re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+        if k in seen:   # keep the row that has the abstract, else the first
+            if rec["text"] and not rows[seen[k]]["text"]:
+                rows[seen[k]] = rec
+            continue
+        seen[k] = len(rows)
+        rows.append(rec)
+    return rows
+
+
+# ---------------- journals (Crossref) ----------------
+ABSTRACT_HEAD = re.compile(r"<jats:title>.*?</jats:title>", re.S)
+HEADING = re.compile(r"^(abstract|summary)\b[:.\s]*", re.I)
+
+
+def crossref_date(r):
+    """The earliest date a paper came out, as YYYY-MM-DD or YYYY-MM; the day its record was made when only a year is said."""
+    said = []
+    for k in ("published-online", "published-print", "published", "issued"):
+        d = ((r.get(k) or {}).get("date-parts") or [[None]])[0]
+        if len(d) >= 2 and d[0] and d[1]:
+            said.append("-".join([f"{d[0]:04d}"] + [f"{x:02d}" for x in d[1:3]]))
+    made = str((r.get("created") or {}).get("date-time") or "")[:10]
+    return min(said) if said else made or None
+
+
+def crossref_rows(answer):
+    out = []
+    for r in (answer.get("message") or {}).get("items") or []:
+        text = HEADING.sub("", plain(ABSTRACT_HEAD.sub(" ", r.get("abstract") or "")))
+        out.append({"id": r["DOI"].lower(), "title": plain(" ".join(r.get("title") or [])), "date": crossref_date(r),
+                    "url": "https://doi.org/" + r["DOI"], "text": text, "signal": r.get("is-referenced-by-count"), "issn": r.get("ISSN") or []})
+    return out
+
+
+# ---------------- feeds (RSS 2.0 and Atom) ----------------
+def _tag(e):
+    return e.tag.rsplit("}", 1)[-1]
+
+
+def feed_date(s):
+    """YYYY-MM-DD from an RSS (RFC 822) or Atom (ISO) date, or None."""
+    from email.utils import parsedate_to_datetime
+    s = (s or "").strip()
+    m = re.match(r"\d{4}-\d{2}-\d{2}", s)
+    if m:
+        return m.group(0)
+    try:
+        return parsedate_to_datetime(s).date().isoformat()
+    except (TypeError, ValueError):
+        pass
+    m = re.search(r"(\d{1,2}) (\w{3})\w* (\d{4})", s)
+    try:
+        return datetime.datetime.strptime(" ".join(m.groups()), "%d %b %Y").date().isoformat() if m else None
+    except ValueError:
+        return None
+
+
+def feed_rows(xml):
+    """One row per entry: id, title, date, url, text (the entry's summary, or the start of its body)."""
+    if isinstance(xml, bytes):
+        xml = xml.lstrip()
+    root = ET.fromstring(xml)
+    out = []
+    for e in (x for x in root.iter() if _tag(x) in ("item", "entry")):
+        got = {}
+        for c in e:
+            t = _tag(c)
+            if t == "link":
+                if c.get("rel", "alternate") == "alternate":
+                    got.setdefault("link", (c.get("href") or c.text or "").strip())
+            elif t in ("title", "pubDate", "published", "updated", "date", "description", "summary", "encoded", "content", "guid", "id"):
+                got.setdefault(t, (c.text or "").strip())
+        url = got.get("link") or (got.get("guid") if str(got.get("guid")).startswith("http") else None)
+        short, body = plain(got.get("description") or got.get("summary")), plain(got.get("encoded") or got.get("content"))
+        text = re.sub(r"(The post .{3,200}? appeared first on .{2,80}|Continue reading|Read more|\[\u2026\]|\[\.\.\.\])\W*$", "",
+                      short if len(short) >= 200 or not body else body).strip()
+        out.append({"id": got.get("guid") or got.get("id") or url, "title": plain(got.get("title")), "url": url,
+                    "date": feed_date(got.get("pubDate") or got.get("published") or got.get("date") or got.get("updated")),
+                    "text": text})
+    return out

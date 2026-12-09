@@ -1,0 +1,68 @@
+# Hacker News, every subject: each story at 150 points or more since January 2025, placed by what its title says.
+# make atlas AREA=hn
+area: hn
+title: Hacker News Atlas
+
+window: {start: 2025-01-01, end: 2026-12-08}
+
+fetch: {user_agent: "discourse-atlas/0.5"}
+
+# One kind of item, so no two sides to compare.
+lenses: [stories]
+
+topic:
+  question: Every subject
+  rule: all
+
+sources:
+  - id: hn
+    kind: hn
+    lens: stories
+    label: Hacker News
+    min_points: 150
+    months_in: corpus/raw/hn     # monthly files already on disk (make fetch of the AI area, or data_root in area.local.yaml)
+    series: line
+
+text: {fields: [title]}
+
+embed: {kind: gemma}
+
+# Phrases by code (scripts/corpus/phrases_code.py).
+phrases:
+  kind: noun_phrases
+  max_words: 3
+  min_items: 4
+  max_share: 0.06
+
+currents:
+  min_items: 5
+  max_items: 600
+  min_shared: 3
+  npmi: 0.1
+  resolution: 2.0
+  runs: 10
+  consensus: 0.6
+  min_phrases: 4
+  voters: {}
+
+map:
+  umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 16, cluster: 80}}
+  fit_cap: 13000       # the layout and groups are found on a seeded sample spread over the months; the rest are placed on it
+
+names: {kind: code}    # until labels/names.json names them (the names stage)
+
+page:
+  words:
+    title: Hacker News Atlas
+    opening: "{works} Hacker News stories, on one map."
+    description: "A map of {works} Hacker News stories with 150 points or more, {from} to {to}."
+    item: [story, stories]
+    lenses:
+      stories: {head: Stories, one: story, many: stories, count: points}
+    about: "Every Hacker News story that reached 150 points since January 2025, placed by what its title says. Stories on the same subject sit together."
+  groups:
+    - {key: stories, label: "Hacker News stories, 150+ points", match: {lens: stories}}
+  dishes: [stories]
+  url_prefixes: ["https://news.ycombinator.com/item?id="]

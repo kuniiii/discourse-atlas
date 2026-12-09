@@ -4,6 +4,8 @@
 #   make serve      the map page at http://127.0.0.1:$(PORT)/ (PORT=8000 by default). Needs Python 3 and Node: it builds
 #                   atlas-v4/index.html from the shipped data when the file is missing, then serves atlas-v4/
 #   make test       the offline unit tests (about 30 s, with the tiny demo). Needs `uv sync --frozen` (it installs pytest)
+#   make atlas AREA=hn   any area under areas/, from its sources to its map, in runs/<area>/ (docs/NEW-AREA.md). Network,
+#                   and the embedding model for areas that are not frozen
 #   make demo AREA=examples/tiny   another area from its committed fixtures to runs/<area>/export/atlas.v1.json (offline).
 #                   Needs `uv sync --frozen`
 #
@@ -55,7 +57,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: poster-check segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
+.PHONY: atlas names poster-check segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -150,7 +152,27 @@ launch-check:
 	  $(PY) scripts/launch/check_pages.py public-site --launch --keep-noindex; \
 	else echo "public-site/ is not built: check_pages.py skipped"; fi
 
-# a generic area (README: Make an atlas for another area): every stage of scripts/corpus/stages.py, in order, under the cap
+# any area with an area.yaml (docs/NEW-AREA.md): fetch to the page, in runs/<area>/. A stage with nothing new to read is
+# skipped, so a cut or repeated run goes on from where it was; FORCE=1 runs them all
+THREADS ?= 5
+export THREADS
+export OMP_NUM_THREADS ?= $(THREADS)
+atlas:
+ifeq ($(AREA),ai-discourse)
+	$(error make atlas is for another area (make atlas AREA=hn); this area builds with make build)
+endif
+	$(CAP) $(PY) scripts/corpus/stages.py atlas
+
+# names for an area's regions and places, asked of a model (NAMER reads the prompt and answers with JSON); the titles in
+# the prompt leave this machine, so never for a private area. Look at the file before the next make atlas
+NAMER ?= claude -p
+names:
+	$(PY) scripts/corpus/stages.py brief
+	mkdir -p areas/$(AREA)/labels
+	$(NAMER) < runs/$(AREA)/work/naming-prompt.txt | $(PY) -c "import sys,json,re; t=sys.stdin.read(); d=json.loads(t[t.index('{'):t.rindex('}')+1]); assert d['regions'] and d['clusters']; json.dump(d,open('areas/$(AREA)/labels/names.json','w'),ensure_ascii=False,indent=1)"
+	@echo "areas/$(AREA)/labels/names.json written: read it, then make atlas AREA=$(AREA)"
+
+# a generic area from committed files, offline (README: Make an atlas for another area): every stage of scripts/corpus/stages.py, in order, under the cap
 DEMO_STAGES = normalise select text phrases embed space map currents export check method
 demo:
 ifeq ($(AREA),ai-discourse)

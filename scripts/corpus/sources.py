@@ -12,6 +12,8 @@ SOURCES = config().get("sources") or []
 for _s in SOURCES:   # YAML 1.1 reads a bare off as false: take it as "off"
     if _s.get("topic_filter") is False:
         _s["topic_filter"] = "off"
+    if "match" not in _s and _s.get("id"):   # a generic area's items carry their source's id (stages.py normalise)
+        _s["match"] = {"source": _s["id"]}
 TOPIC = config().get("topic") or {}
 NONE = {"id": None, "topic_filter": "off"}
 

@@ -1,0 +1,111 @@
+# Machine learning research and what Hacker News reads about AI: papers of three conferences, and stories.
+# make atlas AREA=hn-ml
+area: hn-ml
+title: Machine Learning and Hacker News
+
+window: {start: 2025-01-01, end: 2026-11-30}    # the AI area's Hacker News months, so its vectors fit
+
+fetch: {user_agent: "discourse-atlas/0.5"}
+
+lenses: [papers, stories]
+sides:
+  research: {label: Papers, lenses: [papers]}
+  builders: {label: Hacker News, lenses: [stories]}
+
+topic:
+  question: Is this about machine learning or AI?
+  rule: all            # the conferences are, and the stories are the ones the AI area judged to be about AI
+
+# The three lists are the files the conferences' own sites load. Their robots.txt closes /static to robots, so the
+# fetch stage does not ask for them: open each address in a browser and save it where it says (runs/hn-ml/raw/<id>/).
+sources:
+  - id: neurips
+    kind: ml_conference
+    lens: papers
+    label: NeurIPS 2025
+    site: https://neurips.cc
+    list: https://neurips.cc/static/virtual/data/neurips-2025-orals-posters.json
+    drop_events: [Blog Track Poster, Journal Track Poster]
+    date: 2025-12
+    cap: 2500
+  - id: iclr
+    kind: ml_conference
+    lens: papers
+    label: ICLR 2026
+    site: https://iclr.cc
+    list: https://iclr.cc/static/virtual/data/iclr-2026-orals-posters.json
+    abstracts: https://iclr.cc/static/virtual/data/iclr-2026-abstracts.json
+    drop_events: [Blog Track Poster, Journal Track Poster]
+    date: 2026-04
+    cap: 2500
+  - id: icml
+    kind: ml_conference
+    lens: papers
+    label: ICML 2026
+    site: https://icml.cc
+    list: https://icml.cc/static/virtual/data/icml-2026-orals-posters.json
+    abstracts: https://icml.cc/static/virtual/data/icml-2026-abstracts.json
+    date: 2026-07
+    cap: 2500
+  - id: hn
+    kind: frozen_jsonl
+    path: corpus/items.jsonl        # the AI area's items (make build), its Hacker News stories
+    where: {source_group: Hacker News}
+    lens: stories
+    label: Hacker News
+    series: line
+    fields: {id: id, key: key, title: title, date: date, url: url, signal: hn_points, ext_url: ext_url}
+
+text: {fields: [title, text], max_chars: 4000}
+
+# The stories' vectors are the AI area's own: the same model, over the story's title, linked page and top comments.
+embed:
+  kind: gemma
+  reuse:
+    - {vectors: corpus/work/emb-gemma-rich-full.npy, items: corpus/items.jsonl, sources: [hn]}
+
+phrases:
+  kind: noun_phrases
+  max_words: 3
+  min_items: 6
+  max_share: 0.08
+
+currents:
+  min_items: 6
+  max_items: 600
+  min_shared: 3
+  npmi: 0.1
+  resolution: 2.0
+  runs: 10
+  consensus: 0.6
+  min_phrases: 4
+  voters: {}
+
+map:
+  umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 14, cluster: 64}}
+
+names: {kind: code}
+
+page:
+  words:
+    title: Machine Learning and Hacker News
+    opening: "{works} papers and Hacker News stories about AI, on one map."
+    description: "A map of {works} machine learning papers and Hacker News stories about AI, {from} to {to}."
+    item: [work, works]
+    lenses:
+      papers: {head: Papers, one: paper, many: papers}
+      stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
+    sides:
+      research: {name: Papers}
+      builders: {name: Hacker News}
+    about: "Papers from NeurIPS 2025, ICLR 2026 and ICML 2026 (a random sample of 2,500 from each) and the Hacker News stories about AI that reached 150 points. Works on the same subject sit together."
+  groups:
+    - {key: research, label: Conference papers, match: {lens: papers}}
+    - {key: builders, label: "Hacker News stories, 150+ points", match: {lens: stories}}
+    - {key: neurips, label: NeurIPS 2025, og: Conferences, match: {source: neurips}}
+    - {key: iclr, label: ICLR 2026, og: Conferences, match: {source: iclr}}
+    - {key: icml, label: ICML 2026, og: Conferences, match: {source: icml}}
+  dishes: [neurips, iclr, icml, builders]
+  url_prefixes: ["https://news.ycombinator.com/item?id=", "https://neurips.cc/virtual/2025/", "https://iclr.cc/virtual/2026/", "https://icml.cc/virtual/2026/"]

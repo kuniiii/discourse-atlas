@@ -1,0 +1,89 @@
+# Urbanism: what is written about cities, planning, transport, housing and public space, in journals and in practice.
+# make atlas AREA=urbanism
+area: urbanism
+title: Urbanism Atlas
+
+window: {start: 2025-01-01, end: 2026-12-08}
+
+fetch: {user_agent: "discourse-atlas/0.5"}
+
+lenses: [papers, posts, stories]
+sides:
+  research: {label: Journals, lenses: [papers]}
+  builders: {label: Practice, lenses: [posts, stories]}
+
+topic:
+  question: Is this about cities, planning, transport, housing or public space?
+  rule: all
+
+sources:
+  - id: journals
+    kind: journals
+    lens: papers
+    max_calls: 25
+    series: event
+    cap_per_label: 400         # the two largest journals do not outweigh the others
+    drop_titles: ["^(correction|corrigendum|erratum|retraction|book review|editorial|introduction$|obituary)", "^review of "]
+    journals:                  # those whose publishers give their abstracts to Crossref
+      - {name: Urban Studies, issn: 0042-0980}
+      - {name: Environment and Planning B, issn: 2399-8083}
+      - {name: Urban Planning, issn: 2183-7635}
+      - {name: International Journal of Urban and Regional Research, issn: 0309-1317}
+      - {name: Urban Affairs Review, issn: 1078-0874}
+      - {name: Frontiers in Sustainable Cities, issn: 2624-9634}
+      - {name: Journal of Planning Education and Research, issn: 0739-456X}
+      - {name: Planning Theory, issn: 1473-0952}
+      - {name: Town Planning Review, issn: 0041-0020}
+      - {name: European Urban and Regional Studies, issn: 0969-7764}
+      - {name: Findings (transport), issn: 2652-8800}
+      - {name: Journal of Transport and Land Use, issn: 1938-7849}
+      - {name: Buildings and Cities, issn: 2632-6655}
+      - {name: Space and Culture, issn: 1206-3312}
+      - {name: The Journal of Public Space, issn: 2206-9658}
+  - id: feeds
+    kind: feed
+    lens: posts
+    max_text: 1500
+    series: event
+    feeds:
+      - {name: Streetsblog USA, url: "https://usa.streetsblog.org/feed/", pages: 60}
+      - {name: Strong Towns, url: "https://www.strongtowns.org/journal?format=rss", pages: 1}
+      - {name: Human Transit, url: "https://humantransit.org/feed", pages: 12}
+      - {name: City Observatory, url: "https://cityobservatory.org/feed/", pages: 25}
+      - {name: Pedestrian Observations, url: "https://pedestrianobservations.com/feed/", pages: 15}
+      - {name: The Urbanist, url: "https://www.theurbanist.org/feed/", pages: 60}
+      - {name: Greater Greater Washington, url: "https://ggwash.org/feed", pages: 1}
+      - {name: BikePortland, url: "https://bikeportland.org/feed", pages: 40}
+      - {name: Bicycle Dutch, url: "https://bicycledutch.wordpress.com/feed/", pages: 15}
+      - {name: Market Urbanism, url: "https://marketurbanism.com/feed/", pages: 10}
+      - {name: Next City, url: "https://nextcity.org/feed", pages: 1}
+      - {name: Planetizen, url: "https://www.planetizen.com/frontpage/feed", pages: 1}
+      - {name: Streets.mn, url: "https://streets.mn/feed/", pages: 30}
+      - {name: Sightline Institute, url: "https://www.sightline.org/feed/", pages: 20}
+      - {name: ITDP, url: "https://itdp.org/feed/", pages: 20}
+      - {name: Project for Public Spaces, url: "https://www.pps.org/feed", pages: 1}
+      - {name: Momentum Mag, url: "https://momentummag.com/feed/", pages: 20}
+      - {name: CNU Public Square, url: "https://www.cnu.org/publicsquare/rss.xml", pages: 1}
+      - {name: Transit Costs Project, url: "https://transitcosts.com/feed/", pages: 4}
+      - {name: The Transport Politic, url: "https://www.thetransportpolitic.com/feed/", pages: 4}
+      - {name: Mobility Lab, url: "https://mobilitylab.org/feed/", pages: 10}
+      - {name: 99% Invisible, url: "https://99percentinvisible.org/feed/", pages: 1}
+      - {name: Smart Cities Dive, url: "https://www.smartcitiesdive.com/feeds/news/", pages: 1}
+      - {name: Copenhagenize, url: "https://copenhagenize.eu/news-archive?format=rss", pages: 1}
+      - {name: Urban Kchoze, url: "https://urbankchoze.blogspot.com/feeds/posts/default", pages: 1}
+      - {name: A City Is Not a Tree, url: "https://acityisnotatree.substack.com/feed", pages: 1}
+      - {name: The Corner Side Yard, url: "https://petesaunders.substack.com/feed", pages: 1}
+      - {name: Construction Physics, url: "https://www.construction-physics.com/feed", pages: 1}
+      - {name: Urban Proxima, url: "https://www.urbanproxima.com/feed", pages: 1}
+      - {name: Changing Lanes, url: "https://www.changinglanesnewsletter.com/feed", pages: 1}
+      - {name: The Overhead Wire, url: "https://theoverheadwire.com/feed/", pages: 10}
+      - {name: London Reconnections, url: "https://www.londonreconnections.com/feed/", pages: 6}
+      - {name: Reinventing Parking, url: "https://www.reinventingparking.org/feeds/posts/default", pages: 1}
+      - {name: Seattle Transit Blog, url: "https://seattletransitblog.com/feed/", pages: 40}
+      - {name: Cap'n Transit, url: "https://capntransit.blogspot.com/feeds/posts/default", pages: 1}
+      - {name: Urban Institute Housing, url: "https://www.urban.org/urban-wire/rss.xml", pages: 1}
+      - {name: Placemaking Europe, url: "https://placemaking-europe.eu/feed/", pages: 10}
+      - {name: The Conversation Cities, url: "https://theconversation.com/global/topics/cities-222/articles.atom", pages: 1}
+      - {name: The Conversation Urban planning, url: "https://theconversation.com/global/topics/urban-planning-825/articles.atom", pages: 1}
+      - {name: Happy Cities, url: "https://happycities.com/blog-feed.xml", pages: 1}
+      - {name: Urban Cycling Institute, url: "https://urbancyclinginstitute.org/feed/", pages: 4}

@@ -82,3 +82,28 @@ def out(*parts):
 def out_rel(*parts):
     """The same, relative to the repository root (for preflight.need and messages)."""
     return rel(out(*parts))
+
+
+@functools.cache
+def data_roots():
+    """Where a shared data file (a path in area.yaml such as corpus/raw/hn) is looked for, in order: the area folder, the
+    repository, then the other checkouts named by DAP_DATA_ROOT or area.local.yaml `data_root` (read only). A checkout
+    that was not the one that fetched the data can read it from the one that was."""
+    more = os.environ.get("DAP_DATA_ROOT") or config().get("data_root") or []
+    more = more.split(os.pathsep) if isinstance(more, str) else list(more)
+    return [AREA, ROOT] + [os.path.abspath(os.path.expanduser(m)) for m in more if m]
+
+
+def find(path):
+    """The first place `path` exists under data_roots() (an absolute or ~ path is taken as it is), or None."""
+    path = os.path.expandvars(os.path.expanduser(str(path)))
+    for r in data_roots():
+        full = os.path.join(r, path)
+        if os.path.exists(full):
+            return full
+    return None
+
+
+def raw(*parts):
+    """A path in the area's raw folder: answers as they were fetched (never committed, never fetched twice)."""
+    return out("raw", *parts)

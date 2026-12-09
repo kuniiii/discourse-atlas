@@ -1,0 +1,112 @@
+# A new area: copy this folder to areas/<name>/, change what is here, and run `make atlas AREA=<name>`.
+# docs/NEW-AREA.md walks through it. Lines that start with # are choices that are off.
+area: my-area
+title: My Atlas
+
+# The months the atlas covers. Anything outside them is left out.
+window: {start: 2025-01-01, end: 2026-12-08}
+
+# Who asks: the name every request carries. No email and no personal name.
+fetch: {user_agent: "my-atlas/0.1"}
+
+# The kinds of item, in the order the page lists them (1 to 12).
+lenses: [papers, posts]
+
+# Two sides the page compares, each a set of lenses. Leave `sides` out for a map with one colour.
+sides:
+  research: {label: Research, lenses: [papers]}
+  builders: {label: Practice, lenses: [posts]}
+
+# What is on topic. `all` keeps everything; `words` keeps what has one of `include` and none of `exclude`.
+topic:
+  question: Is this about bicycles?
+  rule: words
+  include: [bicycle*, bike*, cycling, "bike lane*"]   # * takes longer words; "=BART" keeps its case
+  exclude: [motorbike*]
+  # fields: [title]                                   # look only at the title
+  # min_hits: 2                                       # ask for two different words
+
+sources:
+  # Hacker News, through Algolia: stories at 150 points or more, every month of the window.
+  - id: hn
+    kind: hn
+    lens: posts
+    label: Hacker News
+    min_points: 150
+    # months_in: corpus/raw/hn      # monthly files already on disk
+    # queries: [bicycle, bike lane] # and stories that a search of the titles finds ...
+    # query_min_points: 30          # ... at fewer points
+    series: line                    # one line on the time charts (event: one per label)
+
+  # Blogs and news sites, by RSS or Atom. `pages` goes back through a WordPress feed.
+  - id: blogs
+    kind: feed
+    lens: posts
+    feeds:
+      - {name: Example Blog, url: "https://example.org/feed/", pages: 5}
+    topic: {rule: all}              # this source is on topic as it is
+
+  # Papers, by the journal's ISSN, from Crossref (those whose publisher gives it the abstract).
+  - id: journals
+    kind: journals
+    lens: papers
+    journals:
+      - {name: Journal of Transport and Land Use, issn: 1938-7849}
+    cap_per_label: 400              # at most this many per journal: a seeded random sample, spread over the months
+
+  # A machine learning conference's own list of papers.
+  # - {id: neurips, kind: ml_conference, lens: papers, label: NeurIPS 2025, site: "https://neurips.cc", date: 2025-12,
+  #    list: "https://neurips.cc/static/virtual/data/neurips-2025-orals-posters.json", cap: 2500}
+
+  # Your own file: one JSON object per line. An item needs an id, a title and a date; a url, text, ref (where to
+  # look, when there is no address) and project are welcome.
+  # - {id: mine, kind: frozen_jsonl, path: items.jsonl, lens: posts, label: My notes, fields: {id: id, title: title,
+  #    text: text, date: date, url: url, ref: ref, project: project}}
+
+# What each item is placed by.
+text: {fields: [title, text], max_chars: 4000}
+
+# Vectors: google/embeddinggemma-300m, on this machine (about 2.4 GB, downloaded on first use).
+embed: {kind: gemma}
+
+# Phrases, by code. After the first run, read runs/<name>/phrases.json and list in stop_words or drop what says nothing.
+phrases:
+  kind: noun_phrases
+  max_words: 3
+  min_items: 4          # a phrase is in at least this many items (a phrase of one word: min_items_single)
+  max_share: 0.1        # and in at most this share of them
+  # min_coherence: 0.03 # lower keeps more general words
+  # stop_words: city cities     # never the first or last word of a phrase
+  # drop: [case study]          # phrases that are not wanted
+
+# Currents: phrases that turn up together.
+currents: {min_items: 5, max_items: 400, min_shared: 3, npmi: 0.1, resolution: 2.0, runs: 10, consensus: 0.6, min_phrases: 4, voters: {}}
+
+# The map. About 1 region per 800 items and 5 places per region reads well; n_neighbors 15 under 2,000 items.
+map:
+  umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 8, cluster: 36}}
+  # fit_cap: 13000      # above about 14,000 items: find the groups on a seeded sample and place the rest (memory)
+
+# Regions and places are named by their top phrases until labels/names.json names them.
+names: {kind: code}
+
+# What the page says (docs/AREAS-PAGE.md has every key).
+page:
+  words:
+    title: My Atlas
+    opening: "{works} pieces of writing about bicycles, on one map."
+    description: "A map of {works} pieces of writing about bicycles, {from} to {to}."
+    item: [piece, pieces]
+    lenses:
+      papers: {head: Papers, one: paper, many: papers}
+      posts: {head: Posts, one: post, many: posts}
+    sides:
+      research: {name: Researchers}
+      builders: {name: Practitioners}
+    about: "One plain sentence on what the map holds."
+  groups:
+    - {key: research, label: Papers, match: {lens: papers}}
+    - {key: builders, label: Posts, match: {lens: posts}}
+  dishes: [research, builders]
