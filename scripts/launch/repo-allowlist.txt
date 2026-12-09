@@ -7,6 +7,10 @@
 
 # the app
 atlas-v4/build.py
+atlas-v4/area.json
+atlas-v4/area_words.py
+atlas-v4/build_area.py
+atlas-v4/neighbours.py
 atlas-v4/src/*
 atlas-v4/atlas.v1.json
 # atlas-v4/build.py --data imports the data code of the v3 build
