@@ -4,7 +4,8 @@ The seed is data/derived/items.json (round 1, 30 Nov 2026) as build_corpus.py us
 abstracts it took from data/derived/abstracts.json, news_text.json and the dead raw files venue-abstracts-s2.json and
 arxiv-abstracts.json. build_corpus.py now reads the frozen file instead, so none of those files are read any more.
 This script is the record of how the frozen file was made; it only needs to run again if the seed itself changes.
-data/derived/ was made by attic/code/scripts/build_derived.sh from the round-1 data/ files; neither is public.
+data/derived/ was made by build_derived.sh (it left the tree with attic/code, see ARCHIVE.md) from the round-1 data/
+files; neither is public.
 
 What each frozen row is for (its "_role", dropped when build_corpus reads the row):
   talk        the AI Engineer talks (1,359 rows; 1,339 reach the corpus). Kept whole: title only, no fetched text.

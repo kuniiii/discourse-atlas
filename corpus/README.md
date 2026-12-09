@@ -376,11 +376,10 @@ scripts/corpus/history_checks.py                  # bar sensitivity, old against
 scripts/corpus/spoken_checks.py                   # before/after checks for the spoken sources
 scripts/corpus/naming_brief.py                    # the brief a model names the groups from (labels/names-*.json)
 python3 corpus/table/build.py && python3 scripts/assemble.py corpus/table   # page "Corpus table"
-python3 corpus/page/build.py && python3 scripts/assemble.py corpus/page     # page "Atlas corpus"
 ```
 
-The two page builders above (`corpus/table/`, `corpus/page/`) are not in the public repository; the table page
-inlines fetched text.
+The table builder above (`corpus/table/`) is not in the public repository; the table page inlines fetched text. The
+round-1 corpus page (`corpus/page/`) left the tree, see `ARCHIVE.md`.
 
 The page "Corpus table" shows every item as one row with search, filters, sorting, a reading panel and CSV export.
 `corpus/table/build.py` writes `data.json` (one row per item, inlined) and `detail.json` (full text, points, chapters and

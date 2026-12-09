@@ -10,7 +10,7 @@ reason is rights: the fetched text is not this project's to republish.
 
 | what | where |
 |---|---|
-| Code: the pipeline, the map page, the Method page, the tests, earlier versions of the page | `scripts/`, `pipeline/`, `atlas-v4/`, `method/`, `tests/`, `atlas/`, `atlas-v2/`, `atlas-v3/` |
+| Code: the pipeline, the map page, the Method page, the tests, the earlier page whose builder still makes the page data | `scripts/`, `pipeline/`, `atlas-v4/`, `method/`, `tests/`, `atlas-v3/` |
 | Configuration: the sources, the word lists, the venue tracks | `areas/ai-discourse/area.yaml`, `areas/ai-discourse/lexicon/` |
 | Model answers: the phrase review, the names of regions, places and currents, and Jev's answers | `areas/ai-discourse/labels/` |
 | For each work: title, link, date, source, the count its source gives (views, citations or points), position on the map, place, phrases and currents | `atlas-v4/atlas.v1.json`, `corpus/map.json`, `corpus/item_phrases.json`, `corpus/currents.json` |

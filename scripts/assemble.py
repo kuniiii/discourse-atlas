@@ -5,7 +5,7 @@
 
 Reads   proposals/NN-slug/src/page.html   the page fragment (title, meta, style, markup, script)
         proposals/NN-slug/data.json       the data the page draws, written by that proposal's build script
-        site/system/atlas.css, atlas.js   the shared visual system
+        atlas-v3/system/atlas.css, atlas.js   the shared visual system
         site/links.json                   where the atlas home and the other proposals live (optional)
 Writes  proposals/NN-slug/artifact.html   the fragment to publish as a Claude artifact (no doctype/html/head/body:
                                           the artifact host wraps it in its own skeleton)
@@ -62,8 +62,8 @@ def build(folder, check=False):
     src = (folder / "src" / "page.html").read_text()
     data_path = folder / "data.json"
     data = json.loads(data_path.read_text()) if data_path.exists() else {}
-    css = (ROOT / "site/system/atlas.css").read_text()
-    js = (ROOT / "site/system/atlas.js").read_text()
+    css = (ROOT / "atlas-v3/system/atlas.css").read_text()
+    js = (ROOT / "atlas-v3/system/atlas.js").read_text()
     L = links()
     page = (src.replace("/*{{ATLAS_CSS}}*/", css)
                .replace("/*{{ATLAS_JS}}*/", js)
