@@ -182,13 +182,13 @@
   {
     "rule": "maker's name in a code note",
     "file": "(atlas-v3|jev-compass)/.*",
-    "hits": 21,
+    "hits": 2,
     "why": "Notes and comments of the earlier versions, kept as history. They name the maker; his name is public."
   },
   {
     "rule": "maker's name in a code note",
     "file": "research/.*",
-    "hits": 22,
+    "hits": 13,
     "why": "Research notes kept as history. They name the maker; his name is public."
   }
 ]
