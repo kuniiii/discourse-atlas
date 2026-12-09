@@ -15,7 +15,7 @@ Sources (see notes.md for why each one):
 import gzip, json, os, re, sys
 from pathlib import Path
 
-sys.path.insert(0, os.path.expanduser("~/dotclaude/skills/polite-fetch/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "net"))  # scripts/net/polite.py
 import polite  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
