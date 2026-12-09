@@ -18,6 +18,14 @@ scripts/launch/seed_stability.py (heavy); without it the page says "not measured
 The build stops when a measurement belongs to another map: method/data/seed-stability.json and
 corpus/work/map_cap_check.json (scripts/corpus/map_cap_check.py) must have been measured on as many works as the map
 holds today, else the page would print an agreement score for groups a visitor no longer sees.
+method/data/stranded-spaces.json (scripts/launch/stranded_spaces.py, about a minute inside the memory cap) must have
+been measured on the map before the stranded check that this map came from.
+
+Some facts are read from the code and the notes, not from the data, so the page's words stay tied to them: how much
+text the about-AI model saw and what counts as a yes (scripts/corpus/jev.py, build_corpus.py), the audits' own bar
+(scripts/corpus/ai_flag_audit_history.py), the shortest talk kept (scripts/corpus/build_spoken.py), and the test
+scores behind the choice of text model and CORAL (research/rich-space/table.md and notes.md; the test scripts are not
+in the repository, so these are read, not recomputed).
 
 The page is a short illustrated chapter (method-textbook, 5 Dec 2026). Its pictures are drawn here as inline SVG by
 scripts/launch/method_svg.py: schematics carry no number; figures draw from the facts and from method/data/figures.json,
@@ -148,9 +156,56 @@ def facts(work, raw):
     design = [r for r in talks if not r["source"].startswith("AI Engineer")]
     put("talks", n(len(talks)), i_json)
     put("aie", n(len(aie)), i_json)
-    put("aie_events", n(len({r["source"] for r in aie})), i_json + " (distinct AI Engineer events)")
+    # an event and the recordings of its live stream ("... online") are one event
+    names = {r["source"] for r in aie}
+    base = lambda s: s[:-len(" online")] if s.endswith(" online") and s[:-len(" online")] in names else s
+    put("aie_events", n(len({base(s) for s in names})), i_json + " (distinct AI Engineer events, a live stream counted with its event)")
+    put("aie_streams", n(sum(1 for r in aie if base(r["source"]) != r["source"])), i_json + " (recordings of an event's live stream)")
+    # the talk list was not fetched by this pipeline: it is the seed list, whose file name carries its day
+    seed_file = "areas/ai-discourse/labels/seed-2026-11-30.jsonl"
+    seed_aie = [r for r in (json.loads(l) for l in open(os.path.join(ROOT, seed_file)))
+                if r["lens"] == "talks" and r["source"].startswith("AI Engineer")]
+    assert sum(1 for r in seed_aie if (r.get("title") or "").strip()) == len(aie), \
+        "the page says the AI Engineer talks on the map are the seed list's rows that have a title"
+    assert load(os.path.join(raw, "spoken", "aie-talks", "list.json"))["source_url"].startswith("AI Engineer talks already in"), \
+        "the page says the AI Engineer talk list was not fetched by this pipeline"
+    put("aie_listed", n(len(seed_aie)), seed_file + " (AI Engineer rows)")
+    put("aie_untitled", n(len(seed_aie) - len(aie)), seed_file + " (AI Engineer rows with no title)")
+    put("seed_date", day_name(re.search(r"seed-(\d{4}-\d{2}-\d{2})", seed_file).group(1)), seed_file + " (the day in the file name)")
     put("design_talks", n(len(design)), i_json + " (Figma Config and Hatch)")
     put("design_talks_ai", n(sum(1 for r in design if r["ai"])), i_json)
+    put("design_listed", n(sum(len(load(os.path.join(raw, "spoken", d, "list.json"))["entries"]) for d in ("config", "hatch"))),
+        "corpus/raw/spoken/{config,hatch}/list.json entries")
+    spoken_src = open(os.path.join(ROOT, "scripts", "corpus", "build_spoken.py")).read()
+    (short,) = set(re.findall(r'\(v\.get\("duration"\) or 0\) < (\d+)', spoken_src))
+    put("talk_min", n(int(short) / 60), "scripts/corpus/build_spoken.py (a talk shorter than this many minutes is left out)")
+    # an event whose videos went up long after the month its talks sit in: the month is wrong, and the page says so
+    vid = lambda r: (re.search(r"(?:v=|youtu\.be/)([\w-]{11})", r.get("url") or "") or [None, ""])[1]
+    F["_talk_month_note"] = ""
+    for s in sorted(names):
+        rows = [r for r in aie if r["source"] == s]
+        vs = [load(q) for q in (os.path.join(raw, "spoken", "aie-talks", "v", vid(r) + ".json") for r in rows) if os.path.exists(q)]
+        ups = sorted(v["upload_date"][:4] + "-" + v["upload_date"][4:6] for v in vs)
+        (month,) = {r["month"] for r in rows}
+        gap = (int(ups[0][:4]) - int(month[:4])) * 12 + int(ups[0][5:]) - int(month[5:]) if ups else 0
+        if gap > 3:
+            assert not F["_talk_month_note"], "more than one event sits in a wrong month: the page has room for one"
+            said = collections.Counter(m for v in vs for m in re.findall(
+                r"((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\D{1,3}\d{1,2}, \d{4})",
+                v.get("description") or ""))
+            up_months = sorted(set(ups))
+            assert len(up_months) == 2 and said, "the sentence about the event in a wrong month names two upload months and the dates in the descriptions"
+            (when, k), = said.most_common(1)
+            when = re.sub(r"(\d)\D{1,3}(\d)", r"\1 to \2", when, count=1)
+            src = "corpus/raw/spoken/aie-talks/v/*.json upload_date and description, against the month in " + i_json
+            put("late_event", s, src)
+            put("late_n", n(len(rows)), src)
+            put("late_month", month_name(month), src)
+            put("late_up", f"{month_name(up_months[0]).split()[0]} and {month_name(up_months[1])}", src)
+            put("late_said_n", n(k), src)
+            put("late_said", when, src)
+            F["_talk_month_note"] = (f" One known error: the {F['late_n']} talks of {s} sit in {F['late_month']}. Their videos went up in "
+                                     f"{F['late_up']}, and {F['late_said_n']} of their descriptions give the event's dates as {when}.")
     assert parts["talks"] == sum(1 for r in design if not r["ai"]), "a talk not about AI is outside Figma Config and Hatch"
     uist = [r for r in items if "UIST" in r["source"]]
     put("uist", n(len(uist)), i_json)
@@ -221,6 +276,21 @@ def facts(work, raw):
     assert all(r["lens"] == "podcasts" for r in no_answer), "an item other than a podcast episode has no answer from the model"
     put("jev_pods", n(len(pods) - len(no_answer)), i_json + " (podcast episodes with jev_p)")
     put("pods_no_jev", n(len(no_answer)), i_json + " (podcast episodes without jev_p)")
+    # what the model was shown, and what counts as a yes
+    jev_src = open(os.path.join(ROOT, "scripts", "corpus", "jev.py")).read()
+    put("jev_chars", n(int(re.search(r"body\[:(\d+)\]", jev_src).group(1))), "scripts/corpus/jev.py jev_prompt_text")
+    corpus_src = open(os.path.join(ROOT, "scripts", "corpus", "build_corpus.py")).read()
+    jev_yes = float(re.search(r"^JEV_YES = ([\d.]+)", corpus_src, re.M).group(1))
+    put("jev_yes", f"{jev_yes:g}", "scripts/corpus/build_corpus.py JEV_YES")
+    assert 'f"News item (HN): {(h.get(\'title\') or \'\').strip()}"' in open(os.path.join(ROOT, "scripts", "corpus", "jev_ai_test.py")).read() \
+        and not any((r.get("text") or "").strip() or r.get("one_liner") for r in items if r["lens"] == "news"), \
+        "the page says the model saw a Hacker News story as its title only"
+    # for podcasts the word list decides: the model flagged no episode on its own and was not asked about the ones not flagged
+    assert not [r for r in pods if r["ai"] and not r["ai_word"]], "the page says the model flagged no episode the word list had not"
+    assert all(r.get("jev_p") is None for r in pods if not r["ai"]), \
+        "the page says the model was not asked about the episodes shown as not about AI"
+    put("jev_pods_no", n(sum(1 for r in pods if r.get("jev_p") is not None and r["jev_p"] < jev_yes)),
+        i_json + " (podcast episodes the model said no to; the word list keeps them flagged)")
     # the days the sources were fetched: the stamp inside each list, and for the podcast feeds the day in the file name
     days = [datetime.fromisoformat(x.replace("Z", "+00:00")).date() for x in fetched]
     days += [datetime.fromisoformat(m.group(1)).date() for f in glob.glob(os.path.join(raw, "spoken", "*", "*.fetched-*"))
@@ -245,6 +315,21 @@ def facts(work, raw):
     put("hn_p", pc(ah["hn"]["precision"]), "ai-audit-history.json hn.precision")
     put("hn_r", pc(ah["hn"]["recall"]), "ai-audit-history.json hn.recall")
     put("hn_miss", pc(1 - ah["hn"]["recall"]), "1 - ai-audit-history.json hn.recall")
+    audit_src = open(os.path.join(ROOT, "scripts", "corpus", "ai_flag_audit_history.py")).read()
+    (bar,) = set(re.findall(r"if \(out\[src\]\[m\] or 0\) < ([\d.]+):", audit_src))
+    assert not ah["gate"]["passed"] and [f for f in ah["gate"]["fails"] if f.startswith("hn recall")] \
+        and not [f for f in ah["gate"]["fails"] if re.match(r"(arxiv|hn) precision|arxiv recall", f)], \
+        "the page says Hacker News recall is the one figure under the audit's own bar"
+    put("audit_bar", pc(float(bar)), "scripts/corpus/ai_flag_audit_history.py (the audit's bar for precision and recall)")
+    ven_p = {k: v["precision"] for k, v in av.items() if isinstance(v, dict) and "by_year" in v}
+    assert av["gate"]["passed"] and len(ven_p) == 5 and sorted(p < float(bar) for p in ven_p.values()) == [False] * 4 + [True] \
+        and av["overall"]["precision"] >= float(bar) and av["overall"]["recall"] >= float(bar), \
+        "the page says one venue's precision is under the bar, on a venue too small for the audit to hold to it"
+    assert not [k for k in av if "UIST" in k], "the page says UIST papers were not audited"
+    seen = load(os.path.join(work, "ai-audit-history-sample.json"))["sample"]
+    assert all(re.fullmatch(r"Hacker News story: .+?(  \(links to [^)]*\))?", r["text"], re.S) for r in seen if r["stratum"].startswith("hn|")) \
+        and all(r["text"].startswith("arXiv cs.HC paper: ") and "\n" in r["text"] for r in seen if r["stratum"].startswith("arxiv|")), \
+        "the page says the readers of the audit had a paper's abstract, and for a Hacker News story its title and the site it links to"
     # the miss is uneven over time: per half-year, and how few judged stories each share rests on
     halves = sorted(ah["hn"]["by_half"])
     half_name = lambda h: f"the {'first' if h.endswith('H1') else 'second'} half of {h[:4]}"
@@ -274,6 +359,17 @@ def facts(work, raw):
     put("dim", n(dim), "corpus/work/" + meta["space"] + " shape")
     put("talk_abs", n(em["talk_abstracts_used"]), "corpus/work/" + meta["space"][:-4] + ".json emb_meta.talk_abstracts_used")
     assert em["hn_mode"] == "self+link+comments", "the page says HN text is the post, the linked page and top comments"
+    # works that went into the text model with a title (for a YC company, its name and one-liner) and nothing more.
+    # The story texts are not in every checkout, and are not needed: the space file says every story had text
+    assert int(em["hn_items_with_text"]) == sum(1 for r in items if r["lens"] == "news"), "a Hacker News story was placed by its title alone"
+    os.environ.setdefault("RICH_HN_MODE", "none")
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
+    import rich_text
+    bare = collections.Counter(r["lens"] for r in items if r["lens"] != "news" and not rich_text.body(r))
+    bare_names = {"yc": "YC companies", "podcasts": "podcast episodes", "talks": "talks", "research": "papers"}
+    parts_bare = [f"{n(k)} {bare_names[l]}" for l, k in sorted(bare.items(), key=lambda x: -x[1])]
+    put("title_only", n(sum(bare.values())), i_json + " (works with no text beyond the title, by scripts/corpus/rich_text.py body)")
+    put("title_only_list", ", ".join(parts_bare[:-1]) + " and " + parts_bare[-1], i_json + " (the same, by kind of source)")
     (coral,) = re.findall(r"coral\s*([\d.]+)", meta["transform"])
     put("coral", coral, a_json + " meta.transform")
     # the page names the kinds of source that are centred and matched, and says what the CORAL number weighs
@@ -285,6 +381,36 @@ def facts(work, raw):
     assert "(1 - shrink) * np.cov(Xc[fitmask & (lens == L)].T) + shrink * Call" in space_src, \
         "the page says each kind's own spread is blended with the shared one, the number being the shared one's weight"
     assert ("coral" + coral) in sp["tf"], "the space file and the map disagree on the CORAL weight"
+    t_md = "research/rich-space/table.md"
+    rows_md = [[c.strip() for c in l.strip().strip("|").split("|")] for l in open(os.path.join(ROOT, t_md)) if l.startswith("|")]
+    tb = {r[0]: dict(zip(rows_md[0][1:], r[1:])) for r in rows_md[2:]}
+    ce, co = tb["gemma rich full centre"], tb["gemma rich full coral" + coral]
+    mix, reg, lift = "all other-lens", "all region", "region lift (all)"
+    assert float(co[mix]) > float(ce[mix]) and float(co[reg]) < float(ce[reg]) and float(co[lift]) > float(ce[lift]), \
+        "the page says CORAL mixed the kinds more, lowered the plain share of same-topic neighbours and raised the share set against chance"
+    # the other transforms tested (on the bge-base model): none moved mixing or the lift half as far as CORAL did
+    b0 = tb["bge-base full centred"]
+    gain = lambda r, c: float(tb[r][c]) - float(b0[c])
+    others = [k for k in tb if re.fullmatch(r"bge-base full (abtt|inlp)\d+", k)]
+    assert others and all(gain(k, c) < gain("bge-base full coral", c) / 2 for k in others for c in (mix, lift)), \
+        "the page says the other transforms tested moved mixing and the topic score far less than CORAL"
+    for key, row, col in (("t_mix_centre", ce, mix), ("t_mix_coral", co, mix), ("t_reg_centre", ce, reg), ("t_reg_coral", co, reg),
+                          ("t_lift_centre", ce, lift), ("t_lift_coral", co, lift)):
+        put(key, row[col], f"{t_md} ({'centring only' if row is ce else 'CORAL at the map\'s weight'}, {col})")
+    notes_md = open(os.path.join(ROOT, "research", "rich-space", "notes.md")).read()
+    m = re.search(r"fixed ([\d,]+)-item sample.*?gemma had the best region lift \(full coral ([\d.]+), mxbai ([\d.]+), bge-base ([\d.]+),\s+nomic ([\d.]+)\)",
+                  notes_md, re.S)
+    assert meta["model"].endswith("embeddinggemma-300m") and float(m.group(2)) > max(float(m.group(i)) for i in (3, 4, 5)), \
+        "the page says the map's text model scored best on the sample"
+    assert "codebook v2 store" in notes_md and 'D["ed"]["v2"]' in open(os.path.join(ROOT, "scripts", "launch", "codebook_study.py")).read(), \
+        "the page says the topic groups of the tests are the sorting of the separate study"
+    readme = open(os.path.join(ROOT, "README.md")).read()
+    assert "A full rebuild from the public repository has not been run end to end." in readme \
+        and re.search(r"Talk text is not shipped and `make fetch` does not fetch it", readme), \
+        "the page says a full rebuild from the public repository has not been run and that its steps do not fetch the talk descriptions"
+    put("t_sample", m.group(1), "research/rich-space/notes.md (the fixed sample the text models were compared on)")
+    put("t_model", m.group(2), "research/rich-space/notes.md (region lift of the map's text model on the sample)")
+    put("t_model_next", max((m.group(i) for i in (3, 4, 5)), key=float), "research/rich-space/notes.md (region lift of the next best model on the sample)")
     put("fit_n", n(meta["fit_n"]), a_json + " meta.fit_n")
     put("cap", n(meta["cap"]), a_json + " meta.cap")
     put("rest", n(meta["total"] - meta["fit_n"]), a_json + " meta.total - meta.fit_n")
@@ -302,6 +428,9 @@ def facts(work, raw):
     put("fit_left", n(len(gone)), "corpus/fit-keys.json keys that are not in corpus/items.jsonl")
     put("placed_later", n(placed["placed"]), "corpus/map.json meta.placed.placed")
     put("placed_date", day_name(placed["date"]), "corpus/map.json meta.placed.date")
+    twins = [r for r in items if r.get("twin_of") in ids]
+    assert twins and not any(r.get("in_fit") for r in twins), "the page says a preprint of a venue paper was not in the fit and sits on its paper"
+    put("rest_twins", n(len(twins)), i_json + " (preprints of a venue paper on the map)")
     lay = meta["layout"]
     put("nn", re.search(r"n_neighbors (\d+)", lay).group(1), a_json + " meta.layout")
     put("md", re.search(r"min_dist ([\d.]+)", lay).group(1), a_json + " meta.layout")
@@ -322,6 +451,14 @@ def facts(work, raw):
     put("st_moved", n(st["moved"]), a_json + " meta.stranded.moved")
     put("st_of", n(st["of"]), a_json + " meta.stranded.of")
     put("st_pct", pc(st["moved"] / st["of"], 1), a_json + " meta.stranded")
+    sx_path = os.path.join(OUT, "data", "stranded-spaces.json")
+    sx = load(sx_path)
+    if sx["moved"] != st["moved"] or sx["input_sha256"] != load(os.path.join(work, "stranded.json"))["meta"]["input_sha256"] \
+            or sx["space"] != meta["space"]:
+        raise SystemExit("method/data/stranded-spaces.json was measured on another map: rerun scripts/launch/stranded_spaces.py "
+                         "inside the memory cap, then this build")
+    put("st_later", n(sx["moved_placed_later"]), "method/data/stranded-spaces.json moved_placed_later")
+    put("st_own", n(sx["moved_also_stranded_by_map_neighbours"]), "method/data/stranded-spaces.json moved_also_stranded_by_map_neighbours")
     outside = meta["works"] - meta["inside_total"]
     put("outside", n(outside), a_json + " meta.works - meta.inside_total")
     put("outside_pct", pc(outside / meta["works"]), a_json + " meta")
@@ -331,6 +468,8 @@ def facts(work, raw):
         raise SystemExit(f"corpus/work/map_cap_check.json compares {cc['items_compared']} works and the map holds {meta['works']}: "
                          "rerun scripts/corpus/map_cap_check.py inside the memory cap, then this build")
     put("cap_ari", f"{cc['region_ari']:.2f}", "corpus/work/map_cap_check.json region_ari")
+    assert "the lens centres and CORAL maps included" in open(os.path.join(ROOT, "scripts", "corpus", "map_cap_check.py")).read(), \
+        "the page says the uncapped fit refits the centring and CORAL too"
     F["_cap_lower"] = False
     ss_path = os.path.join(OUT, "data", "seed-stability.json")
     if os.path.exists(ss_path):
@@ -351,6 +490,11 @@ def facts(work, raw):
         put("cl_ari", f"{c['ari_mean']:.2f}", "seed-stability.json summary.cluster.ari_mean")
         put("cl_same", pc(c["same_mean"]), "seed-stability.json summary.cluster.same_mean")
         F["_seed"] = True
+        own = ss["seed42_vs_shipped_before_stranded"]
+        assert own and str(ss["seeds"][0]) == re.search(r"seed (\d+)", meta["layout"]).group(1) and ss["fitted"] == meta["fit_n"], \
+            "the page compares the map with a rerun of its own seed on the items still on the map"
+        put("own_ari", f"{own['region']['ari']:.2f}", "seed-stability.json seed42_vs_shipped_before_stranded.region.ari")
+        put("own_same", pc(own["region"]["same_share"]), "seed-stability.json seed42_vs_shipped_before_stranded.region.same_share")
     else:
         F["_seed"] = False
     cs = load(os.path.join(work, "currents_stability.json"))
@@ -393,6 +537,10 @@ def facts(work, raw):
     tot = collections.Counter(lens_of.values())
     put("sig_talks", n(have["talks"]), a_json + " items.sg > 0, talks")
     put("sig_research", n(have["research"]), a_json + " items.sg > 0, research works")
+    kind_of = {r["id"]: r["source_kind"] for r in work_rows if r["lens"] == "research"}
+    assert set(kind_of.values()) == {"venue paper", "preprint"} and not [i for i in kind_of if kind_of[i] != "venue paper" and (sg.get(i) or 0) > 0], \
+        "the page says no arXiv preprint has a citation count"
+    put("venue_papers", n(sum(1 for i in kind_of if kind_of[i] == "venue paper")), i_json + " (venue papers)")
     put("sig_news", n(have["news"]), a_json + " items.sg > 0, Hacker News")
     put("sig_yc", n(have["yc"]), a_json + " items.sg > 0, YC")
     put("sig_pods", n(have["podcasts"]), a_json + " items.sg > 0, podcasts")
@@ -720,12 +868,16 @@ def render(F):
             f"Refitted with {F['seeds_n']} seeds ({F['seed_list']}) and nothing else changed, the regions agree at an "
             f"adjusted Rand index of {F['reg_ari']} on average (from {F['reg_ari_min']} to {F['reg_ari_max']}). "
             f"Paired up one to one, {F['reg_same']}% of works land in the matching region "
-            f"(at worst {F['reg_same_min']}%). Places agree at {F['cl_ari']}, with {F['cl_same']}% of works in the matching place."
+            f"(at worst {F['reg_same_min']}%). Places agree at {F['cl_ari']}, with {F['cl_same']}% of works in the matching place. "
+            f"The map itself is not one of these runs. It was fitted on {F['fit_orig']} items, and these runs fit the {F['fit_n']} of "
+            f"them still on the map. The run with the map's own seed, {F['seed']}, agrees with the map's regions as they stood before "
+            f"the stranded check at {F['own_ari']}, with {F['own_same']}% of works in the matching region. So a rerun from today's "
+            f"files comes about as close to the published groups as another seed does, not exactly back to them."
         ) if F["_seed"] else
         ('How much the regions move under another seed: <span class="todo">not measured yet</span>.'),
         # said only when the numbers say it: the sample the layout is fitted on moves the regions more than the seed does
         "CAP_NOTE": " That is lower than between any two seeds: which works the layout is fitted on shapes the regions "
-                    "more than the random start does." if F["_cap_lower"] else "",
+                    "more than the seed does." if F["_cap_lower"] else "",
         # the other method next to the same method rerun, where the rerun is measured. The seed run is of today's map
         # (the build stops when it is not), the study is of the map of its day: the sentence says which is which
         "CB_VS_SEED": f" Another seed, on today's map, gives {F['reg_ari']} and {F['reg_same']}%." if F["_seed"] else "",
@@ -734,6 +886,7 @@ def render(F):
         "PICKS_NOTE": "" if F["_picks_built"] else
         '<p class="draft">Draft: the picks are not on the map yet. This is the rule the picks branch builds.</p>',
         "ECHO_MIX": F["_echo_mix"],
+        "TALK_MONTH_NOTE": F["_talk_month_note"],
         # the places that rose more than the last one shown but gave their turn to another region
         "RISE_PASSED": (" and ".join(f"<i>{html.escape(x)}</i>" for x in F["_rise_passed"]) + (" rose more than the last of them and gave its turn"
                         if len(F["_rise_passed"]) == 1 else " rose more than the last of them and gave their turns") + " that way.") if F["_rise_passed"] else "No place gave its turn that way.",
