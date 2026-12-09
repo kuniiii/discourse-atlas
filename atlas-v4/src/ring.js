@@ -4,8 +4,8 @@
    readable on the open map gets no name on the ring. A phrase with several places shows its nearest one.
    Where: each name sits on a true circle round the view's middle, at its place's exact bearing, computed every frame
    (no smoothing, no lag): pan straight towards a name and its phrase comes in along that line. The names move with the
-   map, slower than it (the circle is nearer the middle than the places are). A name is a street sign: the phrase in the
-   paper's colour on a solid ink plate (RING_LOOKS), a small ink point outside it aimed along the bearing. Where two
+   map, slower than it (the circle is nearer the middle than the places are). A name is a street sign (RING_LOOKS): a plate
+   whose tone tells the place's works, a small ink point outside it aimed along the bearing. Where two
    names would overlap, the nearer phrase keeps its spot; the farther one fades and waits RING.back s before it may come
    back. A name under the map's chrome (the intro, the legend, the wayfinding line, chips) fades too.
    How long: the ring comes up when a drag has moved RING.slop px, a flick glides, or a flight from a name runs; it goes
@@ -17,15 +17,27 @@
    Drawn on #ov (render.js drawOverlay) by its own frame loop, which runs only while the ring is up or fading.
    Exports: RING, RING_LOOKS, ringLook, ringState, ringPoke, ringDraw, ringHit, ringGo, ringHover, ringGeom, ringDout, ringCands, ringOnMap. */
 const RING = { kMin: 4, slop: 10, range: 1.5, out: 2.0, linger: 1.0, fin: 0.15, fout: 0.4, join: 0.2, leave: 0.25, back: 1.0, rFrac: 0.37, rMax: 280, flyMs: 700 };
-const RING_INK = [30, 30, 46], RING_PLATE = 'rgba(238,234,224,0.93)', RING_PLINE = 'rgba(30,30,46,0.13)';
-/* how a name looks. 'ink' (the default): a street sign, the map's sans in the paper's colour on a solid ink plate with
-   square corners. Nothing else on the map is dark: a phrase is ink on a halo, a region spaced serif capitals, the
-   chrome white with an ink rule; and a solid plate reads over any title it crosses. 'sign': a white plate with the ink
-   rule, which reads as a button. 'mono': no plate, the phrase in the mono of the legend's headings on the map's halo, a filled ink point outside it. 'plate': the faint paper plate and chevron of 9 Dec. A test build
-   picks one with ?ring= or atlasDo.ringLook (Peter chooses; the others go then) */
-const RING_LOOKS = { ink: { padX: 6, padY: 3, gapX: 10, gapY: 6, edge: 14 }, sign: { padX: 5, padY: 3, gapX: 10, gapY: 6, edge: 14 }, mono: { padX: 3, padY: 2, gapX: 9, gapY: 5, edge: 10 }, plate: { padX: 3, padY: 3, gapX: 6, gapY: 3, edge: 4 } };
-let ringLookM = (() => { try { const m = new URLSearchParams(location.search).get('ring'); return RING_LOOKS[m] ? m : 'ink'; } catch (e) { return 'ink'; } })();
-const ringLk = () => RING_LOOKS[ringLookM];
+/* how a name looks: a street sign, a plate with square corners, the phrase's own words spaced as on the map, and a small
+   ink point outside it aimed along the bearing (fainter the farther the place). Nothing else on the map is a plate like
+   it: a phrase is ink on a halo, a region spaced serif capitals, the chrome white with an ink rule and a lift.
+   'tone' (the default): the plate's tone tells how many works the place holds, as the map's ink does, against the
+   places the map labels at this zoom (ringTier): the top RING_TOP of them a solid ink plate with paper letters, from
+   the middle up a white plate with the ink rule, the rest a white plate with a light rule and grey letters. 'ink' and
+   'sign' (a test build, ?ring=): every name ink, or every name white with the rule */
+const RING_LOOKS = ['tone', 'ink', 'sign'], RING_BOX = { padX: 6, padY: 3, gapX: 10, gapY: 6, edge: 14 }, RING_TOP = 0.15;
+let ringLookM = (() => { try { const m = new URLSearchParams(location.search).get('ring'); return RING_LOOKS.includes(m) ? m : 'tone'; } catch (e) { return 'tone'; } })();
+const ringLk = () => RING_BOX;
+/* a place's tier by its works among the places the map labels at the zoom's band: 2 the top RING_TOP, 1 the middle
+   and up, 0 the rest */
+const ringQs = new WeakMap();
+function ringTier(j) {
+  if (ringLookM !== 'tone') return ringLookM === 'ink' ? 2 : 1;
+  const P = placement(bandOf(st.view.k));
+  let q = ringQs.get(P);
+  if (!q) { const w = P.terms.map((t) => TERMS[t][3]).sort((a, b) => a - b), at = (f) => w[Math.floor(f * (w.length - 1))] || 0; q = [at(0.5), at(1 - RING_TOP)]; ringQs.set(P, q); }
+  const n = TERMS[j][3];
+  return n >= q[1] ? 2 : n >= q[0] ? 1 : 0;
+}
 const ringState = { stepV: null, a: 0, state: 'down', names: [], hand: false, restT: -9, hl: -1, obs: null, raf: 0, last: 0, now: 0, flyTo: null, hov: null, hits: [], joins: 0, leaves: 0, drops: 0, why: {} };
 const ringClamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ringLerp = (a, b, t) => a + (b - a) * t;
@@ -67,10 +79,13 @@ function ringCands(v, g) {
   return { best, on };
 }
 /* a name's text and box: the map's sans, lighter than the map's names */
-function ringShape(txt) {
-  const m = ringLookM, z = m === 'mono' ? (phone() ? 10.5 : 11) : m === 'plate' ? (phone() ? 12 : 12.5) : (phone() ? 11.5 : 12);
-  const font = (m === 'sign' || m === 'ink' ? '500 ' : '400 ') + z + 'px ' + (m === 'mono' ? MONO : SANS);
-  return { font, w: Math.ceil(measure(txt, font)), h: Math.ceil(z * 1.3) };
+const RING_WT = [400, 500, 600];
+/* a name's tier, font and size, from its place */
+function ringFit(n) { n.tier = ringTier(n.j); const z = ringShape(n.txt, n.tier); n.font = z.font; n.tr = z.tr; n.w = z.w; n.h = z.h; return n; }
+function ringShape(txt, tier) {
+  const z = phone() ? 11.5 : 12, tr = PH_TRACK * z, font = RING_WT[tier] + ' ' + z + 'px ' + SANS;
+  mctx.font = font; mctx.letterSpacing = tr + 'px'; const w = Math.ceil(mctx.measureText(txt).width - tr); mctx.letterSpacing = '0px';
+  return { font, tr, w, h: Math.ceil(z * 1.3) };
 }
 /* where a name sits: its middle on the circle at the bearing, kept inside the open map */
 function ringPlace(g, n) {
@@ -108,14 +123,14 @@ function ringStep(dt, now) {
   for (const n of R.names) {
     const c = best.get(n.key);
     if (!c) { if (n.want) { n.want = false; n.why = 'gone'; R.leaves++; } continue; }   // its label on the open map (the hand-over), or behind
-    if (c.j !== n.j && n.a <= 0) { n.j = c.j; n.x = TERMS[c.j][1]; n.y = TERMS[c.j][2]; }   // a hidden name may take its phrase's nearer place
+    if (c.j !== n.j && n.a <= 0) { n.j = c.j; n.x = TERMS[c.j][1]; n.y = TERMS[c.j][2]; ringFit(n); }   // a hidden name may take its phrase's nearer place
     if (c.j === n.j) { n.d = c.d; n.ang = ringBearing(g, c.sx, c.sy); }
     else { const sx = VX(v, n.x), sy = VY(v, n.y); n.d = ringDout(g, sx, sy); n.ang = ringBearing(g, sx, sy); }
     n.p = ringPlace(g, n);
   }
   for (const c of best.values()) {
     if (byKey.has(c.key) || c.d > RING.range) continue;
-    const z = ringShape(termText(c.j)), n = { key: c.key, j: c.j, x: TERMS[c.j][1], y: TERMS[c.j][2], txt: termText(c.j), font: z.font, w: z.w, h: z.h, d: c.d, ang: ringBearing(g, c.sx, c.sy), a: 0, want: false, dropT: -9, why: 'new' };
+    const n = ringFit({ key: c.key, j: c.j, x: TERMS[c.j][1], y: TERMS[c.j][2], txt: termText(c.j), d: c.d, ang: ringBearing(g, c.sx, c.sy), a: 0, want: false, dropT: -9, why: 'new' });
     n.p = ringPlace(g, n); R.names.push(n); byKey.set(n.key, n);
   }
   const LK = ringLk(), order = R.names.filter((n) => best.has(n.key)).sort((p, q) => (q.want - p.want) || (p.d - q.d)), kept = [];
@@ -156,10 +171,7 @@ function ringDraw(c, v) {
     const p = n.p, a = R.a * n.a; if (a <= 0.005 || !p) continue;
     const on = n.key === R.hl || (R.hov && R.hov.key === n.key), far = ringClamp(n.d / RING.range, 0, 1);
     c.globalAlpha = a;
-    if (ringLookM === 'ink') ringDrawInk(c, n, p, on, far);
-    else if (ringLookM === 'sign') ringDrawSign(c, n, p, on, far);
-    else if (ringLookM === 'mono') ringDrawMono(c, n, p, on, far);
-    else ringDrawPlate(c, n, p, on, far);
+    ringDrawName(c, n, p, on, far);
     if (a > 0.2 && n.want) R.hits.push({ x: p.box[0], y: p.box[1], w: p.box[2] - p.box[0], h: p.box[3] - p.box[1], n });
   }
   c.restore();
@@ -180,50 +192,25 @@ function ringPoint(c, n, p, gap, col, halo) {
   if (halo) { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = halo; c.stroke(); }
   c.fillStyle = col; c.fill(); c.restore();
 }
-/* the white sign: the chrome's plate and ink rule, square corners, no lift; the point outside it */
-function ringDrawSign(c, n, p, on, far) {
-  const [x0, y0, x1, y1] = p.box.map((q) => Math.round(q) + 0.5);
-  c.fillStyle = on ? '#1E1E2E' : '#FFFFFF'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  c.lineWidth = 1; c.strokeStyle = 'rgba(30,30,46,' + (on ? 1 : ringLerp(0.85, 0.5, far)) + ')'; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
-  c.fillStyle = on ? '#FFFFFF' : 'rgba(30,30,46,' + ringLerp(1, 0.68, far) + ')'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = n.font;
-  c.fillText(n.txt, p.cx, p.cy + 0.5);
-  ringPoint(c, n, p, 6, 'rgba(30,30,46,' + ringLerp(0.95, 0.6, far) + ')', 'rgba(238,234,224,0.9)');
-}
-/* the ink sign: a street sign, the paper's colour on the ink, square corners; the point outside it */
-function ringDrawInk(c, n, p, on, far) {
-  const [x0, y0, x1, y1] = p.box.map((q) => Math.round(q));
-  c.fillStyle = '#1E1E2E'; c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, 2); c.fill();   // opaque: a title under it never shows through
-  c.fillStyle = 'rgba(238,234,224,' + (on ? 1 : ringLerp(1, 0.72, far)) + ')';   // farther: the letters dimmer
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = n.font;
-  c.fillText(n.txt, p.cx, p.cy + 0.5);
-  if (on) c.fillRect(p.cx - n.w / 2, y1 - 3, n.w, 1);
-  ringPoint(c, n, p, 6, 'rgba(30,30,46,' + ringLerp(0.94, 0.74, far) + ')', 'rgba(238,234,224,0.9)');
-}
-/* the mono name: the phrase on the map's halo, a filled ink point just outside it along the bearing */
-function ringDrawMono(c, n, p, on, far) {
-  const ink = on ? 1 : ringLerp(0.9, 0.6, far), E = ringExit(n, p);
-  c.font = n.font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  c.lineWidth = 5; c.strokeStyle = 'rgba(238,234,224,0.95)'; c.strokeText(n.txt, p.cx, p.cy + 0.5);
-  c.fillStyle = 'rgba(59,55,47,' + ink + ')'; c.fillText(n.txt, p.cx, p.cy + 0.5);
-  if (on) c.fillRect(p.cx - n.w / 2, p.cy + n.h / 2, n.w, 1.2);
-  c.save(); c.translate(p.cx + E.sn * (E.t + 6), p.cy + E.cs * (E.t + 6)); c.rotate(n.ang);
-  c.beginPath(); c.moveTo(-3.6, 2); c.lineTo(0, -3); c.lineTo(3.6, 2); c.closePath();
-  c.lineWidth = 3; c.strokeStyle = 'rgba(238,234,224,0.95)'; c.stroke(); c.fillStyle = 'rgba(30,30,46,' + ink + ')'; c.fill(); c.restore();
-}
-/* the faint paper plate and the chevron (9 Dec) */
-function ringDrawPlate(c, n, p, on, far) {
-  const ink = on ? 0.95 : ringLerp(0.82, 0.55, far), E = ringExit(n, p);
-  c.fillStyle = RING_PLATE; c.strokeStyle = RING_PLINE; c.lineWidth = 0.75;
-  c.beginPath(); c.roundRect(p.box[0], p.box[1], p.box[2] - p.box[0], p.box[3] - p.box[1], 3); c.fill(); c.stroke();
-  c.fillStyle = 'rgba(' + RING_INK.join(',') + ',' + ink + ')'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = n.font;
-  c.fillText(n.txt, p.cx, p.cy + 0.5);
-  c.save(); c.translate(p.cx + E.sn * (E.t + 5), p.cy + E.cs * (E.t + 5)); c.rotate(n.ang); c.strokeStyle = c.fillStyle; c.lineWidth = 1.3; c.lineJoin = 'round';
-  c.beginPath(); c.moveTo(-3.2, 1.6); c.lineTo(0, -2); c.lineTo(3.2, 1.6); c.stroke(); c.restore();
-  if (on) c.fillRect(p.cx - n.w / 2, p.cy + n.h / 2 - 1, n.w, 1.2);
+/* a name: its plate by its tier (ringTier), the words spaced as on the map, the point outside; under the pointer or
+   tapped, a rule under the words */
+const RING_TONE = [
+  { plate: '#FFFFFF', rule: 'rgba(30,30,46,0.38)', ink: '#5A5446' },   // fewer works: a light rule, grey letters
+  { plate: '#FFFFFF', rule: '#1E1E2E', ink: '#1E1E2E' },               // the middle and up: the chrome's ink rule
+  { plate: '#1E1E2E', rule: null, ink: '#EEEAE0' },                    // the most: solid ink, the paper's colour
+];
+function ringDrawName(c, n, p, on, far) {
+  const T = RING_TONE[n.tier], [x0, y0, x1, y1] = p.box.map((q) => Math.round(q) + 0.5);
+  c.fillStyle = T.plate; c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, 2); c.fill();   // opaque: a title under it never shows through
+  if (T.rule) { c.lineWidth = 1; c.strokeStyle = T.rule; c.stroke(); }
+  c.fillStyle = T.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = n.font; c.letterSpacing = n.tr.toFixed(2) + 'px';
+  c.fillText(n.txt, p.cx + n.tr / 2, p.cy + 0.5); c.letterSpacing = '0px';
+  if (on) c.fillRect(p.cx - n.w / 2, y1 - 3.5, n.w, 1);
+  ringPoint(c, n, p, 6, 'rgba(30,30,46,' + ringLerp(0.95, 0.5, far) + ')', 'rgba(238,234,224,0.9)');   // farther: the point fainter
 }
 /* a test build: another look; the names showing take its shape at once */
 function ringLook(m) {
-  if (m && RING_LOOKS[m]) { ringLookM = m; for (const n of ringState.names) { const z = ringShape(n.txt); n.font = z.font; n.w = z.w; n.h = z.h; } ringState.stepV = null; if (st.view) drawOverlay(st.view); }
+  if (m && RING_LOOKS.includes(m)) { ringLookM = m; for (const n of ringState.names) ringFit(n); ringState.stepV = null; if (st.view) drawOverlay(st.view); }
   return ringLookM;
 }
 /* a name under the pointer (a finger's box is at least 44 px each way), nearest first */

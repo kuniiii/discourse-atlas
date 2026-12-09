@@ -282,7 +282,7 @@ window.atlasDo = {
         return { key: n.key, j: n.j, t: n.txt, a: +n.a.toFixed(3), want: !!n.want, why: n.why, d: +ringDout(g, sx, sy).toFixed(3), placed: P.has(n.j), keyOn: on.has(n.key),
           err: +(Math.abs(ringWrap(tb - n.ang)) * 180 / Math.PI).toFixed(2), off: +(Math.abs(ringWrap(tb - pb)) * 180 / Math.PI).toFixed(2), clamped: ex > 0.5, box: n.p ? n.p.box.map((x) => +x.toFixed(1)) : null, x: n.x, y: n.y }; }) };
   },
-  ringProbe() { const v = st.view, g = ringGeom(v, true), c = ringCands(v, g); return { k: v.k, band: bandOf(v.k), cands: [...c.best.values()].map((q) => [termText(q.j), +q.d.toFixed(2)]).sort((p, q) => p[1] - q[1]), on: [...c.on] }; },
+  ringProbe() { const v = st.view, g = ringGeom(v, true), c = ringCands(v, g); return { k: v.k, band: bandOf(v.k), works: placement(bandOf(v.k)).terms.map((j) => TERMS[j][3]), cands: [...c.best.values()].map((q) => [termText(q.j), +q.d.toFixed(2), TERMS[q.j][3], TWT[q.j], +TONE[q.j].toFixed(3)]).sort((p, q) => p[1] - q[1]), on: [...c.on] }; },
   view(k, x, y) { stopFly(); st.view = clampV({ ...st.view, k, cx: x == null ? st.view.cx : x, cy: y == null ? st.view.cy : y }); draw(); scheduleHash(); },
   zoomFocus() { if (st.focus.where) flyToWhere(st.focus.where); },
   /* a word on the map, clicked with a real pointer where the hit test gives the word. When it is not drawn in the open

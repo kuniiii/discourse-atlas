@@ -84,7 +84,7 @@ data, the compass's two files or null when it is off, where the first paint's po
 | time.js | the time strip, play, quarters, decay |
 | jig.js | the jig, a tuning panel for the map's look (key `) |
 | lens.js | the lens (key L) |
-| ring.js | street signs when zoomed in: while the hand moves the map, the phrases the map labels at this zoom that lie just off the open map (up to 1.5 screens), each named on a circle at its true bearing, as a street sign (paper letters on an ink plate, an ink point aimed at the phrase); a name leaves when the map labels its phrase on screen; a tap flies there |
+| ring.js | street signs when zoomed in: while the hand moves the map, the phrases the map labels at this zoom that lie just off the open map (up to 1.5 screens), each named on a circle at its true bearing, as a street sign (a plate whose tone tells the place's works, an ink point aimed at the phrase); a name leaves when the map labels its phrase on screen; a tap flies there |
 | input.js | pointer, touch, wheel, keys, the hit test |
 | debug.js | `atlasTrace`, `atlasWhy`, the invariants, the debug overlay (`?debug=1`, or Cmd/Ctrl+Shift+D, which opens and closes the jig with it) |
 | address.js | Back and Forward, and the address (the view and the focus live in the URL hash) |

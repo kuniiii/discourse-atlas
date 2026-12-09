@@ -144,9 +144,13 @@ const termFS = (j, k) => TBASE_FS[j] * sizeK(k);
 const termText = (j) => phDisp(TERMS[j][0]);
 const termR = (j) => (D.term_levels ? D.term_levels[TLV[j]][0] : D.term_r);
 const tw10 = new Map();
-function termW10(j) {   // the word's width at 10 px in its own weight
+/* a phrase is the name of a place, and names of places are spaced (the region names widely, REG_LOOK.track); a work's
+   title is text and is set tight. PH_TRACK em between the letters keeps the two apart at the deep zooms, where both are
+   small (Peter, 9 Dec 2026: "the styles of item titles and phrases labels are not distinct enough") */
+const PH_TRACK = 0.04;
+function termW10(j) {   // the word's width at 10 px in its own weight and spacing (canvas spaces after the last letter too: left out)
   let w = tw10.get(j);
-  if (w == null) { mctx.font = TWT[j] + ' 10px ' + SANS; mctx.letterSpacing = '0px'; w = mctx.measureText(termText(j)).width; tw10.set(j, w); }
+  if (w == null) { mctx.font = TWT[j] + ' 10px ' + SANS; mctx.letterSpacing = PH_TRACK * 10 + 'px'; w = mctx.measureText(termText(j)).width - PH_TRACK * 10; mctx.letterSpacing = '0px'; tw10.set(j, w); }
   return w;
 }
 const TERM_OF = new Map(); TERMS.forEach((q, j) => { if (!TERM_OF.has(q[0])) TERM_OF.set(q[0], j); });   // a phrase's first (biggest) place

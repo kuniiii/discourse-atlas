@@ -69,9 +69,10 @@ const spriteStats = { made: 0 };
 function rasterWord(j, tier) {
   const fs = TBASE_FS[j] * tier, tw = termW10(j) * fs / 10, wc = tw + HALO + 6, hc = fs * 1.4 + HALO + 4;
   const s = makeSprite(wc, hc, wc / 2, hc / 2, 1, (c) => {
-    c.font = TWT[j] + ' ' + fs.toFixed(2) + 'px ' + SANS; c.textAlign = 'center';
-    c.lineWidth = HALO; c.strokeStyle = GREEN; c.strokeText(termText(j), 0, 0);
-    c.fillStyle = RED; c.fillText(termText(j), 0, 0);
+    const tr = PH_TRACK * fs;   // spaced (data.js); drawn half a track right, so the letters stay centred
+    c.font = TWT[j] + ' ' + fs.toFixed(2) + 'px ' + SANS; c.textAlign = 'center'; c.letterSpacing = tr.toFixed(2) + 'px';
+    c.lineWidth = HALO; c.strokeStyle = GREEN; c.strokeText(termText(j), tr / 2, 0);
+    c.fillStyle = RED; c.fillText(termText(j), tr / 2, 0); c.letterSpacing = '0px';
   });
   s.tier = tier; return s;
 }

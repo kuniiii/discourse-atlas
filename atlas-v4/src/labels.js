@@ -431,7 +431,7 @@ function ztPlaced(s) {
 }
 const ztl = new Map();   // a title's state: its alpha now, whether it should show, its sprite
 let ztLastT = 0, ztGen = -1;
-const ZT_COL = rgbF('#3B372F');
+const ZT_COL = rgbF('#3B372F');   // a work's title, set tight (a phrase is spaced: data.js PH_TRACK)
 /* one frame of titles, after the scene (it knows the tag, the callouts and the spot marks). Returns the sprite
    instances under the focus's treatment and over it (the focus's own works), whether more frames are needed; pushes
    the titles' boxes into st.drawn (kind zt: the hit test treats one as its dot) */
