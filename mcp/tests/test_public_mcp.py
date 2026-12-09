@@ -121,6 +121,6 @@ def test_the_ai_map_is_quick_small_and_right():
         assert sec < 2, (k, sec)
         assert len(text) < 8000, (k, len(text))          # about 2,000 tokens
     assert first_ids(out["known"][0])[0] == "A8338"
-    assert "only" in out["off"][0].splitlines()[0]
-    assert "is about this" in out["on"][0].splitlines()[0]
+    assert "Fit: poor" in out["off"][0].splitlines()[0]
+    assert "Fit: good" in out["on"][0].splitlines()[0]
     assert "(z of 2.5 or more)" in out["currents"][0]

@@ -43,8 +43,8 @@ def tool(server, fn, name, title):
     server.tool(name=name, title=title, annotations=READ, structured_output=False)(run)
 
 
-def register(server):
-    """The public tools, on any server (the private one adds its own beside them)."""
+def register(server, look_first=None):
+    """The public tools, on any server. `look_first(id)` lets a server with works of its own answer `work` for them."""
 
     def areas(name: Annotated[str | None, Field(description="One area, for its regions, currents and sources.")] = None) -> str:
         """Which maps exist, what is in each and how fresh it is. With a name: that map's regions and currents."""
@@ -72,7 +72,7 @@ def register(server):
     def work(id: Annotated[str, Field(description="The id in square brackets from another tool, a link, or the title.")], area: Area = None,
              full: Annotated[bool, Field(description="The whole text instead of the first 1,400 characters.")] = False) -> str:
         """One public work: its text, its link, where it sits and the works nearest to it."""
-        return Q.work(id, area, full)
+        return (look_first(id) if look_first else None) or Q.work(id, area, full)
 
     def since(date: Annotated[str, Field(description="Like 2026-12-01.")], area: Area = None,
               about: Annotated[str | None, Field(description="Put the works nearest this first.")] = None, page: Page = 1) -> str:

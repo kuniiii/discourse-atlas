@@ -29,9 +29,11 @@ vectors kept elsewhere, a daily feed, a cache folder). `ATLAS_AREA` sets the def
   two-proportion z is 2.5 or more; about 100 to 200 pairs of a current and a source are tested, so one listed line may
   still be chance. Conferences and company batches move with the calendar and come last, marked "counted by event".
 - **A topic of your own.** The 1.2% of the map nearest the question, counted the same way.
-- **Fit.** How close a question comes to the map, against texts about something else at the same length (`null/`, made
-  by `make_null.py`: Hacker News titles that are not about AI and urban planning papers, for the AI map). The bar is low:
-  a text about software will usually clear it, so it says "not about this at all" better than "right on the subject".
+- **Fit and nearness.** How near a question comes to a map, on a scale with two measured ends (`null/<area>.json`, made
+  by `make_null.py`). 0 is where the nearest 5% of texts on unrelated subjects come (bread, beehives, dry stone walls:
+  `null/unrelated.txt`); 1 is where the field's own new works typically come. For the AI map a question of one sentence
+  is at 0 when its ten nearest works have a mean cosine of 0.33, and at 1 at 0.52; longer questions come closer, so the
+  ends are kept per length. A question about software that is not about AI lands in between.
 - **Search.** The question is embedded with the model's question prefix, not the map's clustering prefix. Over 300
   works of the AI map with the title as the question, the work is in the first ten 96% of the time (75% with the
   clustering prefix).

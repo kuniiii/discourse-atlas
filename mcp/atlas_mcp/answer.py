@@ -161,29 +161,33 @@ def closeness(a, v, mask=None):
     return float(np.sort(s)[-10:].mean()) if len(s) >= 10 else 0.0
 
 
-def unrelated(a, c, chars):
-    """The share of texts about something else, of about this length, that come less close than c; None without a null.
-    Length matters: a paragraph is closer to everything than a title is, so a text is compared with its own length."""
+def scale(a, chars):
+    """(zero, one) for a text of this length, as cosines, or None without a null file. Zero: where the nearest 5% of
+    texts on unrelated subjects come. One: where a new work of the field itself typically comes."""
     q = null_of(a)
     if not q:
         return None
     bs = sorted(q["buckets"], key=lambda b: b["chars"])
-    xs = np.log([b["chars"] for b in bs])
-    ps = [float(np.mean(np.array(b["values"]) < c)) for b in bs]
-    return float(np.interp(np.log(max(20, chars)), xs, ps))
+    x, xs = np.log(max(20, chars)), np.log([b["chars"] for b in bs])
+    return float(np.interp(x, xs, [np.quantile(b["values"], .95) for b in bs])), float(np.interp(x, xs, [np.median(b["field"]) for b in bs]))
+
+
+def nearness(a, c, chars):
+    """A closeness on that scale: 0 and below, no nearer than unrelated subjects; 1, as near as the field's own."""
+    z = scale(a, chars)
+    return None if z is None else (c - z[0]) / (z[1] - z[0])
 
 
 def fit_words(a, c, text):
-    """What a closeness means, in words, against texts about something else."""
-    p = unrelated(a, c, len(clean(text)))
-    if p is None:
+    """What a closeness means, in words."""
+    n = nearness(a, c, len(clean(text)))
+    if n is None:
         return ""
-    n = f"{100 * p:.0f}%"
-    if p >= .98:
-        return f"closer to this map than {n} of unrelated texts, so it is about this"
-    if p >= .9:
-        return f"closer to this map than {n} of unrelated texts, so it touches this"
-    return f"closer to this map than only {n} of unrelated texts; it may hold little on this, so check each work before using it"
+    if n >= .75:
+        return f"good, {n:.1f} (0 is where unrelated subjects end, 1 is where the field's own new works come)"
+    if n >= .3:
+        return f"fair, {n:.1f} (0 is where unrelated subjects end, 1 is where the field's own new works come); the map touches this"
+    return f"poor, {n:.1f} (0 is where unrelated subjects end, 1 is where the field's own new works come); the map may hold nothing on this, so check each work before using it"
 
 
 def ranked(a, query, mask):
@@ -239,16 +243,19 @@ def windows(a, months):
 
 def moves(a, member, months=3, min_now=30):
     """For a mask of works: [(line of works, now, all now, before, all before, ratio, z)], one per line of works."""
-    now, before = windows(a, months)
-    mo, se = a.month_arr[:a.n_map], a.series_arr[:a.n_map]
-    inn, inb = np.isin(mo, list(now)), np.isin(mo, list(before))
+    if not hasattr(a, "_windows"):
+        a._windows = {}
+    if months not in a._windows:          # the works of each source in and before the window, once per map
+        now, before = windows(a, months)
+        mo, se = a.month_arr[:a.n_map], a.series_arr[:a.n_map]
+        inn, inb = np.isin(mo, list(now)), np.isin(mo, list(before))
+        a._windows[months] = [(s, np.flatnonzero((se == s) & inn), np.flatnonzero((se == s) & inb)) for s in a.series]
     out = []
-    for s in a.series:
-        w = se == s
-        N, B = int((w & inn).sum()), int((w & inb).sum())
+    for s, rn, rb in a._windows[months]:
+        N, B = len(rn), len(rb)
         if N < min_now or B < min_now:
             continue
-        n, b = int((w & inn & member[:a.n_map]).sum()), int((w & inb & member[:a.n_map]).sum())
+        n, b = int(member[rn].sum()), int(member[rb].sum())
         r, z = A.two_shares(n, N, b, B)
         out.append((s, n, N, b, B, r, z))
     return out
