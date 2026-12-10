@@ -17,10 +17,10 @@
  },
  "inputs": {
   "atlas-v4/atlas.v1.json": "00d9e478753f6a97",
-  "atlas-v4/src/data.js": "2175175f99d6fecb",
+  "atlas-v4/src/data.js": "48223266e0ccbfd9",
   "atlas-v4/src/state.js": "bb8611398cc142dd",
   "atlas-v4/src/view.js": "5dde73d9f520beb2",
-  "atlas-v4/src/geom.js": "b9536d8e8c0ed9e6",
+  "atlas-v4/src/geom.js": "e201858437775761",
   "atlas-v4/src/sprites.js": "96a9b54393e7320f",
   "atlas-v4/src/regstyle.js": "85dd124ced5efe9e",
   "atlas-v4/src/labels.js": "b8ea6b4a941db9e6",
