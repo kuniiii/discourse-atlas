@@ -61,6 +61,15 @@ def crossref(polite, items, out):
     print(f"crossref: {n} of {len(dois)} papers have a reference list, {refs} references", flush=True)
 
 
+def with_list(out):
+    """The papers whose reference list Crossref gave, as Semantic Scholar names them."""
+    got = set()
+    for f in os.listdir(out):
+        if f.startswith("crossref-"):
+            got |= {"doi:" + x["DOI"].lower() for x in json.load(gzip.open(os.path.join(out, f)))["message"]["items"] if x.get("reference")}
+    return got
+
+
 def main():
     import polite
     a = argparse.ArgumentParser()
@@ -74,8 +83,10 @@ def main():
         crossref(polite, items, a.out)
     if a.only == "crossref":
         return
-    want = {}                                           # what to ask by -> the work's id
+    want, known = {}, with_list(a.out)                  # what to ask by -> the work's id
     for r in items:
+        if r.get("twin_of") or any(p.lower() in known for p in paper_ids(r)):
+            continue                                    # a preprint of a paper that is here, or one whose list Crossref has
         for p in paper_ids(r)[:1]:
             want.setdefault(p, r["id"])
     by_venue = {}

@@ -74,7 +74,7 @@ def cites(items, folder):
         k = graph_fetch.title_key(r["title"])
         if len(k) >= 24 and r["lens"] in ("research", "papers"):
             by_name.setdefault("title:" + k, r["id"])
-    rows = [(want.get(a), d) for a, d in _batches(folder) if d and want.get(a) in have]
+    rows = [(i, d) for a, d in _batches(folder) if d and (i := want.get(a) or by_name.get(a.lower())) in have]
     for i, d in rows:
         by_paper.setdefault(d.get("paperId"), i)
         x = d.get("externalIds") or {}

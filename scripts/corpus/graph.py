@@ -333,7 +333,7 @@ def _pairs(lists, n):
 
 
 def npmi(c, a, b, N):
-    p = c / N
+    p = np.minimum(c / N, 1 - 1e-9)       # a pair in every work is no reason to divide by nothing
     return np.log(c * N / (a * b)) / -np.log(p)
 
 
