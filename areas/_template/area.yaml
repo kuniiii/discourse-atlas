@@ -101,8 +101,8 @@ page:
     description: "A map of {works} pieces of writing about bicycles, {from} to {to}."
     item: [piece, pieces]
     lenses:
-      papers: {head: Papers, one: paper, many: papers}
-      posts: {head: Posts, one: post, many: posts}
+      papers: {head: Papers, one: paper, many: papers, count: citations}   # what the number beside an item counts
+      posts: {head: Posts, one: post, many: posts, count: points}
     sides:
       research: {name: Researchers}
       builders: {name: Practitioners}

@@ -180,7 +180,7 @@ def lower_form(c):
 
 def choose(per_item, P, X=None, order=None):
     """per_item: {item id: [(words, do they end their run?)]}. Returns [(key, display, [ids])] by the rules at the top, and a count of what
-    each rule left out. X: unit vectors, rows in `order` (item ids); without them the coherence rule is skipped."""
+    each rule left out. X: their vectors, rows in `order` (item ids); without them the coherence rule is skipped."""
     N = len(per_item)
     lo, hi = int(P.get("min_items", 4)), max(int(P.get("min_items", 4)), float(P.get("max_share", 0.25)) * N)
     drop = {key_of(d.split()) for d in P.get("drop") or []}

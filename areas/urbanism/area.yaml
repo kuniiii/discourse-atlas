@@ -101,7 +101,12 @@ sources:
       exclude: ["wall street", "jane street", "sesame street", subway surfers, "cities: skylines mod*", "parking brake", "domain parking", "parked domain*",
         "urban dictionary", "train a", "trains a", "trains on", "model trains", "trained", LLM*, "reinforcement learning", "neural", "information highway", "data highway",
         "=Streets of Rage", "flock*", "ICE", "motorbike*", "exercise bike*", "transit gateway", "in transit", "planetary transit*", "hackathon", "message bus*",
-        "event bus*", "USB", "kernel", "Bun", "Rust", "JavaScript", "housing for", "Kubernetes", "Postgres*", "multi-tenant*", "bike shed*", bikeshed*, "memory bus*"]
+        "event bus*", "Railway's", "Railway (PaaS", "Railway Blocked", "Railway Is Having", "Railroad Tycoon", "be a Landlord", LandChad, "Mister Rogers",
+        Doom, "death sentences", "click to cancel", "subscription practices", "Flipper Zero", memecoin, "=SIM", "cell network", Rafah, whistleblower,
+        "Pixel 4a", vaccine, Palantir, spyware, chatbot, GNOME, "bad neighborhood", "flip board", "self-parking", railroaded, poker, SpaceX, Starlink,
+        Starship, Microsoft, "Windows 3.11", "Raspberry Pi", "surveillance pricing", Opus, "pixel-art", Lofi, "bans AI", "AI for schools", "Cities Skylines",
+        "Cities: Skylines", sandwich, jammer, "mini-split", boiler, Esports, VPN, bomber*, "Two Cities Under Siege", "Railway employee*", "goth downtown",
+        "USB", "kernel", "Bun", "Rust", "JavaScript", "housing for", "Kubernetes", "Postgres*", "multi-tenant*", "bike shed*", bikeshed*, "memory bus*"]
 
 # A post's text is often the first paragraphs of a long piece: its title and the start are what it is about.
 text: {fields: [title, text], max_chars: 1100}
@@ -114,7 +119,7 @@ phrases:
   min_items: 5
   min_items_single: 8
   max_share: 0.12
-  general_share: 0.45      # abstracts are full of words any paper has
+  general_share: 0.3      # abstracts are full of words any paper has
   stop_words: notable unedited significant critical strong diverse complex theoretical empirical practical systematic thematic
   # the words of the sources themselves (bylines, series, podcast credits) and of research methods
   drop: [Overhead Wire, City Observatory, Streetsblog USA, Streetsblog, Headways Podcast, Jeff Wood, Kea Wilson, Midweek Roundup, National Links,
@@ -125,7 +130,7 @@ phrases:
     systematic literature, scientific literature, literature, difference-in-differences, mixed-methods, data collection, decision-making, decision-makers,
     trade-offs, long-term, bottom-up, top-down, co-creation, practical application, descriptive statistics, statistical analysis, spatial patterns,
     perspective, context, strategies, patterns, conditions, outcomes, mechanisms, dimensions, implementation, understanding, dynamics, structures,
-    initiatives, importance, attention, characteristics, differences, stakeholders, case study, author, scholars, scholarship, hypothesis]
+    initiatives, importance, attention, characteristics, Copyright, transcript, Wire, readers, email, "D.C", popular stories, lens, relevance, Roundup, folks, application, increase, reduction, NBC News, Fox 5, meeting, board, PRISMA, SE, N Williams, coefficients, mixed-methods design, exploratory analysis, differences, stakeholders, case study, author, scholars, scholarship, hypothesis]
 
 currents:
   min_items: 5
@@ -152,7 +157,7 @@ page:
     description: "A map of {works} papers, posts and Hacker News stories about cities, {from} to {to}."
     item: [piece, pieces]
     lenses:
-      papers: {head: Papers, one: paper, many: papers}
+      papers: {head: Papers, one: paper, many: papers, count: citations}
       posts: {head: Posts, one: post, many: posts}
       stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
     sides:

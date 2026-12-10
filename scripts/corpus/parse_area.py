@@ -94,6 +94,27 @@ ABSTRACT_HEAD = re.compile(r"<jats:title>.*?</jats:title>", re.S)
 HEADING = re.compile(r"^(abstract|summary)\b[:.\s]*", re.I)
 
 
+SMALL = set("a an and as at by for from in into nor of on or the to via vs with".split())
+KEEP_CAPS = set("US UK EU UN USA NYC LA AI BRT COVID-19 COVID LGBTQ HIV GIS UAE SUV II III IV".split())
+
+
+def tidy_title(t):
+    """A journal's title as a reader would write it: no spaces before a colon or inside quotes, and a part set in
+    capitals ("VOID URBANISM : Unbuilt New Cities") in title case."""
+    t = re.sub(r"\s*\u2010\s*", "-", t)
+    t = re.sub(r"\s+([:,;.?!\u2019\u201d)])", r"\1", re.sub(r"([\u2018\u201c(])\s+", r"\1", t))
+    out = []
+    for part in re.split(r"(?<=[:?.])\s", t):
+        words, caps = part.split(), [w for w in part.split() if len(re.sub(r"[^\w]", "", w)) > 2]
+        if len(words) > 1 and caps and sum(w == w.upper() and w != w.lower() for w in caps) >= 0.8 * len(caps):
+            words = [w if re.sub(r"[^\w-]", "", w) in KEEP_CAPS else
+                     w.lower() if n and w.lower() in SMALL else
+                     re.sub(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)?", lambda m: m.group(0).capitalize(), w) for n, w in enumerate(words)]
+            part = " ".join(words)
+        out.append(part)
+    return " ".join(out)
+
+
 def crossref_date(r):
     """The earliest date a paper came out, as YYYY-MM-DD or YYYY-MM; the day its record was made when only a year is said."""
     said = []
@@ -109,7 +130,7 @@ def crossref_rows(answer):
     out = []
     for r in (answer.get("message") or {}).get("items") or []:
         text = HEADING.sub("", plain(ABSTRACT_HEAD.sub(" ", r.get("abstract") or "")))
-        out.append({"id": r["DOI"].lower(), "title": plain(" ".join(r.get("title") or [])), "date": crossref_date(r),
+        out.append({"id": r["DOI"].lower(), "title": tidy_title(plain(" ".join(r.get("title") or []))), "date": crossref_date(r),
                     "url": "https://doi.org/" + r["DOI"], "text": text, "signal": r.get("is-referenced-by-count"), "issn": r.get("ISSN") or []})
     return out
 

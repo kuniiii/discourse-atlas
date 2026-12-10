@@ -411,6 +411,9 @@ def noun_phrases(P):
         X, order = np.load(stem + ".npy"), json.load(open(stem + ".ids.json"))
         if set(order) != set(ids):
             raise SystemExit("phrases: the vectors are not of today's items (run the embed stage first)")
+        lens = np.array([items[i]["lens"] for i in order])   # each kind of item less its own mean: else a word that
+        for one in set(lens):                                # only papers use looks like a subject
+            X[lens == one] -= X[lens == one].mean(0)
     found, why = pc.choose(per, P, X, order)
     _write_phrases(found, items, len(ids), "code: adjectives and nouns that end in a noun, in "
                    f"{P.get('min_items', 4)} or more items; plural and hyphen forms joined; no model review "
