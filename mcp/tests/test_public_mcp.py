@@ -139,6 +139,7 @@ def test_every_tool_on_every_built_area(area):
         got["search"] = await ask(c, "search", query="what people say about housing and work", area=area)
         got["currents"] = await ask(c, "currents", area=area)
         got["topic"] = await ask(c, "currents", topic="energy", area=area)
+        got["past"] = await ask(c, "currents", area=area, page=99)
         place = got["one"][0].split("Regions: ", 1)[1].split(";", 1)[0].rsplit(" (", 1)[0].split(" ", 1)
         got["place"] = await ask(c, "place", what=place[0], area=area)
         got["by_name"] = await ask(c, "place", what=place[1], area=area)
@@ -153,3 +154,4 @@ def test_every_tool_on_every_built_area(area):
         assert "Traceback" not in t and " nan" not in t, (k, t)
     assert "what moves" in got["currents"][0] or "cannot carry trends" in got["currents"][0]
     assert got["odd"][0].startswith("Nothing on this map")
+    assert "no page 99" in got["past"][0] or "cannot carry trends" in got["past"][0]

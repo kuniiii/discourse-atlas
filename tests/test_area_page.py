@@ -62,6 +62,30 @@ def test_the_words_go_by_what_the_vectors_were_made_from(tmp_path):
     assert "title (for 3 of the 4 Hacker News stories also the text and first comments) and turn them" in read
 
 
+def test_the_rising_places_are_the_servers(tmp_path):
+    """The page lists what the MCP server calls rising, and nothing it calls too close to call."""
+    import rising
+    # one source, 50 works a month for a year; what grows in the last three months, and what grows a little
+    new, items, where = {"Trams": 8, "Bridges": 4, "The rest": 38}, [], []
+    for m in range(1, 13):
+        late = m > 9
+        for name, n in (new if late else {"Trams": 2, "Bridges": 2, "The rest": 46}).items():
+            for k in range(n):
+                i = f"w{len(items)}"
+                items.append({"id": i, "lens": "stories", "source": "hn", "source_label": "Hacker News", "date": f"2026-{m:02d}-28", "month": f"2026-{m:02d}", "title": i, "text": "", "url": ""})
+                where.append({"id": i, "region": 0, "cluster": list(new).index(name)})
+    (tmp_path / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in items))
+    (tmp_path / "map.json").write_text(json.dumps({"items": where, "clusters": [{"level": "cluster", "id": i, "name": x} for i, x in enumerate(new)]}))
+    a = rising.A.Area("made-up", str(tmp_path), config={})
+    d = rising.rising(a)
+    assert [p["place"] for p in d["places"]] == [0] and d["rule"]["BEFORE"] == 9
+    t = {g["name"]: rising.M.moves(a, a.cluster == i)[0] for (_, i), g in a.groups.items()}
+    assert 1.5 < t["Bridges"].z < rising.M.SURE and "too close to call" in rising.M.move_words(a, t["Bridges"])
+    p = d["places"][0]
+    assert (p["n"], p["N"], p["b"], p["B"]) == (24, 150, 18, 450) and p["whole"] and len(p["ids"]) == 24
+    assert p["months"]["from"] == "2026-03" and len(p["months"]["rise"]) == 10 and p["months"]["rise"][-1] == 4
+
+
 def test_only_named_themes_are_on_the_page(tmp_path):
     (tmp_path / "currents.json").write_text(json.dumps({"communities": [{"id": 0}, {"id": 1, "name": "Buses and their lanes"}]}))
     D = {"meta": {"area": {"names_by": "labels/names.json"}}, "currents": [{"id": 0, "name": "Claude, code, Mythos"}, {"id": 1, "name": "Buses and their lanes"}]}
