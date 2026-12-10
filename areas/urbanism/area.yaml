@@ -164,10 +164,10 @@ page:
     sides:
       research: {name: Journals}
       builders: {name: Practice, what: "blogs, news sites, Hacker News"}
-    about: "Papers from 15 journals of urban studies, planning and transport, posts from 22 blogs and news sites, and Hacker News stories about cities. The side called Practice holds the blogs, the news sites and Hacker News. The blogs and news sites are mostly American, and three local ones wrote four in ten of their posts: Streets.mn (the Twin Cities), Seattle Transit Blog and BikePortland. Pieces on the same subject sit together."
+    about: "Papers from 15 journals of urban studies, planning and transport, posts from 22 blogs and news sites, and Hacker News stories about cities. The side called Practice holds the blogs, the news sites and Hacker News. The blogs and news sites are mostly American, and four of them wrote six in ten of their posts: Streetsblog USA, which is national, and three local ones, Streets.mn (the Twin Cities), Seattle Transit Blog and BikePortland. Pieces on the same subject sit together."
     sources: "15 journals, 22 blogs and news sites, and Hacker News"
     method:
-      - "Most of the blogs and news sites are American, and Seattle, Portland and the Twin Cities are a large part of them."
+      - "Most of the blogs and news sites are American. Streetsblog USA wrote one in five of their posts, and Seattle, Portland and the Twin Cities are another large part."
       - "A blog’s feed reaches back only so far, so the blogs start in different months (the table says which). A subject can then seem to grow because a blog that writes about it came in, so this map does not list the places that are rising."
   groups:
     - {key: research, label: Journal papers, match: {lens: papers}}

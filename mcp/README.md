@@ -43,8 +43,7 @@ vectors kept elsewhere, a daily feed, a cache folder). `ATLAS_AREA` sets the def
   subjects come (bread, beehives, dry stone walls: `null/unrelated.txt`); 1 is where the field's own new works
   typically come. A question is judged against texts as short as itself (`null/everyday.txt` for the shortest). For the AI map a question of one sentence is at 0 when its ten nearest works have a mean cosine of
   0.33, and at 1 at 0.52; longer questions come closer, so the ends are kept per length. A question about software
-  that is not about AI lands in between. A subject of one to three words comes fairly near to everything, so it must
-  also stand in the text of at least three works.
+  that is not about AI lands in between.
 - **Search.** The question is embedded with the model's question prefix, not the map's clustering prefix. Over 300
   works of the AI map with the title as the question, the work is in the first ten 96% of the time (75% with the
   clustering prefix).
