@@ -1,5 +1,6 @@
 """What the tools answer: short plain text with every work's id and link, small enough to read whole."""
 import collections
+import datetime
 import json
 import os
 import re
@@ -9,6 +10,7 @@ import numpy as np
 
 from . import area as A
 from . import embed
+from . import subject as S
 from .moves import (SURE, cannot, falls, find_line, how_counted, line_rows, lines, member_mask, month, move_words, moves, pct, phrase_moves, quarters, rises,  # noqa: F401
                     windows)        # the private server uses them from here
 
@@ -110,10 +112,21 @@ def pick_source(a, source=None, side=None, rows=None):
 def when(s, name):
     if s is None or s == "":
         return None
-    m = re.fullmatch(r"(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?", str(s).strip())
-    if not m:
-        raise Ask(f"{name} must look like 2026-09 or 2026-09-15, not '{s}'.")
-    return str(s).strip()
+    s = str(s).strip()
+    try:
+        if not re.fullmatch(r"\d{4}(-\d{2}){0,2}", s):
+            raise ValueError
+        datetime.date.fromisoformat((s + "-01-01")[:10])          # a month 99 or a 31 February is no date
+    except ValueError:
+        raise Ask(f"{name} must be a date like 2026-09 or 2026-09-15, not '{s}'.")
+    return s
+
+
+def asked(text, how):
+    """The text of a question; one with no letter and no number in it is no question."""
+    if not re.search(r"\w", str(text or "")):
+        raise Ask(how)
+    return str(text)
 
 
 def twin_fold(a, rows):
@@ -152,13 +165,17 @@ def closeness(a, v, mask=None):
 
 def scale(a, chars):
     """(zero, one) for a text of this length, as cosines, or None without a null file. Zero: where the nearest 5% of
-    texts on unrelated subjects come. One: where a new work of the field itself typically comes."""
+    texts on unrelated subjects come. One: where a new work of the field itself typically comes. A bare word comes nearer
+    to everything than a sentence does, so a text is judged against texts as short as itself; the two ends of a word or
+    two lie so close together that they are kept as far apart as those of a title."""
     q = null_of(a)
     if not q:
         return None
     bs = sorted(q["buckets"], key=lambda b: b["chars"])
-    x, xs = np.log(max(20, chars)), np.log([b["chars"] for b in bs])
-    return float(np.interp(x, xs, [np.quantile(b["values"], .95) for b in bs])), float(np.interp(x, xs, [np.median(b["field"]) for b in bs]))
+    ends = [(float(np.quantile(b["values"], .95)), float(np.median(b["field"]))) for b in bs]
+    title = next((one - zero for b, (zero, one) in zip(bs, ends) if b["what"] == "one sentence"), 0.0)
+    x, xs = np.log(max(4, chars)), np.log([b["chars"] for b in bs])
+    return float(np.interp(x, xs, [z for z, _ in ends])), float(np.interp(x, xs, [max(one, zero + title) for zero, one in ends]))
 
 
 def nearness(a, c, chars):
@@ -167,39 +184,28 @@ def nearness(a, c, chars):
     return None if z is None else (c - z[0]) / (z[1] - z[0])
 
 
-SHORT = 3       # a question of this many words or fewer is a subject, not a sentence
+def subject(a, text):
+    """The subject a short text is (subject.py), or None for a question."""
+    return S.find(a, text, lambda t: nearness(a, closeness(a, embed.embed([t])[0]), len(t)))
 
 
 def fit(a, c, text):
-    """(good | fair | poor | "", how near) for a question whose ten nearest works come as near as c. A subject of a word
-    or two comes fairly near to everything, so it must also be in the works' own words, or come very near."""
+    """(good | fair | poor | "", how near) for a question whose ten nearest works come as near as c. One to three words
+    are a subject: it is counted (subject.py), because in meaning a bare word or two is near to everything."""
+    if s := subject(a, clean(text)):
+        return s.fit, None
     n = nearness(a, c, len(clean(text)))
-    ws = list(dict.fromkeys(words_of(text)))
-    unsaid = 0 < len(ws) <= SHORT and said(a, ws) < 3
-    if n is None:
-        return ("poor" if unsaid else ""), None
-    if unsaid and n < 1:
-        return "poor", min(n, 0.0)
-    return ("good" if n >= .75 else "fair" if n >= .3 else "poor"), n
-
-
-def words_of(text):
-    return A.words(clean(text))
-
-
-def said(a, ws):
-    """How many works of the map hold all of these words."""
-    q = " AND ".join('"' + w.replace('"', "") + '"' for w in ws)
-    with a.lock:
-        return a.fts().execute("select count(*) from d where d match ?", (q,)).fetchone()[0]
+    return ("" if n is None else "good" if n >= .75 else "fair" if n >= .3 else "poor"), n
 
 
 def fit_words(a, c, text):
     """What a closeness means, in words."""
+    if s := subject(a, clean(text)):
+        return S.fit_words(s, clean(text, 60))
     how, n = fit(a, c, text)
     if not how:
         return ""
-    if n is None or (how == "poor" and n <= 0):
+    if how == "poor" and n <= 0:
         return "poor, 0.0 or below (0 is where unrelated subjects end); the map seems to hold nothing on this, so check each work before using it"
     tail = "(0 is where unrelated subjects end, 1 is where the field's own new works come)"
     return f"{how}, {'1 or more' if n >= 1 else f'{n:.1f}'} {tail}" + {"good": "", "fair": "; the map touches this", "poor": "; the map may hold nothing on this, so check each work before using it"}[how]
@@ -211,6 +217,10 @@ def ranked(a, query, mask):
     score = collections.defaultdict(float)
     for k, n in enumerate(wr[:150]):
         score[n] += .7 / (20 + k)
+    if ws := S.subject_words(clean(query)):       # a subject's own words come before what is only near it
+        for n, w in S.holding(a, ws).items():
+            if mask[n]:
+                score[n] += .03 * w
     c = None
     if a.E is not None:
         v = embed.embed([query])[0]
@@ -224,8 +234,7 @@ def ranked(a, query, mask):
 
 
 def search(query, area=None, since=None, until=None, source=None, side=None, page=1, per_page=PAGE):
-    if not clean(query):
-        raise Ask("Give a question or a few words to search for.")
+    asked(query, "Give a question or a few words to search for.")
     a = get(area)
     lo, hi = when(since, "since"), when(until, "until")
     mask = pick_source(a, source, side)
@@ -239,8 +248,8 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
     if not part:
         return f"No more works (there were {len(rows)} in all)."
     head = f"{a.title}: works for \"{clean(query, 90)}\", {(page - 1) * per_page + 1} to {(page - 1) * per_page + len(part)}."
-    if page == 1 and c is not None and (fit := fit_words(a, c, query)):
-        head += f" Fit: {fit}."
+    if page == 1 and (how := fit_words(a, c, query) if c is not None or subject(a, clean(query)) else ""):
+        head += f" Fit: {how}."
     if a.E is None:
         head += " By words only: this area has no vectors here."
     out = [head] + [line(a, n, snippet(a.items[n].get("text"), query)) for n in part]
@@ -293,7 +302,7 @@ def currents(topic=None, area=None, direction="both", source=None, months=3, pag
         except KeyError as e:
             raise Ask(e.args[0])
     if topic:
-        return topic_current(a, topic, months, src)
+        return topic_current(a, asked(topic, "Give a topic in a few words, or leave it out for what moves most."), months, src)
     if not src and (why := cannot(a, months)):
         return why
     what, groups = subjects(a)
@@ -309,12 +318,18 @@ def currents(topic=None, area=None, direction="both", source=None, months=3, pag
            f"{len(rows)} pairs of a {what} and a source were tested. "
            + ("A current is a group of phrases that go together." if what == "current" else "This area's currents have no names yet, so these are the places of its map.")
            + (" \"Counted by event\" is weaker: it moves with which conference fell in the window." if any(l.event for l in lines(a, months)[0]) else "")]
-    size, k0 = 6, (max(1, int(page)) - 1) * 6
+    page = max(1, int(page))
+    size = 6 if direction == "both" else 12
+    k0, longest = (page - 1) * size, max(len(up) if direction != "falling" else 0, len(down) if direction != "rising" else 0)
+    if page > 1 and k0 >= longest:
+        return f"{a.title}: no page {page} of what moves. " + ("Nothing moves by these counts." if not longest else f"The last is page {(longest - 1) // size + 1}: {len(up)} rising and {len(down)} falling in all.")
     for title, part, want in (("Rising", up, "rising"), ("Falling", down, "falling")):
         if direction not in ("both", want):
             continue
-        show = part[k0:k0 + (size if direction == "both" else 2 * size)]
-        out.append(f"\n{title} ({len(part)})")
+        show = part[k0:k0 + size]
+        if not show and page > 1:
+            continue
+        out.append(f"\n{title} ({len(part)})" + (f", {k0 + 1} to {k0 + len(show)}" if len(show) < len(part) else ""))
         for z, name, ns, core, t in show:
             out.append(f"- {name} | {move_words(a, t)}")
             for n in behind(a, ns, t.line, months, lambda k: len(core & set(a.phrases[k])), 1 if want == "falling" else 2):
@@ -327,17 +342,25 @@ def currents(topic=None, area=None, direction="both", source=None, months=3, pag
                 out.append(f"\nPhrases {word}: " + ("; ".join(fmt(*x) for x in part) or "none by these counts"))
     if not rows:
         out.append("No source here has enough works in both windows to compare; try a larger `months`.")
-    out.append("\nFor one topic of your own: currents(topic=\"...\"). More: page=" + str(page + 1) + ".")
+    out.append("\nFor one topic of your own: currents(topic=\"...\")." + (f" More: page={page + 1}." if longest > k0 + size else ""))
     return "\n".join(out)
 
 
 def topic_current(a, topic, months, src=None):
-    rows, c = topic_rows(a, topic)
+    s, name = subject(a, clean(topic)), clean(topic, 90)
+    if s and s.fit == "poor":                     # a count of the works nearest to nothing would look like a trend
+        return S.nowhere_words(s, name, a.title) + " Movement is counted for what the map is about: currents() lists what moves most."
+    held = S.holding(a, s.words) if s else {}
+    counted = len(held) >= 40 and len(s.words) == 1
+    if counted:                                   # a word many works have is the works that have it
+        rows, c = np.array(sorted(held, key=lambda n: (-held[n], -A.datetime_key(a.items[n])))), None
+    else:
+        rows, c = topic_rows(a, topic)
     m = member_mask(a, rows)
     ts = [t for t in moves(a, m, months) if not src or t.line == src]
     why = "" if src else cannot(a, months)
-    out = [f"{a.title}: the {len(rows)} works nearest \"{clean(topic, 90)}\"" + (f". {why}" if why else f", counted over time. {how_counted(a, months)}")]
-    if c is not None and (f := fit_words(a, c, topic)):
+    out = [f"{a.title}: the {len(rows):,} works " + (f"that mention \"{name}\"" if counted else f"nearest \"{name}\"") + (f". {why}" if why else f", counted over time. {how_counted(a, months)}")]
+    if (s or c is not None) and (f := fit_words(a, c, topic)):
         out.append(f"Fit: {f}.")
     if not why:
         for t in sorted(ts, key=lambda t: (a.by_event.get(t.line, False), -abs(t.z))):
@@ -353,7 +376,7 @@ def topic_current(a, topic, months, src=None):
 
 # ---- places and works ---------------------------------------------------------------------------------------------
 class Nowhere(Exception):
-    """Nothing on the map is near what was asked."""
+    """Nothing on the map is near what was asked; its message says so."""
 
 
 def find_place(a, what):
@@ -364,6 +387,10 @@ def find_place(a, what):
     for c in a.currents:
         if c["name"].lower() == s:
             return "current", c["id"]
+    if sub := subject(a, clean(what)):
+        if sub.place:
+            return sub.place.level, sub.place.id
+        raise Nowhere(S.nowhere_words(sub, clean(what, 60), a.title))
     word = re.compile(rf"\b{re.escape(s)}", re.I) if s else None
     part = [(lv, i) for (lv, i), g in a.groups.items() if word and word.search(g["name"])]
     part += [("current", c["id"]) for c in a.currents if word and word.search(c["name"])]
@@ -373,7 +400,8 @@ def find_place(a, what):
         raise Ask("Name a place: " + "; ".join(f"{g['code']} {g['name']}" for (lv, _), g in a.groups.items() if lv == "region"))
     v = embed.embed([what])[0]
     if fit(a, closeness(a, v), what)[0] == "poor":
-        raise Nowhere
+        raise Nowhere(f"Nothing on this map ({a.title}) is near \"{clean(what, 80)}\": no place or current has that name, and the nearest works seem to be about other things. "
+                      "search shows them, if you want to check; areas lists the other maps.")
     z = a.near(v)[1][:a.n_map]
     c = collections.Counter(int(x) for x in a.cluster[np.argsort(-z)[:40]] if x >= 0)
     return "cluster", c.most_common(1)[0][0]
@@ -400,14 +428,12 @@ def neighbours(a, cid, n=4):
 
 def place(what, area=None, months=3):
     a = get(area)
-    if not clean(what):
-        raise Ask("Say which place: a region, cluster or current by name or code, or a subject.")
+    asked(what, "Say which place: a region, cluster or current by name or code, or a subject.")
     try:
         lv, i = find_place(a, what)
-    except Nowhere:
-        return (f"Nothing on this map ({a.title}) is near \"{clean(what, 80)}\": no place or current has that name, and the nearest works seem to be about other things. "
-                "search shows them, if you want to check; areas lists the other maps.")
-    named = clean(what).lower() in (a.groups.get((lv, i), {}).get("code", "").lower(), a.groups.get((lv, i), {}).get("name", "").lower()) or lv == "current"
+    except Nowhere as e:
+        return str(e)
+    named = clean(what).lower() in (a.groups.get((lv, i), {}).get("code", "").lower(), a.groups.get((lv, i), {}).get("name", "").lower())
     if lv == "current":
         c = next(x for x in a.currents if x["id"] == i)
         rows, name, info = c["rows"], c["name"], c["line"]
@@ -425,7 +451,12 @@ def place(what, area=None, months=3):
         show = [a.row[x] for xs in zip(*[v for v in g["central"].values() if v]) for x in xs if x in a.row] or list(rows)
     m = member_mask(a, rows)
     by = collections.Counter(a.series_of[n] for n in rows)
-    out = [] if named else [f"No place is called \"{clean(what, 60)}\"; this is the nearest."]
+    named = named or name.lower() == clean(what).lower()
+    out = []
+    if not named:
+        s = subject(a, clean(what))
+        out = [f"No place is called \"{clean(what, 60)}\"; " + (f"{S.count_words(s, clean(what, 60))}, and {s.place.n:,} of them {'is' if s.place.n == 1 else 'are'} here." if s and s.place and s.place.n and s.near is None else "this is the nearest.")
+               + (" The words run through the whole map: search and currents(topic=...) reach the rest." if s and s.common else "")]
     out += [f"{name} ({code}, {a.title}): {len(rows)} works, {span(a)}: " + ", ".join(f"{k} {v}" for k, v in by.most_common()) + "."]
     if info:
         out.append(info)
@@ -510,9 +541,9 @@ def since(date, area=None, about=None, page=1):
     by = collections.Counter(a.series_of[n] for n in rows)
     out = [f"{a.title}: {len(rows)} works dated {d} or later ({', '.join(f'{k} {v}' for k, v in by.most_common())}). The map is counted to {month(a.months[-1])}"
            + (f"; the daily feed runs to {max(a.items[n]['date'] for n in range(a.n_map, len(a.items)))} (Hacker News stories with 150 or more points and arXiv cs.HC only)." if len(a.items) > a.n_map else ".")]
-    if about:
+    if about and asked(about, "Give `about` in a few words, or leave it out."):
         order, c = ranked(a, about, member_mask(a, rows))
-        out.append(f"Nearest \"{clean(about, 80)}\" first." + (f" Fit of the whole area: {f}." if c is not None and (f := fit_words(a, c, about)) else ""))
+        out.append(f"Nearest \"{clean(about, 80)}\" first." + (f" Fit of the whole area: {f}." if (c is not None or subject(a, clean(about))) and (f := fit_words(a, c, about)) else ""))
     else:
         # one from each source in turn: the most pointed stories, the newest of the rest
         piles = {s: sorted([n for n in rows if a.series_of[n] == s], key=lambda n: (-points(a.items[n]), -A.datetime_key(a.items[n]))) for s in by}

@@ -32,11 +32,16 @@ vectors kept elsewhere, a daily feed, a cache folder). `ATLAS_AREA` sets the def
   says it cannot carry trends. A change is listed only when z is 2.5 or more; some 50 to 150 pairs are tested, so one
   listed line may still be chance. Company batches and yearly conferences come last, marked "counted by event". Where
   an area's currents have no names, its places are listed instead.
-- **A topic of your own.** The 1.2% of the map nearest the question, counted the same way.
+- **A topic of your own.** The 1.2% of the map nearest the question, counted the same way. One word that 40 works or
+  more have is counted as those works.
+- **A word or two** is a subject, and it is counted (`atlas_mcp/subject.py`): which works have the words, in the title
+  or in the text, and which place holds more of them than its size would give. In meaning a bare word is near to
+  everything, and nearest to works with short vague titles, so meaning only helps to choose. When no place stands out
+  the answer says so, with the count. `tests/test_subjects.py` asks everyday words and real subjects of every area.
 - **Fit and nearness.** How near a question comes to a map, on a scale with two measured ends (`null/<area>.json`,
   made by `make_null.py`; run it again after an area is rebuilt). 0 is where the nearest 5% of texts on unrelated
   subjects come (bread, beehives, dry stone walls: `null/unrelated.txt`); 1 is where the field's own new works
-  typically come. For the AI map a question of one sentence is at 0 when its ten nearest works have a mean cosine of
+  typically come. A question is judged against texts as short as itself (`null/everyday.txt` for the shortest). For the AI map a question of one sentence is at 0 when its ten nearest works have a mean cosine of
   0.33, and at 1 at 0.52; longer questions come closer, so the ends are kept per length. A question about software
   that is not about AI lands in between. A subject of one to three words comes fairly near to everything, so it must
   also stand in the text of at least three works.
