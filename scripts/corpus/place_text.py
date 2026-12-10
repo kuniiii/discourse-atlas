@@ -1,6 +1,7 @@
 """Works whose text grew (a talk whose transcript is here now) put where their new vector says, on the frozen map.
 
-  DAP_DATA_ROOT=CHECKOUT DAP_OUT=runs/ai-discourse-text .venv/bin/python -I scripts/corpus/place_text.py [--from CORPUS_DIR]
+  .venv/bin/python -I scripts/corpus/place_text.py --area ai-discourse --passages runs/ai-discourse-text/work --kinds talks,podcasts
+  .venv/bin/python -I scripts/corpus/place_text.py --area tools-for-thought --kinds posts
 
 Nothing is fitted again: no dot of any other work moves, and no group changes its name. As place_new.py does, a work's new
 vector goes into the map's space by the saved lens centre and CORAL map, and its 15 nearest fitted works vote for a
@@ -8,9 +9,10 @@ place. A work moves only when that vote is clear: another place holds MOST of th
 as many. Everything else keeps its spot, because a vote of 15 is a coarser thing than the layout that put it there.
 The same rule is run with the vectors the map has now: how many would move then is the rule's own noise.
 
-Reads (and leaves as they are) items.jsonl, map.json and work/ of CORPUS_DIR (default corpus/ of the repository, its
-work/ through DAP_DATA_ROOT). Writes, under the output folder: corpus/map.json (the copy), work/emb-gemma-rich-full.npy
-and .ids.json (every work's vector, the new ones among them) and work/moved.json (each move, with what it is now near).
+Reads (and leaves as they are) the area's items.jsonl, map.json and work/ (the AI map's work/ through DAP_DATA_ROOT,
+where this checkout has none) and the passages of passages.py. Writes into runs/<area>-text/: corpus/map.json (the copy),
+work/<the embedding's name>.npy and .ids.json (every work's vector, the new ones among them) and work/moved.json (each
+move, with what it is now near).
 """
 import collections, hashlib, json, os, sys, time
 import numpy as np
@@ -22,15 +24,8 @@ from fix_stranded import recount  # noqa: E402
 K, MOST, WEIGHT = 15, 8, .5
 
 
-def mixed(own, passages, weight=WEIGHT):
-    """A work's vector from its own (title and abstract) and the mean of its passages'."""
-    m = passages.mean(0)
-    v = (1 - weight) * own + weight * m / np.linalg.norm(m)
-    return v / np.linalg.norm(v)
-
-
-def vote(sim, cluster, most=MOST):
-    """(cluster that holds most of the K nearest, its count) for each row of `sim` (rows x fitted works)."""
+def vote(sim, cluster):
+    """For each row of `sim` (rows x fitted works): its K nearest, and how many of them each cluster holds."""
     near = np.argsort(-sim, axis=1)[:, :K]
     out = []
     for r in near:
@@ -49,14 +44,18 @@ def moves(votes, now, most=MOST):
 
 
 def main():
-    src = sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else os.path.join(paths.ROOT, "corpus")
-    work = os.path.join(src, "work") if os.path.isdir(os.path.join(src, "work")) else paths.find("corpus/work")
-    items = [json.loads(l) for l in open(os.path.join(src, "items.jsonl"), encoding="utf-8")]
+    def arg(name, default):
+        return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+    kinds = arg("--kinds", "talks,podcasts").split(",")
+    read = os.path.abspath(arg("--passages", paths.out("work")))
+    dest = os.path.join(paths.ROOT, "runs", paths.NAME + "-text")
+    items = [json.loads(l) for l in open(paths.out("items.jsonl"), encoding="utf-8")]
     ids = [r["id"] for r in items]
-    M = json.load(open(os.path.join(src, "map.json")))
+    M = json.load(open(paths.out("map.json")))
     spot = {o["id"]: o for o in M["items"]}
     lens = np.array([r["lens"] for r in items])
-    stem = os.path.join(work, "emb-gemma-rich-full")
+    work = paths.out("work") if os.path.exists(paths.out("work", M["meta"]["space"])) else paths.find("corpus/work")
+    stem = os.path.join(work, M["meta"]["embedding"][:-4])
     row = {i: n for n, i in enumerate(json.load(open(stem + ".ids.json")))}
     E = np.load(stem + ".npy")[[row[i] for i in ids]].astype(np.float32)
     tf = np.load(os.path.join(work, M["meta"]["space"][:-4] + "-tf.npz"))
@@ -68,15 +67,13 @@ def main():
         return Y / np.linalg.norm(Y, axis=1, keepdims=True)
     S = space(E, lens)
     # the works whose text grew: what was said in them is on disk
-    at = {i: n for n, i in enumerate(ids)}
-    V = np.load(paths.out("work", "passages-gemma.npy"), mmap_mode="r")
-    by = collections.defaultdict(list)
-    for k, i in enumerate(json.load(open(paths.out("work", "passages-gemma.ids.json")))):
-        n = at.get(i.rsplit("#", 1)[0])
-        if n is not None and items[n]["lens"] in ("talks", "podcasts"):
-            by[n].append(k)
-    rows = np.array(sorted(by))
-    N = np.stack([mixed(E[n], V[by[n][0]:by[n][-1] + 1].astype(np.float32)) for n in rows])
+    said = {n: v for n, v in P.means(os.path.join(read, "passages-gemma"), ids).items() if items[n]["lens"] in kinds}
+    rows = np.array(sorted(said))
+    N = np.zeros((len(rows), E.shape[1]), dtype=np.float32)
+    for l in kinds:
+        m = lens[rows] == l
+        if m.any():
+            N[m] = P.settled(E[rows[m]], np.stack([said[n] for n in rows[m]]), WEIGHT)
     Sn = space(N, lens[rows])
     fit = np.array([bool(spot[i]["fit"]) for i in ids])
     twin = np.array([bool(r.get("twin_of")) for r in items])
@@ -126,17 +123,18 @@ def main():
     periods = np.array([f"{r['lens']}|{r['period']}" for r in items])
     emptied = recount(M["clusters"], X2, reg2, clu2, twin, fit, lens, periods)
     M["items"] = [out[i] for i in ids]
-    M["meta"]["text"] = {"was": M["meta"].get("text"), "how": f"{len(rows)} talks and episodes have a vector that is {1 - WEIGHT:g} their title and abstract and {WEIGHT:g} the mean "
-                         f"of what was said in them; {len(go)} of them moved, nothing was fitted again (scripts/corpus/place_text.py)", "date": time.strftime("%Y-%m-%d")}
-    os.makedirs(paths.out("corpus"), exist_ok=True)
-    json.dump(M, open(paths.out("corpus", "map.json"), "w"), ensure_ascii=False)
+    M["meta"]["text"] = {"was": M["meta"].get("text"), "how": f"{len(rows)} works ({', '.join(kinds)}) have a vector that is {1 - WEIGHT:g} their title and abstract and {WEIGHT:g} the mean "
+                         f"of their whole text's passages; {len(go)} of them moved, nothing was fitted again (scripts/corpus/place_text.py)", "date": time.strftime("%Y-%m-%d")}
+    for d in ("corpus", "work"):
+        os.makedirs(os.path.join(dest, d), exist_ok=True)
+    json.dump(M, open(os.path.join(dest, "corpus", "map.json"), "w"), ensure_ascii=False)
     E2 = E.copy()
     E2[rows] = N
-    np.save(paths.out("work", "emb-gemma-rich-full.npy"), E2)
-    json.dump(ids, open(paths.out("work", "emb-gemma-rich-full.ids.json"), "w"))
+    np.save(os.path.join(dest, "work", os.path.basename(stem) + ".npy"), E2)
+    json.dump(ids, open(os.path.join(dest, "work", os.path.basename(stem) + ".ids.json"), "w"))
     summary = {"changed": len(rows), "moved": len(go), "would_move_with_todays_vectors": len(noise), "regions_changed": sum(m["from"][0] != m["to"][0] for m in log),
                "emptied": emptied, "cosine_old_new_median": round(float(np.median((N * E[rows]).sum(1))), 3)}
-    json.dump({"meta": summary, "moves": log}, open(paths.out("work", "moved.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump({"meta": summary, "moves": log}, open(os.path.join(dest, "work", "moved.json"), "w"), ensure_ascii=False, indent=1)
     print(json.dumps(summary))
 
 

@@ -2,7 +2,8 @@
 post, a paper. Parsing and cutting only (no network, no model); docs/TEXT.md says what is read and from where.
 
   .venv/bin/python -I scripts/corpus/passages.py make  --area hn       work/passages.jsonl in the area's output folder
-  .venv/bin/python -I scripts/corpus/passages.py embed --area hn       work/passages-gemma.npy and .ids.json (resumable)
+  .venv/bin/python -I scripts/corpus/passages.py embed --area hn       work/passages-gemma.npy and .ids.json (hours; goes on
+                                                               from where it stopped; a number after it: only so many)
   .venv/bin/python -I scripts/corpus/passages.py stats --area hn       what the area's items are placed by
 
 One line of passages.jsonl: {"id": item id, "n": 0, 1, 2 ... within the item, "from": transcript | writeup | page |
@@ -18,7 +19,7 @@ import paths  # noqa: E402
 
 STORE = os.path.abspath(os.path.expanduser(os.environ.get("DAP_TEXT") or os.path.join(paths.ROOT, "runs", "text")))
 WORDS, SHORT = 200, 60   # a passage's size, and the size under which a last piece joins the one before
-MAX = {"page": 5, "post": 60, "paper": 60, "transcript": 400, "writeup": 60}   # passages per item, so one huge page is not a quarter of an area; a linked
+MAX = {"page": 4, "post": 30, "paper": 14, "transcript": 400, "writeup": 60}   # passages per item, so one huge page is not a quarter of an area; a linked
 # page is there for its subject, which its first thousand words give
 SENTENCE = re.compile(r"(?<=[.!?…])[\"'”’)\]]*\s+(?=[\"'“‘(\[]?[A-Z0-9])")
 
@@ -384,9 +385,24 @@ def opens(r, what, where):
     return r.get("ext_url") or u if what == "page" else u
 
 
+ENDS = re.compile(r"findings|results|discussion|implications|conclusion|limitations|future work|lessons|takeaways", re.I)
+
+
+def chosen(what, cuts):
+    """The passages an item keeps. Of a paper: how it begins, then what it found and concludes from the end backwards
+    (a paper is 40 passages; its method and its related work are the part a question is least about). Of anything
+    else: its first ones."""
+    most = MAX.get(what, 60)
+    if what != "paper" or len(cuts) <= most:
+        return cuts[:most]
+    first = list(range(4))
+    late = [k for k in range(4, len(cuts)) if ENDS.search(cuts[k][0].get("h") or "")] or list(range(4, len(cuts)))
+    return [cuts[k] for k in first + sorted(late[-(most - 4):])]
+
+
 def passages(r, posts=None):
     what, parts = long_text(r, posts)
-    for n, (where, text) in enumerate(cut(parts)[:MAX.get(what, 60)]):
+    for n, (where, text) in enumerate(chosen(what, cut(parts))):
         yield {"id": r["id"], "n": n, "from": what, **{k: where[k] for k in ("t", "h") if where.get(k) is not None},
                "url": opens(r, what, where), "text": text}
 
@@ -417,7 +433,7 @@ def make():
 
 # ---------------- vectors ----------------
 PREFIX = {"cluster": "task: clustering | query: ", "doc": "title: {title} | text: "}
-USE = "cluster"
+USE = "doc"      # the model's own prefix for a text that questions look for (docs/TEXT.md has the test of the two)
 CACHE = os.path.join(STORE, "emb-cache")
 
 
@@ -448,7 +464,7 @@ def sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def vectors(texts, kind=USE, lot=128):
+def vectors(texts, kind=USE, lot=128, each=None):
     """Unit vectors of `texts` (already with their prefix), from the cache where it has them; the rest are made here,
     in lots each kept as soon as it is made, so a run that is cut goes on from there."""
     import time
@@ -470,22 +486,75 @@ def vectors(texts, kind=USE, lot=128):
             found.update((k, (stem + ".npy", n)) for n, (k, _) in enumerate(part))
             if a // lot % 8 == 7:
                 print(f"  {a + len(part)} of {len(todo)}, {(a + len(part)) / (time.time() - t0):.2f} a second", flush=True)
+            if each and a // lot % 16 == 15:
+                each(found)
     return rows_of(found, keys)
 
 
-def ready(r):
+def ready(p, title):
     """What is embedded for one passage."""
-    return PREFIX[USE] + r["text"]
+    return PREFIX[USE].format(title=title) + p["text"]
 
 
-def embed():
+def settled(own, said, weight=.5):
+    """A vector for each of some works of one kind (rows): part its own (title and abstract), part the mean of its long
+    text's passages (`said`). Long text of one kind leans one way as a whole, and left like that the works would find
+    only each other; so the passages' means are first moved until the works as a group stand where they stood."""
+    import numpy as np
+    unit = lambda X: X / np.linalg.norm(X, axis=1, keepdims=True)
+    return unit((1 - weight) * own + weight * unit(said - said.mean(0) + own.mean(0)))
+
+
+def means(stem, ids):
+    """{n: the mean of the passages of ids[n]} from a passages-gemma file pair."""
+    import collections
+    import numpy as np
+    at, by = {i: n for n, i in enumerate(ids)}, collections.defaultdict(list)
+    for k, i in enumerate(json.load(open(stem + ".ids.json"))):
+        if (n := at.get(i.rsplit("#", 1)[0])) is not None:
+            by[n].append(k)
+    V = np.load(stem + ".npy", mmap_mode="r")
+    out = {n: V[ks[0]:ks[-1] + 1].astype(np.float32).mean(0) for n, ks in by.items()}     # a work's passages lie together
+    return {n: v / np.linalg.norm(v) for n, v in out.items()}
+
+
+KINDS = ["transcript", "writeup", "post", "page", "paper"]     # in this order: what people say is nowhere else in the data
+SPREAD = 8
+
+
+def order(P):
+    """The order passages are embedded in: what people say and write before linked pages and papers; and eight of each
+    work first, spread over its length, so that every work can be found and placed early in a job of hours."""
+    import collections
+    per, rank = collections.Counter(p["id"] for p in P), {}
+    for k, p in enumerate(P):
+        n, of = p["n"], per[p["id"]]
+        first = of <= SPREAD or n in {round(x * (of - 1) / (SPREAD - 1)) for x in range(SPREAD)}
+        kind = KINDS.index(p["from"])
+        rank[k] = (max(kind - 2, 0), not first, kind, k)
+    return sorted(range(len(P)), key=rank.get)
+
+
+def embed(upto=None):
+    """The vectors of the area's passages. Cut at any point, it has kept what it made, and passages-gemma.npy holds the
+    passages done so far; the next run goes on."""
     import numpy as np
     P = [json.loads(l) for l in open(paths.out("work", "passages.jsonl"), encoding="utf-8")]
-    X = vectors([ready(p) for p in P])
-    f = paths.out("work", "passages-gemma")
-    np.save(f + ".npy", X.astype(np.float16))
-    json.dump([f"{p['id']}#{p['n']}" for p in P], open(f + ".ids.json", "w"))
-    print(f"embed: {X.shape} -> {paths.rel(f)}.npy")
+    f, title = paths.out("work", "passages-gemma"), {r["id"]: r["title"] for r in items()}
+    text = [ready(p, title[p["id"]]) for p in P]
+    key = [sha(t) for t in text]
+
+    def save(found):
+        done = [p for p, k in zip(P, key) if k in found]
+        X = rows_of(found, [k for k in key if k in found])
+        np.save(f + ".part.npy", X.astype(np.float16))
+        with open(f + ".ids.json.part", "w") as out:
+            json.dump([f"{p['id']}#{p['n']}" for p in done], out)
+        os.replace(f + ".ids.json.part", f + ".ids.json")
+        os.replace(f + ".part.npy", f + ".npy")
+        print(f"embed: {len(done)} of {len(P)} passages -> {paths.rel(f)}.npy", flush=True)
+    vectors([text[k] for k in order(P)[:upto]], each=save)
+    save(cached(USE))
 
 
 # ---------------- what items are placed by ----------------
@@ -519,7 +588,9 @@ def stats():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd in ("make", "embed", "stats"):
-        {"make": make, "embed": embed, "stats": stats}[cmd]()
+    if cmd == "embed":
+        embed(int(sys.argv[2]) if len(sys.argv) > 2 else None)
+    elif cmd in ("make", "stats"):
+        {"make": make, "stats": stats}[cmd]()
     else:
         sys.exit(__doc__)

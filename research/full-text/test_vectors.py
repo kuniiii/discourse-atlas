@@ -2,8 +2,8 @@
 
   DAP_OUT=runs/ai-discourse-text .venv/bin/python -I research/full-text/test_vectors.py [N]
 
-N (default 110): the talks tested, taken in an order fixed by a hash of their keys; `all` for every one. Everything else on the map keeps the vector it
-has. For each way of making a talk's vector:
+N (default 41): how many of the talks in questions.json get the new vector; `all`: every talk with a transcript. Everything
+else on the map keeps the vector it has. For each way of making a talk's vector:
   found      questions.json: each question was written from a passage in the middle of a transcript. Is that talk among
              the first 1 and first 10, by cosine, of the talks and of all works? (mrr: the mean of 1 / its place)
   map        after the map's own steps (each kind centred, CORAL): of a tested talk's 15 nearest works, the share from
@@ -16,7 +16,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "scripts", "corpus"))
-N = sys.argv[1] if len(sys.argv) > 1 else "110"
+N = sys.argv[1] if len(sys.argv) > 1 else "41"
 sys.argv = sys.argv[:1]
 import make_space, passages as P, paths  # noqa: E401,E402
 
@@ -34,38 +34,37 @@ def main():
     lens = np.array([r["lens"] for r in items])
     T = [r for r in items if r["lens"] == "talks" and P._file("aie", r["key"][3:] + ".md")]
     T.sort(key=lambda r: P.sha(r["key"]))
-    done = P.cached("cluster")
+    doc = P.cached("doc")
     Q = json.load(open(os.path.join(HERE, "questions.json")))["questions"]
+    ask = {q[0] for q in Q}
     if N != "all":
-        ask = {q[0] for q in Q}
-        T = [r for r in T if r["id"] in ask] + [r for r in T if r["id"] not in ask]
-        T = T[:int(N)]
-    talk, text, ways = [], {}, {}
+        T = [r for r in T if r["id"] in ask][:int(N)]
+    talk, text = [], {}
     for r in T:
         d = P.talk_page(P._read(P._file("aie", r["key"][3:] + ".md")))
-        t = [P.PREFIX["cluster"] + x for _, x in P.cut(d["transcript"])]
-        w = [P.PREFIX["cluster"] + x for _, x in P.cut(d["writeup"])]
-        doc = [P.PREFIX["doc"].format(title=r["title"]) + x for _, x in P.cut(d["transcript"])]
-        if t and all(P.sha(x) in done for x in t):
+        t, w = ([P.sha(P.PREFIX["doc"].format(title=r["title"]) + x) for _, x in P.cut(d[k])] for k in ("transcript", "writeup"))
+        t = [x for x in t if x in doc]           # at least the eight spread over it
+        if len(t) >= 4:
             talk.append(r["id"])
-            text[r["id"]] = (t, w, doc)
+            text[r["id"]] = (t, [x for x in w if x in doc])
     rows = np.array([at[i] for i in talk])
     print(f"{len(talk)} talks, {sum(len(v[0]) for v in text.values())} passages of their transcripts")
-    have_w = all(P.sha(x) in done for v in text.values() for x in v[1])
-    done_doc = P.cached("doc")
-    have_doc = all(P.sha(x) in done_doc for v in text.values() for x in v[2])
-    tr = {i: P.rows_of(done, [P.sha(x) for x in text[i][0]]) for i in talk}
-    mean = np.stack([unit(tr[i].mean(0)) for i in talk])
     base = E[rows]
-    ways["title and abstract (today)"] = base
-    ways["mean of the transcript's passages"] = mean
+    raw = np.stack([unit(P.rows_of(doc, text[i][0]).mean(0)) for i in talk])
+    home = lambda X: unit(X - X.mean(0) + base.mean(0))     # the talks as a group stay where they are: passages.py settled()
+    said = home(raw)
+    ways = {"title and abstract (today)": base, "transcript": said, "transcript, group not brought back": raw}
     for w in (.25, .5, .75):
-        ways[f"today {1 - w:g} + transcript {w:g}"] = unit((1 - w) * base + w * mean)
-    if have_w:
-        wm = np.stack([unit(P.rows_of(done, [P.sha(x) for x in text[i][1]]).mean(0)) if text[i][1] else base[k] for k, i in enumerate(talk)])
-        ways["mean of the write-up's passages"] = wm
+        ways[f"today {1 - w:g} + transcript {w:g}"] = unit((1 - w) * base + w * said)
+    ways["today 0.5 + transcript 0.5, not brought back"] = unit(.5 * base + .5 * raw)
+    wrote = [k for k, i in enumerate(talk) if len(text[i][1]) >= 4]
+    if len(wrote) > .9 * len(talk):
+        wm = base.copy()
+        wm[wrote] = np.stack([unit(P.rows_of(doc, text[talk[k]][1]).mean(0)) for k in wrote])
+        wm[wrote] = unit(wm[wrote] - wm[wrote].mean(0) + base.mean(0))
+        ways["write-up"] = wm
         ways["today 0.5 + write-up 0.5"] = unit(.5 * base + .5 * wm)
-        ways["today 0.5 + write-up 0.25 + transcript 0.25"] = unit(.5 * base + .25 * wm + .25 * mean)
+        ways["today 0.5 + write-up 0.25 + transcript 0.25"] = unit(.5 * base + .25 * wm + .25 * said)
     q = [x for x in Q if x[0] in text]
     QV = P.vectors([QUESTION + x[1] for x in q], "question")
     goal = np.array([at[x[0]] for x in q])
@@ -103,15 +102,12 @@ def main():
         tested = np.isin(nn, rows).mean()
         o2, sh2, _ = near(S, papers)
         print(f"{name:45s} | {show(pt)} | {show(pa)} | {o:4.0%} {sh:4.0%} {tested:4.0%} | {o2:5.1%} {sh2:4.0%} | {(X * base).sum(1).mean():.2f}", flush=True)
-    # the passage search: a talk's score is its best passage's; other works by their own vector
-    for name, kind, j in (("transcript passages, clustering prefix", done, 0), ("transcript passages, document prefix", done_doc if have_doc else None, 2)):
-        if kind is None:
-            continue
-        s = QV @ E.T
-        best = np.stack([(QV @ P.rows_of(kind, [P.sha(x) for x in text[i][j]]).T).max(1) for i in talk], 1)
-        only = np.full_like(s, -9)
-        only[:, rows] = best
-        print(f"{name}: among the {len(rows)} tested talks, by passage {show(places(only))}; by today's vectors {show(places(np.where(np.isin(np.arange(len(items)), rows), s, -9)))}")
+    # the passage search: a talk's score is its best passage's
+    s = QV @ E.T
+    best = np.stack([(QV @ P.rows_of(doc, text[i][0]).T).max(1) for i in talk], 1)
+    only = np.full_like(s, -9)
+    only[:, rows] = best
+    print(f"among the {len(rows)} talks: by passages {show(places(only))}; by today's vectors {show(places(np.where(np.isin(np.arange(len(items)), rows), s, -9)))}")
 
 
 main()

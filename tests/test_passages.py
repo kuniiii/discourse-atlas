@@ -160,3 +160,45 @@ def test_vectors_come_from_the_cache(tmp_path, monkeypatch):
 def test_a_starter_pack_transcript_leaves_out_who_speaks():
     md = '---\ntitle: "X"\n---\n\n**Ann Example** (00:00:05):\nCoding is *fun*.\n\nAnd hard.\n\n**Bo Example** (01:00:00):\nYes.\n'
     assert P.lenny_page(md) == [({"t": 5}, "Coding is fun."), ({"t": 5}, "And hard."), ({"t": 3600}, "Yes.")]
+
+
+def test_a_paper_keeps_how_it_begins_and_what_it_found():
+    cuts = [({"h": h}, f"{h} {k}") for h, n in (("Introduction", 6), ("Method", 20), ("Findings", 6), ("Discussion", 6)) for k in range(n)]
+    got = [w["h"] for w, _ in P.chosen("paper", cuts)]
+    assert got == ["Introduction"] * 4 + ["Findings"] * 4 + ["Discussion"] * 6
+    assert len(P.chosen("page", cuts)) == P.MAX["page"]
+
+
+def test_every_work_is_embedded_a_little_before_any_is_embedded_whole():
+    made = [{"id": i, "n": n, "from": w} for i, w, k in (("page", "page", 2), ("talk", "transcript", 40)) for n in range(k)]
+    got = [(made[k]["id"], made[k]["n"]) for k in P.order(made)]
+    assert got[:8] == [("talk", n) for n in (0, 6, 11, 17, 22, 28, 33, 39)] and got[40:] == [("page", 0), ("page", 1)]
+    assert len(got) == 42 and len(set(got)) == 42
+
+
+def test_settled_works_stay_where_their_kind_is():
+    import numpy as np
+    rng = np.random.default_rng(1)
+    own = rng.normal(size=(50, 32)) + 2 * np.eye(32)[0]
+    own /= np.linalg.norm(own, axis=1, keepdims=True)
+    said = own + 5 * np.eye(32)[1]                        # long text, all of it leaning one way
+    said /= np.linalg.norm(said, axis=1, keepdims=True)
+    new = P.settled(own, said)
+    assert abs(new.mean(0)[1] - own.mean(0)[1]) < .05     # the lean is gone
+    assert np.allclose(np.linalg.norm(new, axis=1), 1)
+    assert (P.settled(own, said, 0) * own).sum(1).min() > .9999
+
+
+def test_means_read_the_passages_of_each_work(tmp_path):
+    import numpy as np
+    np.save(tmp_path / "p.npy", np.array([[2, 0], [0, 2], [0, 1], [1, 0]], dtype=np.float16))
+    (tmp_path / "p.ids.json").write_text(json.dumps(["a#0", "a#1", "b#0", "left#0"]))
+    got = P.means(str(tmp_path / "p"), ["b", "a", "none"])
+    assert sorted(got) == [0, 1] and got[0].tolist() == [0, 1] and np.allclose(got[1], [.7071, .7071], atol=1e-3)
+
+
+def test_a_work_moves_only_on_a_clear_vote():
+    import collections
+    import place_text as M
+    votes = [(None, collections.Counter(c)) for c in ({7: 9, 1: 3, 2: 3}, {7: 9, 1: 5, 2: 1}, {7: 7, 1: 0, 2: 8}, {7: 7, 3: 4, 2: 4}, {1: 15})]
+    assert M.moves(votes, [1] * 5) == [(0, 7), (2, 2)]

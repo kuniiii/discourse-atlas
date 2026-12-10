@@ -375,12 +375,33 @@ def embed():
         X, m = _embed_gemma(T)
     else:
         raise SystemExit(f"area.yaml embed.kind {kind!r}: use frozen or gemma")
+    if E.get("passages"):   # the long texts count too: the share of each vector that is the mean of its passages
+        X, m = _with_passages(X, m, float(E["passages"]), T)
     name = f"emb-{kind}"
     os.makedirs(W, exist_ok=True)
     np.save(os.path.join(W, name + ".npy"), X.astype(np.float32))
     json.dump([t["id"] for t in T], open(os.path.join(W, name + ".ids.json"), "w"))
     json.dump(m, open(os.path.join(W, name + ".json"), "w"), indent=1)
     print(f"embed: {X.shape} ({kind}, {m['model']}) -> {paths.out_rel('work', name + '.npy')}")
+
+
+def _with_passages(X, m, weight, T):
+    """area.yaml embed.passages: the works with a long text (passages.py make, then embed) are placed by it too."""
+    import numpy as np
+    import passages
+    stem = os.path.join(W, "passages-gemma")
+    if not os.path.exists(stem + ".npy"):
+        print("embed: work/passages-gemma.npy is not there (passages.py make, embed): the items' own texts do it alone")
+        return X, m
+    lens = {r["id"]: r["lens"] for r in _read(paths.out("items.jsonl"))}
+    said, n = passages.means(stem, [t["id"] for t in T]), 0
+    for one in sorted(set(lens.values())):
+        rows = [k for k in sorted(said) if lens[T[k]["id"]] == one]
+        if rows:
+            X[rows] = passages.settled(X[rows], np.stack([said[k] for k in rows]), weight)
+            n += len(rows)
+    print(f"embed: {n} of {len(T)} vectors are {weight:g} the mean of their long text's passages")
+    return X, {**m, "passages": {"weight": weight, "works": n, "sha256": sha256(stem + ".npy")}}
 
 
 def embed_fixture():
@@ -606,7 +627,7 @@ READS = {
     "normalise": (["lenses", "sources"], ["raw"], ["adapters.py", "parse_area.py"]),
     "select": (["window", "topic", "sources", "dedup", "map.fit_cap"], ["work/normalised.jsonl"], ["topic_rules.py", "sampling.py"]),
     "text": (["text"], ["items.jsonl", "raw/hn-text.jsonl"], ["topic_rules.py"]),
-    "embed": (["embed"], ["work/text.jsonl"], []),
+    "embed": (["embed"], ["work/text.jsonl", "work/passages-gemma.npy"] if (CFG.get("embed") or {}).get("passages") else ["work/text.jsonl"], []),
     "phrases": (["phrases", "text"], ["items.jsonl", "work/text.jsonl", "raw/hn-text.jsonl", "work/emb-*.npy"], ["phrases_code.py"]),
     "space": ([], ["items.jsonl", "work/emb-*.npy"], ["make_space.py"]),
     "map": (["map"], ["items.jsonl", "work/space-*.npy", "phrases.json"], ["build_map.py"]),
