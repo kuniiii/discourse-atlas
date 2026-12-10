@@ -1,11 +1,13 @@
-"""The two ends of "how near is this to the map": mcp/null/<area>.json.
+"""The two ends of "how near is this to the map": mcp/null/<area>.json. Run it again after an area is rebuilt.
 
   python make_null.py --area ai-discourse
 
 Zero: texts about something else, null/unrelated.txt (bread, beehives, dry stone walls; written for this), one, two,
-five or twelve sentences at a time. One: the field's own new works, the ones in the daily feed that the map has never
-seen, cut to about the same length. For each text the mean cosine of its ten nearest works is kept, per length, since a
-paragraph comes closer to everything than a title does. The file holds numbers only, none of the texts."""
+five or twelve sentences at a time. One: the field's own works as questions: the ones in the daily feed that the map has
+never seen, or, in an area without a feed, 150 works of its last three months, each left out of its own ten. They are
+cut to about the same length. For each text the mean cosine of its ten nearest works is kept, per length, since a
+paragraph comes closer to everything than a title does. An area whose works have no long texts keeps the distance
+between the two ends that titles have. The file holds numbers only, none of the texts."""
 import argparse
 import json
 import os
@@ -22,6 +24,9 @@ a = ap.parse_args()
 A = area.load(a.area)
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEW = list(range(A.n_map, len(A.items)))
+if len(NEW) < 40:
+    last = [n for n in range(A.n_map) if A.items[n]["month"] in A.months[-3:] and A.has[n]]
+    NEW = sorted(np.random.default_rng(0).choice(last, min(150, len(last)), replace=False).tolist())
 
 
 def cut(t, n):
@@ -30,28 +35,31 @@ def cut(t, n):
 
 
 def closest(texts, rows=None):
-    """Mean cosine of the ten nearest works; a feed work is left out of its own ten."""
+    """Mean cosine of the ten nearest works; a work of the map is left out of its own ten."""
     out = []
     for k, v in enumerate(embed.embed(texts)):
-        s = A.E[:A.n_map][A.has[:A.n_map]] @ v
+        s = np.where(A.has[:A.n_map], A.E[:A.n_map] @ v, -1)
+        if rows and rows[k] < A.n_map:
+            s[rows[k]] = -1
         out.append(round(float(np.sort(s)[-10:].mean()), 4))
     return sorted(out)
 
 
 odd = [l.strip() for l in open(os.path.join(HERE, "null", "unrelated.txt")) if l.strip()]
-new = [A.items[n] for n in NEW]
-long = [answer.clean(f"{r['title']}. {r['text']}") for r in new if len(r["text"]) > 500]
+body = {n: answer.clean(f"{A.items[n]['title']}. {A.items[n].get('text') or ''}") for n in NEW}
 runs = lambda k: [" ".join(odd[i:i + k]) for i in range(0, len(odd) - k + 1, max(1, k // 2))]
-sets = [("one sentence", odd, [r["title"] for r in new])]
+sets = [("one sentence", odd, NEW, [A.items[n]["title"] for n in NEW])]
 for k in (2, 5, 12):
     L = int(np.median([len(t) for t in runs(k)]))
-    sets.append((f"{k} sentences", runs(k), [cut(t, L) for t in long if len(t) >= .8 * L]))
+    rows = [n for n in NEW if len(A.items[n].get("text") or "") > 500 and len(body[n]) >= .8 * L]
+    sets.append((f"{k} sentences", runs(k), rows, [cut(body[n], L) for n in rows]))
 out = []
-for name, other, field in sets:
-    v, f = closest(other), closest(field)
+for name, other, rows, field in sets:
+    v = closest(other)
+    f = closest(field, rows) if len(field) >= 15 else [round(x + float(np.median(v) - np.median(out[0]["values"])), 4) for x in out[0]["field"]]
     out.append({"chars": int(np.median([len(t) for t in other])), "what": name, "values": v, "field": f})
     print(f"{name}: {out[-1]['chars']} characters; unrelated ({len(v)}) median {np.median(v):.3f}, 95% {np.quantile(v, .95):.3f}; "
-          f"the field's new works ({len(f)}; {int(np.median([len(t) for t in field]))} characters) median {np.median(f):.3f}, 5% {np.quantile(f, .05):.3f}")
+          f"the field's own ({len(field)}) median {np.median(f):.3f}, 5% {np.quantile(f, .05):.3f}")
 os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "null"), exist_ok=True)
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "null", a.area.replace("/", "_") + ".json"), "w") as f:
     json.dump({"area": a.area, "works": A.n_map, "model": embed.MODEL, "measure": "mean cosine of the ten nearest works", "buckets": out}, f)

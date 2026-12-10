@@ -69,6 +69,7 @@ def test_every_tool_on_the_tiny_area():
     assert first_ids(got["search"][0])
     assert all("2026" in l for l in got["filter"][0].splitlines() if l.startswith("["))
     assert "Nearest works" in got["work"][0]
+    assert "have no names yet" in got["currents"][0]         # three phrases in a row are not offered as a current
     assert "newer than the map" not in "".join(t for t, _ in got.values())
 
 
@@ -97,7 +98,7 @@ def test_the_ai_map_is_quick_small_and_right():
             "off": ("search", {"query": "the history of sourdough bread baking in rural France"}),
             "on": ("search", {"query": "how people supervise AI coding agents"}),
             "currents": ("currents", {}), "topic": ("currents", {"topic": "voice interfaces"}),
-            "place": ("place", {"what": "Voice and speech"}), "since": ("since", {"date": "2026-11-20", "about": "agents"})}
+            "place": ("place", {"what": "Voice and speech"}), "nowhere": ("place", {"what": "beekeeping"}), "since": ("since", {"date": "2026-11-20", "about": "agents"})}
 
     async def steps(c):
         t = time.time()
@@ -122,5 +123,6 @@ def test_the_ai_map_is_quick_small_and_right():
         assert len(text) < 8000, (k, len(text))          # about 2,000 tokens
     assert first_ids(out["known"][0])[0] == "A8338"
     assert "Fit: poor" in out["off"][0].splitlines()[0]
+    assert out["nowhere"][0].startswith("Nothing on this map")
     assert "Fit: good" in out["on"][0].splitlines()[0]
     assert "(z of 2.5 or more)" in out["currents"][0]

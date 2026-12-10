@@ -6,7 +6,7 @@ Six read-only tools over any built area (the repository's `corpus/`, and every `
 | --- | --- |
 | `areas` | Which maps exist, what is in each, how fresh it is |
 | `search` | Works on a question, by meaning and by words; filters: months, source, side |
-| `currents` | What rises and what falls, with the works behind each; or one topic of your own, counted over time |
+| `currents` | What rises and what falls, with the works behind each, or that an area cannot carry trends; or one topic of your own, counted over time |
 | `place` | One region, cluster or current: size, movement, neighbours, central and newest works |
 | `work` | One work: its text, link, place and nearest works |
 | `since` | What is new since a date (for the AI map, with the daily feed) |
@@ -25,15 +25,21 @@ vectors kept elsewhere, a daily feed, a cache folder). `ATLAS_AREA` sets the def
 
 ## How it counts
 
-- **Movement.** The last three months of the map against every month before, inside one source. Listed only when the
-  two-proportion z is 2.5 or more; about 100 to 200 pairs of a current and a source are tested, so one listed line may
-  still be chance. Conferences and company batches move with the calendar and come last, marked "counted by event".
+- **Movement.** The last three months of the map against every month before, inside one source. A source is one label
+  (one blog, one journal, arXiv), and it counts only if it runs through both periods at about the same rate; a blog that
+  starts halfway or goes quiet would look like a trend in its subjects, so it is left out and named. Small steady
+  sources of one kind are counted together, each against its own past (Mantel-Haenszel). An area with no such source
+  says it cannot carry trends. A change is listed only when z is 2.5 or more; some 50 to 150 pairs are tested, so one
+  listed line may still be chance. Company batches and yearly conferences come last, marked "counted by event". Where
+  an area's currents have no names, its places are listed instead.
 - **A topic of your own.** The 1.2% of the map nearest the question, counted the same way.
-- **Fit and nearness.** How near a question comes to a map, on a scale with two measured ends (`null/<area>.json`, made
-  by `make_null.py`). 0 is where the nearest 5% of texts on unrelated subjects come (bread, beehives, dry stone walls:
-  `null/unrelated.txt`); 1 is where the field's own new works typically come. For the AI map a question of one sentence
-  is at 0 when its ten nearest works have a mean cosine of 0.33, and at 1 at 0.52; longer questions come closer, so the
-  ends are kept per length. A question about software that is not about AI lands in between.
+- **Fit and nearness.** How near a question comes to a map, on a scale with two measured ends (`null/<area>.json`,
+  made by `make_null.py`; run it again after an area is rebuilt). 0 is where the nearest 5% of texts on unrelated
+  subjects come (bread, beehives, dry stone walls: `null/unrelated.txt`); 1 is where the field's own new works
+  typically come. For the AI map a question of one sentence is at 0 when its ten nearest works have a mean cosine of
+  0.33, and at 1 at 0.52; longer questions come closer, so the ends are kept per length. A question about software
+  that is not about AI lands in between. A subject of one to three words comes fairly near to everything, so it must
+  also stand in the text of at least three works.
 - **Search.** The question is embedded with the model's question prefix, not the map's clustering prefix. Over 300
   works of the AI map with the title as the question, the work is in the first ten 96% of the time (75% with the
   clustering prefix).

@@ -196,7 +196,7 @@ class Area:
                 break
         else:
             d = {}
-        self.current_names = {}
+        self.current_names = {}               # the currents someone named; three phrases in a row (the export's stand-in) are not a name
         for level, key in (("region", "regions"), ("cluster", "clusters")):
             for g in d.get(key) or []:
                 at = self.groups.setdefault((level, g["id"]), {"central": {}, "phrases": [], "parent": g.get("region"), "line": "", "name": ""})
@@ -204,7 +204,9 @@ class Area:
                 at["name"] = g.get("name") or ", ".join(g.get("label") or []) or at["name"]
                 at["line"] = g.get("line") or at["line"]
         for c in d.get("currents") or []:
-            self.current_names[int(c["id"])] = (c.get("name") or ", ".join(c.get("label") or []), c.get("line") or "")
+            name, label = c.get("name") or "", ", ".join(c.get("label") or [])
+            if name and name.lower() != label.lower():
+                self.current_names[int(c["id"])] = (name, c.get("line") or "")
         self._place_feed()
 
     def _place_feed(self):
@@ -237,13 +239,16 @@ class Area:
         p = os.path.join(self.dir, "currents.json")
         self.currents = []
         for c in (_json(p).get("communities") or []) if os.path.exists(p) else []:
-            name, line = self.current_names.get(int(c["id"]), (", ".join(self.display.get(k, k) for k in c["core"][:3]), ""))
+            if int(c["id"]) not in self.current_names:
+                continue
+            name, line = self.current_names[int(c["id"])]
             self.currents.append({"id": int(c["id"]), "name": name, "line": line, "core": c["core"], "phrases": set(c["phrases"]),
                                   "rows": np.array(sorted(self.row[i] for i in c["ids"] if i in self.row), dtype=int)})
 
     def _series(self):
         """The lines a share is counted in. One per lens; a large source with works in most months is its own line (so
-        arXiv is not mixed with conference papers, which all carry their conference's month)."""
+        arXiv is not mixed with conference papers, which all carry their conference's month). This names a work's source in
+        lists and filters; what is counted over time is in moves.py."""
         self.months = sorted({r["month"] for r in self.items[:self.n_map] if r["month"]})
         lens_of = collections.defaultdict(collections.Counter)
         src_months = collections.defaultdict(set)
@@ -272,8 +277,7 @@ class Area:
         self.lens_arr = np.array([r["lens"] for r in self.items])
         self.lenses = sorted(set(self.lens_arr))
         self.series = [s for s, _ in collections.Counter(self.series_of[:self.n_map]).most_common()]
-        # a line made of dated events (conferences, batches) moves with which event fell in the window
-        self.by_event = {s: len(set(self.month_arr[:self.n_map][self.series_arr[:self.n_map] == s])) < 0.8 * len(self.months) for s in self.series}
+        self.by_event = {}                    # filled by moves.lines: which of its lines are made of dated events
         self.sides = {}
         for key, v in (self.config.get("sides") or {}).items():
             self.sides[key] = {"label": v.get("label", key), "lenses": v.get("lenses") or []}

@@ -65,11 +65,11 @@ def register(server, look_first=None):
                  direction: Literal["both", "rising", "falling"] = "both",
                  source: Annotated[str | None, Field(description="Count in one source only.")] = None,
                  months: Annotated[int, Field(description="How many of the last months count as now.", ge=1, le=12)] = 3, page: Page = 1) -> str:
-        """What rises and what falls, with numbers and the works behind each. Each source is compared with its own past. With a topic: how much of each source is near that topic now and before."""
+        """What rises and what falls, with numbers and the works behind each. Each source is compared with its own past; sources that do not run through both periods are left out. With a topic: how much of each source is near that topic now and before."""
         return Q.currents(topic, area, direction, source, months, page)
 
     def place(what: Annotated[str, Field(description="A region, cluster or current by name or code, or any words.")], area: Area = None) -> str:
-        """One place on the map or one current: what it is, how big, how it moves, what is near it, its central and newest works."""
+        """One place on the map or one current: what it is, how big, how it moves, what is near it, its central and newest works. Says so when nothing on the map is near."""
         return Q.place(what, area)
 
     def work(id: Annotated[str, Field(description="The id in square brackets from another tool, a link, or the title.")], area: Area = None,
