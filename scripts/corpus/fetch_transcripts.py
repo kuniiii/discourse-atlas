@@ -4,6 +4,7 @@
   .venv/bin/python -I scripts/corpus/fetch_transcripts.py aie              # AI Engineer talks, one Markdown page each
   .venv/bin/python -I scripts/corpus/fetch_transcripts.py feeds            # transcript files the podcast feeds name
   .venv/bin/python -I scripts/corpus/fetch_transcripts.py syntax           # Syntax, a transcript page per show
+  .venv/bin/python -I scripts/corpus/fetch_transcripts.py lenny            # Lenny's Podcast, its public starter pack
   .venv/bin/python -I scripts/corpus/fetch_transcripts.py posts --area tools-for-thought   # posts whose feed gives a line or two
   .venv/bin/python -I scripts/corpus/fetch_transcripts.py links --area hn  # pages of the stories with nothing but a title
 
@@ -17,6 +18,8 @@ Routes and why:
   feeds   <podcast:transcript> files a show's public feed links for podcast apps. Hosts whose terms bar copying are left
           out (REFUSED below).
   syntax  syntax.fm/show/<n>/x/transcript; robots.txt allows the show pages.
+  lenny   github.com/LennysNewsletter/lennys-newsletterpodcastdata, 50 transcripts its licence lets anyone use "for
+          personal, non-commercial work", the files themselves never passed on. An episode is found by its date.
   posts   the post's own page, when the feed and the pages on disk hold under 150 words of it and its site's robots.txt
           lets any robot read it; kept in the area's raw/pages/.
   links   the page a Hacker News story links to, when the area has no other text of the story; same rule.
@@ -69,6 +72,26 @@ def syntax(rows):
     return out
 
 
+LENNY = "https://raw.githubusercontent.com/LennysNewsletter/lennys-newsletterpodcastdata/main/"
+
+
+def lenny(rows):
+    f = os.path.join(STORE, "lenny", "index.json")
+    if not os.path.exists(f):
+        keep(f, LENNY + "index.json")
+    by = {p["date"]: p for p in json.load(open(f, encoding="utf-8"))["podcasts"]}
+    out = []
+    for r in rows:
+        p = by.get(r["date"]) if r["source"] == "Lenny's Podcast" else None
+        if p and (words(p["title"]) & words(r["title"]) or p["guest"].lower() in (r.get("text") or "").lower()):
+            out.append((r["date"] + ".md", LENNY + p["filename"]))
+    return out
+
+
+def words(t):
+    return {w for w in re.findall(r"[a-z]{5,}", t.lower())}
+
+
 def closed(url):
     host = urllib.parse.urlsplit(url).hostname or ""
     return host.endswith("substack.com") or host in ("www.youtube.com", "youtube.com", "youtu.be", "x.com", "twitter.com")
@@ -96,7 +119,7 @@ def links(rows):
             if r.get("ext_url") and r["id"].startswith("hn:") and len(said.get(r["id"], "")) < 120 and not closed(r["ext_url"])]
 
 
-ROUTES = {"aie": aie, "feeds": feeds, "syntax": syntax, "posts": posts, "links": links}
+ROUTES = {"aie": aie, "feeds": feeds, "syntax": syntax, "lenny": lenny, "posts": posts, "links": links}
 ASK_ROBOTS = ("posts", "links")     # routes over many sites: each address only where its robots.txt lets any robot in
 
 
@@ -138,7 +161,7 @@ if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else ""
     if what == "count":
         rows = items()
-        for k in ("aie", "feeds", "syntax"):
+        for k in ("aie", "feeds", "syntax", "lenny"):
             L = ROUTES[k](rows)
             print(f"{k}: {len(L)} pages, {sum(os.path.exists(os.path.join(STORE, k, n)) for n, _ in L)} on disk")
         print("not fetched:", {h: sum(h in (r.get("transcript_url") or "") for r in rows) for h in REFUSED}, REFUSED)

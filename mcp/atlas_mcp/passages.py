@@ -95,7 +95,11 @@ def load(a):
     stamp = os.path.getmtime(os.path.join(d, "passages-gemma.npy"))
     with _lock:
         if _made.get(a.name, (None, None, None))[:2] != (id(a), stamp):
-            _made[a.name] = (id(a), stamp, Passages(a, d))
+            try:
+                made = Passages(a, d)
+            except (ValueError, OSError, sqlite3.Error):      # files being written right now: search goes on without
+                made = None
+            _made[a.name] = (id(a), stamp, made)
         return _made[a.name][2]
 
 
@@ -171,6 +175,8 @@ def find(query, area=None, k=8, mask=None):
     a = A.load(area)
     P = load(a)
     out = []
+    if P is None:
+        return out
     for h in nearest(a, query, mask=mask, k=k):
         p, r = P.get(h["id"]), a.items[h["row"]]
         out.append({"id": r["id"], "title": r["title"], "cos": round(h["cos"], 3), **{x: p.get(x) for x in ("url", "from", "t", "h", "text")}})

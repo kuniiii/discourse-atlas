@@ -10,6 +10,7 @@ import numpy as np
 
 from . import area as A
 from . import embed
+from . import passages as T
 from . import subject as S
 from .moves import (SURE, cannot, falls, find_line, how_counted, line_rows, lines, member_mask, month, move_words, moves, pct, phrase_moves, quarters, rises,  # noqa: F401
                     windows)        # the private server uses them from here
@@ -42,6 +43,7 @@ def warm(a):
 
     def go():
         a.fts()
+        T.load(a)
         try:
             embed.embed(["warm"])
             a.embed_feed()
@@ -211,8 +213,12 @@ def fit_words(a, c, text):
     return f"{how}, {'1 or more' if n >= 1 else f'{n:.1f}'} {tail}" + {"good": "", "fair": "; the map touches this", "poor": "; the map may hold nothing on this, so check each work before using it"}[how]
 
 
-def ranked(a, query, mask):
-    """Rows for a question, best first: meaning and words, each by rank."""
+SAID = .5          # what a place in the passages' order counts for, beside 1 for a place in the works' order by meaning
+
+
+def ranked(a, query, mask, said=()):
+    """Rows for a question, best first: meaning and words, each by rank; and `said`, the works whose long text has a
+    passage near the question (passages.py)."""
     wr = [n for n in a.word_rows(query, 400) if mask[n]]
     score = collections.defaultdict(float)
     for k, n in enumerate(wr[:150]):
@@ -221,6 +227,8 @@ def ranked(a, query, mask):
         for n, w in S.holding(a, ws).items():
             if mask[n]:
                 score[n] += .03 * w
+    for k, h in enumerate(said):
+        score[h["row"]] += SAID / (20 + k)
     c = None
     if a.E is not None:
         v = embed.embed([query])[0]
@@ -242,7 +250,9 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
         mask &= np.array([(not lo or str(r["date"])[:len(lo)] >= lo[:len(str(r["date"]))]) and (not hi or str(r["date"])[:len(hi)] <= hi) for r in a.items])
     if not mask.any():
         raise Ask(f"No works in {a.title} match those filters. It covers {span(a)}; sources: {', '.join(a.series)}.")
-    rows, c = ranked(a, query, mask)
+    said = T.nearest(a, query, mask=mask) if a.E is not None else []
+    rows, c = ranked(a, query, mask, said)
+    at = {h["row"]: h for h in said}
     page, per_page = max(1, int(page)), min(25, max(1, int(per_page)))
     part = rows[(page - 1) * per_page: page * per_page]
     if not part:
@@ -252,7 +262,7 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
         head += f" Fit: {how}."
     if a.E is None:
         head += " By words only: this area has no vectors here."
-    out = [head] + [line(a, n, snippet(a.items[n].get("text"), query)) for n in part]
+    out = [head] + [line(a, n, T.shown(a, at[n], query) if n in at else snippet(a.items[n].get("text"), query)) for n in part]
     if len(rows) > page * per_page:
         out.append(f"More: page={page + 1}.")
     return "\n".join(out)

@@ -155,3 +155,8 @@ def test_vectors_come_from_the_cache(tmp_path, monkeypatch):
     np.save(d / "x.npy", np.array([[3, 4], [0, 2]], dtype=np.float16))
     (d / "x.json").write_text(json.dumps([P.sha("one"), P.sha("two")]))
     assert P.vectors(["two", "one", "two"], "cluster").tolist() == [[0, 1], [np.float32(.6), np.float32(.8)], [0, 1]]
+
+
+def test_a_starter_pack_transcript_leaves_out_who_speaks():
+    md = '---\ntitle: "X"\n---\n\n**Ann Example** (00:00:05):\nCoding is *fun*.\n\nAnd hard.\n\n**Bo Example** (01:00:00):\nYes.\n'
+    assert P.lenny_page(md) == [({"t": 5}, "Coding is fun."), ({"t": 5}, "And hard."), ({"t": 3600}, "Yes.")]

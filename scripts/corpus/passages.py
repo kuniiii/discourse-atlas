@@ -126,6 +126,18 @@ def vtt(text):
     return out
 
 
+def lenny_page(md):
+    """A transcript of Lenny's public starter pack: [({"t": seconds}, text)]. Who speaks is left out."""
+    out, t = [], None
+    for line in md.split("---", 2)[-1].split("\n"):
+        m = re.match(r"\*\*[^*]+\*\* \((\d+:\d+:\d+)\):\s*$", line)
+        if m:
+            t = secs(m[1])
+        elif line.strip() and t is not None:
+            out.append(({"t": t}, unmark(line)))
+    return out
+
+
 def syntax_page(h):
     """A syntax.fm transcript page: [({"t": seconds, "a": anchor}, text)]."""
     out = []
@@ -343,6 +355,8 @@ def long_text(r, posts=None):
     if lens == "podcasts":
         if f := _file("feeds", re.sub(r"\W+", "_", key) + ".vtt"):
             return "transcript", vtt(_read(f))
+        if r.get("source") == "Lenny's Podcast" and (f := _file("lenny", str(r.get("date")) + ".md")):
+            return "transcript", lenny_page(_read(f))
         m = re.match(r"https://syntax\.fm/(\d+)$", r.get("url") or "")
         if m and (f := _file("syntax", m[1] + ".html")):
             return "transcript", syntax_page(_read(f))

@@ -114,3 +114,23 @@ the consumer terms also rule out "commercial or business purposes" (11)
 
 At launch: CSV export carries ids, titles, links and counts, never full text; one credits page lists every source;
 the reading panel quotes rather than reprints; every license is checked again.
+
+## Full texts (10 Dec 2026)
+
+What was said in a talk, a whole post, a paper. **None of it is shown, shipped or committed**: it stays in `runs/` on the
+machine that fetched it. It does two things there: it helps to place the work, and the MCP, which runs on the same
+machine for its own user, may quote a sentence or two (260 characters at most) with a link to where they stand.
+`docs/TEXT.md` has the counts. Each site's robots.txt and terms were opened on 10 Dec 2026, before any fetch.
+
+| Source | What the owner says | So |
+| --- | --- | --- |
+| AI Engineer talks | [data.md](https://ai.engineer/data.md): "Append `.md` to a published talk's URL path to read the write-up, slides, and full timestamped transcript when available." [robots.txt](https://ai.engineer/robots.txt): `Allow: /`, `Content-Signal: search=yes, ai-input=yes, ai-train=yes, use=full` | Fetched, a page a talk |
+| Latent Space | The show's public feed names a transcript file for each episode (`podcast:transcript`, for podcast apps), on rss.beehiiv.com, whose [robots.txt](https://rss.beehiiv.com/robots.txt) closes only polls | Fetched, the files the feed names |
+| Syntax | [Terms](https://syntax.fm/pages/terms-of-service): "you may: (a) crawl and index the publicly available pages of Syntax, including episode pages and transcripts, in order to provide search results or answers that cite Syntax; and (b) quote short excerpts ... provided that each excerpt credits "Syntax" and links to the episode" | Fetched; every quote carries the show and the link |
+| Lenny's Podcast, The Pragmatic Engineer | Their feeds name transcript files on Substack, whose [terms](https://substack.com/tos) bar anyone who "'Crawls,' 'scrapes,' or 'spiders' any page, data, or portion of Substack" or "Copies or stores any significant portion of the content on Substack" | **Not fetched** from Substack. Lenny's own [public starter pack](https://github.com/LennysNewsletter/lennys-newsletterpodcastdata) has 50 transcripts "for personal, non-commercial work", the raw files not to be passed on: 21 of them are episodes on the map, and those are used |
+| Figma Config, Hatch | Only on YouTube, whose [terms](https://www.youtube.com/t/terms) bar automated access and whose API gives no captions of other people's videos | **Not fetched** |
+| Dive Club, The a16z Show, No Priors, Design Better | Their feeds name no transcript | Nothing to fetch |
+| Posts (tools for thought) | Public feeds and the posts' own pages, each only where its site's robots.txt lets any robot read it; nothing on substack.com | 344 pages fetched where the feed holds a line or two |
+| Pages that Hacker News stories link to | Fetched on 3 Dec 2026 by the same rule (`scripts/corpus/fetch_hn_text.py`) | Read again, nothing new fetched but 21 stories' pages |
+| arXiv papers | [Bulk data](https://info.arxiv.org/help/bulk_data.html): the full text is offered through the public Kaggle / Google Cloud copy; "If you build indexes or tools based on the full-text, you must link back to arXiv for downloads" | Fetched from that copy, not from arxiv.org; every quote carries the paper's arXiv link |
+| ACM papers | acm.org refused automated fetches when the rights were first read (above) | **Not fetched**; placed by title and abstract |
