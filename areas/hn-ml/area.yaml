@@ -20,7 +20,8 @@ topic:
 # Where the papers come from. ICLR: the conference's proceedings site, a list of every paper and a page for each. ICML: the
 # volume's public repository at the Proceedings of Machine Learning Research. NeurIPS: the list of posters on the
 # conference's site and a page for each (its proceedings site does not have the year yet). The first fetch asks for about
-# 5,000 pages, one every 2 seconds per site; it can be cut and goes on.
+# 5,000 pages, one every 2 seconds or slower: about three hours, two with the two sites side by side (fetch_area.py --area hn-ml
+# neurips, and iclr). It can be cut and goes on.
 sources:
   - id: neurips
     kind: proceedings
@@ -112,7 +113,7 @@ page:
     sides:
       research: {name: Papers, what: "NeurIPS, ICLR, ICML"}
       builders: {name: Hacker News, what: stories}
-    about: "Papers from NeurIPS 2025, ICLR 2026 and ICML 2026 (a random sample of about 2,500 from each, read from the conferences’ proceedings and, for NeurIPS, its list of posters), and the Hacker News stories about AI that reached 150 points. Works on the same subject sit together."
+    about: "Papers from NeurIPS 2025, ICLR 2026 and ICML 2026 (a random sample of 2,500 from each, read from the conferences’ proceedings and, for NeurIPS, its list of posters), and the Hacker News stories about AI that reached 150 points. Works on the same subject sit together."
     sources: three conferences and Hacker News
     method:
       - "Where the papers come from: for ICLR 2026, the conference’s proceedings site (proceedings.iclr.cc); for ICML 2026, volume 306 of the Proceedings of Machine Learning Research, from its public repository; for NeurIPS 2025, the list of posters on the conference’s site (neurips.cc) and the page of each. Each paper comes with its abstract. All were read on 10 December 2026."

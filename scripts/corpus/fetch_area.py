@@ -152,8 +152,8 @@ def fetch_proceedings(src):
     left = [r for r in rows if r["id"] not in gone and not os.path.exists(page(r))]
     gap = polite.rule(urllib.parse.urlsplit(src["list"]).hostname)["interval"]
     if left:
-        print(f"  {src['id']}: {len(rows)} papers drawn from {of}; {len(left)} pages to ask for, one every {gap:g} s: "
-              f"about {len(left) * gap / 60:.0f} minutes", flush=True)
+        print(f"  {src['id']}: {len(rows)} papers drawn from {of}; {len(left)} pages to ask for, one every {gap:g} s or slower: "
+              f"at least {len(left) * gap / 60:.0f} minutes", flush=True)
     for n, r in enumerate(left, 1):
         try:
             save(page(r), zipped(ask(src, urllib.parse.urljoin(src["list"], r["href"]))))
