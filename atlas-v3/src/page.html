@@ -1,4 +1,4 @@
-<title>Atlas, open map</title>
+<title>Discourse Atlas</title>
 <meta name="description" content="AI Discourse Atlas as one full-width map: words as marks, two-side colour, Google Maps gestures, hover on a dot">
 {{FONTS}}
 <style>
@@ -124,7 +124,6 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; }
 .intro { top: 12px; width: 320px; display: grid; gap: 5px; padding: 2px 0; background: rgba(238, 234, 224, .86); box-shadow: 0 0 22px 16px rgba(238, 234, 224, .86); }
 .intro[data-open="0"] { background: none; box-shadow: none; }
 .intro h1 { font-weight: 400; font-size: 24px; line-height: 1.05; letter-spacing: -0.015em; }
-.intro .ph-tag { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: .04em; }
 .intro p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); text-shadow: 0 0 4px var(--mapbg), 0 0 2px var(--mapbg); }
 .intro .row { display: flex; gap: 12px; align-items: center; }
 .intro button { font: inherit; font-size: 12px; background: none; border: 0; padding: 0; color: var(--muted-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -431,8 +430,7 @@ body.jig-on .dock-tab.left, body.panel-on .dock-tab.right { display: none; }
 <main class="stage" id="ca-map" tabindex="0" role="application" aria-roledescription="map" aria-label="Map of every work as a dot">
   <canvas id="ca-canvas"></canvas>
   <div class="ov intro" id="intro" data-open="1">
-    <h1>What the field is saying</h1>
-    <div class="ph-tag">TITLE IS A PLACEHOLDER</div>
+    <h1>Discourse Atlas</h1>
     <p id="ca-lede"></p>
     <div class="row"><h2>What the field is saying</h2><span id="ca-how-to" class="howto"></span><button type="button" id="intro-x" aria-expanded="true">Hide</button></div>
   </div>
