@@ -159,7 +159,7 @@ const pvIcon = (d) => { const s = S('svg', { class: 'ic', viewBox: '0 0 18 18', 
 /* the bar over the text: the one before, the next, where that is among the works in view, and the way back to the list */
 function pvBar(i) {
   const l = pvOrder(), at = l.indexOf(i), b = (id, label, d, fn, off) => E('button', { type: 'button', id, 'aria-label': label, title: label, disabled: off, onclick: () => { fn(); const n = $(id); if (n) n.focus({ preventScroll: true }); } }, pvIcon(d));
-  return E('div', { class: 'pv-bar', id: 'pv-bar' }, E('span', { class: 'grow', text: at < 0 ? 'Not in view' : int(at + 1) + ' of ' + int(l.length) + ' in view, newest first' }),
+  return E('div', { class: 'pv-bar', id: 'pv-bar' }, E('span', { class: 'grow', text: at < 0 ? 'Not in view' : int(at + 1) + ' of ' + int(l.length) + (st.view.k <= 1.02 ? '' : ' in view') + ', newest first' }),
     b('pv-prev', 'Previous (left arrow)', 'M11 4.5L6.5 9l4.5 4.5', () => pvStep(-1), at === 0 || !l.length), b('pv-next', 'Next (right arrow)', 'M7 4.5L11.5 9 7 13.5', () => pvStep(1), at === l.length - 1),
     b('pv-x', 'Back to the newest (Esc)', 'M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5', () => { if (st.picked >= 0) pick(-1); else { st.peek = -1; renderPanel(); } }));
 }

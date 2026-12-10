@@ -233,5 +233,5 @@ function layoutOverlays(W) {
 const zoomT = (k) => Math.min(1, Math.log(k) / Math.log(12));
 const dotRad = (k) => J.r * (1 + 1.7 * zoomT(k) * J.emph);
 const dotAlpha = (k) => 0.34 + 0.58 * zoomT(k) * J.emph;
-const DOT_IN = [1.02, 1.6];
+const DOT_IN = AREA.preview ? [0.5, 0.9] : [1.02, 1.6];   // with a Preview tab the dots are there to be pointed at, at the whole map too
 const dotFade = (k) => { const t = Math.log(k / DOT_IN[0]) / Math.log(DOT_IN[1] / DOT_IN[0]); return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };

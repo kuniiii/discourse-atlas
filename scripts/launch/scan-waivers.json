@@ -24,5 +24,17 @@
     "file": "[a-z-]+/atlas\\.v1\\.json",
     "context": "Posts, podcast episodes and project pages from research labs",
     "why": "meta.page.about.text: the map's own About words, written by this project (area.yaml), not fetched text"
+  },
+  {
+    "rule": "bluesky",
+    "file": "assets/graph\\.v1\\.[0-9a-f]{10}\\.json",
+    "context": "\"e:bluesky\"",
+    "why": "the app, as a named thing that works on the map write about (docs/GRAPH.md), not anybody's follows"
+  },
+  {
+    "rule": "bluesky",
+    "file": "assets/graph\\.v1\\.[0-9a-f]{10}\\.json",
+    "context": "\"Bluesky\"",
+    "why": "the app, as a named thing that works on the map write about (docs/GRAPH.md), not anybody's follows"
   }
 ]

@@ -14,6 +14,7 @@ let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse', outside = true;
    before any other dot); the plain reach when nothing is selected or faded */
 const TAP = { under: 6, favour: 22, near: 14, exact: 2, slop: 10 };   // exact: past a dot's own radius, when the dots are not drawn yet; slop: a word or name that near a finger is hit
 function hitAt(px, py, touch) {
+  const named = gxHit(px, py, touch); if (named) return named;   // the name of something connected (graph.js)
   const v = st.view, x = WX(v, px), y = WY(v, py), s = v.s0 * v.k, r = dotRad(v.k);
   // a dot you cannot see is not under the pointer: at the whole map only the focus's works and the pinned dot are
   const fm = dotFade(v.k) < 0.3 ? focusMask() : null;

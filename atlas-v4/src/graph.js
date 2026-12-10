@@ -7,7 +7,7 @@
    At a far end on the open map stands the name, in ink at its own place, as the map writes a phrase. One that is off
    the open map is a street sign where the line leaves it, as ring.js has them: a white plate means "that way".
    Exports: GX, graphReady, graphWhat, graphMask, gNodeOf, gLinks, gRefs, openNode, goWork, connectedSection, placesOfSection,
-   namesChips, refGroups, refRow, cardGraph, linesButton, kindWord, tipNode, gxLines, gxNames. */
+   namesChips, refGroups, refRow, cardGraph, linesButton, kindWord, tipNode, gxLines, gxNames, gxHit. */
 const GRAPH = { lines: 7, phone: 5, rows: 6, refs: 8, names: 6, places: 4 };
 const GKIND = { concept: 'idea', org: 'company or lab', tool: 'tool or product', model: 'model', method: 'method', dataset: 'dataset', standard: 'standard', venue: 'venue', project: 'project' };
 let GX = null, graphP = null;
@@ -254,6 +254,17 @@ function gxNames(v, ops, drawn) {
     }
     if (o.box) drawn.push({ kind: o.node != null ? 'gn' : 'wt', id: o.node != null ? o.node : o.i, box: { x: o.box[0], y: o.box[1], w: o.box[2] - o.box[0], h: o.box[3] - o.box[1] } });
   }
+}
+/* a name at a far end under the pointer, before what lies under it (a finger's box is at least 40 px each way) */
+function gxHit(px, py, touch) {
+  let best = null, bd = 1e9;
+  for (const o of st.gx ? st.gx.ends : []) {
+    if (!o.box) continue;
+    const [x0, y0, x1, y1] = o.box, ex = touch ? Math.max(0, (40 - x1 + x0) / 2) : 0, ey = touch ? Math.max(0, (40 - y1 + y0) / 2) : 0;
+    if (px < x0 - ex || px > x1 + ex || py < y0 - ey || py > y1 + ey) continue;
+    const d = Math.hypot(px - (x0 + x1) / 2, py - (y0 + y1) / 2); if (d < bd) { bd = d; best = o; }
+  }
+  return best && (best.node != null ? { kind: 'gn', id: best.node } : { kind: 'wt', id: best.i });
 }
 /* a name at a far end, as the map writes a phrase: spaced, in ink on its halo */
 function gNameSprite(text) {
