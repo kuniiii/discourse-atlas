@@ -1,6 +1,6 @@
-"""Which papers the papers of a map cite, from Crossref and Semantic Scholar (graph_refs.py reads what this keeps).
+"""Which papers the papers of a map cite, from Crossref, OpenAlex and Semantic Scholar (graph_refs.py reads what this keeps).
 
-  .venv/bin/python -I scripts/corpus/graph_fetch.py --area NAME [--items FILE] [--out DIR] [--only crossref|s2]
+  .venv/bin/python -I scripts/corpus/graph_fetch.py --area NAME [--items FILE] [--out DIR] [--only crossref|openalex|s2]
 
 Crossref: the reference lists that publishers deposit, for every paper with a DOI, 40 papers a call. Semantic Scholar:
 asks the batch endpoint for 100 papers at a time by DOI or arXiv number. A paper of a conference whose own pages give
@@ -61,6 +61,53 @@ def crossref(polite, items, out):
     print(f"crossref: {n} of {len(dois)} papers have a reference list, {refs} references", flush=True)
 
 
+def openalex(polite, items, out):
+    """The works OpenAlex knows of the map's papers, with the works each cites, 50 papers a call. The key is read from
+    OPENALEX_API_KEY or ~/.config/openalex/env and sent as a header, so it is in no address, cache name or log."""
+    key, f = os.environ.get("OPENALEX_API_KEY"), os.path.expanduser("~/.config/openalex/env")
+    if not key and os.path.exists(f):
+        key = dict(l.strip().split("=", 1) for l in open(f) if "=" in l).get("OPENALEX_API_KEY")
+    if not key:
+        return print("openalex: no key (OPENALEX_API_KEY), left out")
+    dois = sorted({p[4:].lower() if p.startswith("DOI:") else "10.48550/arxiv." + p[6:] for r in items for p in paper_ids(r) if not re.search(r"[,|]", p)})
+    n = refs = 0
+    for k in range(0, len(dois), 50):
+        part = dois[k:k + 50]
+        f = os.path.join(out, "openalex-" + hashlib.sha256("\n".join(part).encode()).hexdigest()[:12] + ".json.gz")
+        if not os.path.exists(f):
+            url = "https://api.openalex.org/works?per-page=100&select=id,doi,title,ids,referenced_works&filter=doi:" + urllib.parse.quote("|".join(part), safe="/().|")
+            got = json.loads(polite.get(url, AGENT, headers={"Authorization": "Bearer " + key}))["results"]
+            with gzip.open(f + ".part", "wt") as g:
+                json.dump(got, g)
+            os.replace(f + ".part", f)
+        got = json.load(gzip.open(f))
+        n, refs = n + len(got), refs + sum(len(x.get("referenced_works") or []) for x in got)
+        if k % 1000 == 0:
+            print(f"  openalex {k + len(part)} of {len(dois)}: {n} known, {refs} references", flush=True)
+    print(f"openalex: {n} of {len(dois)} papers known, {refs} references", flush=True)
+
+
+def cited(polite, out, least=3):
+    """What the works are that `least` or more of the map's papers cite (title, year, address; no authors): after openalex."""
+    import collections, glob
+    key = dict(l.strip().split("=", 1) for l in open(os.path.expanduser("~/.config/openalex/env")) if "=" in l)["OPENALEX_API_KEY"] \
+        if not os.environ.get("OPENALEX_API_KEY") else os.environ["OPENALEX_API_KEY"]
+    n = collections.Counter(w for f in glob.glob(os.path.join(out, "openalex-*.json.gz")) for d in json.load(gzip.open(f)) for w in set(d.get("referenced_works") or []))
+    have = {d["id"] for f in glob.glob(os.path.join(out, "cited-*.json.gz")) for d in json.load(gzip.open(f))}
+    want = sorted(w for w, k in n.items() if k >= least and w not in have)
+    print(f"cited: {len(want)} works to look up, {len(have)} kept", flush=True)
+    for k in range(0, len(want), 50):
+        part = [w.rsplit("/", 1)[1] for w in want[k:k + 50]]
+        f = os.path.join(out, "cited-" + hashlib.sha256("\n".join(part).encode()).hexdigest()[:12] + ".json.gz")
+        url = "https://api.openalex.org/works?per-page=100&select=id,doi,title,publication_year,type&filter=ids.openalex:" + "|".join(part)
+        got = json.loads(polite.get(url, AGENT, headers={"Authorization": "Bearer " + key}))["results"]
+        with gzip.open(f + ".part", "wt") as g:
+            json.dump(got, g)
+        os.replace(f + ".part", f)
+        if k % 2500 == 0:
+            print(f"  {k + len(part)} of {len(want)}", flush=True)
+
+
 def with_list(out):
     """The papers whose reference list Crossref gave, as Semantic Scholar names them."""
     got = set()
@@ -75,13 +122,17 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--items", default=paths.out("items.jsonl"))
     a.add_argument("--out", default=paths.raw("s2-refs"))
-    a.add_argument("--only", choices=["crossref", "s2"])
+    a.add_argument("--only", choices=["crossref", "s2", "openalex", "cited"])
     a = a.parse_args()
     os.makedirs(a.out, exist_ok=True)
     items = [json.loads(l) for l in open(a.items)]
-    if a.only != "s2":
+    if a.only in (None, "crossref"):
         crossref(polite, items, a.out)
-    if a.only == "crossref":
+    if a.only in (None, "openalex"):
+        openalex(polite, items, a.out)
+    if a.only == "cited":
+        cited(polite, a.out)
+    if a.only in ("crossref", "openalex", "cited"):
         return
     want, known = {}, with_list(a.out)                  # what to ask by -> the work's id
     for r in items:

@@ -105,6 +105,17 @@ def cites(items, folder):
                     to = next((by_name[t] for t in (("title:" + graph_fetch.title_key(x)) for x in re.split(r"[.?!] ", said)) if len(t) > 30 and t in by_name), None)
                 if to and to != i:
                     out.append((i, to, "cites"))
+    # OpenAlex: each paper's own number, then the numbers it cites
+    rows, number = [], {}
+    for f in sorted(glob.glob(os.path.join(folder, "openalex-*.json.gz"))):
+        for d in json.load(gzip.open(f)):
+            doi = (d.get("doi") or "").lower().replace("https://doi.org/", "")
+            x = re.match(r"10\.48550/arxiv\.(\d{4}\.\d{4,5})", doi)
+            i = by_name.get("doi:" + doi) or (by_name.get("arxiv:" + x.group(1)) if x else None) or by_name.get("title:" + graph_fetch.title_key(d.get("title") or ""))
+            if i:
+                number[d["id"]] = i
+                rows.append((i, d.get("referenced_works") or []))
+    out += [(i, number[w], "cites") for i, works in rows for w in works if w in number and number[w] != i]
     return out, more
 
 
