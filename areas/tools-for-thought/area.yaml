@@ -13,7 +13,7 @@ fetch:
 lenses: [papers, posts, stories]
 sides:
   research: {label: Researchers, lenses: [papers]}
-  builders: {label: Labs and makers, lenses: [posts, stories]}
+  builders: {label: Makers, lenses: [posts, stories]}
 
 topic:
   question: Is this about new ways to think, write, read, draw or program with a computer?
@@ -170,10 +170,10 @@ page:
       stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
     sides:
       research: {name: Researchers}
-      builders: {name: Labs and makers, what: "blogs, podcasts, project pages, Hacker News"}
-    about: "Posts, podcast episodes and project pages from 62 labs and people who make new ways to think, write, read, draw and program with computers, such as Ink & Switch, Dynamicland, GitHub Next and Maggie Appleton; Hacker News stories on the same subjects; and research papers, most of them from CHI, UIST, VL/HCC, Creativity & Cognition and arXiv. The side called Labs and makers holds the posts and the Hacker News stories. Pieces on the same subject sit together."
+      builders: {name: Makers, what: "blogs, podcasts, project pages, Hacker News"}
+    about: "Posts, podcast episodes and project pages from 62 labs and people who make new ways to think, write, read, draw and program with computers, such as Ink & Switch, Dynamicland, GitHub Next and Maggie Appleton; Hacker News stories on the same subjects; and research papers, most of them from CHI, UIST, VL/HCC, Creativity & Cognition and arXiv. The side called Makers holds the posts and the Hacker News stories. Pieces on the same subject sit together."
     sources: "62 labs and people, 12 conferences and journals, arXiv, and Hacker News"
-    sample: end-user programming
+    sample: spreadsheet
     method:
       - "The papers of 2018 to 2024 are the ones Semantic Scholar has for a list of words. Most of those since 2025 come from the Discourse Atlas, which holds only papers about AI. So the newer papers lean to AI more than the field does."
       - "A site’s feed often reaches back only a few years, so the sites start in different years. A subject can then seem to grow because a site that writes about it came in, so this map does not list the places that are rising."
