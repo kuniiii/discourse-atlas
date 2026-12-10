@@ -17,7 +17,7 @@ KINDS = ("concept", "org", "tool", "model", "method", "dataset", "standard", "ve
 PRIVATE_KINDS = ("project", "person")   # never on a public map
 EDGES = ("together", "part", "kind-of")
 REFS = ("cites", "links", "about", "same", "next")
-MENTIONS, TOGETHER = 12, 24   # at most this many nodes per work, and this many together-edges per node
+MENTIONS, TOGETHER = 40, 24   # at most this many nodes per work, and this many together-edges per node
 
 
 class NotPublic(SystemExit):

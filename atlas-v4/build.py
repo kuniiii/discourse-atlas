@@ -9,6 +9,7 @@
                                          from jev-compass/), loaded the first time the find field is used
   python3 atlas-v4/build.py --compass --live   also live readings of whole sentences by the Jev Worker (its daily cap
                                          and its allowed origin are set on the Worker)
+  python3 atlas-v4/build.py --no-graph   without what goes with what (graph.v1.json), also where its file is there
   python3 atlas-v4/build.py --public     accepted for older callers: the default build sends nothing anywhere already
   python3 atlas-v4/build.py --data       first make atlas.v1.json from corpus/, then bundle
   python3 atlas-v4/build.py --data-only  only make atlas.v1.json
@@ -373,7 +374,7 @@ def graph_of(d, dh):
     return {"graph": True}
 
 
-def bundle(compass, live):
+def bundle(compass, live, with_graph=True):
     raw = DATA.read_bytes()
     d = json.loads(raw)
     assert d.get("version") == "atlas.v1", "atlas.v1.json has no version atlas.v1"
@@ -387,7 +388,7 @@ def bundle(compass, live):
     assert ky.get("version") == "keys.v1" and ky["atlas"]["sha256"].startswith(dh) and len(ky["keys"]) == len(d["items"]["id"]), \
         f"keys.v1.json was made for data {ky.get('atlas')}, this is {dh}: run python3 scripts/launch/build_keys.py"
     poster = json.loads((HERE / "poster.json").read_text()) if (HERE / "poster.json").exists() else None
-    graph = graph_of(d, dh)
+    graph = graph_of(d, dh) if with_graph else {}
     html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles, "poster": poster, "area": AREA, **graph}), d, raw, compass, pk, graph=bool(graph))
     if not compass:
         for word in COMPASS_OFF:
@@ -410,7 +411,7 @@ def bundle(compass, live):
             (HERE / name).write_bytes(b)
     stale = fixture and fixture.get("data") != dh
     print(f"atlas-v4/index.html {len(html) / 1e3:.0f} kB, {len(MODULES)} modules; index.test.html with the self test; "
-          f"atlas.v1.json {len(raw) / 1e6:.2f} MB (data {dh}){'; compass on' + (', live' if worker else ', no live readings') if compass else '; compass off'}"
+          f"atlas.v1.json {len(raw) / 1e6:.2f} MB (data {dh}){'; compass on' + (', live' if worker else ', no live readings') if compass else '; compass off'}" + ('; with the graph' if graph else '')
           + ("; checks/story.fixture.json is for other data: the self test will say the fixture is out of date" if stale else ""))
 
 
@@ -418,4 +419,4 @@ if __name__ == "__main__":
     if "--data" in sys.argv or "--data-only" in sys.argv:
         make_data()
     if "--data-only" not in sys.argv:
-        bundle(compass="--compass" in sys.argv, live="--live" in sys.argv)
+        bundle(compass="--compass" in sys.argv, live="--live" in sys.argv, with_graph="--no-graph" not in sys.argv)

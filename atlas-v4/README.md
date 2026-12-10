@@ -39,6 +39,7 @@ precompute, loaded the first time the find field is used); `--compass --live` ad
 | `src/*.js` | the modules (below), joined in order into one script |
 | `atlas.v1.json` | the data: `{"version": "atlas.v1", ...}`, fetched by the page |
 | `area.json` | the words and the shape of the AI discourse area: its title, its two sides, what one item of each kind is called and what its counts count. Another area's come from its `area.yaml` |
+| `graph.v1.json`, `graph_file.py` | what goes with what (`../docs/GRAPH.md`): the page's small copy of `runs/ai-discourse-graph/graph.json`, made by `build.py` when that file is there. The page fetches it only when something is picked or the find field is used. Without it the page has no trace of a graph; to leave it out, remove the file |
 | `area_words.py`, `build_area.py` | the page of any other area: `python3 build_area.py --run RUN_DIR --area-dir AREA_DIR --out SITE_DIR` (`../docs/AREAS-PAGE.md`) |
 | `picks.v1.json` | the picks of every place, the three findings and the echoes of the start (`scripts/launch/build_picks.mjs`), fetched beside the data |
 | `keys.v1.json` | the stable corpus key of every work (`scripts/launch/build_keys.py`), fetched only to make or open a link to one work |
@@ -79,6 +80,8 @@ the data, the compass's two files or null when it is off, where the first paint'
 | cards.js | item rows, hover cards, the pinned card, the legend |
 | panel.js | the panel: Focus and About tabs (Compass when the build has it; Sources on a phone) |
 | entry.js | the start (echoes: recent works beside their nearest older work by text in the other group; #entry=a, b and c for the earlier starts) and every focus's picks |
+| graph.js | what goes with what, on a map with a graph: the lines from an open phrase or named thing, or from a pinned work, the names at their far ends, "Connected to" in the panel, the names on a work's card, the named things in the find field, the switch that hides the lines. A named thing is a what: `{ k: 'e', id }`, `#l=e:<id>` in the address |
+| preview.js | the Preview tab, joined in only for a private area that asks for it (`../docs/AREAS-PAGE.md`): what a work says, its small Markdown reader, next and previous. It hangs on `HOOK` (state.js), so the other modules work without it |
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set). Off in the default and launch builds: the module is still joined into the page, but `BUILD.compass` is null, so no tab shows and nothing of it loads; `build.py --compass` turns it on |
 | sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |
@@ -112,6 +115,8 @@ the data, the compass's two files or null when it is off, where the first paint'
 | `cx`, `core` | the compass state; the loaded compass |
 | `hist` | the trail for Back and Forward |
 | `LP` | the lens |
+| `GX` | the graph, once it is in (`graph.js`): its nodes, the works each is named in, what it goes with, the links between works |
+| `HOOK` | what a module that is not in every build listens to |
 | `SRC` | the sources a visitor can filter to (`CA.sourceUnits`: units, dishes, each item's unit) |
 | `gl`, `G` | the WebGL2 context; its programs and buffers |
 | `sprites`, `spritePages` | the sprite cache and its GPU pages |
@@ -123,8 +128,9 @@ the data, the compass's two files or null when it is off, where the first paint'
 |---|---|---|
 | `python3 build.py` | Python 3, node | bundles; names declared once; `node --check`; no private hosts, no Google fonts, no Inter |
 | `node checks/windows.mjs` | node | how window counts treat a paper and its preprint (see the About tab) |
-| `JSDOM_AT=DIR node checks/boot.mjs SITE_DIR` | node, jsdom under DIR | starts a built page without a browser (no WebGL, so not its look) and walks every place, theme, filter and time range; `--same OTHER_DIR` compares two builds word for word |
+| `JSDOM_AT=DIR node checks/boot.mjs SITE_DIR` | node, jsdom under DIR | starts a built page without a browser (no WebGL, so not its look) and walks every place, theme, filter and time range, what things are connected to on a map with a graph, and the Preview tab where there is one; `--same OTHER_DIR` compares two builds word for word |
 | `node checks/pure.mjs` | node, `../atlas-v3/checks/cases.json` | prints the model's numbers for fixed cases |
+| `node checks/markdown.mjs` | node | the Preview tab's Markdown: what each form comes out as, and that nothing in a text can run |
 | `python3 checks/recompute.py` | the same | recomputes those numbers another way and compares (0 fails expected); the sources per window and a CHI and UIST filter from the corpus's own fields |
 | `node checks/selftest.mjs --url http://localhost:8000/` | the agent-browser CLI | the self test in a real Chrome at 1280 x 800 (`index.test.html`) |
 | `node checks/verify.mjs --url http://localhost:8000/` | agent-browser | 34 states, each with its trace, invariants and a picture |

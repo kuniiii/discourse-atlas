@@ -31,6 +31,7 @@ function graphLoad(g) {
   const H = g.nodes, n = H.id.length, works = Array.from({ length: n }, () => []), adj = Array.from({ length: n }, () => new Map()), refs = new Map();
   const nodes = H.id.map((id, i) => ({ i, id, name: H.name[i], kind: g.kinds[H.k[i]], n: H.n[i], t: H.p[i], also: H.also[i] || [] }));
   g.m.forEach((xs, row) => { if (xs) for (const x of xs) works[x].push(row); });
+  for (const nd of nodes) nd.n = new Set(works[nd.i].map((r) => CA.workOf(M, r))).size;   // a paper and its preprint are one work
   const put = (a, b, w, c, rel) => { let L = adj[a].get(b); if (!L) adj[a].set(b, L = { o: b, w: 0, n: 0, rel: '' }); L.w = Math.max(L.w, w); L.n = Math.max(L.n, c); if (rel) L.rel = rel; };
   for (const [a, b, k, w, c] of g.e) {
     put(a, b, k ? 0 : w / 100, c, k === 1 ? 'whole' : k === 2 ? 'wider' : ''); put(b, a, k ? 0 : w / 100, c, k === 1 ? 'part' : k === 2 ? 'kind' : '');
@@ -39,7 +40,7 @@ function graphLoad(g) {
   for (const [a0, b0, k] of g.r) { const a = CA.workOf(M, a0), b = CA.workOf(M, b0); if (a !== b) { ref(a, b, g.refs[k], true); ref(b, a, g.refs[k], false); } }
   return { nodes, works, adj, refs, of: g.m, byId: new Map(nodes.map((x) => [x.id, x])), byPhrase: new Map(nodes.filter((x) => x.t >= 0).map((x) => [x.t, x])), links: new Map() };
 }
-const kindWord = (nd) => GKIND[nd.kind] || '';
+const kindWord = (nd) => (nd.kind === 'concept' && nd.t >= 0 ? 'phrase' : GKIND[nd.kind] || '');
 /* a node as a what: one of the map's phrases opens as that phrase, anything else as a named thing */
 const nodeWhat = (nd, how) => (nd.t >= 0 ? { k: 'p', t: nd.t, how } : { k: 'e', id: nd.id, name: nd.name, how });
 function graphWhat(id, how) { const nd = GX && GX.byId.get(id); return nd ? nodeWhat(nd, how) : null; }
@@ -130,7 +131,7 @@ function placesOfSection(f) {
 function namesChips(i, max) {
   const l = GX && GX.of[i]; if (!l) return null;
   const more = l.length - max;
-  return E('div', { class: 'chips names' }, l.slice(0, max).map((x) => { const nd = GX.nodes[x]; return E('button', { class: 'chip', type: 'button', title: cap1(kindWord(nd)) + ', in ' + int(nd.n) + (nd.n === 1 ? ' work' : ' works') + ' here', onclick: () => openNode(nd) }, nd.name); }),
+  return E('div', { class: 'chips names' }, l.slice(0, max).map((x) => { const nd = GX.nodes[x]; return E('button', { class: 'chip', type: 'button', title: 'Open this ' + kindWord(nd), onclick: () => openNode(nd) }, nd.name); }),
     more > 0 ? E('span', { class: 'sub', text: 'and ' + more + ' more' }) : null);
 }
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -165,7 +166,7 @@ function graphFind() {
 /* ---------- the map ---------- */
 function tipNode(x) {
   const nd = GX.nodes[x], me = gNodeOf(st.focus), L = me && GX.adj[me.i].get(x);
-  return [E('div', { style: { fontWeight: 600 }, text: nd.name }), E('div', { class: 'tip-sub', text: cap1(kindWord(nd)) + ', in ' + int(nd.n) + (nd.n === 1 ? ' work' : ' works') + '.' + (L && L.n ? ' ' + int(L.n) + ' of them ' + (L.n === 1 ? 'names ' : 'name ') + me.name + ' too.' : '') }),
+  return [E('div', { style: { fontWeight: 600 }, text: nd.name }), E('div', { class: 'tip-sub', text: cap1(kindWord(nd)) + '.' + (L && L.n ? ' ' + int(L.n) + (L.n === 1 ? ' work names' : ' works name') + ' it and ' + me.name + '.' : '') }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
 /* what the lines run between: from a pinned work to its linked works, else from the open phrase or thing */
@@ -176,7 +177,7 @@ function gxScene() {
     const f = st.focus, nd = gNodeOf(f); if (!nd) return null;
     const spot = !f.what && f.where && f.where.k === 's' ? f.where : null, p = spot ? [spot.x, spot.y] : gPos(nd); if (!p) return null;
     const ends = [];
-    for (const L of gLinks(nd)) { if (ends.length >= (phone() ? GRAPH.phone : GRAPH.lines)) break; const q = gPos(GX.nodes[L.o]); if (q) ends.push({ node: L.o, x: q[0], y: q[1] }); }
+    for (const L of gLinks(nd)) { if (ends.length >= (phone() ? GRAPH.phone : GRAPH.lines)) break; const q = gPos(GX.nodes[L.o]); if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.012) ends.push({ node: L.o, x: q[0], y: q[1] }); }
     return { nd, spot, x: p[0], y: p[1], ends };
   });
 }

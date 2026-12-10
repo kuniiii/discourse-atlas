@@ -139,6 +139,7 @@ map itself, not from these files.
 ## What else comes out of RUN_DIR
 
 `build_area.py` reads `items.jsonl`, `map.json`, `phrases.json`, `item_phrases.json`, `currents.json`, `counts.json`,
+`graph.json` (`docs/GRAPH.md`: what goes with what; without it the page has no lines and no "Connected to"), `preview/*.json` (above, a private area only),
 `export/atlas.v1.json` (it makes that file when it is missing), `work/emb-gemma.npy` with `work/emb-gemma.ids.json`
 (for the picks; without them the map opens with no picks) and `method.json` (for the area's method page; without it
 that page has the counts and dates only).
