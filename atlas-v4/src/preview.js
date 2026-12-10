@@ -186,7 +186,7 @@ function pvAround(i) {
 /* the newest few, of what is in view */
 function pvNewest() {
   const l = pvOrder(), whole = st.view.k <= 1.02, f = st.focus;
-  return [E('section', { class: 'sec', id: 'pv-newest' }, E('h3', null, 'Newest ' + (isEmpty(f) ? '' : 'in ' + CA.clip(focusTitle({ ...f }), 40) + ' ') + (whole ? (isEmpty(f) ? 'on the map' : '') : isEmpty(f) ? 'in view' : ', in view')),
+  return [E('section', { class: 'sec', id: 'pv-newest' }, E('h3', { text: 'Newest ' + (isEmpty(f) ? (whole ? 'on the map' : 'in view') : 'of ' + CA.clip(focusName(f), 60) + (whole ? '' : ', in view')) }),
     E('p', { class: 'small', text: touchy() ? 'Tap a dot to read it here.' : 'Point at a dot to read it here. A click keeps it.' }),
     l.length ? E('ul', { class: 'pv-new' }, l.slice(0, PV_NEW).map((i) => E('li', null, E('button', { type: 'button', dataset: { id: M.ID[i] }, onclick: () => goWork(i) }, E('span', { class: 't', text: titleOf(i) }), E('span', { class: 'm', text: [cap1(STREAM[M.STR[i]].one), fmt.day(M.DT[i])].join(' · ') }))))) : E('p', { class: 'empty', text: 'Nothing here' + (filtWords() ? ' with ' + filtWords() : '') + '.' }))];
 }

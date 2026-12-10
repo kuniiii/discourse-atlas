@@ -406,7 +406,7 @@ class TestGraph(unittest.TestCase):
 
     def test_what_the_page_gets(self):
         g = self.m.compact(self.G, self.D, "hash")
-        self.assertEqual(g["nodes"]["id"], ["c:coding-agent", "e:claude-code"])
+        self.assertEqual(g["nodes"]["id"], ["", "e:claude-code"])
         self.assertEqual(g["nodes"]["p"], [0, -1])
         self.assertEqual(g["nodes"]["also"], {"1": ["claude-code"]})
         self.assertEqual(g["m"], [[1, 0], [0, 1], 0])

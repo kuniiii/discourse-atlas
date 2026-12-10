@@ -495,7 +495,10 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .names { align-items: baseline; }
 @media (max-width: 700px) {
   .link-row .vp-name { min-height: 44px; }
-  .rows .placelink { min-height: 44px; }
+  .lines-btn { padding-block: 13px; margin-block: -13px; }
+  .rows { gap: 0; }
+  .rows .placelink { display: inline-block; padding-block: 11px; }
+  .rows .sub { margin-left: 4px; }
   .card-graph { margin-right: -38px; grid-template-columns: minmax(0, 1fr); }
   .card-graph .names { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }   /* one line that scrolls: the card stays low */
   .card-graph .chip { min-height: 36px; padding: 0 12px; border-radius: 18px; flex: none; }

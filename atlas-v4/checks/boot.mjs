@@ -74,6 +74,7 @@ async function graphWalk({ w, fetched }, snap) {
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], api = w.atlasApi, bad = [], ok = (is, what) => { if (!is) bad.push('graph: ' + what); };
   if (!api.graph || !fs.existsSync(path.join(dirOf(w), 'graph.v1.json'))) { ok(!fetched.includes('graph.v1.json'), 'no graph file, yet the page asks for one'); return bad; }
   const G = JSON.parse(fs.readFileSync(path.join(dirOf(w), 'graph.v1.json'))), H = G.nodes, deg = H.id.map(() => 0), seen = new Set();
+  H.id = H.id.map((x, k) => x || 'p:' + H.p[k]);
   for (const [a, b] of G.e) { deg[a]++; deg[b]++; }
   let lined = 0;
   ok(w.__first && !w.__first.includes('graph.v1.json'), 'the first visit fetched the graph');

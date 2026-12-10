@@ -7,8 +7,9 @@ something or opens the find field (src/graph.js), never on a first visit.
   version   "graph.v1"
   data      the hash of the atlas.v1.json it belongs to (the page passes over a graph made for other data)
   kinds     the node kinds, in the order nodes.k counts them
-  nodes     {id, name, k (its kind), n (works), p (its place in the data's phrases, or -1), also {node: [names]}}
-  m         for each work of the data, in its order: its nodes, strongest first (0 for none)
+  nodes     {id ("" for a phrase of the map), name, k (its kind), n (works), p (its place in the data's phrases, or -1), also {node: [names]}}
+  m         for each work of the data, in its order: its nodes, strongest first (0 for none); the things it names are
+            all there, of the phrases the first few
   e         [a, b, kind (0 together, 1 part, 2 kind-of), w in hundredths, n works]
   r         [from row, to row, kind], the kind's place in refs
   refs      the kinds of links between works
@@ -17,7 +18,7 @@ KINDS = ("concept", "org", "tool", "model", "method", "dataset", "standard", "ve
 PRIVATE_KINDS = ("project", "person")   # never on a public map
 EDGES = ("together", "part", "kind-of")
 REFS = ("cites", "links", "about", "same", "next")
-MENTIONS, TOGETHER = 40, 24   # at most this many nodes per work, and this many together-edges per node
+MENTIONS, TOGETHER = 10, 24   # the phrases kept per work (the map's data has them all), and the together-edges kept per node
 
 
 class NotPublic(SystemExit):
@@ -56,7 +57,8 @@ def compact(G, D, data_hash, public=True):
     m = [0] * len(I["id"])
     for i, xs in G["mentions"].items():
         if i in row:
-            m[row[i]] = [new[x] for x in xs if x in new][:MENTIONS] or 0
+            xs = [new[x] for x in xs if x in new]
+            m[row[i]] = [x for j, x in enumerate(xs) if j < MENTIONS or keep[x][2] < 0] or 0   # a thing that is no phrase is lit by these
     edges, per = {}, {}
     weight = lambda e: e.get("w", 0) * (1 + (e.get("n") or 0)) ** .5
     for e in sorted(G["edges"], key=lambda e: -weight(e)):
@@ -73,7 +75,7 @@ def compact(G, D, data_hash, public=True):
         edges.setdefault((a, b, k), [a, b, k, round(100 * e.get("w", 0)), e.get("n") or 0])
     refs = sorted({(row[a], row[b], REFS.index(k)) for a, b, k in G.get("refs") or [] if a in row and b in row and a != b and k in REFS})
     return {"version": "graph.v1", "data": data_hash, "kinds": list(KINDS), "refs": list(REFS),
-            "nodes": {"id": [n["id"] for _, n, _ in keep], "name": [n["name"] for _, n, _ in keep], "k": [KINDS.index(n["kind"]) for _, n, _ in keep],
+            "nodes": {"id": [n["id"] if p < 0 else "" for _, n, p in keep], "name": [n["name"] for _, n, _ in keep], "k": [KINDS.index(n["kind"]) for _, n, _ in keep],
                       "n": [n.get("n") or said[x] for x, n, _ in keep], "p": [p for _, _, p in keep],
                       "also": {str(k): n["also"] for k, (_, n, _) in enumerate(keep) if n.get("also")}},
             "m": m, "e": list(edges.values()), "r": [list(r) for r in refs]}

@@ -311,7 +311,7 @@ def page(js, d, raw, compass=False, pk=None, area=AREA, poster=True, shell=lambd
     `shell` that rewrites the markup before the fills."""
     meta = d["meta"]
     p = shell((HERE / "src" / "page.html").read_text())
-    p = part(p, "graph", graph)                        # the CSS of the connections, only on a map with a graph
+    p = part(p, "graph", graph or bool(area.get("preview")))   # the CSS of the connections (the Preview tab has its lists too)
     p = part(p, "preview", bool(area.get("preview")))  # the Preview tab, only on an area that asks for it
     esc = lambda t: escape(str(t), quote=True).replace("\u2011", "&#8209;").replace("&#x27;", "'")
     words, sides = span_words(d, area), area["sides"]

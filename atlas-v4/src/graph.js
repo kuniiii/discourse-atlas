@@ -29,8 +29,9 @@ function graphWant() {
 }
 function graphLoad(g) {
   const H = g.nodes, n = H.id.length, works = Array.from({ length: n }, () => []), adj = Array.from({ length: n }, () => new Map()), refs = new Map();
-  const nodes = H.id.map((id, i) => ({ i, id, name: H.name[i], kind: g.kinds[H.k[i]], n: H.n[i], t: H.p[i], also: H.also[i] || [] }));
+  const nodes = H.id.map((id, i) => ({ i, id: id || 'p:' + H.p[i], name: H.name[i], kind: g.kinds[H.k[i]], n: H.n[i], t: H.p[i], also: H.also[i] || [] }));
   g.m.forEach((xs, row) => { if (xs) for (const x of xs) works[x].push(row); });
+  for (const nd of nodes) if (nd.t >= 0) works[nd.i] = [...new Set([...works[nd.i], ...M.pitems.subarray(M.pn[nd.t], M.pn[nd.t + 1])])];   // a phrase's works are the map's own; of its mentions the file keeps the strongest
   for (const nd of nodes) nd.n = new Set(works[nd.i].map((r) => CA.workOf(M, r))).size;   // a paper and its preprint are one work
   const put = (a, b, w, c, rel) => { let L = adj[a].get(b); if (!L) adj[a].set(b, L = { o: b, w: 0, n: 0, rel: '' }); L.w = Math.max(L.w, w); L.n = Math.max(L.n, c); if (rel) L.rel = rel; };
   for (const [a, b, k, w, c] of g.e) {
@@ -57,13 +58,14 @@ function gLinks(nd) {
   if (!GX.links.has(nd.i)) GX.links.set(nd.i, [...GX.adj[nd.i].values()].map((L) => ({ ...L, s: Math.max(L.w, L.rel ? GREL : 0) * Math.sqrt(1 + L.n) })).sort((a, b) => b.s - a.s || a.o - b.o));
   return GX.links.get(nd.i);
 }
-/* one work that names both: the one where both stand highest among what it names, then the newest */
+/* one work that names both: of those where both stand high among what it names, the first in the page's own order (the
+   most upvoted, cited or viewed of its group, else the newest) */
 function gOne(a, b) {
   const B = new Set(GX.works[b]); let best = -1, bs = 1e9;
   for (const r of GX.works[a]) {
     if (!B.has(r)) continue;
-    const v = CA.workOf(M, r), l = GX.of[r], s = l.indexOf(a) + l.indexOf(b);
-    if (!IT.t[v] || s > bs || (s === bs && best >= 0 && M.DT[v] <= M.DT[best])) continue;
+    const v = CA.workOf(M, r), l = GX.of[r] || [], at = (x) => { const k = l.indexOf(x); return k < 0 ? 12 : k; }, x = at(a) + at(b), s = x < 2 ? 0 : x < 6 ? 1 : 2;
+    if (!IT.t[v] || s > bs || (s === bs && best >= 0 && byRank(v, best) >= 0)) continue;
     best = v; bs = s;
   }
   return best;
