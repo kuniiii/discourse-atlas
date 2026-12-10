@@ -69,6 +69,7 @@ under 20 (they sit in narrow places on a phone).
 | `page.groups` | named sets of items, `{key, label, match}` on item fields (a list means one of). They head the Filters list and shorten an address | one group per lens is added for each lens that has none. The sides need no group: an area need not list `research` and `builders` |
 | `page.dishes` | which of those groups head the Filters list; inside one, each source label is a row | the lens groups (any lens group left out comes last, for the items nothing above it holds) |
 | `page.rising` | `off` leaves out the places rising in the last months. Use it where sources start and stop in different months (an area of blogs). Where it is on, the places are the ones the MCP server calls rising (`atlas-v4/rising.py`): each source against its own past, a change larger than chance usually makes, on 15 new works or more; at most three, from different regions | on |
+| `page.preview` | `on`: the Preview tab (below). Never on a public map | `off` |
 | `page.private` | `true` for a page only its maker sees: the guard that stops local paths and private hosts in the data is off. Never publish such a page | `false` |
 | `page.url_prefixes` | link prefixes the data file stores once. Only saves space | `https://`, `http://` |
 | `names` | `{kind: code}` names places by their top phrases; `{kind: labels}` reads `labels/names-map.json` and `labels/names-currents.json` | `code` when the label files are missing |
@@ -94,6 +95,46 @@ Sizes: up to about 20,000 items; `lens` up to 12; page groups up to 30 in all.
 
 In the data (`export/atlas.v1.json`) `meta.page` holds all of this, worked out; `atlas-v4/area_words.py` is the code.
 Each entry of `groups` carries its `match`, so a check can recount the groups the page added by itself.
+
+## Previews: the text of an item on the page
+
+`page.preview: on` in an area's `area.yaml` gives the page a Preview tab, the first one and the one that is open at the
+start: pointing at a dot shows what the item says, clicking keeps it. It is for a map only its maker sees. **A public
+map never carries previews**: `build_area.py --site` and `scripts/launch/site_maps.py` stop when an area asks for
+them, and `build_site.py` stops when a built site holds any.
+
+The text comes from `RUN_DIR/preview/*.json`, written by whoever makes the area. Any number of files, any names
+(`00.json`, `chats.json`), any size; an item may be in only one of them. `build_area.py` sorts them into small files
+beside the page (`preview/0.json`, `preview/1.json`, ... 24 items each, in the order of the data), so the page loads a
+little at a time and only when a reader asks. An id the map does not hold is left out, with a count in the output.
+
+Each file is one object, `{item id: preview}`:
+
+```json
+{
+  "decisions:0192": {
+    "kind": "Decision",
+    "md": "We keep the **old layout** until the new one is measured.\n\n## Why\n\n- it reads well on a phone\n- nobody asked for a change\n\n> Try it on real data first.\n\n```\nmake atlas AREA=tiny\n```",
+    "meta": [["Project", "tiny atlas"], ["When", "3 Nov 2026, 14:20"], ["Where", "notes/layout.md"]],
+    "links": [["The page it is about", "https://example.org/layout"]]
+  },
+  "commits:88ab01c": {
+    "kind": "Commit",
+    "md": "Draw the borders first\n\nThe names are placed after them, so a name never sits on a line.",
+    "meta": [["Project", "tiny atlas"], ["Files", "3 changed, 41 lines in, 12 out"]]
+  }
+}
+```
+
+| key | what it is | when it is missing |
+|---|---|---|
+| `md` | the text itself, in simple Markdown: `#` headings, `-` and `1.` lists, `[links](https://...)`, `code` and fenced code, `>` quotes, bold, italic, tables, rules. Everything else is shown as it is written: HTML is never run. Leave out the title when it is the first line (the page shows it above). Up to about 60,000 characters; longer is cut with a line that says so | "No text is kept for this one." |
+| `kind` | what kind of thing, one or two words, a capital first | the lens's `one` ("commit") |
+| `meta` | pairs of label and value, plain text, shown in this order under the title. The date and the `ref` from items.jsonl are added by the page when no pair says them (labels `When`, `Where`) | the project, the date and the ref |
+| `links` | `[label, address]` pairs, shown after the text. Only `https://` and `http://` become links | none |
+
+What the item names, what it is connected to and its nearest neighbours come from the graph (`docs/GRAPH.md`) and the
+map itself, not from these files.
 
 ## What else comes out of RUN_DIR
 
