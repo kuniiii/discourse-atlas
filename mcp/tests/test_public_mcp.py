@@ -126,3 +126,30 @@ def test_the_ai_map_is_quick_small_and_right():
     assert out["nowhere"][0].startswith("Nothing on this map")
     assert "Fit: good" in out["on"][0].splitlines()[0]
     assert "(z of 2.5 or more)" in out["currents"][0]
+
+
+@pytest.mark.parametrize("area", ["ai-discourse", "hn", "hn-ml", "urbanism"])
+def test_every_tool_on_every_built_area(area):
+    folder = os.path.join(ROOT, "corpus" if area == "ai-discourse" else f"runs/{area}")
+    if not os.path.exists(os.path.join(folder, "map.json")) or (area == "ai-discourse" and not VECTORS):
+        pytest.skip("not built here")
+
+    async def steps(c):
+        got = {"areas": await ask(c, "areas"), "one": await ask(c, "areas", name=area)}
+        got["search"] = await ask(c, "search", query="what people say about housing and work", area=area)
+        got["currents"] = await ask(c, "currents", area=area)
+        got["topic"] = await ask(c, "currents", topic="energy", area=area)
+        place = got["one"][0].split("Regions: ", 1)[1].split(";", 1)[0].rsplit(" (", 1)[0].split(" ", 1)
+        got["place"] = await ask(c, "place", what=place[0], area=area)
+        got["by_name"] = await ask(c, "place", what=place[1], area=area)
+        got["odd"] = await ask(c, "place", what="zither tuning", area=area)
+        got["work"] = await ask(c, "work", id=first_ids(got["search"][0])[0], area=area)
+        got["since"] = await ask(c, "since", date="2026-11-25", area=area)
+        return got
+    got = talk(steps)
+    assert not [k for k, (t, e) in got.items() if e], got
+    for k, (t, _) in got.items():
+        assert len(t) < 9500, (k, len(t))
+        assert "Traceback" not in t and " nan" not in t, (k, t)
+    assert "what moves" in got["currents"][0] or "cannot carry trends" in got["currents"][0]
+    assert got["odd"][0].startswith("Nothing on this map")
