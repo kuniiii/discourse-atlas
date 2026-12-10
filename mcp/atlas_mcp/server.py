@@ -1,4 +1,4 @@
-"""The public server: seven tools over built atlases, on stdio.   python -m atlas_mcp"""
+"""The public server: eight tools over built atlases, on stdio.   python -m atlas_mcp"""
 import functools
 import logging
 import sys
@@ -11,6 +11,7 @@ from pydantic import Field
 
 from . import answer as Q
 from . import graph
+from . import rests
 
 READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 
@@ -20,7 +21,8 @@ time. The default area is the AI discourse: what AI builders talk about and wher
 
 Use: search for works on a question; currents for what rises or falls, or currents(topic=...) for one topic of your own
 counted over time; place for one region or current; work for one work in full; connections for what a thing, an idea or
-a work goes with, and how two of them connect; since for what is new; areas for what exists. Start with one or two
+a work goes with, and how two of them connect; foundations for what research on a question builds on (reading lists,
+related work); since for what is new; areas for what exists. Start with one or two
 calls and read the works before you conclude.
 
 Rules:
@@ -84,8 +86,12 @@ def register(server, look_first=None):
         """What is new since a date. For the AI discourse this includes the daily feed, which is newer than the map."""
         return Q.since(date, area, about, page)
 
+    def foundations(question: Annotated[str, Field(description="What the work is about, in a sentence or a paragraph: the more it says, the better.")], area: Area = None, page: Page = 1) -> str:
+        """What research on a question builds on: the works that the papers nearest to it cite, by their own reference lists, older works and ones the map does not hold included. Use it for related work, a reading list or where an idea comes from; use search for what is new."""
+        return rests.foundations(question, area, page)
+
     for fn, title in ((areas, "Which maps exist"), (search, "Search public works"), (currents, "What rises and falls"), (place, "One place on the map"),
-                      (work, "One public work"), (since, "What is new")):
+                      (work, "One public work"), (since, "What is new"), (foundations, "What research on it builds on")):
         tool(server, fn, fn.__name__, title)
     graph.register(server, tool, Area)
 
