@@ -413,6 +413,7 @@ function attribLook() {
   return o;
 }
 window.atlasSelfTest = async function () {
+  const linesWere = st.lines; st.lines = false;   // the older steps read the map without the lines of a graph (graph.js); their own steps, at the end, put them on
   const out = [], ok = (name, pass, detail) => { out.push({ name, pass: !!pass, detail }); };
   const okFx = (name, pass, detail) => { if (FX_OK) ok(name, pass, detail); };
   if (!FX_OK) ok('fixture out of date: checks/story.fixture.json was made for data ' + (FX.data || 'none') + ', this is ' + BUILD.data + ' (update its counts)', false, FX.made || '');
@@ -1432,7 +1433,7 @@ window.atlasSelfTest = async function () {
     commit({ where: null, what: null }, {});
   } else {
     ok('the graph loads', !!(await graphReady()), GX && GX.nodes.length);
-    const lines0 = st.lines, home = homeView(st.view.W, st.view.H); st.lines = true;
+    const home = homeView(st.view.W, st.view.H); st.lines = true;
     stopFly(); commit({ where: null, what: null }, {}); pick(-1); st.view = home; draw(); await frame2(); draw();
     ok('nothing picked: no lines', !st.gx);
     const most = GX.nodes.filter((x) => gLinks(x).length >= 3 && gPos(x)), tops = [...most.filter((x) => x.t >= 0).slice(0, 6), ...most.filter((x) => x.t < 0).slice(0, 6)];
@@ -1461,8 +1462,9 @@ window.atlasSelfTest = async function () {
     commit({ where: null, what: null }, {});
     const w = [...GX.refs.keys()].find((i) => !M.TW[i]);
     if (w != null) { st.view = clampV({ ...home, k: 3, cx: M.X[w], cy: M.Y[w] }); pick(w); draw(); await frame2(); draw(); ok('a pinned work has lines to the works it is linked with, and its card says which', !!st.gx && st.gx.pick && st.gx.ends.length > 0 && (AREA.preview || !!document.querySelector('.card-refs')), titleOf(w)); pick(-1); }
-    st.lines = lines0; stopFly(); commit({ where: null, what: null }, {}); st.view = home; draw(); await frame2();
+    stopFly(); commit({ where: null, what: null }, {}); st.view = home; draw(); await frame2();
   }
+  st.lines = linesWere;
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };

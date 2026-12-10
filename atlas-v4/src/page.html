@@ -489,6 +489,9 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .card-graph { display: grid; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); margin-right: -22px; }
 .card-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
 .card-refs[open] { flex-basis: 100%; }
+.card-names { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.card-names > .sub { flex: none; }
+.card-names .chips { min-width: 0; }
 .card-refs > summary { cursor: pointer; color: var(--ink); font-size: var(--fs-2); }
 .card-refs[open] { max-height: 236px; overflow-y: auto; overscroll-behavior: contain; }
 .card-refs p { margin: 6px 0 3px; }
@@ -530,7 +533,7 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .pv-text ul, .pv-text ol { padding-left: 1.35em; }
 .pv-text li { margin: 0 0 .35em; }
 .pv-text li > ul, .pv-text li > ol { margin: .35em 0 0; }
-.pv-text blockquote { padding-left: 1.1em; color: var(--muted-2); font-style: italic; }
+.pv-text blockquote { padding-left: 14px; border-left: 1px solid var(--muted); }
 .pv-text blockquote > :last-child { margin-bottom: 0; }
 .pv-text code { font-family: var(--font-mono); font-size: .86em; background: var(--surface-2); padding: .08em .3em; border-radius: 3px; }
 .pv-text pre { overflow-x: auto; padding: 10px 12px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; border-radius: 3px; }

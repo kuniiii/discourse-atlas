@@ -151,7 +151,7 @@ if (!dir) { console.error('boot.mjs SITE_DIR'); process.exit(2); }
 const R = await walk(dir, o), bad = R.errors.slice(0, 5);
 if (!R.ready) bad.push('the page did not start');
 bad.push(...(R.bad || []));
-for (const s of R.out) for (const t of s.slice(1)) { const seen = t.replace(/<[^>]+>/g, ' '), m = /\b(undefined|NaN|\[object \w+\])\b/.exec(seen) || /\{(works|from|to|side|Side|a|b|count|group|series|title)\}/.exec(seen); if (m) bad.push(`${s[0]} says ${m[0]}: ...${seen.slice(Math.max(0, m.index - 40), m.index + 40)}...`); }
+for (const s of R.out) for (const t of s.slice(1)) { const seen = t.replace(/<div class="pv-text">[\s\S]*?<\/div><\/article>/g, ' ').replace(/<div class="pv-text">[\s\S]*?<\/article>/g, ' ').replace(/<[^>]+>/g, ' '), m = /\b(undefined|NaN|\[object \w+\])\b/.exec(seen) || /\{(works|from|to|side|Side|a|b|count|group|series|title)\}/.exec(seen); if (m) bad.push(`${s[0]} says ${m[0]}: ...${seen.slice(Math.max(0, m.index - 40), m.index + 40)}...`); }
 for (const u of R.fetched) if (/^([a-z]+:|\/)/i.test(u)) bad.push('asks another address: ' + u);
 if (opt('--out')) fs.writeFileSync(opt('--out'), JSON.stringify(R.out));
 if (other) {

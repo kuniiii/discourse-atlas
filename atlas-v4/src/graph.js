@@ -157,7 +157,7 @@ function cardGraph(i) {
     rows = E('details', { class: 'card-refs' }, E('summary', { text: said }), G.map(([h, l]) => [E('p', { class: 'sub', text: h }), E('ul', { class: 'rows' }, l.slice(0, 6).map(refRow)), l.length > 6 ? E('p', { class: 'sub', text: 'and ' + (l.length - 6) + ' more' }) : null]));
     rows.addEventListener('toggle', () => placePin());
   }
-  return E('div', { class: 'card-graph' }, rows ? E('div', { class: 'card-row' }, rows, linesButton()) : null, chips);
+  return E('div', { class: 'card-graph' }, rows ? E('div', { class: 'card-row' }, rows, linesButton()) : null, chips ? E('div', { class: 'card-names' }, E('span', { class: 'sub', text: 'Names' }), chips) : null);
 }
 /* ---------- the find field: the named things (a phrase of the map is there already) ---------- */
 function graphFind() {
@@ -205,9 +205,9 @@ function gxLines(v, ops, drawn) {
     const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3], o = { ...e, sx: x, sy: y, ux, uy, on, show: false };
     let t1 = d;
     if (on && e.node != null) {
-      const nd = GX.nodes[e.node], L = nd.t >= 0 ? word(nd.t) : null;
-      if (L) { o.word = L; o.box = [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]; o.cx = x; o.cy = y; }
-      else { const S = o.S = gNameSprite(nd.name), hw = S.tw / 2 + 2; o.cx = Math.max(open[0] + hw, Math.min(open[2] - hw, x)); for (const dy of [0, 18, -18, 36, -36]) { o.cy = y + dy; o.box = [o.cx - hw, o.cy - 9, o.cx + hw, o.cy + 9]; if (!taken.some((b) => meets(o.box, b, 1)) && !obs.some((b) => meets(o.box, b, 0))) break; } }
+      const nd = GX.nodes[e.node], L = nd.t >= 0 ? word(nd.t) : null, whole = L && L.box.x >= open[0] - 8 && L.box.x + L.box.w <= open[2] + 8 && L.box.y >= open[1] - 4 && L.box.y + L.box.h <= open[3] + 6;
+      if (whole) { o.word = L; o.box = [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]; o.cx = x; o.cy = y; }
+      else { const S = o.S = gNameSprite(nd.name), hw = S.tw / 2 + 2; o.cx = Math.max(open[0] + hw, Math.min(open[2] - hw, x)); for (const dy of y < (open[1] + open[3]) / 2 ? [0, 18, -18, 36, 54] : [0, -18, 18, -36, -54]) { o.cy = y + dy; o.box = [o.cx - hw, o.cy - 9, o.cx + hw, o.cy + 9]; if (!taken.some((b) => meets(o.box, b, 1)) && !obs.some((b) => meets(o.box, b, 0))) break; } }
       t1 = d - boxExit((o.box[2] - o.box[0]) / 2 + 2, 10, ux, uy) * (Math.abs(o.cy - y) < 1 ? 1 : 0); o.show = true; taken.push(o.box);
       if (Math.abs(o.cy - y) >= 1) { t1 = d; o.dot = true; }
     } else if (on) t1 = d - (Math.max(2.2, dotRad(v.k) + 0.9) + 3);
