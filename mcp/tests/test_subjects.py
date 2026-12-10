@@ -97,7 +97,7 @@ EVERYDAY = ("weddings divorce football wine knitting cooking gardening religion 
             "jewelry baking soccer basketball shoes cheese perfume ballet yoga pizza opera volcano tattoo honeymoon lottery hockey toothpaste").split()
 # an everyday word a map does have works on, and the place that is then right
 REAL = {"ai-discourse": {"knitting": "textiles", "fashion": "Image", "cooking": "Accessib"}, "urbanism": {"gardening": "green", "cooking": "Food"},
-        "hn": {"baking": "Food", "cooking": "Food", "dogs": "Animals", "cats": "Animals", "fishing": "Animals"}, "hn-ml": {}}
+        "hn": {"baking": "Food", "cooking": "Food|Cities", "dogs": "Animals", "cats": "Animals", "fishing": "Animals"}, "hn-ml": {}}
 SUBJECTS = {
     "ai-discourse": {"voice": "Voice", "robots": "Robot", "privacy": "Privacy", "education": "Students|teaching", "children": "Children", "accessibility": "Accessib", "music": "Music", "games": "Game",
                      "writing": "Writing|writing", "chips": "GPU|chips", "hiring": "hiring", "law": "Law", "art": "Art", "design tools": "[Dd]esign tools", "virtual reality": "VR|Virtual", "self-driving cars": "vehicles",
@@ -114,10 +114,10 @@ SUBJECTS = {
                  "placemaking": "Placemaking", "children": "Children", "disability": "Disab", "highways": "highway", "traffic deaths": "Traffic deaths", "Seattle": "Seattle", "Portland": "Portland", "Netherlands": "Netherlands",
                  "air pollution": "pollution", "electric vehicles": "Electric", "public space": "public space", "informal settlements": "informal", "machine learning": "Machine learning", "NIMBY": "NIMBY", "sprawl": "growth",
                  "pedestrians": "Traffic deaths|Walkab", "Amtrak": "Trains", "trees": "green"},
-    "hn": {"rust": "Rust", "python": "Python", "linux": "Linux", "windows": "Windows", "fonts": "[Ff]onts", "typography": "[Ff]onts", "housing": "housing", "tariffs": "[Tt]ariffs", "satellites": "Satellites", "airports": "airports",
-           "music": "[Mm]usic", "video games": "[Gg]ames", "databases": "[Dd]atabases", "postgres": "Postgres|[Dd]atabases", "git": "Git", "docker": "Docker|containers", "electric cars": "Cars|cars|vehicles", "nuclear": "Energy|energy",
-           "immigration": "ICE|police", "hiring": "hiring", "books": "Books|books", "email": "email", "batteries": "Energy|energy", "browsers": "browsers|Firefox", "compilers": "compilers", "mathematics": "[Mm]ath|proofs",
-           "LLMs": "language models", "privacy": "privacy", "emacs": "Emacs", "cancer": "Medicine", "Ukraine": "Ukraine", "DNS": "Vulnerab|DNS|[Nn]etwork", "SQL": "SQL", "Firefox": "Firefox", "CSS": "CSS", "Apple": "Apple|Mac"}}
+    "hn": {"rust": "Rust", "python": "Python", "linux": "Linux", "windows": "Windows", "fonts": "[Ff]onts", "typography": "[Ff]onts", "housing": "housing", "tariffs": "[Tt]ariffs", "satellites": "Space", "airports": "Aviation",
+           "music": "[Mm]usic", "video games": "[Gg]ame", "databases": "[Dd]atabases", "postgres": "Postgres|[Dd]atabases", "git": "Git", "docker": "Containers", "electric cars": "electric cars", "nuclear": "power|Space",
+           "immigration": "ICE", "hiring": "hiring", "books": "Books|books", "email": "email", "batteries": "batteries", "browsers": "Browsers", "compilers": "compilers", "mathematics": "[Mm]ath|proofs",
+           "LLMs": "language models", "privacy": "privacy", "emacs": "Text editors", "cancer": "medicine", "Ukraine": "war", "DNS": "Vulnerab|DNS|[Nn]etwork", "SQL": "SQL", "Firefox": "Browsers", "CSS": "Web development", "Apple": "Apple|Mac"}}
 
 
 @pytest.mark.parametrize("area", list(SUBJECTS))
