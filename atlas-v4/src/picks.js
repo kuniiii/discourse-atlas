@@ -82,6 +82,7 @@ const PICKS = (() => {
     for (let i = 0; i < N; i++) {
       const s = SER[M.SE[i]].stream;
       SRCI[i] = s;
+      if (M.SG[i] != null && !ST[s].count) M.SG[i] = null;   // a number this kind of work has no words for (area.yaml words.lenses.count): not a count
       let g = null;
       if (ranked(s, 'series')) g = 'se' + M.SE[i];
       else if (ranked(s, 'group')) { const b = SHOWS.findIndex((k) => bit(k) != null && (M.MASK[i] & (1 << bit(k)))); if (b >= 0) g = 'pod' + b; }
