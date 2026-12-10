@@ -21,6 +21,7 @@ runs/<area>/ by default), never corpus/.
   check       recount the export's main numbers from the stage files, apart from the packer
   method      what made each output: config, inputs and outputs with sha256            method.json, export/method.json
   page        atlas-v4/build_area.py: the folder of files that opens as the map        site/
+  graph       graph.py: what the works name, what goes together, who cites or links to whom     graph.json
   atlas       all of them in that order (make atlas AREA=name); a stage whose inputs have not changed is skipped
 
 space, map, currents and export run the real area's scripts on this area (they read its config and write under its
@@ -615,10 +616,12 @@ READS = {
                ["../../atlas-v3/build.py", "area_names.py"]),
     "check": ([], ["export/atlas.v1.json", "map.json"], []),
     "method": ([], ["export/atlas.v1.json", "counts.json"], []),
+    "graph": (["graph"], ["items.jsonl", "phrases.json", "item_phrases.json", "raw/hn-text.jsonl", "raw/s2-refs/*", "work/passages.jsonl"],
+              ["graph.py", "graph_refs.py", "graph_names.py", "graph_names.txt", "graph_kinds.txt"]),
 }
 MAKES = {"normalise": "work/normalised.jsonl", "select": "items.jsonl", "text": "work/text.jsonl", "embed": "work/emb-{kind}.npy",
          "phrases": "phrases.json", "space": "work/space-{kind}-coral0.3.npy", "map": "map.json", "currents": "currents.json",
-         "export": "export/atlas.v1.json", "method": "method.json"}
+         "export": "export/atlas.v1.json", "method": "method.json", "graph": "graph.json"}
 
 
 def reads(stage):
@@ -669,6 +672,11 @@ def atlas():
             json.dump(stamps, open(path, "w"), indent=1)
         print(f"   {time.time() - t0:.0f} s", flush=True)
     print(f"atlas: {paths.NAME} is in {paths.rel(paths.out_dir())}")
+
+
+def graph():
+    """The graph of the map (docs/GRAPH.md). It reads what graph_fetch.py and passages.py kept, where they ran."""
+    _script("scripts/corpus/graph.py")
 
 
 def check():
@@ -732,10 +740,10 @@ def check():
 
 ORDER = ["normalise", "select", "text", "embed", "phrases", "space", "map", "currents", "export", "check", "method"]
 ATLAS = ["fetch", "normalise", "select", "text", "embed", "phrases", "space", "map", "currents", "brief", "names", "export",
-         "check", "method", "page"]
+         "check", "method", "graph", "page"]
 STAGES = {"fetch": fetch, "normalise": normalise, "select": select, "text": text, "embed": embed, "embed-fixture": embed_fixture,
           "phrases": phrases, "space": space, "map": map_, "currents": currents, "brief": brief, "names": names, "export": export,
-          "check": check, "method": method, "page": page, "atlas": atlas}
+          "check": check, "method": method, "graph": graph, "page": page, "atlas": atlas}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in STAGES:

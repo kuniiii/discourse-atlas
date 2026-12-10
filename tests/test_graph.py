@@ -1,0 +1,160 @@
+"""The graph of a map (docs/GRAPH.md): the names it finds, the nodes it joins, what goes together, who points to whom."""
+import gzip
+import json
+import os
+
+import pytest
+
+import graph
+import graph_names
+import graph_refs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+
+
+def names(text):
+    things = graph_names.load()[0]
+    return {things[i]["name"] for i, _, _ in graph_names.find("", text)}
+
+
+# ---------------- names ----------------
+@pytest.mark.parametrize("text, want", [
+    ("Porting 100k lines from TypeScript to Rust using Claude Code in a month", {"TypeScript", "Rust", "Claude Code"}),
+    ("claude-code, Claude code and Claude Code", {"Claude Code"}),
+    ("GPT-4o, GPT 4o and GPT4o", {"GPT-4o"}),
+    ("Postgres is PostgreSQL", {"Postgres"}),
+    ("Cursor, the editor with an AI agent", {"Cursor"}),
+    ("Pointing at small targets with a mouse Cursor", set()),
+    ("The notion of a tool", set()), ("A Notion of Place", set()), ("Notes in Notion and Obsidian", {"Notion", "Obsidian"}),
+    ("Rewriting it in Go, then in Rust", {"Golang", "Rust"}), ("Go to the source", set()),
+    ("A C++ compiler and C# bindings", {"C++", "C#"}),
+    ("Taylor Swift sues", set()), ("Swift 6 and SwiftUI", {"Swift", "SwiftUI"}),
+    ("Claude Shannon's theory", set()), ("The Amazon rainforest", set()), ("Amazon Bedrock", {"Amazon Bedrock"}),
+    ("Meta-analysis of 40 studies", set()), ("Meta lays off 10%", {"Meta"}),
+    ("ReAct agents", {"ReAct prompting"}), ("a React app", {"React"}),
+    ("ICE agents raid a warehouse", {"ICE"}), ("ICE cars are cheaper than EVs", set()),
+    ("see https://openai.com/blog", set()),
+])
+def test_names(text, want):
+    assert names(text) == want
+
+
+def test_every_name_has_a_kind_and_a_stable_id():
+    things, _, _ = graph_names.load()
+    assert len(things) > 1500
+    assert all(t["kind"] in graph_names.KINDS for t in things.values())
+    assert len({t["id"] for t in things.values()}) == len(things)
+    assert graph_names.slug("C++") != graph_names.slug("C#")
+
+
+# ---------------- a small map ----------------
+def small(tmp_path):
+    items, ip = [], {}
+    for k in range(60):
+        pair = k % 3 == 0
+        items.append({"id": f"a:{k}", "key": f"a:{k}", "lens": "posts", "date": "2026-01", "month": "2026-01", "url": f"https://example.org/post/{k}", "title": f"Post {chr(97 + k // 26)}{chr(97 + k % 26)} {'on Obsidian' if pair else 'of the garden'}",
+                      "text": ("Linked notes in a vault. " if pair else "Something else, about gardens. ") + ("Our sponsor is Cloudflare, the best of all sponsors." if k < 10 else "")})
+        ip[f"a:{k}"] = ["linked note", "note"] if pair else ["garden"]
+    items[1]["text"] += " See https://example.org/post/7/ for more."
+    items.append({"id": "n:1", "key": "n:1", "lens": "news", "date": "2026-02", "month": "2026-02", "url": "https://news.ycombinator.com/item?id=1", "ext_url": "https://www.example.org/post/7", "title": "Somebody's post about gardens", "text": ""})
+    ph = [{"key": k, "display": k + "s", "type": "topic", "keep": True, "df": n} for k, n in (("linked note", 20), ("note", 20), ("garden", 40))]
+    for name, v in (("phrases.json", {"phrases": ph}), ("item_phrases.json", ip)):
+        (tmp_path / name).write_text(json.dumps(v))
+    (tmp_path / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in items))
+    return items
+
+
+def test_a_small_graph(tmp_path):
+    items = small(tmp_path)
+    g = graph.build(items, str(tmp_path))
+    by = {n["name"]: k for k, n in enumerate(g["nodes"])}
+    assert g["version"] == "graph.v1" and set(g) == {"version", "nodes", "mentions", "edges", "refs", "meta"}
+    assert "Cloudflare" not in by                       # only in a line ten posts share
+    assert g["nodes"][by["Obsidian"]]["kind"] == "tool" and g["nodes"][by["Obsidian"]]["n"] == 20
+    assert g["mentions"]["a:0"][0] == by["Obsidian"]       # the title's name first
+    joined = {frozenset((e["a"], e["b"])) for e in g["edges"] if e["kind"] == "together"}
+    assert frozenset((by["Obsidian"], by["linked notes"])) in joined
+    assert frozenset((by["notes"], by["linked notes"])) not in joined      # one name is inside the other
+    assert not any(by["gardens"] in p and by["Obsidian"] in p for p in joined)
+    assert ["a:1", "a:7", "links"] in g["refs"] and ["n:1", "a:7", "links"] in g["refs"]
+    ids = {r["id"] for r in items}
+    assert all(i in ids and all(0 <= k < len(g["nodes"]) for k in v) for i, v in g["mentions"].items())
+    assert not {n["kind"] for n in g["nodes"]} - {*graph_names.KINDS, "concept"}
+
+
+def test_the_same_twice(tmp_path):
+    items = small(tmp_path)
+    a, b = (json.dumps(graph.build(items, str(tmp_path))) for _ in range(2))
+    assert a == b
+
+
+def test_spellings_of_one_idea():
+    ph = [{"key": k, "df": n} for k, n in (("fine tuning", 9), ("finetuning", 3), ("visualization", 8), ("visualisation", 2), ("llm", 50), ("large language model", 20))]
+    T = {str(k): ("", "We study Large Language Models (LLMs) here.", "", "", "") for k in range(6)}
+    group, short = graph.ideas(ph, T, [])
+    assert short == {"llm": "large language model"}
+    assert group["finetuning"] == "fine tuning" and group["visualisation"] == "visualization" and group["large language model"] == "llm"
+
+
+# ---------------- references ----------------
+@pytest.mark.parametrize("a, b", [
+    ("https://www.arxiv.org/pdf/2501.01234v2.pdf", "http://arxiv.org/abs/2501.01234"),
+    ("https://dl.acm.org/doi/abs/10.1145/3746059.3747635", "https://doi.org/10.1145/3746059.3747635"),
+    ("https://youtu.be/abcdefghijk", "https://www.youtube.com/watch?v=abcdefghijk&t=4s"),
+    ("https://Example.org/a/index.html", "http://www.example.org/a/"),
+    ("https://example.org/a?utm_source=x#y", "https://example.org/a"),
+])
+def test_one_address(a, b):
+    assert graph_refs.address(a) == graph_refs.address(b)
+
+
+def test_addresses_that_differ():
+    assert graph_refs.address("https://news.ycombinator.com/item?id=1") != graph_refs.address("https://news.ycombinator.com/item?id=2")
+    assert graph_refs.address("https://example.org/a/very-long...") is None
+    assert graph_refs.address("not an address") is None
+
+
+def test_papers_cite_papers(tmp_path):
+    items = [{"id": "p:1", "lens": "papers", "date": "2026", "title": "A study of one thing and its effects", "url": "https://doi.org/10.1145/1.1"},
+             {"id": "p:2", "lens": "papers", "date": "2025", "title": "An older study of the very same thing", "url": "https://doi.org/10.1145/2.2"},
+             {"id": "p:3", "lens": "papers", "date": "2025", "title": "Something that has only an arXiv number", "url": "https://arxiv.org/abs/2501.01234"}]
+    refs = [{"DOI": "10.1145/2.2"}, {"unstructured": "Doe. 2025. Something that has only an arXiv number. arXiv:2501.01234"}, {"DOI": "10.1145/9.9"}]
+    with gzip.open(tmp_path / "crossref-x.json.gz", "wb") as f:
+        f.write(json.dumps({"message": {"items": [{"DOI": "10.1145/1.1", "reference": refs}]}}).encode())
+    out, _ = graph_refs.cites(items, str(tmp_path))
+    assert sorted(out) == [("p:1", "p:2", "cites"), ("p:1", "p:3", "cites")]
+
+
+def test_a_paper_and_its_preprint_cite_once():
+    items = [{"id": "R1", "lens": "research", "date": "2026", "title": "The paper that came out", "url": "https://doi.org/10.1/a", "twin": "A1"},
+             {"id": "A1", "lens": "research", "date": "2025", "title": "The paper that came out", "url": "https://arxiv.org/abs/2501.00001", "twin_of": "R1"}]
+    assert graph_refs.all_refs(items, {}, None, None) == [["A1", "R1", "same"]]
+
+
+def test_company_and_its_story():
+    items = [{"id": "Y1", "lens": "yc", "date": "2026", "title": "Acme Bots", "source_label": "YC X25", "url": "https://www.ycombinator.com/companies/acme", "ext_url": "https://acme.dev/"},
+             {"id": "H1", "lens": "news", "date": "2026", "title": "Launch HN: Acme Bots (YC X25) – robots", "url": "https://news.ycombinator.com/item?id=1"},
+             {"id": "H2", "lens": "news", "date": "2026", "title": "How we did it", "url": "https://news.ycombinator.com/item?id=2", "ext_url": "https://blog.acme.dev/how"},
+             {"id": "H3", "lens": "news", "date": "2026", "title": "Launch HN: Acme Bots (YC W22) – another", "url": "https://news.ycombinator.com/item?id=3"}]
+    assert sorted(graph_refs.companies(items)) == [("H1", "Y1", "about"), ("H2", "Y1", "about")]
+
+
+# ---------------- the maps on this machine ----------------
+BUILT = [p for p in ("runs/hn/graph.json", "runs/hn-ml/graph.json", "runs/tools-for-thought/graph.json", "runs/ai-discourse-graph/graph.json") if os.path.exists(os.path.join(ROOT, p))]
+
+
+@pytest.mark.parametrize("path", BUILT)
+def test_a_built_graph(path):
+    with open(os.path.join(ROOT, path)) as f:
+        g = json.load(f)
+    folder = "corpus" if "ai-discourse" in path else os.path.dirname(path)
+    with open(os.path.join(ROOT, folder, "items.jsonl")) as f:
+        ids = {json.loads(l)["id"] for l in f}
+    N = len(g["nodes"])
+    assert set(g["mentions"]) <= ids and {x for e in g["refs"] for x in e[:2]} <= ids
+    assert all(0 <= k < N for v in g["mentions"].values() for k in v)
+    assert all(0 <= e["a"] < N and 0 <= e["b"] < N and e["a"] != e["b"] and 0 < e["w"] <= 1 for e in g["edges"])
+    assert len({n["id"] for n in g["nodes"]}) == N
+    assert "person" not in {n["kind"] for n in g["nodes"]} and "project" not in {n["kind"] for n in g["nodes"]}
+    assert len({tuple(e[:2]) for e in g["refs"]}) == len(g["refs"])

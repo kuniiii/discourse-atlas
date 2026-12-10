@@ -57,7 +57,7 @@ NO_SPOKEN_TEXT ?=
 SPACE = space-gemma-rich-full-coral0.3.npy
 CORPUS_FLAGS = $(if $(ALLOW_MISSING_RAW),--allow-missing-raw) $(if $(NO_SPOKEN_TEXT),--no-spoken-text)
 
-.PHONY: atlas names poster-check segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
+.PHONY: atlas graph names poster-check segments update place demo fetch enrich build corpus phrases embed space map stranded currents page check parity serve test browser-check export paid launch-check
 
 fetch:
 	$(PY) scripts/corpus/fetch_history.py hn
@@ -157,6 +157,10 @@ launch-check:
 THREADS ?= 5
 export THREADS
 export OMP_NUM_THREADS ?= $(THREADS)
+# the graph of a built area (docs/GRAPH.md); any area, the AI one too
+graph:
+	$(CAP) $(PY) scripts/corpus/graph.py --area $(AREA)
+
 atlas:
 ifeq ($(AREA),ai-discourse)
 	$(error make atlas is for another area (make atlas AREA=hn); this area builds with make build)
