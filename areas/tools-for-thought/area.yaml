@@ -1,0 +1,188 @@
+# Tools for thought: new ways to think, write and program with computers, from the people and labs who make them and
+# from research on the same things.
+#   .venv/bin/python -I areas/tools-for-thought/collect.py pages, then search, papers and stories (once; needs the network)
+#   make atlas AREA=tools-for-thought
+area: tools-for-thought
+title: Tools for Thought Atlas
+
+window: {start: 2018-01-01, end: 2026-12-09}
+
+fetch:
+  user_agent: "discourse-atlas/0.5"
+
+lenses: [papers, posts, stories]
+sides:
+  research: {label: Researchers, lenses: [papers]}
+  builders: {label: Labs and makers, lenses: [posts, stories]}
+
+topic:
+  question: Is this about new ways to think, write, read, draw or program with a computer?
+  rule: all
+
+sources:
+  # Sites whose feed is nearly all on the subject. `drop_titles` leaves out the posts that are not; where a person writes
+  # about many things, a pattern that begins with (?!...) keeps the posts that are on the subject and drops the rest.
+  - id: feeds
+    kind: feed
+    lens: posts
+    max_text: 1500
+    series: event
+    feeds:
+      # labs, and groups of people
+      - {name: Ink & Switch, url: "https://www.inkandswitch.com/index.xml"}
+      - name: GitHub Next
+        url: "https://githubnext.com/rss.xml"
+        drop_titles: [agentic, autoloop, "^crane", "^canary", lean squad, repo assist, repo mind, loader with, loading states, new site, limit what agents, agent skill, token efficiency,
+          local inference, gooo, universe 20, evergreen, continuous ai, traffic lights, webview, "f#", productivity assessment, how we evaluate, "^pdd", codeql, testpilot, automated repository,
+          improving code suggestions, power of ai into your, weighted task, proud of, automation aligns, factory mindset, "agency is the", start your day, changing inputs, copilot for \*your]
+      - name: tldraw
+        url: "https://tldraw.dev/rss.xml"
+        drop_titles: ["sdk \\d", release notes, "raise[ds]", license, seed, "what's new in", green dots, "^how (jam|mobbin|clickup|padlet|vidsy|aries|honeycomb|endless|canary)", trash, isrecord, bounding boxes, upcoming re-launch, race condition]
+      - {name: Folk Computer, url: "https://folkcomputer.substack.com/feed", cut_text: ["We.ve published the Folk Computer newsletter for \\w+ \\d{4}\\W*", "Read the \\w+ (\\d{4} )?Folk (Computer )?newsletter", "We.d (really )?love for you.*?Sponsors\\W*", "Funding has been.*?helps a lot\\W*", "Sponsor Folk on GitHub( Sponsors)?", "Summary from \\w+:", "Want to come by.*$", "RSVP .*$", "We.ll be set up at.*?hello\\W*", "The \\w+ newsletter talks about.*?including:", "Some highlights:", "Want to see the latest.*$", "Read the \\w+ \\d{4} newsletter"], drop_titles: ["^\\w+ 20\\d\\d notes$"]}
+      - {name: Rhizome, url: "https://rhizomerd.substack.com/feed", drop_titles: [tech scene]}
+      - {name: Malleable Systems, url: "https://malleable.systems/blog/index.xml"}
+      - {name: Future of Coding, url: "https://omny.fm/shows/future-of-coding/playlists/podcast.rss", cut_text: ["Support us on Patreon.*$", "See omnystudio.*$", "You can find the transcript.*?transcript", "Transcript provided.*$"], drop_titles: [community survey, underfunded, formal methods, basic developer, logic. relational]}
+      - name: Metamuse
+        url: "https://allume.com/podcast.rss"
+        cut_text: ["Discuss this episode in the Muse community", "Follow @MuseAppHQ on Twitter", "Show notes"]
+        drop_titles: ["// (hiring|pricing|leadership|support|brand|trademarks|small giants|calm|remote work|personal brand|product launches|cities|filmmaking|storytelling|career|messaging|progress|privacy|business of|community|planning|authentic|onboarding|partnership|media empires|leaving|listener|social media|narrative|platforms|product decisions|build in public|thinking in prob|learning from games|retrospective|end and)"]
+      - {name: localfirst.fm, url: "https://www.localfirst.fm/feed.xml", cut_text: ["Mentioned in podcast.*$", "Links: Website.*$", "Thank you to .*? for supporting.*$"]}
+      - {name: Automerge, url: "https://automerge.org/index.xml", drop_titles: [commitmas]}
+      - {name: Loro, url: "https://loro.dev/blog.xml"}
+      - name: marimo
+        url: "https://marimo.io/api/rss"
+        drop_titles: [newsletter, "^(how|why) ", docker, cloud, skypilot, storage, pycharm, gpu, joining, "inc\\.$", "\\d\\.\\d", hackathon, coreweave, launch week, grid flex, deploying, marimohub, pixi, vs code, "^announcing molab", github]
+      - {name: Darklang, url: "https://blog.darklang.com/rss/", drop_titles: [release, sponsoring, tablecloth, rescript]}
+      - {name: Obsidian, url: "https://obsidian.md/feed.xml", drop_titles: ["^(?!.*(json canvas|importer|free your notes|live preview|save the web|future of obsidian plugins))"]}
+      - {name: Instadeq, url: "https://instadeq.com/blog/rss.xml", drop_titles: [elixir]}
+      - {name: The Future of Text, url: "https://thefutureoftext.org/feed/", pages: 2, drop_titles: ["^(?!.*(thinking instrument|symposium|spatial|text in xr|edge of mind|deeper issues|before & after))"]}
+      - {name: Zettelkasten.de, url: "https://zettelkasten.de/feed.atom", drop_titles: [podcast, hindu]}
+      # people
+      - name: Maggie Appleton
+        url: "https://maggieappleton.com/rss.xml"
+        drop_titles: ["^(january|february|march|april|may|june|july|august|september|october|november|december) 20\\d\\d$", baby, human. the first, humanity's last, deepseek, exam answers, unbaited, smidgeons, leaving elicit, joining ought,
+          vestibular, narrative non-fiction, undermining, policy advisor, memoriam, proteins, harvest, meat, gift, dirt, frequently asked, react, gatsby, vue, javascript, jsx, rust, xstate, graphql, css, es2019, jamstack, cypress, apis, databases,
+          babel, compilers, immutable, greensock, cookies, git mist, aws, shelfish, fruitful, data unions, digital anthropology, natureculture, paleolithic, neologisms, keyboards, glittering, writing club, william morris, misconceptions,
+          what app is, hyper, illustration books, synecdoche, ipad and, cookie, narcissus, opening essays, dark forest, history of cyborgs, design engineers, speculative design, neo-cartesian, tracking humanity, epistemic disclosure]
+      - {name: Linus Lee, url: "https://thesephist.com/index.xml", drop_titles: [joining, flame, books that stood, going indie, quotes on my, radio city, role models, alive, wallpaper, epistemic, legacy]}
+      - {name: Geoffrey Litt, url: "https://www.geoffreylitt.com/feed.xml", drop_titles: [seven books, pie doesn]}
+      - {name: Amelia Wattenberger, url: "https://wattenberger.com/rss.xml"}
+      - {name: Szymon Kaliski, url: "https://szymonkaliski.com/feed.xml", drop_titles: ["^q\\d", "^end of 20", at replit, monome, residency, static site, plotter, hhtwm, hhann, "^mntn", "^crln", volume-brush]}
+      - {name: Alexander Obenauer, url: "https://alexanderobenauer.com/assets/feed/rss.xml", drop_titles: [wrote a book, need for art, new course, "^2023"]}
+      - {name: Gordon Brander, url: "https://newsletter.squishy.computer/feed", drop_titles: ["^(?!.*(theory-building|flexible schemas|folding context|specify it|log-level|agents are actors))"]}
+      - {name: Jonathan Edwards, url: "https://alarmingdevelopment.org/?feed=rss2", pages: 6, drop_titles: [podcast interview, covid, "^tfw", vanish, crazy ones, interrupted, major revisions, stifling]}
+      - {name: Tomas Petricek, url: "https://tomasp.net/rss.xml", drop_titles: [urban planning]}
+      - {name: Konrad Hinsen, url: "https://blog.khinsen.net/feeds/all.rss.xml", drop_titles: ["^(?!.*(notebook|explorable|malleab|pharo|emacs|digital garden|literate|knowledge|convivial|explaining|branching|mastodon client))"]}
+      - {name: Kartik Agaram, url: "https://akkartik.name/feed"}
+      - {name: Bret Victor, url: "https://worrydream.com/feed.xml", drop_titles: [bio and, new website, preview images, website updated, links to archives]}
+      - {name: Omar Rizwan, url: "https://omar.website/posts/index.xml"}
+      - {name: Matthew Weidner, url: "https://mattweidner.com/feed.xml"}
+      - {name: Kinopio, url: "https://kinopio.club/blog/feed.xml", drop_titles: ["^(?!.*(json canvas|bending connections|paint|tilt cards|zoom|box snapping|inbox cards|linked space|diary|personal homepage|journal your|present research|track your media|presentation mode|source code public|private space))"]}
+      - {name: Stefan Lesser, url: "https://stefanlesser.substack.com/feed", drop_titles: [feeling lost, short parable]}
+      - {name: Samuel Arbesman, url: "https://arbesman.substack.com/feed", drop_titles: ["^(?!.*(software|computing|magic of code|people's computer|machines))"]}
+      - {name: Boris Smus, url: "https://smus.com/atom.xml", drop_titles: ["^(?!.*(alloy|supernote|handwriting|frictionless capture|invention\\.?cards|zwicky|invention cards|triz))"]}
+      - {name: Nicky Case, url: "https://ncase.me/feed.xml", drop_titles: ["^(?!.*(nutshell|how to expla))"]}
+      - {name: Red Blob Games, url: "https://www.redblobgames.com/blog/posts.xml", drop_titles: ["^(?!.*(draggable|interactive|flash|page animations|hexagon spiral|differential heur))"]}
+      - {name: Sam Rose, url: "https://samwho.dev/rss.xml", drop_titles: ["^2025$", dogs]}
+      - {name: Distill, url: "https://distill.pub/rss.xml", drop_titles: ["^(?!.*(interactive articles|activation atlas|building blocks of interp|grand tour|gaussian proc))"]}
+      - {name: Brown PLT, url: "https://blog.brownplt.org/feed.xml", drop_titles: ["^(?!.*(diagram|documents|spatial sem|planning notations|expressions, resp))"]}
+      - {name: Adam Wiggins, url: "https://adamwiggins.com/feed.rss", drop_titles: ["^(?!.*(why sync|muse retro|making computers|our tools|our work|attention|local-first|feed for one|firehose$))"]}
+      - {name: Lea Verou, url: "https://lea.verou.me/feed.xml", drop_titles: ["^(?!.*(mavo|live coding|eigensolutions|minimalist affordances|don.t show|categorization|user effort))"]}
+      - {name: Jamie Brandon, url: "https://www.scattered-thoughts.net/rss.xml", drop_titles: ["^(?!.*(interactive lang|^the shape of data|no strings|zest: notation))"]}
+      - {name: Jimmy Miller, url: "https://jimmyhmiller.com/feed.xml", drop_titles: ["^(?!.*(visualizer|own your tools|building an editor|aesthetic elements|discovery coding|card driven|someone else's theory|easy to use|computer revolution|change our languages|space between programs|isn.t thinking|legibility|part of cognition))"]}
+      - {name: Kevin Lynagh, url: "https://kevinlynagh.com/feed.xml", drop_titles: [kicad, deterministic agent]}
+      - {name: Jon Udell, url: "https://blog.jonudell.net/feed/", drop_titles: ["^(?!.*(xmlui|research instrument|memory searchable|diagrams))"]}
+      - {name: Decker, url: "https://beyondloom.com/blog/rss.xml", drop_titles: ["^(?!.*(decker|wigglypaint|sketchpad|life of lil|user story))"]}
+      - {name: Steph Ango, url: "https://stephango.com/feed.xml", drop_titles: ["^(?!.*(file over app|evergreen notes|camera for ideas|bicycle for|photoshop for|use obsidian|digital paper|great tools|to-dos|concise expl|self-guarant))"]}
+      - {name: Luke Wroblewski, url: "https://www.lukew.com/ff/rss.xml", drop_titles: ["^(?!.*(user interfaces|many views|playground|walls of text|building blocks|your ai tools))"]}
+      - {name: Julian Lehr, url: "https://julian.digital/feed/", drop_titles: ["^(?!.*(conversational|defaults|calendars))"]}
+      - {name: Spencer Chang, url: "https://spencer.place/rss.xml", drop_titles: ["^(?!.*(\\[ti-|tiny internets|can hold|can touch|touching computers|shrines|alive internet|disposable making))"]}
+      - {name: Lu Wilson, url: "https://todepond.com/feed/index.xml", drop_titles: ["^(?!.*(cellpond|arroost|definition of .live cod|dynamicland|natural code|^tadi web$|my wikiblogarden$|^better computing|parsing and|draw a table|screenpond)).*$", "how arroost", "power in", "^arroost$"]}
+      - {name: Steve Krouse, url: "https://stevekrouse.com/rss.xml", drop_titles: ["^(?!.*(end-programmer|whole code|alan kay|next big thing|visual history|hilltop|comprehensible|leaky|legacy code|code's death|phoenix|copying all|api we forgot))"]}
+      - {name: Kyle Mathews, url: "https://bricolage.io/rss.xml", drop_titles: ["^(?!.*(local.?first|crdt|situated|apps after|protocols os))"]}
+      - {name: Seph Gentle, url: "https://josephg.com/blog/rss/", drop_titles: ["^(?!.*(crdt|data that changes|bits flow))"]}
+      - {name: Michael Nielsen, url: "https://cognitivemedium.com/feed.xml", drop_titles: ["^(?!.*(spaced repetition|oracles))"]}
+  - id: archives                # single posts and project pages the feeds no longer hold (pages.yaml)
+    kind: frozen_jsonl
+    lens: posts
+    path: runs/tools-for-thought/raw/pages.jsonl
+    label_from: label
+    series: event
+  - id: hn                      # Hacker News (stories.yaml)
+    kind: frozen_jsonl
+    lens: stories
+    path: runs/tools-for-thought/raw/stories.jsonl
+    label: Hacker News
+    series: line
+  - id: papers                  # conferences and arXiv (papers.yaml)
+    kind: frozen_jsonl
+    lens: papers
+    path: runs/tools-for-thought/raw/papers.jsonl
+    label_from: label
+    series: event
+
+# a story is placed by its title, its own text and its first comments, where they are on disk; no comment is ever shown
+text: {fields: [title, text], hn_text: true, max_chars: 1100}
+
+embed: {kind: gemma}
+
+phrases:
+  kind: noun_phrases
+  max_words: 3
+  min_items: 5
+  min_items_single: 8
+  max_share: 0.12
+  general_share: 0.3
+  stop_words: notable significant critical strong diverse complex theoretical empirical practical systematic thematic
+  drop: [Show HN, Ask HN, semi-structured interviews, in-depth interviews, formative study, user study, user studies, lab study, participants, qualitative, thematic analysis, perspective, context, outcomes, implications, design implications, mechanisms, dimensions,
+    implementation, understanding, dynamics, importance, attention, characteristics, transcript, email, application, increase, reduction, author, hypothesis, case study, case studies, findings, future work, trade-offs, long-term, state-of-the-art, real-world, evaluation, Figma, percent, episode, newsletter, post, blog, month, week, podcast, listener, guest, website, links, link, Patreon, privacy information, YouTube, conversation, Hosted, episode, Jimmy, Alex, Dan, Claude AI, p.m, Dispatch, Human edit, Twitter, sponsor, sponsors, Lu, Steve, Ivan, Jimmy Miller, Ivan Reese, Conf, readers, reader, video, talk, talks, demo, notes on, Discord, Mastodon, Bluesky, Peter, Geoffrey, people, way, things,
+    Adam, Mark, James, Ada, Mirror, Jimmy Miller Projects, Advent Talks, Advent Talks GitHub, cave painter, digital manipu, hidden properties, modern visual effects, Miscellaneous writing, Dear Zettlers, Metamuse episode, Resources section, Contents Introduction, quotes, mine,
+    interviews, interview, baseline, job, bonus, witness, adjacent topics, collective activity, Collective digest, Matrix room, lives, fall, effectiveness, engagement, stage, effective, proposal, researcher, researchers, practitioners, general, sponsors, community, topic, collection, Conf, Strange Loop]
+
+currents:
+  min_items: 5
+  max_items: 400
+  min_shared: 3
+  npmi: 0.1
+  resolution: 2.0
+  runs: 10
+  consensus: 0.6
+  min_phrases: 4
+  voters: {}
+
+map:
+  umap2: {n_neighbors: 25, min_dist: 0.08, metric: cosine, seed: 42}
+  umap10: {n_components: 10, n_neighbors: 25, min_dist: 0.0, metric: cosine, seed: 42}
+  grouping: {kind: ward, levels: {region: 10, cluster: 40}}
+
+names: {kind: code}
+
+page:
+  rising: off     # the sites and the papers start in different months, so a place's share of the new pieces says little
+  words:
+    title: Tools for Thought Atlas
+    opening: "{works} pieces of work on new ways to think, write and program with computers, on one map."
+    description: "A map of {works} papers, posts and Hacker News stories about tools for thought, {from} to {to}."
+    item: [piece, pieces]
+    lenses:
+      papers: {head: Papers, one: paper, many: papers}
+      posts: {head: Labs and people, one: post, many: posts}
+      stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
+    sides:
+      research: {name: Researchers}
+      builders: {name: Labs and makers, what: "blogs, podcasts, project pages, Hacker News"}
+    about: "Posts, podcast episodes and project pages from 62 labs and people who make new ways to think, write, read, draw and program with computers, such as Ink & Switch, Dynamicland, GitHub Next and Maggie Appleton; Hacker News stories on the same subjects; and research papers, most of them from CHI, UIST, VL/HCC, Creativity & Cognition and arXiv. The side called Labs and makers holds the posts and the Hacker News stories. Pieces on the same subject sit together."
+    sources: "62 labs and people, 12 conferences and journals, arXiv, and Hacker News"
+    sample: end-user programming
+    method:
+      - "The papers of 2018 to 2024 are the ones Semantic Scholar has for a list of words. Most of those since 2025 come from the Discourse Atlas, which holds only papers about AI. So the newer papers lean to AI more than the field does."
+      - "A site’s feed often reaches back only a few years, so the sites start in different years. A subject can then seem to grow because a site that writes about it came in, so this map does not list the places that are rising."
+      - "Some blogs cover many subjects: from those, only the posts on this subject are here. Val Town’s blog closes itself to programs and Observable’s did not answer, so neither is here as a site; Hacker News stories about them are."
+      - "A paper or a story came in by its words, and some that were about something else were then taken out by hand."
+  groups:
+    - {key: research, label: Research papers, match: {lens: papers}}
+    - {key: builders, label: "Posts and Hacker News stories", match: {lens: [posts, stories]}}
+    - {key: posts, label: Labs and people, match: {lens: posts}}
+    - {key: stories, label: Hacker News stories, match: {lens: stories}}
+  dishes: [posts, research, stories]
+  url_prefixes: ["https://doi.org/", "https://news.ycombinator.com/item?id="]

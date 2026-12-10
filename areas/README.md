@@ -20,10 +20,11 @@ The area the public map is built from.
 - `exclude_orgs.example.txt`: the template of the exclusion list. Copy it to `exclude_orgs.local.txt` (gitignored);
   it may stay empty. `scripts/corpus/build_corpus.py` stops when the copy is missing.
 
-## hn, hn-ml and urbanism
+## hn, hn-ml, urbanism and tools-for-thought
 
-Three more areas, made with the generic stages (`make atlas AREA=hn`): Hacker News alone, Hacker News on AI with the
-papers of three machine learning conferences, and writing about cities. Each is an `area.yaml` and, under `labels/`,
+Four more areas, made with the generic stages (`make atlas AREA=hn`): Hacker News alone, Hacker News on AI with the
+papers of three machine learning conferences, writing about cities, and new ways to think, write and program with
+computers (its `collect.py` fetches the papers, the stories and some single pages first). Each is an `area.yaml` and, under `labels/`,
 `names.json`: the names of its regions and places, with some works of each (`anchors`) so that a name follows its
 works when the map is made again. Their outputs go to `runs/<area>/`, which is not committed.
 

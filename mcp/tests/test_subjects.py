@@ -97,7 +97,7 @@ EVERYDAY = ("weddings divorce football wine knitting cooking gardening religion 
             "jewelry baking soccer basketball shoes cheese perfume ballet yoga pizza opera volcano tattoo honeymoon lottery hockey toothpaste").split()
 # an everyday word a map does have works on, and the place that is then right
 REAL = {"ai-discourse": {"knitting": "textiles", "fashion": "Image", "cooking": "Accessib"}, "urbanism": {"gardening": "green", "cooking": "Food"},
-        "hn": {"baking": "Food", "cooking": "Food|Cities", "dogs": "Animals", "cats": "Animals", "fishing": "Animals"}, "hn-ml": {}}
+        "hn": {"baking": "Food", "cooking": "Food|Cities", "dogs": "Animals", "cats": "Animals", "fishing": "Animals"}, "hn-ml": {}, "tools-for-thought": {}}
 SUBJECTS = {
     "ai-discourse": {"voice": "Voice", "robots": "Robot", "privacy": "Privacy", "education": "Students|teaching", "children": "Children", "accessibility": "Accessib", "music": "Music", "games": "Game",
                      "writing": "Writing|writing", "chips": "GPU|chips", "hiring": "hiring", "law": "Law", "art": "Art", "design tools": "[Dd]esign tools", "virtual reality": "VR|Virtual", "self-driving cars": "vehicles",
@@ -117,7 +117,12 @@ SUBJECTS = {
     "hn": {"rust": "Rust", "python": "Python", "linux": "Linux", "windows": "Windows", "fonts": "[Ff]onts", "typography": "[Ff]onts", "housing": "housing", "tariffs": "[Tt]ariffs", "satellites": "Space", "airports": "Aviation",
            "music": "[Mm]usic", "video games": "[Gg]ame", "databases": "[Dd]atabases", "postgres": "Postgres|[Dd]atabases", "git": "Git", "docker": "Containers", "electric cars": "electric cars", "nuclear": "power|Space",
            "immigration": "ICE", "hiring": "hiring", "books": "Books|books", "email": "email", "batteries": "batteries", "browsers": "Browsers", "compilers": "compilers", "mathematics": "[Mm]ath|proofs",
-           "LLMs": "language models", "privacy": "privacy", "emacs": "Text editors", "cancer": "medicine", "Ukraine": "war", "DNS": "Vulnerab|DNS|[Nn]etwork", "SQL": "SQL", "Firefox": "Browsers", "CSS": "Web development", "Apple": "Apple|Mac"}}
+           "LLMs": "language models", "privacy": "privacy", "emacs": "Text editors", "cancer": "medicine", "Ukraine": "war", "DNS": "Vulnerab|DNS|[Nn]etwork", "SQL": "SQL", "Firefox": "Browsers", "CSS": "Web development", "Apple": "Apple|Mac"},
+    "tools-for-thought": {"spreadsheets": "Spreadsheet", "notebooks": "notebooks", "local-first": "Local-first", "CRDT": "CRDT", "version control": "Version control", "visual programming": "Visual", "live coding": "[Ll]ive",
+                          "Smalltalk": "live programming", "literate programming": "Literate", "Emacs": "editors", "vibe coding": "vibe", "Copilot": "Coding assistants", "malleable software": "Malleable", "web automation": "automation",
+                          "operating system": "operating system", "HyperCard": "HyperCard", "whiteboards": "Whiteboards", "Excalidraw": "Whiteboards", "ink": "ink", "handwriting": "Handwriting|ink", "Dynamicland": "Dynamicland",
+                          "creativity support tools": "reativity", "Zettelkasten": "Zettelkasten", "spaced repetition": "repetition", "Obsidian": "Obsidian", "mind maps": "mind maps", "browser tabs": "browsers", "hypertext": "hypertext",
+                          "agents": "agents", "language models": "language models", "creative writing": "Writing", "knowledge workers": "Knowledge work", "interactive articles": "Interactive"}}
 
 
 @pytest.mark.parametrize("area", list(SUBJECTS))

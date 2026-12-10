@@ -240,6 +240,7 @@ what the page reads. The areas here:
 |---|---|---|
 | `hn` | Hacker News, every subject: stories at 150 points or more since January 2025 | `hn` |
 | `hn-ml` | Hacker News stories about AI with papers of NeurIPS 2025, ICLR 2026 and ICML 2026 | `proceedings`, `pmlr`, `frozen_jsonl` |
+| `tools-for-thought` | labs and people who make new ways to think, write and program with computers, with research papers and Hacker News stories on the same subjects | `feed`, `frozen_jsonl` |
 | `urbanism` | fifteen journals about cities, with blogs and Hacker News stories on the same subjects | `journals`, `feed`, `hn` |
 | `examples/tiny` | made-up writing about cycling, to try the pipeline offline | `frozen_jsonl` |
 

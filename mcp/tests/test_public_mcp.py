@@ -128,7 +128,7 @@ def test_the_ai_map_is_quick_small_and_right():
     assert "(z of 2.5 or more)" in out["currents"][0]
 
 
-@pytest.mark.parametrize("area", ["ai-discourse", "hn", "hn-ml", "urbanism"])
+@pytest.mark.parametrize("area", ["ai-discourse", "hn", "hn-ml", "urbanism", "tools-for-thought"])
 def test_every_tool_on_every_built_area(area):
     folder = os.path.join(ROOT, "corpus" if area == "ai-discourse" else f"runs/{area}")
     if not os.path.exists(os.path.join(folder, "map.json")) or (area == "ai-discourse" and not VECTORS):
