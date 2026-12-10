@@ -333,7 +333,7 @@ function pixCount(rgb, tol) {   // GPU pixels within tol of a colour, in the ope
 /* the story: the region "Design, creativity and generative images", "designers", the box that holds
    most of its designers, Back, Forward, a time lens */
 const STORY = { region: 0, phrase: 'designer', box: [0.545, 0.68, 0.645, 0.78] };
-const histWait = async () => { await wait(90); await frame2(); };
+const histWait = async () => { await wait(250); await frame2(); };
 function rowOf(lit) { findEl.value = lit[0] === 'p' ? phDisp(+lit.slice(2)) : ''; openList(); return shownRows.findIndex((e) => e.lit === lit); }
 window.atlasStory = async function () {
   const T = VKEY.get(STORY.phrase), steps = [], put = (name) => { draw(); steps.push({ step: name, title: focusTitle(st.focus), n: fStats().n, key: focusKey(st.focus), ask: !!st.ask, offer: !!st.offer, treat: st.treat.map((t) => t.of + ':' + t.kind), tag: st.fscene && st.fscene.tag ? st.fscene.tag.sub : '' }); };
@@ -558,7 +558,7 @@ window.atlasSelfTest = async function () {
     ok('a place link opens the place: its picks come first, 3 to 5 with a reason each, as picks.v1.json has them, and the long list waits behind one button', focusKey(st.focus) === key[0] + key.slice(2) + '|' && rows.length >= 3 && rows.length <= 5 && rows.every((li, k) => li.querySelector('.pick-why').textContent === PK.places[key].picks[k].reason && li.dataset.id === PK.places[key].picks[k].id) && head.nextElementSibling === sec && !!$('fx-all') && !$('fx-items'), [key, rows.length]);
     $('fx-all').click(); await frame2();
     ok('“All N works” opens the long list', !!$('fx-items') && $('fx-items').children.length === 8);
-    const kA = focusKey(st.focus); window.atlasDo.back(); await frame2(); const backOk = isEmpty(st.focus) && !!$('entry'); goHist(1); await frame2();
+    const kA = focusKey(st.focus); window.atlasDo.back(); await histWait(); const backOk = isEmpty(st.focus) && !!$('entry'); goHist(1); await histWait();
     ok('Back from a place returns to the start; Forward to the place', backOk && focusKey(st.focus) === kA, [backOk, focusKey(st.focus)]);
     // live picks for a set that is not a place: a box, the same rule; still after the window moves
     commit({ where: { k: 'b', B: [0.44, 0.44, 0.56, 0.56], how: 'drawn' }, what: null }, {}); await frame2();
@@ -566,11 +566,11 @@ window.atlasSelfTest = async function () {
     setWindow([NM - 6, LASTM]); await frame2(); const b2 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join(); setWindow([0, LASTM]);
     ok('a box gets live picks by the same rule (picks.js), and they stay still when the window moves', b1.split(',').length >= 3 && b1 === b2, b1);
     stopFly(); st.view = homeView(st.view.W, st.view.H);   // the starts are the whole map's
-    st.entry = 'c'; commit({ where: null, what: null }, {}); await frame2();
+    commit({ where: null, what: null }, {}); await histWait(); st.entry = 'c'; renderPanel(); await frame2();   // the commit first: the browser's history must not keep this start
     const six = document.querySelectorAll('#entry .entry-six li').length; st.entry = 'b'; renderPanel(); const old = !$('entry') && !!$('fx-view-list'); st.entry = 'a'; renderPanel(); const fa = document.querySelectorAll('#entry .finding').length; st.entry = ENTRY_DEF; renderPanel();
     st.entry = 'e'; renderPanel(); const fe = !!$('entry') && $('entry').dataset.entry === 'e'; st.entry = ENTRY_DEF; renderPanel();
     ok('the four entries of the Focus tab for the comparison: b (the whole map, the default), e (echoes), a (findings), c (six places by signal)', ENTRY_DEF === 'b' && !$('entry') && !!$('fx-view-list') && fe && fa === 3 && six === 6 && old, [six, old, fa, fe]);
-    commit({ where: null, what: null }, { fromHist: true });
+    commit({ where: null, what: null }, { fromHist: true }); writeHash();   // the address in the browser's history drops the start the comparison above left in it
     { // a place opened from the start on About: Back returns to the start there, not to an empty Focus tab
       setTab('about', true); renderPanel(); await frame2();
       const door = document.querySelector('#entry[data-entry="start"] .placelink'); let r = ['no place link on the start'];
