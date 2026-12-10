@@ -15,7 +15,8 @@ needs no source names in code. An adapter reads files only; the fetch stage (fet
                  (v306), `date`; `cap` papers are drawn from it.
   journals       papers by ISSN from Crossref: `journals`, a list of {name, issn}. Only papers whose publisher gives
                  Crossref the abstract come in.
-  feed           RSS or Atom: `feeds`, a list of {name, url, pages}.
+  feed           RSS or Atom: `feeds`, a list of {name, url, pages}; `drop_titles` leaves entries out, and `cut_text` takes
+                 what a site puts under every entry out of its text (both are lists of patterns).
 
 A record: id, title, date (YYYY-MM or YYYY-MM-DD) and label; and, where the source has them, url, text, signal (a
 number: points, citations), ref (a line that says where to look), project, key (a stable key, else the item's id).
@@ -172,7 +173,8 @@ def feed(src):
                 if not k or k in seen or not r["title"] or not r["date"] or skip.search(r["title"]):
                     continue
                 seen.add(k)
-                yield {**{x: r[x] for x in ("title", "url", "date")}, "text": r["text"][:int(src.get("max_text", 1500))],
+                text = re.sub("|".join(fd.get("cut_text") or ["(?!)"]), " ", r["text"], flags=re.I | re.S)
+                yield {**{x: r[x] for x in ("title", "url", "date")}, "text": text[:int(src.get("max_text", 1500))],
                        "id": f"{slug(fd['name'])}-{hashlib.sha256(k.encode()).hexdigest()[:10]}", "label": fd["name"]}
 
 
