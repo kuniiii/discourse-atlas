@@ -34,7 +34,7 @@ if (BUILD.public) $('jig-link').hidden = true;   // a public build reads no jig 
 glc.setAttribute('aria-label', 'Map of ' + int(MT.works) + ' works in ' + REG.length + ' regions. ' + (touchy() ? 'Drag to pan, pinch to zoom, tap a dot to pin its work.' : 'Drag to pan, scroll to zoom, Shift and drag to draw a box.'));
 sizeCanvas();
 st.xOk = true;   // every module is in: the X may read them
-st.tab = 'about';   // a visit starts on About: what this is, how to use it, three works to open. An address that names a focus, a work or a filter opens Focus (applyHash)
+st.tab = AREA.preview ? 'preview' : 'about';   // a visit starts on About: what this is, how to use it, three works to open. An address that names a focus, a work or a filter opens Focus (applyHash)
 if (location.hash && location.hash.length > 2) applyHash(location.hash, true);
 st.loadKey = focusKey(st.focus); st.loadJig = st.jig; st.loadDebug = st.debug;
 st.staticEntry = $('entry') ? $('entry').textContent : '';   // build.py's start, for the self test to compare
@@ -82,8 +82,8 @@ document.querySelector('.topbar .name').addEventListener('click', (e) => {
   e.preventDefault();
   if (st.picked >= 0) pick(-1);
   if (LP.on) setTool('pan');
-  if (!isEmpty(st.focus)) commit({ where: null, what: null }, { tab: 'about' });
-  if (st.tab !== 'about') setTab('about', true);
+  if (!isEmpty(st.focus)) commit({ where: null, what: null }, { tab: AREA.preview ? 'preview' : 'about' });
+  { const start = AREA.preview ? 'preview' : 'about'; if (st.tab !== start) setTab(start, true); }
   if (st.sheet !== 1) setSheet(1);
   renderPanel(); $('scroll').scrollTop = 0; scheduleHash();
   fitHome();
@@ -117,5 +117,7 @@ window.atlasApi = {
   /* the find list as a visitor sees it for a query: [{ kind, id (a work) or lit, label }] in order */
   find(q) { findEl.value = q; openList(); const r = shownRows.map((e) => ({ kind: e.kind, id: e.work != null ? M.ID[e.work] : null, lit: e.lit || null, label: e.label() })); closeList(); findEl.value = ''; return r; },
   picks: (key) => picksOf(focusFromKey(key, 'api')).map((p) => ({ id: M.ID[p.i], source: p.source, reason: p.reason })), coreSources,
+  /* the graph, for the checks: in when it has loaded; a node by its id or name */
+  graph: { ready: () => graphReady().then((g) => !!g), ids: () => (GX ? GX.nodes.map((x) => x.id) : []), open: (id) => { const nd = GX && (GX.byId.get(id) || GX.nodes.find((x) => x.name === id)); if (nd) openNode(nd); return !!nd; }, lines: (on) => { if (on != null) setLines(on); return st.gx && st.lines ? st.gx.ends.map((o) => ({ to: o.node != null ? GX.nodes[o.node].id : M.ID[o.i], on: o.on, named: !!(o.show || o.box) })) : []; } },
   view: () => ({ ...st.view }), slot: () => compassSlot, asked: () => st.compassAsked || '',
 };

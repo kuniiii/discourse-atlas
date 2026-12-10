@@ -5,20 +5,21 @@
    Exports: renderPanel, viewSoon, setTab, paintTabs, setPanelOpen, setSheet, sheetMark, relayout, timeOn, timeLabel, winShort, lensWords, showAbout. */
 const panelEl = $('panel'), scrollEl = $('scroll');
 function setTab(t, quiet) {
-  t = ['focus', 'about', 'sources'].concat(COMPASS ? ['compass'] : []).includes(t) ? t : 'focus';
+  t = ['focus', 'about', 'sources'].concat(COMPASS ? ['compass'] : [], AREA.preview ? ['preview'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   if (!quiet) { if (!st.panel) setPanelOpen(true); renderPanel(); scheduleHash(); }
 }
 /* a phone: a tap on a tab while the sheet stands at its lowest stop brings it up. Only the visitor's own tap on the
    sheet does that: a tab that changes for another reason (a focus opened on the map, a question asked) leaves the sheet where it is */
-for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => { if (st.sheetMin) setSheet(1); setTab(b.dataset.tab); scrollEl.scrollTop = 0; });
+for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => { if (st.sheetMin) setSheet(1); setTab(b.dataset.tab); scrollEl.scrollTop = b.dataset.tab === 'preview' ? HOOK.scroll() : 0; });
 function paintTabs() { $('tab-focus-n').textContent = isEmpty(st.focus) ? '' : fmtW(fStats().n); }
 function renderPanel(keepScroll) {
   const scroll = scrollEl.scrollTop, parts = [];
   paintTabs();
   if (st.tab === 'compass') parts.push(renderCompass());
   else if (st.tab === 'about') parts.push(...aboutParts());
+  else if (st.tab === 'preview') parts.push(...HOOK.parts());
   else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('panel')));   // the Filters tab: the sources list
   else parts.push(...renderFocus());
   if (phone()) {
@@ -32,7 +33,8 @@ function renderPanel(keepScroll) {
       /*{maker*/AREA.maker ? E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies') : /*maker}*/AREA.made_by ? E('p', { class: 'foot-maker', text: 'Made by ' + AREA.made_by }) : null));
   }
   scrollEl.replaceChildren(...parts);
-  if (keepScroll) scrollEl.scrollTop = scroll;
+  if (st.tab === 'preview') scrollEl.scrollTop = HOOK.scroll();
+  else if (keepScroll) scrollEl.scrollTop = scroll;
   paintX();
   const pc = $('fx-count');
   trace('panel', st.tab + (st.picked >= 0 ? ' + card ' + M.ID[st.picked] : '') + ': ' + ($('fx-title') ? $('fx-title').textContent + ', ' : '') + (pc ? pc.textContent.replace(/\s+/g, ' ').trim() : ''), 'renderPanel');
@@ -178,7 +180,7 @@ const KIND = { r: 'Region', c: 'Place', b: 'Box', n: 'A work and its ' + NEIGH_K
 function kicker(f) {
   const wh = f.where, wt = f.what;
   if (isEmpty(f)) return 'The whole map';
-  const whatK = wt ? (wt.k === 'k' ? 'Theme' : wt.k === 'x' ? (wt.cmp ? 'Asked' : 'Set') : wt.cmp ? 'Compass term' : 'Phrase') : '';
+  const whatK = wt ? (wt.k === 'e' ? cap1(kindWord(gNodeOf(f) || {})) : wt.k === 'k' ? 'Theme' : wt.k === 'x' ? (wt.cmp ? 'Asked' : 'Set') : wt.cmp ? 'Compass term' : 'Phrase') : '';
   if (wh && wt) return (wh.k === 'b' ? 'Box' : wh.k === 'n' ? 'Near a work' : wh.k === 'r' ? 'Region' : 'Place') + ' and ' + (whatK === 'Phrase' || whatK === 'Compass term' ? 'phrase' : whatK.toLowerCase());
   return wh ? KIND[wh.k] : whatK;   // how the focus was made stays in the trace (atlasWhy), not on the page
 }
@@ -206,10 +208,10 @@ function findingParts(f, S) {
   const btn = (text, id, fn, on) => E('button', { class: 'btn', type: 'button', id, text, 'aria-pressed': on ? 'true' : null, onclick: fn });
   if (!S.n) out.push('No works here' + (timeOn() && !weighted() ? ' in ' + timeLabel() : '') + (lensOn() ? ' from ' + srcWords() : '') + '.');
   if (wh && wt && S.nAll) {
-    const el = elsewhere(f), q = '“' + whatName(wt, 30) + '”';
-    if (wh.k === 'b') out.push(fmtW(S.n) + ' of the box’s ' + fmtW(fCount({ where: wh, what: null }).n) + ' works say ' + q + '; ' + fmtW(el.n) + ' more say it elsewhere.');
-    else if (el.n) out.push(fmtW(el.n) + ' more say ' + q + ' elsewhere (' + el.top.map(([r, n]) => CA.clip(REG[r].name, 17) + ' ' + fmtW(n)).join(', ') + ').');
-    else out.push('No other work says ' + q + (filtWords() ? ' with ' + filtWords() : '') + '.');
+    const el = elsewhere(f), q = said(wt, 30), say = wt.k === 'e' ? 'name ' : 'say ';
+    if (wh.k === 'b') out.push(fmtW(S.n) + ' of the box’s ' + fmtW(fCount({ where: wh, what: null }).n) + ' works ' + say + q + '; ' + fmtW(el.n) + ' more ' + say + 'it elsewhere.');
+    else if (el.n) out.push(fmtW(el.n) + ' more ' + say + q + ' elsewhere (' + el.top.map(([r, n]) => CA.clip(REG[r].name, 17) + ' ' + fmtW(n)).join(', ') + ').');
+    else out.push('No other work ' + say.slice(0, -1) + 's ' + q + (filtWords() ? ' with ' + filtWords() : '') + '.');
   }
   if (timeOn() && !weighted() && !isEmpty(f) && S.nAll) out.push(int(S.n) + ' of the ' + int(S.nAll) + ' appeared in ' + winText(st.win) + '.');
   if (!isEmpty(f) && !(lensOn() && (S.mapShare === 0 || S.mapShare === 1))) out.push(leanText(S));
@@ -268,6 +270,7 @@ const placeMid = (() => { let o = null; return (reg) => {
 let viewKey = '', viewT = 0;
 /* the map moved: once it rests 250 ms, the Focus tab says the new view (only while it shows the view) */
 function viewSoon() {
+  if (HOOK.view) HOOK.view();
   if (st.tab !== 'focus' || !isEmpty(st.focus) || (!phone() && !st.panel) || compassStatus() || st.ask) return;
   if (focusKey(viewF()) === viewKey) return;
   clearTimeout(viewT);
@@ -333,6 +336,7 @@ function renderFocus() {
   /* the picks first, above the fold, before any count; then the numbers */
   const picks = isEmpty(f) && !lensOn() ? null : picksSection(f);   // under a sources filter the whole map has picks too
   if (picks) secs.push(picks);
+  const links = connectedSection(f), inPlaces = placesOfSection(f);   // a map with a graph (graph.js)
   const stats = picks ? E('section', { class: 'sec', id: 'fx-stats' }) : head;
   if (wh && wh.k === 's') stats.append(spotLine(wh));
   if (wh && wh.k === 'n') stats.append(E('ul', { class: 'items' }, itemRow(wh.i)), E('p', { class: 'sub', text: 'The work and its ' + NEIGH_K + ' nearest works on the map.' }));
@@ -341,9 +345,12 @@ function renderFocus() {
   if (F.out.length) stats.append(E('div', { class: 'fx-find', id: 'fx-find' }, F.out.map((t) => E('span', { text: t }))));
   if (F.acts.length) stats.append(E('div', { class: 'fx-acts' }, F.acts));
   if (isEmpty(f) && !lensOn()) stats.append(E('p', { class: 'small', text: touchy() ? 'Tap a place, a word or a dot to see it here.' : 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag). The panel then shows that one focus, in this same layout.' }));
+  if (picks && links) secs.push(links);
   if (stats !== head) secs.push(stats);
+  if (!picks && links) secs.push(links);
+  if (inPlaces) secs.push(inPlaces);
   if (f.what && f.what.cmp && cx.on && cx.res) secs.push(ringsSection());
-  if (!isEmpty(f)) {
+  if (!isEmpty(f) && !links) {   // beside what it is connected to, a second list of phrases says the same thing again
     const ph = phrasesOf(f, 6);
     secs.push(E('section', { class: 'sec', id: 'fx-phrases' }, E('h3', { text: 'Phrases that set it apart' }),
       ph.length ? E('div', { class: 'chips', id: 'fx-ph' }, ph.map((p) => E('button', { class: 'chip', type: 'button', title: 'In ' + fmtW(p.c) + ' of these works. ' + (touchy() ? 'Tap' : 'Click') + ' to narrow to this phrase.', onclick: () => setWhat({ k: 'p', t: p.t, how: 'panel' }) }, phDisp(p.t), E('b', { text: fmtW(p.c) })))) : E('p', { class: 'empty', text: 'No phrase stands out here.' }),
@@ -442,6 +449,7 @@ function aboutParts() {
         E('span', { text: 'A box' }), E('span', { class: 'k' }, ...kbd('Shift', 'Drag', 'or', 'B')),
         E('span', { text: 'Find' }), E('span', { class: 'k' }, ...kbd(...FIND_KEY.split('+').map((k) => (k === 'Ctrl' ? 'Ctrl' : k)))),
         E('span', { text: 'Back out one step' }), E('span', { class: 'k' }, ...kbd('Esc')),
+        ...(AREA.preview ? [E('span', { text: 'The next in view, when one is kept' }), E('span', { class: 'k' }, ...kbd('←', '→'))] : []),
         E('span', { class: 'h', text: 'Time' }),
         E('span', { text: 'Step the range' }), E('span', { class: 'k' }, ...kbd(',', '.')),
         E('span', { text: 'Play' }), E('span', { class: 'k' }, ...kbd('P'))),

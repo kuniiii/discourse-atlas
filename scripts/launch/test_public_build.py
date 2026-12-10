@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for the public build and its scan.   python3 -m unittest scripts/launch/test_public_build.py"""
-import contextlib, hashlib, io, json, pathlib, re, shutil, sys, tempfile, unittest
+import contextlib, hashlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -337,6 +337,113 @@ class TestOldName(unittest.TestCase):
             self.assertEqual(run(pathlib.Path(t), body="<p>Back to Discourse Atlas. About AI: the Discourse Atlas.</p>")[0], 0)
 
 
+class TestPreviews(unittest.TestCase):
+    """The text of an area's items beside its page (atlas-v4/build_area.py previews): a private map's only."""
+
+    def setUp(self):
+        self.B = build_site.importlib.util.spec_from_file_location("build_area", HERE.parents[1] / "atlas-v4" / "build_area.py")
+        m = build_site.importlib.util.module_from_spec(self.B)
+        self.B.loader.exec_module(m)
+        self.m, self.tmp = m, tempfile.TemporaryDirectory()
+        self.made, self.out = pathlib.Path(self.tmp.name) / "run", pathlib.Path(self.tmp.name) / "out"
+        (self.made / "preview").mkdir(parents=True)
+        self.D = {"items": {"id": [f"a:{k}" for k in range(50)]}}
+        (self.made / "preview" / "one.json").write_text(json.dumps({"a:0": {"md": "x", "kind": "Commit", "meta": [["Project", 1]], "other": 1}, "gone:1": {"md": "y"}}))
+        (self.made / "preview" / "two.json").write_text(json.dumps({"a:30": {"md": "line\n" * 20_000}}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def make(self, page, site=False):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.m.previews({"page": page}, self.D, self.made, self.out, site)
+
+    def test_the_public_site_refuses(self):
+        for page, site in (({"preview": True, "private": True}, True), ({"preview": True}, False), ({"preview": "on"}, True), ({"preview": True, "private": False}, False)):
+            with self.assertRaises(SystemExit):
+                self.make(page, site)
+            self.assertFalse((self.out / "preview").exists())
+
+    def test_off_leaves_none_behind(self):
+        (self.out / "preview").mkdir(parents=True)
+        (self.out / "preview" / "0.json").write_text("{}")
+        for page in ({"private": True}, {"private": True, "preview": False}, {}):
+            self.assertIsNone(self.make(page))
+            self.assertFalse((self.out / "preview").exists())
+
+    def test_small_files_in_the_order_of_the_data(self):
+        self.assertEqual(self.make({"preview": True, "private": True}), {"per": 24, "files": 3})
+        files = {f.name: json.loads(f.read_text()) for f in (self.out / "preview").iterdir()}
+        self.assertEqual({n: list(d) for n, d in files.items()}, {"0.json": ["a:0"], "1.json": ["a:30"], "2.json": []})
+        self.assertEqual(files["0.json"]["a:0"], {"kind": "Commit", "md": "x", "meta": [["Project", "1"]]})
+        self.assertLess(len(files["1.json"]["a:30"]["md"]), 60_200)
+        self.assertIn("Only its first part", files["1.json"]["a:30"]["md"])
+
+    def test_the_markdown_comes_out_as_text(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("no node")
+        r = subprocess.run([node, str(HERE.parents[1] / "atlas-v4" / "checks" / "markdown.mjs")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class TestGraph(unittest.TestCase):
+    """The page's copy of the graph (atlas-v4/graph_file.py)."""
+
+    def setUp(self):
+        s = build_site.importlib.util.spec_from_file_location("graph_file", HERE.parents[1] / "atlas-v4" / "graph_file.py")
+        self.m = build_site.importlib.util.module_from_spec(s)
+        s.loader.exec_module(self.m)
+        self.D = {"items": {"id": ["a", "b", "c"]}, "vocab": [["coding agent", "coding agents"], ["sensemaking", ""]]}
+        self.G = {"version": "graph.v1", "nodes": [
+            {"id": "c:coding-agent", "kind": "concept", "name": "coding agents", "key": "coding agent", "n": 3},
+            {"id": "e:once", "kind": "tool", "name": "Once", "n": 1},                  # in one work: left out
+            {"id": "e:odd", "kind": "colour", "name": "Odd", "n": 9},                  # a kind the page does not know
+            {"id": "e:claude-code", "kind": "tool", "name": "Claude Code", "also": ["claude-code"], "n": 2}],
+            "mentions": {"a": [3, 0], "b": [2, 0, 1, 3], "gone": [0]},
+            "edges": [{"a": 3, "b": 0, "kind": "together", "w": 0.5, "n": 2}, {"a": 0, "b": 3, "kind": "kind-of", "w": 1, "n": 0}, {"a": 1, "b": 0, "kind": "together", "w": 1, "n": 1}],
+            "refs": [["a", "b", "cites"], ["a", "gone", "links"], ["a", "a", "same"], ["b", "a", "unknown"]]}
+
+    def test_what_the_page_gets(self):
+        g = self.m.compact(self.G, self.D, "hash")
+        self.assertEqual(g["nodes"]["id"], ["c:coding-agent", "e:claude-code"])
+        self.assertEqual(g["nodes"]["p"], [0, -1])
+        self.assertEqual(g["nodes"]["also"], {"1": ["claude-code"]})
+        self.assertEqual(g["m"], [[1, 0], [0, 1], 0])
+        self.assertEqual(sorted(g["e"]), [[0, 1, 0, 50, 2], [0, 1, 2, 100, 0]])
+        self.assertEqual(g["r"], [[0, 1, 0]])
+        self.assertEqual(g["data"], "hash")
+
+    def test_no_person_or_project_in_public(self):
+        for kind in ("person", "project"):
+            self.G["nodes"][3]["kind"] = kind
+            with self.assertRaises(SystemExit):
+                self.m.compact(self.G, self.D, "hash")
+        self.assertIn("e:claude-code", self.m.compact(self.G, self.D, "hash", public=False)["nodes"]["id"])   # a project, on a private map
+
+    def test_the_sample_of_the_contract(self):
+        G = json.loads((HERE.parents[1] / "docs" / "graph.sample.json").read_text())
+        D = {"items": {"id": list(G["mentions"])}, "vocab": [[n["key"], n["name"]] for n in G["nodes"] if n.get("key")]}
+        g = self.m.compact(G, D, "hash")
+        self.assertEqual(len(g["r"]), 3)
+        self.assertTrue(g["e"])
+
+    def test_the_site_carries_it_under_a_hashed_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            js = JS_CLEAN.replace('"test":false,', '"test":false,"graph":true,').replace("})();", "const g = () => fetch('graph.v1.json');\n})();")
+            v4 = fake_v4(root, js)
+            self.assertTrue(any("graph.v1.json" in x for x in build_site.stale_parts(v4)))    # on the page, but not there
+            (v4 / "graph.v1.json").write_text(json.dumps({"version": "graph.v1", "data": sha(n=12)}))
+            self.assertEqual(build_site.stale_parts(v4), [])
+            stage = root / "stage"
+            stage.mkdir()
+            build_site.build(v4, stage)
+            f = next((stage / "assets").glob("graph.v1.*.json"))
+            self.assertIn(f"fetch('assets/{f.name}')", next((stage / "assets").glob("app.*.js")).read_text())
+            self.assertTrue(scan.ALLOW_RE.match(f"assets/{f.name}"))
+
+
 class TestScan(unittest.TestCase):
     def site(self, files):
         d = pathlib.Path(tempfile.mkdtemp())
@@ -469,6 +576,37 @@ class TestMaps(unittest.TestCase):
                                     ("area: open\n", {"id": "a:1", "url": "https://e.org/", "project": "x"}, True)):
             with tempfile.TemporaryDirectory() as tmp, self.assertRaises(site_maps.Refused):
                 self.guard(self.folder(tmp, yaml=yaml, item=item), tracked=tracked)
+
+    def test_previews_never_go_public(self):
+        for yaml in ("page: {preview: on}\n", "page: {preview: 'on'}\n", "page: {preview: yes, private: false}\n"):
+            with tempfile.TemporaryDirectory() as tmp, self.assertRaises(site_maps.Refused) as e:
+                self.guard(self.folder(tmp, yaml=yaml))
+            self.assertIn("preview", str(e.exception))
+        with tempfile.TemporaryDirectory() as tmp:   # plainly off is no reason to refuse
+            self.guard(self.folder(tmp, yaml="page: {preview: off}\n"))
+        with tempfile.TemporaryDirectory() as tmp:   # and in the settings of this machine only
+            root = self.folder(tmp)
+            (root / "areas" / "open" / "area.local.yaml").write_text("page: {preview: on}\n")
+            with self.assertRaises(site_maps.Refused):
+                self.guard(root)
+        with tempfile.TemporaryDirectory() as tmp:   # on a built site: the files, and a page with the tab
+            stage = pathlib.Path(tmp)
+            (stage / "hn" / "preview").mkdir(parents=True)
+            self.assertTrue(any("previews" in x for x in site_maps.check(stage)))
+            shutil.rmtree(stage / "hn" / "preview")
+            self.assertFalse(any("previews" in x for x in site_maps.check(stage)))
+            (stage / "hn" / "index.html").write_text('<button data-tab="preview">')
+            self.assertTrue(any("previews" in x for x in site_maps.check(stage)))
+        self.assertIsNone(scan.ALLOW_RE.match("hn/preview/0.json"))
+        self.assertIsNone(scan.ALLOW_RE.match("preview/0.json"))
+
+    def test_a_graph_names_no_person(self):
+        for kinds, wrong in ((["concept", "org"], False), (["concept", "person"], True), (["project"], True)):
+            with tempfile.TemporaryDirectory() as tmp:
+                stage = pathlib.Path(tmp)
+                (stage / "hn").mkdir()
+                (stage / "hn" / "graph.v1.json").write_text(json.dumps({"kinds": kinds, "nodes": {"k": [len(kinds) - 1]}}))
+                self.assertEqual(any("its graph names" in x for x in site_maps.check(stage)), wrong)
 
     def test_a_link_out_of_the_repository_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as away:

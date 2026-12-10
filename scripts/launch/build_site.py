@@ -63,6 +63,7 @@ RANGES = {
 # a bundler's asset rewrite: each literal must occur exactly this often in the script, or the build stops
 REWRITES = [("fetch('atlas.v1.json'", "fetch('assets/{data}'", 1), ("fetch('picks.v1.json'", "fetch('assets/{picks}'", 1),
             ("fetch('keys.v1.json'", "fetch('assets/{keys}'", 1)]
+GRAPH_REWRITE = ("fetch('graph.v1.json'", "fetch('assets/{graph}'")   # only a build with a graph
 HEAD_REWRITES = [('href="atlas.v1.json"', 'href="assets/{data}"'), ('href="picks.v1.json"', 'href="assets/{picks}"')]
 METHOD_REWRITE = ("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/';")   # the Method link opens the Method page
 PAGES_REWRITE = ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;")   # no p/: a place's Copy link is its map address
@@ -152,6 +153,11 @@ def stale_parts(v4, plugins=None):
         has = (side[key].get("atlas") or {}).get("sha256")
         if not same(has):
             say(fname, has, REBUILD[key])
+    if '"graph":true' in page:
+        f = v4 / "graph.v1.json"
+        has = json.loads(f.read_text()).get("data") if f.exists() else None
+        if not same(has):
+            say("graph.v1.json (the graph)", has, REBUILD["page"])
     # the page prints the first Echoes pairs into its start, but records no hash of the picks: compare the pairs' order
     shown = re.findall(r'<li class="echo"[^>]*\bdata-now="([^"]+)"', page)
     pairs = [q["now"]["id"] for q in (side["picks"].get("fresh") or {}).get("pairs", [])]
@@ -257,6 +263,12 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False, maps=None):
         b = (v4 / fname).read_bytes()
         side[key] = f"{fname[:-5]}.{h10(b)}.json"
         (stage / "assets" / side[key]).write_bytes(b)
+    if (v4 / "graph.v1.json").exists() and '"graph":true' in js:   # the graph, fetched only when something is picked
+        b = (v4 / "graph.v1.json").read_bytes()
+        side["graph"] = f"graph.v1.{h10(b)}.json"
+        (stage / "assets" / side["graph"]).write_bytes(b)
+        assert js.count(GRAPH_REWRITE[0]) == 1, "the graph's address is not in the script once"
+        js = js.replace(GRAPH_REWRITE[0], GRAPH_REWRITE[1].format(**side))
     for old, new, n in REWRITES:
         assert js.count(old) == n, f"asset rewrite: {old!r} occurs {js.count(old)} times, expected {n}"
         js = js.replace(old, new.format(**side))

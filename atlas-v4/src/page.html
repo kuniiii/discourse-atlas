@@ -477,6 +477,86 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .cmp-link { font: inherit; font-size: var(--fs-2); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; text-align: left; }
 .cmp-ex { display: grid; gap: 4px; justify-items: start; }
 
+/*{graph*/
+/* what goes with what (graph.js): in the panel, and on the pinned card */
+.h-row { justify-content: space-between; }
+.lines-btn { font-size: var(--fs-2); font-weight: 400; color: var(--muted-2); }
+.link-row .vp-name { text-decoration: none; }
+.link-row .vp-name > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-2); line-height: 1.4; }
+.rows .placelink { display: inline; }
+.rows .sub { margin-left: 7px; }
+.card-graph { display: grid; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); margin-right: -22px; }
+.card-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
+.card-refs[open] { flex-basis: 100%; }
+.card-refs > summary { cursor: pointer; color: var(--ink); font-size: var(--fs-2); }
+.card-refs[open] { max-height: 236px; overflow-y: auto; overscroll-behavior: contain; }
+.card-refs p { margin: 6px 0 3px; }
+.names { align-items: baseline; }
+@media (max-width: 700px) {
+  .link-row .vp-name { min-height: 44px; }
+  .rows .placelink { min-height: 44px; }
+  .card-graph { margin-right: -38px; grid-template-columns: minmax(0, 1fr); }
+  .card-graph .names { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }   /* one line that scrolls: the card stays low */
+  .card-graph .chip { min-height: 36px; padding: 0 12px; border-radius: 18px; flex: none; }
+  .card-refs > summary, .card-graph .lines-btn { min-height: 36px; line-height: 36px; }
+}
+/*graph}*/
+/*{preview*/
+/* the Preview tab (preview.js): what a work says, set to be read. The panel is wider in an area that has it, so the
+   tabs never change its width */
+@media (min-width: 1180px) { :root { --panel-w: 436px; } }
+.pv-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px 6px 16px; background: var(--white); border-bottom: 1px solid var(--rule); font-size: var(--fs-2); color: var(--muted-2); }
+.pv-bar .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-bar button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1.5px solid var(--ink); background: var(--white); cursor: pointer; }
+.pv-bar button[disabled] { opacity: .35; cursor: default; }
+.pv-bar .ic { display: block; }
+.pv { padding: 16px 20px 22px; display: grid; gap: 10px; min-width: 0; }
+.pv-kind { margin: 0; font-size: var(--fs-2); color: var(--muted-2); }
+.pv-title { font-size: 21px; line-height: 1.22; font-weight: 500; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.pv-title .item-title { font: inherit; letter-spacing: inherit; }
+.pv-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 2px 0 0; font-size: var(--fs-2); line-height: 1.45; }
+.pv-meta dt { color: var(--muted-2); }
+.pv-meta dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.pv-meta .linkbtn { color: inherit; }
+.pv-text { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 15.5px; line-height: 1.6; color: var(--ink); max-width: 66ch; overflow-wrap: anywhere; min-width: 0; }
+.pv-text > :first-child { margin-top: 0; } .pv-text > :last-child { margin-bottom: 0; }
+.pv-text p, .pv-text ul, .pv-text ol, .pv-text blockquote, .pv-text pre, .pv-text .tw { margin: 0 0 .85em; }
+.pv-text h3, .pv-text h4, .pv-text h5 { display: block; margin: 1.5em 0 .45em; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.pv-text h3 { font-size: 18px; }
+.pv-text ul, .pv-text ol { padding-left: 1.35em; }
+.pv-text li { margin: 0 0 .35em; }
+.pv-text li > ul, .pv-text li > ol { margin: .35em 0 0; }
+.pv-text blockquote { padding-left: 1.1em; color: var(--muted-2); font-style: italic; }
+.pv-text blockquote > :last-child { margin-bottom: 0; }
+.pv-text code { font-family: var(--font-mono); font-size: .86em; background: var(--surface-2); padding: .08em .3em; border-radius: 3px; }
+.pv-text pre { overflow-x: auto; padding: 10px 12px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; border-radius: 3px; }
+.pv-text pre code { background: none; padding: 0; font-size: inherit; white-space: pre; overflow-wrap: normal; }
+.pv-text hr { border: 0; border-top: 1px solid var(--rule); margin: 1.4em 0; }
+.pv-text .tw { overflow-x: auto; }
+.pv-text table { border-collapse: collapse; font-size: 13.5px; line-height: 1.4; }
+.pv-text th, .pv-text td { text-align: left; vertical-align: top; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--rule); min-width: 70px; }
+.pv-text th { font-weight: 600; border-bottom-color: var(--ink); }
+.pv-text .todo { list-style: none; margin-left: -1.35em; }
+.pv-note { margin: 0; font-size: var(--fs-2); color: var(--muted-2); }
+.pv-new { list-style: none; margin: 0; padding: 0; display: grid; }
+.pv-new li + li { border-top: 1px solid var(--rule); }
+.pv-new button { display: grid; gap: 2px; width: 100%; padding: 10px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.pv-new .t { font-size: var(--fs-3); font-weight: 500; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+@media (hover: hover) { .pv-new button:hover .t { text-decoration: underline; text-underline-offset: 3px; } }
+.pv-new .m { font-size: var(--fs-2); color: var(--muted-2); }
+@media (max-width: 700px) {
+  .tabs .tab { padding: 0 9px; }
+  .pv-bar { padding: 0 6px 0 16px; min-height: 48px; }
+  .pv-bar button { width: 44px; height: 44px; border: 0; }
+  .pv { padding: 14px 16px 22px; }
+  .pv-text { font-size: 16.5px; line-height: 1.58; }
+  .pv-text pre { font-size: 13px; }
+  .pv-new button { padding: 13px 0; }
+  .pv-meta .linkbtn { min-height: 32px; }
+}
+/*preview}*/
+
 /* ---------- a phone (5 Dec 2026): the name and the find field in the bar, the panel a bottom sheet with three stops
    (peek, half, full) that opens at half with the start's links in it, the strip compact, the jig closed ---------- */
 @media (max-width: 700px) {
@@ -835,6 +915,9 @@ body:not(.loading) .loading-note { display: none; }
   <div class="side-head">
     <button class="grab" type="button" id="grab" aria-label="Raise or lower the panel" aria-expanded="true"><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.25L9 6.75l4.5 4.5"/></svg></button>
     <div class="tabs" role="tablist" aria-label="Panel">
+<!--{preview-->
+      <button class="tab" type="button" role="tab" id="tab-preview" aria-controls="scroll" data-tab="preview" aria-selected="false">Preview</button>
+<!--preview}-->
       <button class="tab" type="button" role="tab" id="tab-focus" aria-controls="scroll" data-tab="focus" aria-selected="false">Focus <span class="num" id="tab-focus-n"></span></button>
       <button class="tab" type="button" role="tab" id="tab-compass" aria-controls="scroll" data-tab="compass" aria-selected="false">Compass</button>
       <button class="tab" type="button" role="tab" id="tab-about" aria-controls="scroll" data-tab="about" aria-selected="true">About</button>

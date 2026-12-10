@@ -26,6 +26,10 @@ class Refused(SystemExit):
     pass
 
 
+def _on(v):   # a switch of area.yaml: anything but a plain off counts
+    return bool(v) and str(v).strip().lower() not in ("off", "no", "false")
+
+
 def maps(path=LIST):
     import yaml
     rows = yaml.safe_load(path.read_text())["maps"]
@@ -52,8 +56,11 @@ def guard(m, areas=ROOT / "areas", runs=ROOT / "runs", tracked=None):
     if not tracked(f):
         raise Refused(f"{name}: its area.yaml is not committed, so it is not public")
     cfg = yaml.safe_load(f.read_text()) or {}
-    if (cfg.get("page") or {}).get("private") or (area / "area.local.yaml").exists() and ((yaml.safe_load((area / "area.local.yaml").read_text()) or {}).get("page") or {}).get("private"):
+    local = (yaml.safe_load((area / "area.local.yaml").read_text()) or {}) if (area / "area.local.yaml").exists() else {}
+    if any((c.get("page") or {}).get("private") for c in (cfg, local)):
         raise Refused(f"{name}: area.yaml says page.private")
+    if any(_on((c.get("page") or {}).get("preview")) for c in (cfg, local)):
+        raise Refused(f"{name}: area.yaml says page.preview, and a public map never carries the text of its works")
     if not m["path"]:
         return area, None
     if run.resolve().parent != runs.resolve():
@@ -173,6 +180,14 @@ def check(stage):
         extra = set(d["items"]) - COLUMNS
         if extra or (d["meta"].get("page") or {}).get("private"):
             bad.append(f"{f.relative_to(stage)}: its data says more than a public map's may ({', '.join(sorted(extra)) or 'it is marked private'})")
+    for f in stage.rglob("graph.v1*.json"):      # the names on a public map: no person, nobody's own projects
+        g = json.loads(f.read_text())
+        mine = sorted({g["kinds"][k] for k in g["nodes"]["k"]} & {"person", "project"})
+        if mine:
+            bad.append(f"{f.relative_to(stage)}: its graph names things of the kind {', '.join(mine)}")
+    for f in stage.rglob("*"):                    # the text of works: a private map's only
+        if f.is_dir() and f.name == "preview" or f.suffix == ".html" and 'data-tab="preview"' in f.read_text(errors="replace"):
+            bad.append(f"{f.relative_to(stage)}: previews of works' text never go on the public site")
     for m in rows:
         f = stage / m["path"] / "index.html"
         if not f.exists():

@@ -65,7 +65,7 @@ function tapHit(px, py, x, y, s, r, okFn) {
   return got(nearestItem(x, y, under, and(chosen))) || labelUnder(px, py) || got(nearestItem(x, y, Math.max(TAP.favour, r + 4) / s, and(chosen)))
     || got(nearestItem(x, y, under, and(shown))) || got(nearestItem(x, y, under, okFn));
 }
-const HOV_KIND = { i: 'a dot', t: 'a word', r: 'a region name', m: 'a mark', cp: 'a compass mark', sp: 'another spot of the word', wt: 'a title in place' };
+const HOV_KIND = { i: 'a dot', t: 'a word', r: 'a region name', m: 'a mark', cp: 'a compass mark', sp: 'another spot of the word', wt: 'a title in place', gn: 'a connected name' };
 function setHover(h, cx0, cy0) {
   const was = st.hover;
   st.hover = h;
@@ -77,6 +77,7 @@ function setHover(h, cx0, cy0) {
     const word = (q) => q && (q.kind === 't' || q.kind === 'r' || q.kind === 'cp');
     if (word(h) || word(was)) redraw();   // a word or name is redrawn in ink: one frame
     placeHoverRing();                    // a dot: only the ring moves
+    if (HOOK.hover) HOOK.hover(h);
   }
 }
 function queueHover(px, py, cx0, cy0) {
@@ -98,6 +99,7 @@ function activate(h, px, py) {
   else if (h.kind === 't') wordClick(h.id);
   else if (h.kind === 'sp') openSpot(h.id, 'spot');
   else if (h.kind === 'r') openPlace('r', h.id, 'map');
+  else if (h.kind === 'gn') openNode(GX.nodes[h.id]);
   else if (h.kind === 'cp') hopTo(h.id);
   else if (h.kind === 'm') { const m = MARKS[h.id]; if (m.key === 'knot') openPlace('c', MK.knot_cluster, 'mark'); else if (m.key === 'edge') openPlace('c', MK.edge_cluster, 'mark'); else if (m.key === 'bridge') setWhat({ k: 'p', t: MK.bridge_phrase, how: 'mark' }); }
 }

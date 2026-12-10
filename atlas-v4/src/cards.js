@@ -38,7 +38,7 @@ function tipItem(i) {
     refOf(i) ? E('div', { class: 'tip-sub', text: refOf(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
     E('div', { class: 'tip-sub', text: 'In ' + g.name + '.' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
-    E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : 'Click to pin' })];
+    E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' })];
 }
 function tipTerm(j) {
   const q = TERMS[j];
@@ -70,7 +70,7 @@ function tipMark(k) {
     m.model ? E('div', { class: 'tip-sub', text: 'The name is a model’s.' }) : null,
     ['knot', 'edge'].includes(m.key) ? E('div', { class: 'tip-pin', text: 'Click to open the place' }) : m.key === 'bridge' ? E('div', { class: 'tip-pin', text: 'Click to find its works' }) : null];
 }
-function tipFor(h) { return h.kind === 'i' || h.kind === 'wt' ? tipItem(h.id) : h.kind === 't' ? tipTerm(h.id) : h.kind === 'sp' ? tipSpot(h.id) : h.kind === 'r' ? tipRegion(h.id) : h.kind === 'm' ? tipMark(h.id) : h.kind === 'cp' ? tipCompass(h.id, h.label) : []; }
+function tipFor(h) { return h.kind === 'i' || h.kind === 'wt' ? tipItem(h.id) : h.kind === 't' ? tipTerm(h.id) : h.kind === 'sp' ? tipSpot(h.id) : h.kind === 'r' ? tipRegion(h.id) : h.kind === 'gn' ? tipNode(h.id) : h.kind === 'm' ? tipMark(h.id) : h.kind === 'cp' ? tipCompass(h.id, h.label) : []; }
 /* a hover card never covers the focus's tag: it moves below the tag, to the pointer's other side, or above it */
 function tipOffTag(cx, cy) {
   const el = tip.el(), t = st.tagRect;
@@ -103,7 +103,7 @@ function hoverDotCentre(i) { const v = st.view; return [VX(v, M.X[i]) * dpr * v.
 /* the pinned card: the work's link, its cluster and a close, beside its dot; it follows the dot and hides out of view */
 let pinEl = null, pinFor = -1;
 function renderPin(force) {
-  const i = st.picked;
+  const i = AREA.preview ? -1 : st.picked;   // with a Preview tab, that is the card
   if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; document.body.style.removeProperty('--pin-h'); markCtl();   /* the map's buttons stand lower again, and are back if they gave way to the card */ if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
   if (pinEl && pinFor === i && !force) return;
   if (pinEl) pinEl.remove();
@@ -116,7 +116,8 @@ function renderPin(force) {
     E('div', { class: 'pin-meta' },
       M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
       E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }), '.'),
-      copyButton('card-copy', 'Copy link', () => workUrl(i))));
+      copyButton('card-copy', 'Copy link', () => workUrl(i))),
+    cardGraph(i));
   document.body.append(pinEl); pinFor = i;
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();

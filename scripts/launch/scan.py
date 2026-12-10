@@ -53,7 +53,7 @@ ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"favicon\.ico", r"apple
          r"p/[a-z0-9-]+(?:/index)?\.html", r"method/index\.html", r"method/[a-z0-9-]+\.(?:svg|png|webp)",
          r"og/[a-z0-9-]+\.(?:png|jpg)", r"data/[a-z0-9.-]+\.(?:json|csv|txt)",
          # share-links-og: the works' keys, the place pages and their card images, the place codes' redirects
-         r"assets/keys\.v1\.[0-9a-f]{10}\.json", r"assets/poster\.[0-9a-f]{10}\.webp", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
+         r"assets/(?:keys|graph)\.v1\.[0-9a-f]{10}\.json", r"assets/poster\.[0-9a-f]{10}\.webp", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
          r"p/(?:p\.css|go\.js|index\.json)", r"og/(?:home|[rc]\d+)\.[0-9a-f]{10}\.png"]
 
 
@@ -65,7 +65,7 @@ def map_paths(path=REPO / "areas" / "public.yaml"):
 MAPS = map_paths()
 if MAPS:
     ALLOW.append("(?:" + "|".join(MAPS) + r")/(?:index\.html|method/index\.html|(?:method/)?page\.[0-9a-f]{10}\.css|app\.[0-9a-f]{10}\.js"
-                 r"|(?:atlas|picks|keys)\.v1\.json)")
+                 r"|(?:atlas|picks|keys|graph)\.v1\.json)")
 ALLOW_RE = re.compile("^(?:" + "|".join(ALLOW) + ")$")
 # rules about the AI map's own past, which say nothing about the titles of another public map's works
 NOT_FOR_MAPS = {"bluesky"}

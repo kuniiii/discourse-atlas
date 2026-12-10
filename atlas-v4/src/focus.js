@@ -10,11 +10,11 @@ const NEIGH_K = 40;
 const xSets = new Map();
 let xSeq = 0;
 const litMemo = new Map();
-function litMembers(lit) { if (!lit) return null; if (!litMemo.has(lit)) litMemo.set(lit, CA.litSet(M, lit)); return litMemo.get(lit); }
+function litMembers(lit) { if (!lit) return null; if (!litMemo.has(lit)) litMemo.set(lit, lit[0] === 'e' ? graphMask(lit.slice(2)) : CA.litSet(M, lit)); return litMemo.get(lit); }
 function newX(mask, name, cmpFlag) { const id = ++xSeq; litMemo.set('x:' + id, mask); xSets.set(id, { name, cmp: !!cmpFlag }); return { k: 'x', id, name, cmp: !!cmpFlag }; }
-const whatLit = (wt) => (!wt ? '' : wt.k === 'p' ? 'p:' + wt.t : wt.k === 'k' ? 'k:' + wt.id : 'x:' + wt.id);
+const whatLit = (wt) => (!wt ? '' : wt.k === 'p' ? 'p:' + wt.t : wt.k === 'k' || wt.k === 'e' ? wt.k + ':' + wt.id : 'x:' + wt.id);
 const whereKey = (wh) => (!wh ? '' : wh.k === 'r' || wh.k === 'c' ? wh.k + wh.id : wh.k === 'b' ? 'b' + wh.B.map((x) => Math.round(x * 1e4)).join(',') : wh.k === 's' ? 's' + wh.j : 'n' + wh.i);
-const whatKey = (wt) => (!wt ? '' : wt.k === 'p' ? (wt.cmp ? 'q' : 'p') + wt.t : wt.k === 'k' ? 'k' + wt.id : 'x' + wt.id);
+const whatKey = (wt) => (!wt ? '' : wt.k === 'p' ? (wt.cmp ? 'q' : 'p') + wt.t : wt.k === 'k' || wt.k === 'e' ? wt.k + wt.id : 'x' + wt.id);
 const focusKey = (f) => whereKey(f.where) + '|' + whatKey(f.what);
 const isEmpty = (f) => !f || (!f.where && !f.what);
 /* a spot as a where: the word mark j (D.terms), its phrase, place, radius and works */
@@ -40,6 +40,7 @@ function whatFromKey(s, how) {
   const k = s[0], v = +s.slice(1);
   if ((k === 'p' || k === 'q') && VOC[v]) return { k: 'p', t: v, cmp: k === 'q', how };
   if (k === 'k' && CUR[v]) return { k: 'k', id: v, how };
+  if (k === 'e') return graphWhat(s.slice(1), how);
   if (k === 'x' && xSets.has(v)) return { k: 'x', id: v, name: xSets.get(v).name, cmp: xSets.get(v).cmp, how };
   return null;
 }
@@ -70,6 +71,8 @@ function whatName(wt, short) {
   const t = wt.k === 'p' ? phDisp(wt.t) : wt.k === 'k' ? CUR[wt.id].name : wt.name;
   return short ? CA.clip(t, short) : t;
 }
+/* a what inside a sentence: a phrase in quotes, a named thing (graph.js) by its name */
+const said = (wt, short) => (wt.k === 'e' ? whatName(wt, short) : '“' + whatName(wt, short) + '”');
 /* the focus as one sentence: “designers” in Design, creativity… */
 /* the tag on the map asks for a short title. On a phone every part of the focus has its chip under the top row, with
    its whole name: the tag there carries the count alone, so no name stands on the screen twice */
@@ -80,7 +83,7 @@ function focusName(f, short) {
   if (isEmpty(f)) return 'The whole map';
   const wh = f.where, wt = f.what;
   if (!wt) return wh.k === 'b' ? 'This box' : wh.k === 'n' ? 'A work and its ' + NEIGH_K + ' nearest' : whereName(wh, short);
-  const q = '“' + whatName(wt, short ? Math.max(short, 30) : 0) + '”';
+  const q = said(wt, short ? Math.max(short, 30) : 0);
   if (!wh) return q;
   return q + (wh.k === 'n' ? ' near a work' : ' in ' + whereName(wh, short || 20));
 }
@@ -127,16 +130,22 @@ function phrasePos(t) {
   let p = null;
   if (TERM_OF.has(t)) { const q = TERMS[TERM_OF.get(t)]; p = [q[1], q[2]]; }
   else {
-    const Gd = 48, cnt = new Float32Array(Gd * Gd), xs = [], ys = [];
-    for (let k = M.pn[t]; k < M.pn[t + 1]; k++) { const i = M.pitems[k], x = M.X[i], y = M.Y[i]; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) continue; xs.push(x); ys.push(y); cnt[Math.min(Gd - 1, Math.floor(y * Gd)) * Gd + Math.min(Gd - 1, Math.floor(x * Gd))]++; }
-    if (xs.length) {
-      let best = -1, bx = 0, by = 0;
-      for (let gy = 0; gy < Gd; gy++) for (let gx = 0; gx < Gd; gx++) { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = gx + dx, b = gy + dy; if (a >= 0 && b >= 0 && a < Gd && b < Gd) s += cnt[b * Gd + a]; } if (s > best) { best = s; bx = (gx + 0.5) / Gd; by = (gy + 0.5) / Gd; } }
-      let sx = 0, sy = 0, n = 0; for (let k = 0; k < xs.length; k++) if (Math.hypot(xs[k] - bx, ys[k] - by) < 0.04) { sx += xs[k]; sy += ys[k]; n++; }
-      p = n ? [sx / n, sy / n] : [bx, by];
-    }
+    p = crowdOf(M.pitems.subarray(M.pn[t], M.pn[t + 1]));
   }
   posMemo.set(t, p);
+  return p;
+}
+/* where a list of works crowds: the middle of the works round their densest spot (null for none) */
+function crowdOf(list) {
+  let p = null;
+  const Gd = 48, cnt = new Float32Array(Gd * Gd), xs = [], ys = [];
+  for (const i of list) { const x = M.X[i], y = M.Y[i]; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) continue; xs.push(x); ys.push(y); cnt[Math.min(Gd - 1, Math.floor(y * Gd)) * Gd + Math.min(Gd - 1, Math.floor(x * Gd))]++; }
+  if (xs.length) {
+    let best = -1, bx = 0, by = 0;
+    for (let gy = 0; gy < Gd; gy++) for (let gx = 0; gx < Gd; gx++) { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = gx + dx, b = gy + dy; if (a >= 0 && b >= 0 && a < Gd && b < Gd) s += cnt[b * Gd + a]; } if (s > best) { best = s; bx = (gx + 0.5) / Gd; by = (gy + 0.5) / Gd; } }
+    let sx = 0, sy = 0, n = 0; for (let k = 0; k < xs.length; k++) if (Math.hypot(xs[k] - bx, ys[k] - by) < 0.04) { sx += xs[k]; sy += ys[k]; n++; }
+    p = n ? [sx / n, sy / n] : [bx, by];
+  }
   return p;
 }
 
@@ -194,16 +203,17 @@ function focusChanged(o) {
   paintBar(); paintWindow(); paintLegend();
   /* a focus opened from the About tab (the start) goes back there when it is left: Back in the browser, Esc or the X
      show the start again, not the whole map's panel on Focus */
-  const none = isEmpty(st.focus), back = none && st.fromAbout && !o.tab;
-  if (!none && o.tab !== false) st.fromAbout = st.fromAbout || st.tab === 'about';
+  const none = isEmpty(st.focus), back = none && !o.tab && st.fromAbout;
+  if (!none && o.tab !== false) st.fromAbout = st.fromAbout || (st.tab === 'about' || st.tab === 'preview' ? st.tab : false);   // the tab to come back to
   if (none) st.fromAbout = false;
-  if (o.tab !== false) setTab(back ? 'about' : o.tab || 'focus', true);
+  if (o.tab !== false) setTab(back || o.tab || 'focus', true);
   if (!st.panel && o.open !== false && !phone()) setPanelOpen(true);
   /* a phone: the sheet stays at the stop the visitor left it at, whatever was tapped. A focus that is opened or
      changed while it stands at its lowest stop marks the Focus tab's count instead (page.html: .tab.is-new); the mark
      goes when the sheet comes up (sheetMark), when a part is taken away and on a step in the trail */
   { const t = $('tab-focus'); t.classList.remove('is-new'); if (phone() && st.sheet === 0 && !none && o.grew) { void t.offsetWidth; t.classList.add('is-new'); } }
   renderPanel(); const p = $('scroll'); if (p && !o.keepScroll) p.scrollTop = 0;
+  graphWant();
   redraw(); scheduleHash();
   $('live').textContent = 'Focus: ' + focusTitle(st.focus) + ', ' + fmtW(fStats().n) + ' works.';
 }
@@ -273,7 +283,7 @@ function wordClick(j) {
 }
 function pick(i) {
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
-  renderPin(); if (i >= 0) pinRoom(); redraw(); scheduleHash();
+  renderPin(); if (i >= 0) pinRoom(); if (HOOK.pick) HOOK.pick(i); if (i >= 0) graphWant(); redraw(); scheduleHash();
   if (i >= 0) $('live').textContent = 'Pinned: ' + titleOf(i) + '.';   // the card opens beside the dot without moving the keyboard focus: say so
   if (i >= 0 && !KEYS) keysReady().then(() => { if (st.picked >= 0) scheduleHash(); }, () => { /* the id stays */ });
 }

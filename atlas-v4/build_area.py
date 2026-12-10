@@ -31,7 +31,7 @@ except ImportError:   # a Python without PyYAML or numpy: the project's has them
         os.execv(str(VENV), [str(VENV), str(pathlib.Path(__file__).resolve()), *sys.argv[1:]])
     sys.exit("build_area.py needs PyYAML and numpy: run it with the project's .venv/bin/python (uv sync --frozen)")
 sys.path.insert(0, str(HERE))
-from area_words import all_stories, cap, page_area  # noqa: E402
+from area_words import all_stories, cap, on, page_area  # noqa: E402
 
 REWRITES = [("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/index.html';"),   # the Methodology link opens the area's own page
             ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;"),               # no place pages: a place's link is its address on the map
@@ -271,6 +271,58 @@ def method_page(B, cfg, D, area, run):
     return "\n".join(x for x in out if x) + "\n"
 
 
+# ---------------- the text of an item, for the Preview tab ----------------
+PER, LONGEST = 24, 60_000   # items in one preview file; characters of one text
+
+
+def previews(cfg, D, run, out, site):
+    """Writes OUT/preview/<k>.json, PER items each in the order of the data, from RUN_DIR/preview/*.json (docs/AREAS-PAGE.md),
+    when area.yaml says page.preview: on; otherwise makes sure there are none. Returns what the page is told, or None.
+    Only a private map ever carries them."""
+    folder = out / "preview"
+    shutil.rmtree(folder, ignore_errors=True)
+    page = cfg.get("page") or {}
+    if not on(page.get("preview")):
+        return None
+    if site or not page.get("private"):
+        sys.exit("page.preview is on: a map that shows its items' text is never public (docs/AREAS-PAGE.md). Say page.private: true, or leave page.preview out")
+    kept, twice = {}, 0
+    for f in sorted((run / "preview").glob("*.json")):
+        for i, p in json.loads(f.read_text(encoding="utf-8")).items():
+            twice += i in kept
+            md, kind = str(p.get("md") or "").strip(), str(p.get("kind") or "").strip()
+            if len(md) > LONGEST:
+                md = md[:LONGEST].rsplit("\n", 1)[0] + "\n\n---\n\n*The text goes on. Only its first part is kept here.*"
+            pairs = lambda key: [[str(a), str(b)] for a, b in p.get(key) or [] if str(b).strip()]
+            kept[i] = {k: v for k, v in (("kind", kind), ("md", md), ("meta", pairs("meta")), ("links", pairs("links"))) if v}
+    ids = D["items"]["id"]
+    if not kept:
+        print(f"page.preview is on, but {run / 'preview'} holds no texts yet: the tab shows titles only")
+        return {"per": PER, "files": 0}
+    folder.mkdir(parents=True)
+    n = 0
+    for k in range(0, len(ids), PER):
+        part = {i: kept[i] for i in ids[k:k + PER] if i in kept}
+        n += len(part)
+        (folder / f"{k // PER}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    lost = len(set(kept) - set(ids))
+    print(f"previews: {n:,} of {len(ids):,} items have a text" + (f"; {lost} texts are for items the map does not hold" if lost else "") + (f"; {twice} items are in two files" if twice else ""))
+    return {"per": PER, "files": -(-len(ids) // PER)}
+
+
+def graph_file(D, dh, run, out, site, private):
+    """Writes OUT/graph.v1.json from RUN_DIR/graph.json (docs/GRAPH.md); whether there is one."""
+    f, to = run / "graph.json", out / "graph.v1.json"
+    to.unlink(missing_ok=True)
+    if not f.exists():
+        return False
+    m = load(HERE / "graph_file.py", "graph_file")
+    b = json.dumps(m.compact(json.loads(f.read_text()), D, dh, public=site or not private), ensure_ascii=False, separators=(",", ":")).encode()
+    to.write_bytes(b)
+    print(f"graph.v1.json: {len(b) / 1e6:.1f} MB, fetched only when something is picked")
+    return True
+
+
 # ---------------- the folder ----------------
 def build(run, area_dir, out, export=False, picks=True, site=False):
     B = load(HERE / "build.py", "v4build")
@@ -290,6 +342,9 @@ def build(run, area_dir, out, export=False, picks=True, site=False):
         area["maker"] = True
     D["meta"].setdefault("area", {"name": area["name"], "title": area["title"]})
     out.mkdir(parents=True, exist_ok=True)
+    texts = previews(cfg, D, run, out, site)
+    if texts:
+        area["preview"] = texts
     raw = json.dumps(D, ensure_ascii=False, separators=(",", ":")).encode()
     data = out / "atlas.v1.json"
     data.write_bytes(raw)
@@ -318,7 +373,9 @@ def build(run, area_dir, out, export=False, picks=True, site=False):
         pf.write_text('{"version":"none"}')   # the page asks for the file and goes on without picks
     subprocess.run([sys.executable, str(ROOT / "scripts" / "launch" / "build_keys.py"), "--corpus", str(run), "--atlas", str(data), "--out", str(out / "keys.v1.json")], check=True)
 
-    js = B.script(B.MODULES, {"public": True, "worker": "", "test": False, "data": dh, "compass": None, "poster": None})
+    graph = graph_file(D, dh, run, out, site, bool((cfg.get("page") or {}).get("private")))
+    modules = [x for m in B.MODULES for x in ([m, "preview"] if m == "share" and texts else [m])]
+    js = B.script(modules, {"public": True, "worker": "", "test": False, "data": dh, "compass": None, "poster": None, **({"graph": True} if graph else {})})
     for old, new in REWRITES:
         assert js.count(old) == 1, f"{old!r} is in the script {js.count(old)} times, expected once"
         js = js.replace(old, new)
@@ -333,7 +390,7 @@ def build(run, area_dir, out, export=False, picks=True, site=False):
         r = subprocess.run(["node", "--check", str(tmp)], capture_output=True, text=True)
         tmp.unlink()
         assert r.returncode == 0, r.stderr[:3000]
-    page = B.page(js, D, raw, False, pk, area=area, poster=False, shell=shell).replace(*RISE_LINE)
+    page = B.page(js, D, raw, False, pk, area=area, poster=False, shell=shell, graph=graph).replace(*RISE_LINE)
     policy = B.csp(page, "")
     meta = ('<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n'
             f'<meta http-equiv="Content-Security-Policy" content="{policy.split("; frame-ancestors")[0]}">\n')
@@ -346,7 +403,7 @@ def build(run, area_dir, out, export=False, picks=True, site=False):
     (out / "method" / "index.html").write_text(method_page(B, cfg, D, area, run))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     (out / "_headers").write_text(f"# for a static host that reads it; the page carries the same policy itself\n/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n")
-    problems = check(out, D, dh)
+    problems = check(out, D, dh, bool((cfg.get("page") or {}).get("private")) and not site)
     for x in problems:
         print("PROBLEM: " + x)
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
@@ -355,7 +412,7 @@ def build(run, area_dir, out, export=False, picks=True, site=False):
     return not problems
 
 
-def check(out, D, dh):
+def check(out, D, dh, private=False):
     """What would break or leak, read from the folder itself. An empty list when clean."""
     bad, page = [], (out / "index.html").read_text()
     if f'"data":"{dh}"' not in page or B_hash(out / "atlas.v1.json") != dh:
@@ -373,6 +430,8 @@ def check(out, D, dh):
             bad.append(f"{f.relative_to(out)} loads something from another host")
         if 'content="noindex' not in t:
             bad.append(f"{f.relative_to(out)} does not say noindex")
+    if not private and ((out / "preview").exists() or 'data-tab="preview"' in page):
+        bad.append("the folder holds previews of its items' text, and the area is not private")
     n = len(D["items"]["id"])
     bad += [f"items.{k} has {len(v)} rows, not {n}" for k, v in D["items"].items() if len(v) != n]
     if len(json.loads((out / "keys.v1.json").read_text())["keys"]) != n:

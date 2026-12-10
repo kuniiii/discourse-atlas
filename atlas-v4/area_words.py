@@ -36,6 +36,11 @@ def and_list(xs, word="and"):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + f" {word} " + xs[-1]
 
 
+def on(v):
+    """A switch of area.yaml that is turned on (YAML reads a bare `on` as true)."""
+    return v is True or str(v).strip().lower() in ("on", "yes", "true")
+
+
 def off(v):
     """A switch of area.yaml that is turned off (YAML reads a bare `off` as false)."""
     return v is False or str(v).strip().lower() in ("off", "no", "false")

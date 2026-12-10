@@ -1,5 +1,6 @@
 // Boots a built page without a browser and walks it: every tab, every place, themes, spots, boxes, the sources filter,
-// the time ranges, find. It fails on a script error, a missing file, a request to another host, or "undefined" or "NaN"
+// the time ranges, find; on a map with a graph what things are connected to, and in an area with previews the Preview tab.
+// It fails on a script error, a missing file, a request to another host, or "undefined" or "NaN"
 // on the page. The map's drawing is stubbed (no WebGL here), so it says nothing about how the map looks.
 //
 //   JSDOM_AT=DIR node atlas-v4/checks/boot.mjs SITE_DIR [--phone] [--out FILE]
@@ -38,6 +39,7 @@ async function boot(dir, { W = 1280, H = 800, coarse = false, hash = '' } = {}) 
   } });
   const t0 = Date.now();
   while (!dom.window.atlasReady && !errors.length && Date.now() - t0 < 60000) await sleep(50);
+  dirs.set(dom.window, dir); dom.window.__first = fetched.slice(); { const t = dom.window.document.querySelector('.tab[aria-selected="true"]'); dom.window.__start = t && t.dataset.tab; }
   return { w: dom.window, errors, fetched, ready: !!dom.window.atlasReady };
 }
 
@@ -61,13 +63,91 @@ async function walk(dir, o) {
   for (let k = 1; k < w.document.querySelectorAll('.srcp').length; k++) { w.document.querySelectorAll('.srcp')[k].click(); await snap('preset ' + k); }
   for (let k = 0; k < Math.min(12, w.document.querySelectorAll('.srcl input').length); k++) { w.document.querySelector('.srcp').click(); w.document.querySelectorAll('.srcl input')[k].click(); api.openTab('focus'); await snap('source ' + k); api.openTab('sources'); }
   for (const q of ['', 'a', 'the', D.clusters[0].name.slice(0, 5)]) out.push(['find ' + q, JSON.stringify(api.find(q))]);
-  return { ...P, out };
+  w.document.querySelector('.srcp') && w.document.querySelector('.srcp').click(); api.pick(-1);
+  const bad = [...(await graphWalk(P, snap)), ...(await previewWalk(P, snap, o))];
+  return { ...P, out, bad };
 }
+
+/* a map with a graph (src/graph.js): nothing drawn until something is picked; a phrase and a named thing open with what
+   they are connected to; a work has its links; the switch; the find field */
+async function graphWalk({ w, fetched }, snap) {
+  const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], api = w.atlasApi, bad = [], ok = (is, what) => { if (!is) bad.push('graph: ' + what); };
+  if (!api.graph || !fs.existsSync(path.join(dirOf(w), 'graph.v1.json'))) { ok(!fetched.includes('graph.v1.json'), 'no graph file, yet the page asks for one'); return bad; }
+  const G = JSON.parse(fs.readFileSync(path.join(dirOf(w), 'graph.v1.json'))), H = G.nodes, deg = H.id.map(() => 0), seen = new Set();
+  for (const [a, b] of G.e) { deg[a]++; deg[b]++; }
+  ok(w.__first && !w.__first.includes('graph.v1.json'), 'the first visit fetched the graph');
+  ok(await api.graph.ready(), 'the graph did not load');
+  ok(api.graph.ids().length === H.id.length, 'it has ' + api.graph.ids().length + ' names, the file ' + H.id.length);
+  api.setFocus('|'); await snap('graph: nothing picked'); ok(!api.graph.lines().length, 'lines with nothing picked');
+  const most = (f) => H.id.map((_, k) => k).filter(f).sort((a, b) => deg[b] - deg[a]).slice(0, 8);
+  for (const k of [...most((x) => H.p[x] >= 0), ...most((x) => H.p[x] < 0)]) {
+    api.graph.open(H.id[k]); await snap('graph: ' + H.name[k], 60);
+    ok(api.focus().key === (H.p[k] >= 0 ? '|p' + H.p[k] : '|e' + H.id[k]), H.name[k] + ' did not open: ' + api.focus().key);
+    if (H.p[k] < 0) { const m = new Set(); G.m.forEach((xs, i) => { if (xs && xs.includes(k)) m.add(i); }); ok(api.focus().n > 0 && api.focus().n <= m.size, H.name[k] + ': ' + api.focus().n + ' works lit, its mentions hold ' + m.size); }
+    if (!deg[k]) continue;
+    ok($('#fx-links') && $$('#fx-links-list li').length, H.name[k] + ': no list of what it is connected to');
+    ok(api.graph.lines().length > 0, H.name[k] + ': no lines');
+    seen.add(k);
+  }
+  if (seen.size) {
+    const b = $('#fx-links .lines-btn'); b.click(); await snap('graph: lines hidden', 60); ok(!api.graph.lines().length && /Show/.test(b.textContent), 'the switch did not hide the lines');
+    b.click(); await snap('graph: lines back', 60); ok(api.graph.lines().length, 'the switch did not bring the lines back');
+    const to = $('#fx-links-list .vp-name'), was = api.focus().key; to.click(); await snap('graph: a connection opened', 60); ok(api.focus().key !== was, 'a connection did not open');
+  }
+  const thing = H.id.map((_, k) => k).filter((k) => H.p[k] < 0).sort((a, b) => H.n[b] - H.n[a])[0];
+  if (thing != null) { const r = api.find(H.name[thing]); ok(r.some((x) => x.lit === 'e:' + H.id[thing]), 'the find field does not find ' + H.name[thing]); ok(!api.find('').some((x) => x.kind === 'Thing'), 'the empty find field lists every thing'); }
+  api.setFocus('|');
+  const D = api.data, linked = [...new Set(G.r.map((x) => x[0]))].slice(0, 12);
+  for (const i of linked) { api.flyToWorks([D.items.id[i]]); api.pick(D.items.id[i]); await snap('graph: work ' + i, 60); ok(api.graph.lines().length > 0, 'work ' + D.items.id[i] + ' has links and no lines'); ok($('.card-refs') || $('#pv-refs'), 'work ' + D.items.id[i] + ' does not say what it is linked with'); }
+  const named = G.m.findIndex((x) => x && x.length); if (named >= 0) { api.pick(D.items.id[named]); await snap('graph: names'); ok($$('.names .chip').length, 'a work that names things has no chips'); }
+  api.pick(-1); api.setFocus('|'); await snap('graph: let go'); ok(!api.graph.lines().length, 'lines stay when all is let go');
+  if (thing != null) { w.location.hash = '#l=' + encodeURIComponent('e:' + H.id[thing]) + '&t=focus'; await snap('graph: an address', 200); ok(api.focus().key === '|e' + H.id[thing], 'an address with a named thing does not open it'); api.setFocus('|'); }
+  return bad;
+}
+
+/* an area with previews (src/preview.js): the tab is first and open; a work shows its text, as text; next and previous;
+   what was read keeps its place */
+async function previewWalk({ w, fetched }, snap, o) {
+  const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], api = w.atlasApi, D = api.data, bad = [], ok = (is, what) => { if (!is) bad.push('preview: ' + what); };
+  if (!D.meta.page || !D.meta.page.preview) { ok(!$('#tab-preview'), 'a Preview tab where none was asked for'); return bad; }
+  const dir = dirOf(w), K = D.meta.page.preview, text = (i) => { const f = path.join(dir, 'preview', Math.floor(i / K.per) + '.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f))[D.items.id[i]] : null; };
+  ok($$('.tab').map((x) => x.textContent.trim().split(' ')[0]).join() === 'Preview,Focus,About,Filters', 'the tabs are ' + $$('.tab').map((x) => x.textContent.trim()));
+  ok(w.__start === 'preview', 'a visit starts on ' + w.__start);
+  ok(!w.__first.some((x) => x.startsWith('preview/')), 'the first visit fetched previews');
+  api.openTab('preview'); await snap('preview: newest'); ok($$('.pv-new button').length > 0, 'no newest list');
+  $('.pv-new button').click(); await snap('preview: the first', 120); const first = $('.pv').dataset.id; ok($('#pv-next') && !$('.pin-card'), 'no bar, or a card on the map as well');
+  $('#pv-next').click(); await snap('preview: next', 60); ok($('.pv').dataset.id !== first, 'next did not move');
+  const sc = $('#scroll'); sc.scrollTop = 240; sc.dispatchEvent(new w.Event('scroll')); const here = $('.pv').dataset.id;
+  w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); await snap('preview: left', 60); ok($('.pv').dataset.id === first && sc.scrollTop === 0, 'the left arrow did not go back to the start of the first');
+  w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await snap('preview: right', 60); ok($('.pv').dataset.id === here && sc.scrollTop === 240, 'the place in the text was not kept: ' + sc.scrollTop);
+  let n = 0;
+  for (let i = 0; i < D.items.id.length && n < 14; i += Math.ceil(D.items.id.length / 40)) {
+    const P = text(i); api.pick(D.items.id[i]); await snap('preview: work ' + i, 60); n++;
+    const el = $('.pv-text'); ok(el && $('#tab-preview').getAttribute('aria-selected') === 'true', 'work ' + i + ' is not on the Preview tab');
+    ok(!P || el.textContent.trim().length > 0, 'work ' + i + ' has a text and shows none');
+    ok(!el.querySelector('script, img, iframe, style, object, embed, form, input') && ![...$('.pv').querySelectorAll('*')].some((x) => [...x.attributes].some((a) => /^on/i.test(a.name) || /^\s*javascript:/i.test(a.value))), 'work ' + i + ': something in its text came out as markup');
+    ok($$('#pv-near li').length > 0, 'work ' + i + ' has no nearest');
+  }
+  if (!o.coarse) {   // pointing at a dot: shown, not kept
+    api.pick(-1); await snap('preview: let go'); const v = api.view(), i = D.items.x.findIndex((x, k) => { const X = v.ox + (x / 1e4 - v.cx) * v.s0 * v.k, Y = v.oy + (D.items.y[k] / 1e4 - v.cy) * v.s0 * v.k; return X > v.ins.l + 300 && X < v.W - v.ins.r - 300 && Y > v.ins.t + 100 && Y < v.H - v.ins.b - 100; });
+    api.flyToWorks([D.items.id[i]]); await sleep(500); const u = api.view(), e = new w.MouseEvent('pointermove', { bubbles: true, clientX: u.ox + (D.items.x[i] / 1e4 - u.cx) * u.s0 * u.k, clientY: 56 + u.oy + (D.items.y[i] / 1e4 - u.cy) * u.s0 * u.k });
+    Object.defineProperty(e, 'pointerType', { value: 'mouse' }); $('#gl').dispatchEvent(e); await snap('preview: pointed at', 400);
+    ok($('.pv') && !new w.URLSearchParams(w.location.hash.slice(1)).get('it'), 'pointing at a dot does not show it');
+    const keep = $('.pv') && $('.pv').dataset.id; api.openTab('focus'); await snap('preview: another tab'); api.openTab('preview'); await snap('preview: and back'); ok($('.pv') && $('.pv').dataset.id === keep, 'another tab lost the work');
+    w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await snap('preview: Esc'); ok($$('.pv-new button').length > 0, 'Esc does not go back to the newest');
+  }
+  const t = D.terms[0]; api.setFocus('|p' + t[0]); await snap('preview: a phrase'); ok($('#tab-focus').getAttribute('aria-selected') === 'true', 'a phrase does not open the Focus tab');
+  api.setFocus('|'); await snap('preview: and left'); ok($('#tab-preview').getAttribute('aria-selected') === 'true', 'leaving a focus does not come back to Preview');
+  ok(!fetched.some((u) => /^preview\//.test(u) && !fs.existsSync(path.join(dir, u))), 'it asked for a preview file that is not there');
+  return bad;
+}
+const dirs = new Map(), dirOf = (w) => dirs.get(w);
 
 const dir = args[0], o = args.includes('--phone') ? { W: 390, H: 844, coarse: true } : {}, other = opt('--same');
 if (!dir) { console.error('boot.mjs SITE_DIR'); process.exit(2); }
 const R = await walk(dir, o), bad = R.errors.slice(0, 5);
 if (!R.ready) bad.push('the page did not start');
+bad.push(...(R.bad || []));
 for (const s of R.out) for (const t of s.slice(1)) { const seen = t.replace(/<[^>]+>/g, ' '), m = /\b(undefined|NaN|\[object \w+\])\b/.exec(seen) || /\{(works|from|to|side|Side|a|b|count|group|series|title)\}/.exec(seen); if (m) bad.push(`${s[0]} says ${m[0]}: ...${seen.slice(Math.max(0, m.index - 40), m.index + 40)}...`); }
 for (const u of R.fetched) if (/^([a-z]+:|\/)/i.test(u)) bad.push('asks another address: ' + u);
 if (opt('--out')) fs.writeFileSync(opt('--out'), JSON.stringify(R.out));

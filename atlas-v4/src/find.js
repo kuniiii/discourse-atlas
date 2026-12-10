@@ -98,7 +98,7 @@ function search(q) {
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean), bySize = (a, b) => KO[a.kind] - KO[b.kind] || mixed(a) - mixed(b) || b.n - a.n;
   /* nothing typed: every place and source, then the 30 most common phrases. A phone gets a short list instead, the
      biggest places of the first kind (the regions), so an empty field never covers the whole screen */
-  if (!toks.length) return phone() ? ENTRIES.filter((e) => KO[e.kind] === 0).sort(bySize).slice(0, 12) : ENTRIES.filter((e) => e.kind !== 'Phrase').sort(bySize).concat(ENTRIES.filter((e) => e.kind === 'Phrase').sort(bySize).slice(0, 30));
+  if (!toks.length) return phone() ? ENTRIES.filter((e) => KO[e.kind] === 0).sort(bySize).slice(0, 12) : ENTRIES.filter((e) => e.kind !== 'Phrase' && e.kind !== 'Thing').sort(bySize).concat(ENTRIES.filter((e) => e.kind === 'Phrase').sort(bySize).slice(0, 30));
   // each word typed matches the start of a word ("art" finds "art", not "smart"; the panel's counts are works, as here)
   const words = (e) => e.w || (e.w = e.s.split(/[^a-z0-9]+/).filter(Boolean));
   const qq = toks.join(' '), hits = ENTRIES.filter((e) => toks.every((t) => (/[^a-z0-9]/.test(t) ? e.s.includes(t) : words(e).some((w) => w.startsWith(t)))));
@@ -143,7 +143,7 @@ function openList() {
     }
     /* the heading above names the kind, so the row does not repeat it; a screen reader skips the headings
        (role presentation) and hears the kind in the option's name */
-    const lab = e.label(), n = e.compass || e.more ? '' : e.work != null ? e.group : int(filteredN(e));
+    const lab = e.label(), n = e.compass || e.more ? '' : e.work != null ? e.group : (e.what ? e.what + '  ' : '') + int(filteredN(e));
     rows.push(E('li', { class: 'opt', role: 'option', id: 'opt-' + i, 'aria-selected': String(i === active), 'aria-label': e.kind + ': ' + lab + (n ? ', ' + n : ''), dataset: { i }, onmousedown: (ev) => { ev.preventDefault(); choose(i); } },
       E('span', { class: 'lab', text: lab }), E('span', { class: 'n', text: n })));
   });
@@ -187,6 +187,7 @@ function choose(i) {
   if (kind === 'r' || kind === 'c') { if (st.focus.what && st.focus.what.k !== 'p') { const wh = { k: kind, id: +v, how: 'find' }; commit({ where: wh, what: null }, { fly: true }); flyToWhere(wh); } else openPlace(kind, +v, 'find'); return; }
   if (kind === 's') { setSources(e.units, 'find'); return; }
   if (kind === 'k') { setWhat({ k: 'k', id: +v, how: 'find' }); return; }
+  if (kind === 'e') { setWhat(graphWhat(v, 'find')); return; }
   if (kind === 'p' && core && kOfT(+v) >= 0) {
     const k = kOfT(+v), chips = (cx.lastRes && cx.lastRes.chips) || [];
     ++askSeq; core.trail.length = 0; cx.q = typed; cx.chips = chips;
@@ -199,7 +200,7 @@ findEl.addEventListener('input', openList);
 if (COMPASS) findEl.addEventListener('input', () => { clearTimeout(pauseT); pauseT = setTimeout(compassPause, 420); });
 /* the compass (when the build has it) loads the first time the find field is used, and never before */
 if (COMPASS) findEl.addEventListener('focus', () => { compassCore().then(() => { if (!optsEl.hidden && document.activeElement === findEl) openList(); }).catch(() => {}); });
-findEl.addEventListener('focus', () => { dropHover('find opened'); openList(); });
+findEl.addEventListener('focus', () => { dropHover('find opened'); openList(); graphReady(); });
 findEl.addEventListener('blur', () => { paintX(); setTimeout(closeList, 120); });
 /* the field's hint: the longest that fits (on a phone the field shares its row with the name, and a cut hint reads as a fault) */
 const HINTS = ['Find a place, phrase or work', 'Find a place or phrase', 'Find'];
@@ -247,7 +248,7 @@ function paintX() {
 function chipList() {
   const f = st.focus, w = f.where, out = [];
   if (w) out.push(['where', w.k === 's' ? '“' + phDisp(w.t) + '” near ' + spotPlace(w.j) : w.k === 'b' ? 'This box' : w.k === 'n' ? 'Near “' + CA.clip(titleOf(w.i), 34) + '”' : whereName(w), () => setWhere(null)]);
-  if (f.what) out.push(['what', f.what.k === 'p' ? '“' + whatName(f.what) + '”' : whatName(f.what), () => setWhat(null)]);
+  if (f.what) out.push(['what', f.what.k === 'p' ? said(f.what) : whatName(f.what), () => setWhat(null)]);
   if (timeOn()) out.push(['time', TM.tm === 'win' ? winShort(st.win) : timeLabel(), () => { stopPlay(); if (TM.tm !== 'win') setTimeMode('win'); setWindow([0, LASTM]); }]);
   /* the sources filter in a phone's few words ("Hacker News only", "3 sources"); a wider screen names a set of sources
      where a phone counts them ("CHI and UIST only") */

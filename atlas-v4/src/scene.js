@@ -132,7 +132,9 @@ function buildScene(v, U, Lf) {
     st.treatMax = Math.max(st.treatMax, st.treat.length);
   }
   compassOps(v, ops, drawn);
+  gxLines(v, ops, drawn);
   titleOps(v, r, ops, drawn);
+  gxNames(v, ops, drawn);
   // the picked dot: a ring and its dot, at any zoom
   if (st.picked >= 0) { const x = VX(v, M.X[st.picked]), y = VY(v, M.Y[st.picked]); ops.push({ t: 'c', x, y, r: Math.max(2.5, r + 1), fill: sideRGBA(sideOf(st.picked), 1) }, { t: 'c', x, y, r: r + 4, sw: 2, stroke: inkA(1) }); }
   // the hovered word (in ink, underlined; under the paper it stays under it) or region name (its outline)
@@ -179,6 +181,7 @@ function titleOps(v, r, ops, drawn) {
   if (st.tagRect) fixed.push({ x: st.tagRect.x - 3, y: st.tagRect.y - 3, w: st.tagRect.w + 6, h: st.tagRect.h + 6 });
   if (phone() && st.ctl) fixed.push({ x: st.ctl.x0 - 4, y: st.ctl.y0 - 4, w: st.ctl.x1 - st.ctl.x0 + 8, h: st.ctl.y1 - st.ctl.y0 + 8 });   // a title never sits under the map's buttons
   for (const m of st.spotMarks) if (m.head) fixed.push(m.head);
+  if (st.gx) for (const o of st.gx.ends) if (o.show && o.box) fixed.push({ x: o.box[0], y: o.box[1], w: o.box[2] - o.box[0], h: o.box[3] - o.box[1] });   // the names of what it is connected to (graph.js)
   let word = null;
   if (f.where.k === 's') for (const L of drawn) if (L.kind === 't' && L.id === f.where.j) { word = L; fixed.push({ x: L.box.x - 2, y: L.box.y - 2, w: L.box.w + 4, h: L.box.h + 4 }); }
   for (const Gp of calloutGroups(v, s)) {

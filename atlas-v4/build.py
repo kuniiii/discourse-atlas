@@ -34,10 +34,12 @@ import base64, gzip, hashlib, importlib.util, json, pathlib, re, subprocess, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 DATA = HERE / "atlas.v1.json"
+GRAPH = HERE / "graph.v1.json"                              # the page's copy of the graph (graph_file.py); without it the page has no graph
+GRAPH_FROM = ROOT / "runs" / "ai-discourse-graph" / "graph.json"   # what it is made from (docs/GRAPH.md)
 PICKS = HERE / "picks.v1.json"   # scripts/launch/build_picks.mjs writes it for this atlas.v1.json
 AREA = json.loads((HERE / "area.json").read_text())   # the AI discourse area's words and shape; another area's come from its area.yaml (area_words.py, build_area.py)
 MODULES = ["model", "picks", "slug", "ui", "poster", "data", "state", "view", "geom", "sprites", "regstyle", "labels", "render", "focus", "scene", "cards", "panel",
-           "entry", "share", "jev", "sources", "find", "time", "jig", "lens", "ring", "input", "debug", "address", "main"]
+           "entry", "graph", "share", "jev", "sources", "find", "time", "jig", "lens", "ring", "input", "debug", "address", "main"]
 TEST_MODULES = ["selftest"]          # only in index.test.html, just before main.js
 JEV_WORKER = "https://canon-jev.example.workers.dev"
 FIXTURE = HERE / "checks" / "story.fixture.json"
@@ -296,11 +298,20 @@ def poster_css():
     return f".poster {{ --px: {a['x']}; --py: {a['y']}; --pw: {a['w']}; --ph: {a['h']}; }}"
 
 
-def page(js, d, raw, compass=False, pk=None, area=AREA, poster=True, shell=lambda p: p):
+def part(p, name, on):
+    """The markup or CSS between {name and name} marks: kept (without the marks) or left out."""
+    p, n = re.subn(r"[ \t]*(?:/\*\{%s\*/|<!--\{%s-->)\n?(.*?)(?:/\*%s\}\*/|<!--%s\}-->)\n?" % ((name,) * 4), (lambda m: m.group(1)) if on else "", p, flags=re.S)
+    assert n, f"page.html has no part named {name}"
+    return p
+
+
+def page(js, d, raw, compass=False, pk=None, area=AREA, poster=True, shell=lambda p: p, graph=False):
     """The page: src/page.html with its blanks filled. build_area.py passes another area's words, no poster, and a
     `shell` that rewrites the markup before the fills."""
     meta = d["meta"]
     p = shell((HERE / "src" / "page.html").read_text())
+    p = part(p, "graph", graph)                        # the CSS of the connections, only on a map with a graph
+    p = part(p, "preview", bool(area.get("preview")))  # the Preview tab, only on an area that asks for it
     esc = lambda t: escape(str(t), quote=True).replace("\u2011", "&#8209;").replace("&#x27;", "'")
     words, sides = span_words(d, area), area["sides"]
     maker = ('<span class="at-pre">Made by </span><a href="https://peterkun.com" target="_blank" rel="noopener author">Peter Kun</a>'
@@ -347,6 +358,21 @@ COMPASS_FILES = {"js": "compass.js", "json": "compass.json"}
 COMPASS_OFF = ("compass.js", "compass.json", "workers.dev", "data-tab=\"compass\"")   # none of them in an off build
 
 
+def graph_of(d, dh):
+    """Whether the page has a graph: graph.v1.json, made again when the graph it comes from is there."""
+    if GRAPH_FROM.exists():
+        spec = importlib.util.spec_from_file_location("graph_file", HERE / "graph_file.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        G = m.compact(json.loads(GRAPH_FROM.read_text()), d, dh)
+        GRAPH.write_text(json.dumps(G, ensure_ascii=False, separators=(",", ":")))
+    if not GRAPH.exists():
+        return {}
+    has = json.loads(GRAPH.read_text()).get("data")
+    assert has == dh, f"graph.v1.json was made for data {has}, this is {dh}: make the graph again (docs/GRAPH.md), or remove the file"
+    return {"graph": True}
+
+
 def bundle(compass, live):
     raw = DATA.read_bytes()
     d = json.loads(raw)
@@ -361,7 +387,8 @@ def bundle(compass, live):
     assert ky.get("version") == "keys.v1" and ky["atlas"]["sha256"].startswith(dh) and len(ky["keys"]) == len(d["items"]["id"]), \
         f"keys.v1.json was made for data {ky.get('atlas')}, this is {dh}: run python3 scripts/launch/build_keys.py"
     poster = json.loads((HERE / "poster.json").read_text()) if (HERE / "poster.json").exists() else None
-    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles, "poster": poster, "area": AREA}), d, raw, compass, pk)
+    graph = graph_of(d, dh)
+    html = page(script(MODULES, {"worker": worker, "test": False, "data": dh, "compass": cfiles, "poster": poster, "area": AREA, **graph}), d, raw, compass, pk, graph=bool(graph))
     if not compass:
         for word in COMPASS_OFF:
             assert word not in html, f"the compass is off, yet the page names {word!r}"
@@ -369,8 +396,8 @@ def bundle(compass, live):
         assert word not in html, f"the page says {word!r}: a visitor never sees an internal word"
     (HERE / "index.html").write_text(html)
     fixture = json.loads(FIXTURE.read_text()) if FIXTURE.exists() else {}
-    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles, "poster": poster, "area": AREA})
-    (HERE / "index.test.html").write_text(page(test_js, d, raw, compass, pk))
+    test_js = script(MODULES[:-1] + TEST_MODULES + MODULES[-1:], {"worker": worker, "test": True, "data": dh, "fixture": fixture, "compass": cfiles, "poster": poster, "area": AREA, **graph})
+    (HERE / "index.test.html").write_text(page(test_js, d, raw, compass, pk, graph=bool(graph)))
     (HERE / "_headers").write_text("# written by build.py: the inline script's hash changes with every build\n/*\n"
                                    f"  Content-Security-Policy: {csp(html, worker)}\n"
                                    "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")

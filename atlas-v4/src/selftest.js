@@ -1424,6 +1424,45 @@ window.atlasSelfTest = async function () {
     setPanelOpen(true); layoutOverlays(st.view.W); const part = await at();
     ok('the maker line with the Licences link: the whole line where it fits beside the time strip, a shorter form where it does not', full.good && part.good && (!wide || full.text === ATTRIB_FORMS[0]), { full, part });
     more.hidden = h0; setJigOpen(j0); setPanelOpen(p0); layoutOverlays(st.view.W); commit({ where: null, what: null }, {}); renderPanel(); await frame2(); }
+  /* what goes with what (graph.js): on a map with no graph, no trace of it; with one, the lines, the names at their far
+     ends, the list, the switch, the find field and a pinned work's links */
+  if (!BUILD.graph) {
+    commit({ where: null, what: { k: 'p', t: TERMS[0][0] } }, {}); draw(); await frame2();
+    ok('no graph file: no list, no lines, no switch, nothing fetched', !$('fx-links') && !$('fx-where-list') && !document.querySelector('.lines-btn') && !st.gx && !graphP && !performance.getEntriesByType('resource').some((r) => /graph\.v1/.test(r.name)));
+    commit({ where: null, what: null }, {});
+  } else {
+    ok('the graph loads', !!(await graphReady()), GX && GX.nodes.length);
+    const lines0 = st.lines, home = homeView(st.view.W, st.view.H); st.lines = true;
+    stopFly(); commit({ where: null, what: null }, {}); pick(-1); st.view = home; draw(); await frame2(); draw();
+    ok('nothing picked: no lines', !st.gx);
+    const most = GX.nodes.filter((x) => gLinks(x).length >= 3 && gPos(x)), tops = [...most.filter((x) => x.t >= 0).slice(0, 6), ...most.filter((x) => x.t < 0).slice(0, 6)];
+    const bad = { open: [], list: [], lines: [], off: [], overlap: [], hit: [] }, ms = []; let ends = 0, named = 0, signs = 0;
+    for (const nd of tops) for (const k of [1, 6]) {
+      stopFly(); st.view = home; openNode(nd); stopFly(); const p = gPos(nd); st.view = clampV({ ...home, k, cx: k > 1 ? p[0] : 0.5, cy: k > 1 ? p[1] : 0.5 }); const t0 = performance.now(); draw(); ms.push(performance.now() - t0); await frame2(); draw();
+      if (gNodeOf(st.focus) !== nd) bad.open.push(nd.name);
+      if (!$('fx-links-list') || !$('fx-links-list').children.length) bad.list.push(nd.name);
+      const X = st.gx, i = st.view.ins, B = [i.l, i.t - 8, st.view.W - i.r, st.view.H - i.b + 8], box = X ? X.ends.filter((o) => o.show) : [];
+      if (!X || !X.ends.length || X.ends.length > GRAPH.lines) bad.lines.push(nd.name + ' ' + (X ? X.ends.length : 'none'));
+      if (!X) continue;
+      ends += X.ends.length; named += box.length; signs += box.filter((o) => !o.on).length;
+      for (const o of box) if (o.box[0] < B[0] || o.box[1] < B[1] || o.box[2] > B[2] || o.box[3] > B[3]) bad.off.push(nd.name + ' to ' + GX.nodes[o.node].name);
+      box.forEach((a, n) => box.slice(n + 1).forEach((b) => { if (!(a.word && b.word) && a.box[0] < b.box[2] - 1 && b.box[0] < a.box[2] - 1 && a.box[1] < b.box[3] - 1 && b.box[1] < a.box[3] - 1) bad.overlap.push(GX.nodes[a.node].name + ' on ' + GX.nodes[b.node].name); }));
+      const o = box.find((q) => !q.on) || box[0]; if (o) { const h = hitAt((o.box[0] + o.box[2]) / 2, (o.box[1] + o.box[3]) / 2); if (!h || !(h.kind === 'gn' || h.kind === 'i')) bad.hit.push(GX.nodes[o.node].name + ': ' + (h ? h.kind : 'nothing')); }
+    }
+    ok('a phrase or a named thing opens with a list and 1 to ' + GRAPH.lines + ' lines', !bad.open.length && !bad.list.length && !bad.lines.length, bad);
+    ok('… nearly every line has a name at its far end (90% or more)', named >= 0.9 * ends, { ends, named, signs });
+    ok('… a name stands on the open map, never off it', !bad.off.length, bad.off.slice(0, 6));
+    ok('… two names never stand on each other (one pair in twenty allowed)', bad.overlap.length <= Math.max(1, ends / 20), bad.overlap.slice(0, 6));
+    ok('… a click on a name finds it', !bad.hit.length, bad.hit.slice(0, 6));
+    ok('… a frame with lines stays under 50 ms of script', ms.sort((a, b) => a - b)[Math.floor(ms.length / 2)] < 50, ms.map(Math.round));
+    { const b = document.querySelector('#fx-links .lines-btn'); b.click(); await frame2(); draw(); const gone = !st.gx && /Show/.test(b.textContent); b.click(); await frame2(); draw(); ok('the switch hides the lines and brings them back', gone && !!st.gx && /Hide/.test(b.textContent)); }
+    const thing = tops.find((x) => x.t < 0);
+    if (thing) { findEl.value = thing.name; openList(); const r = shownRows.findIndex((e) => e.lit === 'e:' + thing.id); ok('the find field has the named things', r >= 0, thing.name); if (r >= 0) choose(r); closeList(); findEl.value = ''; await frame2(); ok('… and one opens: its works lit, its name in the title, its address', st.focus.what && st.focus.what.k === 'e' && fStats().nAll > 0 && $('fx-title').textContent === thing.name && /l=e%3A/.test(stateHash()), focusKey(st.focus)); }
+    commit({ where: null, what: null }, {});
+    const w = [...GX.refs.keys()].find((i) => !M.TW[i]);
+    if (w != null) { st.view = clampV({ ...home, k: 3, cx: M.X[w], cy: M.Y[w] }); pick(w); draw(); await frame2(); draw(); ok('a pinned work has lines to the works it is linked with, and its card says which', !!st.gx && st.gx.pick && st.gx.ends.length > 0 && (AREA.preview || !!document.querySelector('.card-refs')), titleOf(w)); pick(-1); }
+    st.lines = lines0; stopFly(); commit({ where: null, what: null }, {}); st.view = home; draw(); await frame2();
+  }
   st.noFade = false;
   return { passed: out.filter((o) => o.pass).length, failed: out.filter((o) => !o.pass), steps: out };
 };

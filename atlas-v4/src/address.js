@@ -44,11 +44,11 @@ window.addEventListener('popstate', (e) => {
     toHist(s.n, o.z || { k: 1, cx: 0.5, cy: 0.5 });
     /* a step with no focus that was left on the About tab (the start) comes back on it; the step's address says so
        when this visit no longer remembers (a page loaded again) */
-    if (isEmpty(st.focus) && o.t === 'about' && st.tab !== 'about') { setTab('about', true); renderPanel(); }
+    if (isEmpty(st.focus) && (o.t === 'about' || o.t === 'preview') && st.tab !== o.t) { setTab(o.t, true); renderPanel(); }
   } else if (location.hash.length > 2) applyHash(location.hash);
 });
 const scheduleHash = () => { if (applying) return; clearTimeout(hashT); hashT = setTimeout(() => { st.invDue = true; redraw(); writeHash(); }, 250); };
-const whatUrl = (wt) => (!wt ? '' : wt.k === 'p' ? 'p:' + VOC[wt.t][0] : wt.k === 'k' ? 'k:' + wt.id : '');
+const whatUrl = (wt) => (!wt ? '' : wt.k === 'p' ? 'p:' + VOC[wt.t][0] : wt.k === 'k' || wt.k === 'e' ? wt.k + ':' + wt.id : '');
 const whereUrl = (wh) => (!wh ? '' : wh.k === 'r' ? 'r' + REG[wh.id].code : wh.k === 'c' ? 'c' + CL[wh.id].code : wh.k === 'b' ? 'b' + wh.B.map((x) => Math.round(x * 1e4)).join(',') : wh.k === 's' ? spotUrl(wh.j) : 'n' + M.ID[wh.i]);
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const spotUrl = (j) => 's:' + VOC[TERMS[j][0]][0] + '@' + Math.round(TERMS[j][1] * 1e4) + ',' + Math.round(TERMS[j][2] * 1e4);
@@ -76,6 +76,7 @@ function whatFromUrl(l, cq, how) {
   const k = l[0], v = l.slice(2);
   if (k === 'p') { const t = VKEY.has(v) ? VKEY.get(v) : -1; return t >= 0 ? { k: 'p', t, cmp: !!cq, how } : null; }
   if (k === 'k') return CUR[+v] ? { k: 'k', id: +v, how } : null;
+  if (k === 'e') return graphWhat(v, how);
   return null;
 }
 function stateHash() {
@@ -139,12 +140,15 @@ function applyHash(h, first) {
     if (x.it && st.picked < 0 && x.it.includes(':')) openWorkKey(x.it, !!o.z);   // a shared work: its stable key (share.js)
     /* an address without a tab (a shared place or work, a hand-made link): Focus when it names a focus, a work, a
        filter or a start variant, else About, where a visit starts */
-    setTab(o.t || (where || what || x.it || timeOn() || lensOn() || (tools && x.entry) ? 'focus' : 'about'), true);
+    setTab(o.t || (where || what || timeOn() || lensOn() || (tools && x.entry) ? 'focus' : AREA.preview ? 'preview' : x.it ? 'focus' : 'about'), true);
   } finally { applying = false; }
   dirty.dots = dirty.focus = dirty.ground = true;
   st.fromAbout = false;
   paintTM(); renderTimeline(); paintBar(); paintWindow(); paintLegend(); renderPanel(); renderPin(); pinRoom(); paintSrcList(); redraw();
   if (st.focus.what && st.focus.what.cmp && st.focus.what.k === 'p') openCompassOn(st.focus.what.t);
+  /* a named thing (#l=e:<id>) is known once the graph is in */
+  if (/^e:/.test(o.l || '') && !st.focus.what) graphReady().then(() => { const w = graphWhat(o.l.slice(2), 'address'); if (w && !st.focus.what) commit({ where: st.focus.where, what: w }, { replace: true, tab: o.t }); });
+  else if (!isEmpty(st.focus) || st.picked >= 0) graphWant();
 }
 /* a hand-edited address (not a step of the trail: popstate handles those) */
 window.addEventListener('hashchange', () => { if (performance.now() - lastPop < 80) return; if (location.hash !== stateHash()) { applyHash(location.hash); histStep(true); } });
