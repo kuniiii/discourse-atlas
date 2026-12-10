@@ -401,7 +401,7 @@ class TestGraph(unittest.TestCase):
             {"id": "e:odd", "kind": "colour", "name": "Odd", "n": 9},                  # a kind the page does not know
             {"id": "e:claude-code", "kind": "tool", "name": "Claude Code", "also": ["claude-code"], "n": 2}],
             "mentions": {"a": [3, 0], "b": [2, 0, 1, 3], "gone": [0]},
-            "edges": [{"a": 3, "b": 0, "kind": "together", "w": 0.5, "n": 2}, {"a": 0, "b": 3, "kind": "kind-of", "w": 1, "n": 0}, {"a": 1, "b": 0, "kind": "together", "w": 1, "n": 1}],
+            "edges": [{"a": 3, "b": 0, "kind": "together", "w": 0.5, "n": 2}, {"a": 0, "b": 3, "kind": "kind-of", "w": 1, "n": 0, "why": "b"}, {"a": 0, "b": 3, "kind": "odd", "w": 1, "n": 0}, {"a": 1, "b": 0, "kind": "together", "w": 1, "n": 1}],
             "refs": [["a", "b", "cites"], ["a", "gone", "links"], ["a", "a", "same"], ["b", "a", "unknown"]]}
 
     def test_what_the_page_gets(self):
@@ -410,7 +410,7 @@ class TestGraph(unittest.TestCase):
         self.assertEqual(g["nodes"]["p"], [0, -1])
         self.assertEqual(g["nodes"]["also"], {"1": ["claude-code"]})
         self.assertEqual(g["m"], [[1, 0], [0, 1], 0])
-        self.assertEqual(sorted(g["e"]), [[0, 1, 0, 50, 2], [0, 1, 2, 100, 0]])
+        self.assertEqual(sorted(g["e"]), [[0, 1, 0, 50, 2], [0, 1, 3, 100, 0, 1]])
         self.assertEqual(g["r"], [[0, 1, 0]])
         self.assertEqual(g["data"], "hash")
 

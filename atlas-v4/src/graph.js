@@ -33,10 +33,8 @@ function graphLoad(g) {
   g.m.forEach((xs, row) => { if (xs) for (const x of xs) works[x].push(row); });
   for (const nd of nodes) if (nd.t >= 0) works[nd.i] = [...new Set([...works[nd.i], ...M.pitems.subarray(M.pn[nd.t], M.pn[nd.t + 1])])];   // a phrase's works are the map's own; of its mentions the file keeps the strongest
   for (const nd of nodes) nd.n = new Set(works[nd.i].map((r) => CA.workOf(M, r))).size;   // a paper and its preprint are one work
-  const put = (a, b, w, c, rel) => { let L = adj[a].get(b); if (!L) adj[a].set(b, L = { o: b, w: 0, n: 0, rel: '' }); L.w = Math.max(L.w, w); L.n = Math.max(L.n, c); if (rel) L.rel = rel; };
-  for (const [a, b, k, w, c] of g.e) {
-    put(a, b, k ? 0 : w / 100, c, k === 1 ? 'whole' : k === 2 ? 'wider' : ''); put(b, a, k ? 0 : w / 100, c, k === 1 ? 'part' : k === 2 ? 'kind' : '');
-  }
+  const put = (a, b, w, c, rel, why) => { let L = adj[a].get(b); if (!L) adj[a].set(b, L = { o: b, w: 0, n: 0, rel: '', why: -1 }); L.w = Math.max(L.w, w); L.n = Math.max(L.n, c); if (rel) { L.rel = rel; L.why = why == null ? -1 : CA.workOf(M, why); } };
+  for (const [a, b, k, w, c, why] of g.e) { const rel = k ? g.edges[k] : ''; put(a, b, k ? 0 : w / 100, c, rel && '>' + rel, why); put(b, a, k ? 0 : w / 100, c, rel && '<' + rel, why); }
   const ref = (a, b, kind, out) => { if (!refs.has(a)) refs.set(a, []); const l = refs.get(a); if (!l.some((r) => r.o === b && r.kind === kind)) l.push({ o: b, kind, out }); };
   for (const [a0, b0, k] of g.r) { const a = CA.workOf(M, a0), b = CA.workOf(M, b0); if (a !== b) { ref(a, b, g.refs[k], true); ref(b, a, g.refs[k], false); } }
   return { nodes, works, adj, refs, of: g.m, byId: new Map(nodes.map((x) => [x.id, x])), byPhrase: new Map(nodes.filter((x) => x.t >= 0).map((x) => [x.t, x])), links: new Map() };
@@ -101,10 +99,10 @@ function setLines(on) {
 const linesLabel = () => (st.lines ? 'Hide the lines' : 'Show the lines');
 const linesButton = () => E('button', { type: 'button', class: 'lines-btn linkish', text: linesLabel(), onclick: () => setLines(!st.lines) });
 /* ---------- the panel ---------- */
-const GRELW = { part: 'part of it', kind: 'a kind of it', whole: 'what it is part of', wider: 'the wider idea' };
+/* the kinds of connection that say what a thing is, read from either end */
+const GRELW = { '>made-by': 'its maker', '<made-by': 'made by it', '>part-of': 'what it is part of', '<part-of': 'part of it', '>kind-of': 'what it is a kind of', '<kind-of': 'a kind of it', '>version-of': 'what it is a version of', '<version-of': 'a version of it' };
 function linkRow(nd, L) {
-  const o = GX.nodes[L.o], one = gOne(nd.i, L.o), made = o.kind === 'org' ? 'who makes it' : GRELW.whole;
-  const rel = !L.rel ? '' : L.rel === 'whole' ? made : L.rel === 'part' && nd.kind === 'org' ? 'made by it' : GRELW[L.rel];
+  const o = GX.nodes[L.o], one = L.why >= 0 && IT.t[L.why] ? L.why : gOne(nd.i, L.o), rel = GRELW[L.rel] || '';
   const hot = (on) => { st.gxHot = on ? L.o : -1; redraw(); };
   return E('li', { class: 'item pick view-place link-row', dataset: { node: o.id }, onpointerenter: (e) => { if (e.pointerType === 'mouse') hot(true); }, onpointerleave: () => { if (st.gxHot === L.o) hot(false); } },
     E('button', { type: 'button', class: 'vp-name', title: 'Open ' + o.name, onclick: () => openNode(o) }, E('span', { text: o.name }), E('span', { class: 'sub', text: kindWord(o) })),
@@ -176,7 +174,11 @@ function tipNode(x) {
 function gxScene() {
   return remember('gx|' + st.picked + '|' + focusKey(st.focus) + '|' + (phone() ? 1 : 0), () => {
     const R = st.picked >= 0 ? gRefs(CA.workOf(M, st.picked)) : [];
-    if (R.length) { const i = CA.workOf(M, st.picked), seen = new Set(), ends = []; for (const r of R) if (!seen.has(r.o) && ends.length < GRAPH.refs) { seen.add(r.o); ends.push({ i: r.o, x: M.X[r.o], y: M.Y[r.o] }); } return { pick: true, x: M.X[i], y: M.Y[i], ends }; }
+    if (R.length) {   // both ways, what it rests on first; of many, the ones a reader is likeliest to know
+      const i = CA.workOf(M, st.picked), way = (out) => [...new Set(R.filter((r) => r.out === out).map((r) => r.o))].sort(byRank), to = way(true), from = way(false).filter((o) => !to.includes(o));
+      const n = Math.max(GRAPH.refs - from.length, 5), ends = [...to.slice(0, n), ...from.slice(0, GRAPH.refs - Math.min(n, to.length))].map((o) => ({ i: o, x: M.X[o], y: M.Y[o] }));
+      return { pick: true, x: M.X[i], y: M.Y[i], ends };
+    }
     const f = st.focus, nd = gNodeOf(f); if (!nd) return null;
     const spot = !f.what && f.where && f.where.k === 's' ? f.where : null, p = spot ? [spot.x, spot.y] : gPos(nd); if (!p) return null;
     const ends = [];
