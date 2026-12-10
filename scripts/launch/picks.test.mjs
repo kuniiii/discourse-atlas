@@ -473,23 +473,25 @@ test('risingRank: a place rises in each of the last months or gives its turn, an
   assert.ok(!('series' in by.burst), 'only the places shown carry a line');
 });
 
-test('risingRank: an area passes over a place whose plain count fell, and a line names what it counts', async () => {
-  const { risingRank, riseMany, RISE, RISE_AREA } = await import('./build_picks.mjs');
-  // two blogs: "old" wrote a lot the year before and little now, "new" the other way round. "streets" holds its share of
-  // "new" and gains in "old": source by source it rises, but of all the works counted it has a smaller share than before
-  const W = [], put = (place, source, month, n) => { for (let k = 0; k < n; k++) W.push({ place, source, month }); };
-  for (let m = 0; m < 12; m++) { put('streets', 'old', m, 20); put('rest', 'old', m, 80); put('streets', 'new', m, 1); put('rest', 'new', m, 19); put('bikes', 'new', m, 4); }
-  for (let m = 12; m < 15; m++) { put('streets', 'old', m, 9); put('rest', 'old', m, 11); put('streets', 'new', m, 6); put('rest', 'new', m, 114); put('bikes', 'new', m, 40); }
-  const o = { NM: 15, ok: (p) => p !== 'rest', region: (p) => p }, own = risingRank(W, { ...RISE, ...o }), area = risingRank(W, { ...RISE_AREA, ...o });
-  const s = own.ranked.find((r) => r.place === 'streets');
-  assert.ok(s.rise > 1 && s.plain < 1, 'rise ' + s.rise + ', plain ' + s.plain);
-  assert.ok(own.chosen.some((r) => r.place === 'streets'), 'the AI discourse area counts source by source');
-  assert.ok(!area.chosen.some((r) => r.place === 'streets') && area.passed.some((r) => r.place === 'streets' && r.why === 'plain'));
-  assert.ok(area.ranked.every((r) => r.now >= 30));
-  const A = { item: ['work', 'works'], streams: [{ many: 'papers' }, { many: 'Hacker News stories' }, { many: 'posts' }] };
-  assert.equal(riseMany(A, new Set([1]), new Set([0, 1])), 'Hacker News stories');
-  assert.equal(riseMany(A, new Set([0, 1]), new Set([0, 1])), 'works');
-  assert.equal(riseMany(A, new Set([2, 1]), new Set([0, 1, 2])), 'Hacker News stories and posts');
+test("an area's rising places: the server's order, one per region, and a line that names what it counts", async () => {
+  const { risingShown, riseMany } = await import('./build_picks.mjs');
+  const rows = [{ place: 4, z: 5 }, { place: 1, z: 4 }, { place: 2, z: 3 }, { place: 3, z: 2.6 }, { place: 0, z: 2.5 }];
+  const { chosen, passed } = risingShown(rows, (p) => ({ 4: 'A', 1: 'A', 2: 'B', 3: 'C', 0: 'D' })[p]);
+  assert.deepEqual(chosen.map((r) => r.place), [4, 2, 3]);
+  assert.deepEqual(passed.map((r) => [r.place, r.why]), [[1, 'region']]);
+  const A = { streams: [{ key: 'papers', many: 'papers' }, { key: 'stories', many: 'Hacker News stories' }, { key: 'posts', many: 'posts' }] };
+  assert.equal(riseMany(A, { kinds: ['stories'], sources: 1, whole: true, line: 'Hacker News' }), 'Hacker News stories');
+  assert.equal(riseMany(A, { kinds: ['posts'], sources: 1, whole: false, line: 'Streets.mn' }), 'posts from Streets.mn');
+  assert.equal(riseMany(A, { kinds: ['papers'], sources: 12, whole: false, line: 'papers' }), 'papers');
+});
+
+test("an area's rising place shows a work from its middle, not the one with the most points", async () => {
+  const { risingWork } = await import('./build_picks.mjs');
+  // the strongest first: 10 sits at the edge of the place, 11 fails the on-topic test, 12 and 13 are in its middle
+  const at = new Map([[10, 0.7], [11, 0.05], [12, 0.2], [13, 0.1], [14, 0.5]]), passes = (v) => v !== 11;
+  assert.equal(risingWork([10, 11, 12, 13], (v) => at.get(v), passes), 12);
+  assert.equal(risingWork([10, 11, 14], (v) => at.get(v), passes), 14, 'none in the middle: the nearest to it');
+  assert.equal(risingWork([11], (v) => at.get(v), passes), -1);
 });
 
 test('riseLine: one in so many, never the same number twice', async () => {

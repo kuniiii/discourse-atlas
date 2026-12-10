@@ -9,7 +9,7 @@ import numpy as np
 
 from . import area as A
 from . import embed
-from .moves import (cannot, find_line, how_counted, line_rows, lines, member_mask, month, move_words, moves, pct, phrase_moves, quarters,  # noqa: F401
+from .moves import (SURE, cannot, falls, find_line, how_counted, line_rows, lines, member_mask, month, move_words, moves, pct, phrase_moves, quarters, rises,  # noqa: F401
                     windows)        # the private server uses them from here
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -303,9 +303,9 @@ def currents(topic=None, area=None, direction="both", source=None, months=3, pag
             if (not src or t.line == src) and t.n + t.b >= 12:
                 rows.append((t.z, name, ns, core, t))
     ev = lambda r: 0 if src or not a.by_event.get(r[4].line) else 1      # conferences and batches after the steady sources
-    up = sorted([r for r in rows if r[0] >= 2.5 and r[4].ratio >= 1.15 and r[4].n >= 8], key=lambda r: (ev(r), -r[0]))
-    down = sorted([r for r in rows if r[0] <= -2.5 and r[4].ratio <= .87], key=lambda r: (ev(r), r[0]))
-    out = [f"{a.title}: what moves. {how_counted(a, months)} Listed only when the change is larger than chance usually makes (z of 2.5 or more); "
+    up = sorted([r for r in rows if rises(r[4])], key=lambda r: (ev(r), -r[0]))
+    down = sorted([r for r in rows if falls(r[4])], key=lambda r: (ev(r), r[0]))
+    out = [f"{a.title}: what moves. {how_counted(a, months)} Listed only when the change is larger than chance usually makes (z of {SURE} or more); "
            f"{len(rows)} pairs of a {what} and a source were tested. "
            + ("A current is a group of phrases that go together." if what == "current" else "This area's currents have no names yet, so these are the places of its map.")
            + (" \"Counted by event\" is weaker: it moves with which conference fell in the window." if any(l.event for l in lines(a, months)[0]) else "")]

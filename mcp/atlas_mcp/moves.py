@@ -20,6 +20,8 @@ ALONE, ALONE_BEFORE = 100, 200      # a source with this many works now and befo
 LEAST, LEAST_BEFORE = 30, 60        # a line with fewer is not counted at all
 ACTIVE = .65                        # a source with works in fewer of the months of its own span comes out by event
 SPAN = .7                           # a steady source has works in this share of the months before
+SURE = 2.5                          # a change is called one only when z is this large: chance alone makes one in 80 such
+UP, DOWN = 1.15, .87                # and the share is at least this many times what it was, or at most
 
 
 def month(s):
@@ -181,12 +183,22 @@ def moves(a, member, months=3):
     return out
 
 
+def rises(t, least=8):
+    """Whether a Move is a rise: larger than chance usually makes, on `least` works or more now. The map page's rising
+    places (atlas-v4/rising.py) and what the tools call rising are this one test."""
+    return t.z >= SURE and t.ratio >= UP and t.n >= least
+
+
+def falls(t):
+    return t.z <= -SURE and t.ratio <= DOWN
+
+
 def times(b, r):
     return f"{r:.1f} times" if b >= 3 else f"{b} works before"
 
 
 def move_words(a, t):
-    sure = "" if abs(t.z) >= 2.5 else ", too close to call"
+    sure = "" if abs(t.z) >= SURE else ", too close to call"
     ev = ", counted by event" if a.by_event.get(t.line) else ""
     return f"{t.line}: {t.n} of {t.N} now ({pct(t.n / t.N)}), {pct(t.was)} before ({times(t.b, t.ratio)}{sure}{ev})"
 

@@ -61,6 +61,12 @@ def side_what(name, kinds):
     return ", ".join(out)
 
 
+def all_stories(hn):
+    """Whether (nearly) every Hacker News story is placed by its text and comments: text.hn_text is true, or the counts
+    build_area.py makes of them."""
+    return hn is True or hn["with"] >= .9 * hn["of"]
+
+
 def two_sides(cfg, D):
     """The area's two sides as [(key, spec), (key, spec)], or [] where it compares nothing: no `sides`, one side, a lens
     that is on neither side or on both, or a side with no item."""
@@ -130,8 +136,11 @@ def page_area(cfg, D):
     A, B = [s["name"] for s in sw] or ("", "")
     text = cfg.get("text") or {}
     read = "title" if text.get("fields") == ["title"] else "text"
-    if text.get("hn_text"):
+    hn = text.get("hn_text")
+    if hn and all_stories(hn):
         read += " and first comments" if read == "text" else ", text and first comments"
+    elif hn:
+        read += f" (for {hn['with']:,} of the {hn['of']:,} Hacker News stories also the text and first comments)"
     return {
         "name": str(cfg.get("area") or ""), "title": title,
         "heading": [str(x) for x in w["heading"]] if isinstance(w.get("heading"), list) else [str(w.get("heading") or title)],
@@ -152,7 +161,7 @@ def page_area(cfg, D):
                      "line": "Places where " + mid(A) + " are {a} to {b} of the " + many + "."} if sw else None,
         "about": {"dot": f" is one {one}" + ("" if kinds_one == [f"{article(one)} {one}"] else ": " + and_list(kinds_one, "or")) + ". Near means similar text.",
                   "sources": str(w.get("sources") or f"{nsrc} source{'' if nsrc == 1 else 's'}"),
-                  "read": f" each {one}’s {read} and turn {'them' if ',' in read or ' and ' in read else 'it'} into a vector with ",
+                  "read": f" each {one}’s {read} and turn {'them' if hn or ' and ' in read else 'it'} into a vector with ",
                   "phrases": (": runs of one to three words" if ngrams else ": short noun phrases") + f" that several {many} share, each set where its {many} crowd.",
                   "text": str(w["about"]) if w.get("about") else None},
         "sample": str(w.get("sample") or sample_phrase(D) or "phrase"),

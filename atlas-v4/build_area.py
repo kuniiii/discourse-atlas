@@ -24,17 +24,21 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 VENV = ROOT / ".venv" / "bin" / "python"
 try:
-    import yaml
-except ImportError:   # a Python without PyYAML: the project's has it
+    import numpy as np, yaml
+except ImportError:   # a Python without PyYAML or numpy: the project's has them
     if VENV.exists() and pathlib.Path(sys.executable).resolve() != VENV.resolve() and not os.environ.get("BUILD_AREA_VENV"):
         os.environ["BUILD_AREA_VENV"] = "1"
         os.execv(str(VENV), [str(VENV), str(pathlib.Path(__file__).resolve()), *sys.argv[1:]])
-    sys.exit("build_area.py needs PyYAML: run it with the project's .venv/bin/python (uv sync --frozen)")
+    sys.exit("build_area.py needs PyYAML and numpy: run it with the project's .venv/bin/python (uv sync --frozen)")
 sys.path.insert(0, str(HERE))
-from area_words import cap, page_area  # noqa: E402
+from area_words import all_stories, cap, page_area  # noqa: E402
 
 REWRITES = [("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/index.html';"),   # the Methodology link opens the area's own page
-            ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;")]               # no place pages: a place's link is its address on the map
+            ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;"),               # no place pages: a place's link is its address on the map
+            # the rising places are the MCP server's test (rising.py), against every month before, not the AI discourse area's
+            ("'Counted source by source: its share of each source’s new works, against that source’s works in the ' + R.rule.BEFORE + ' months before, weighted by the new works. It rose in each of the last ' + R.rule.RECENT + ' months.'",
+             "'Its share of one source’s new works, against that source’s works in the ' + R.rule.BEFORE + ' months before. The change is larger than chance usually makes.'")]
+RISE_LINE = ("The line across is the year before.", "The line across is the months before.")
 
 
 MAKER = re.compile(r"/\*\{maker\*/.*?/\*maker\}\*/", re.S)   # the parts of the script only the AI discourse area's page shows (its maker, code and contact)
@@ -77,11 +81,31 @@ def named_themes(D, run):
 
 
 def hn_texts(cfg, run):
-    """Whether this run's vectors read the stories' own text and comments (area.yaml text.hn_text): not where the
-    fetched file is missing, which leaves the titles."""
-    if (cfg.get("text") or {}).get("hn_text") and not (run / "raw" / "hn-text.jsonl").exists():
-        cfg["text"] = {**cfg["text"], "hn_text": False}
+    """cfg with what this run's vectors really read of the stories (area.yaml text.hn_text asks for their own text and
+    first comments): text.hn_text becomes False, or {"with", "of"}, the stories placed by more than their title and all of
+    them. That a file of comments was fetched says nothing: it may have come after the vectors. A vector counts when it is
+    the one the embed stage kept under the hash of a text that has the story's own text or a comment in it."""
+    if (cfg.get("text") or {}).get("hn_text"):
+        cfg["text"] = {**cfg["text"], "hn_text": with_comments(run, (cfg.get("embed") or {}).get("kind", "gemma"))}
     return cfg
+
+
+def with_comments(run, kind="gemma"):
+    work, rows = run / "work", lambda f: map(json.loads, f.open())
+    said, texts, vec = run / "raw" / "hn-text.jsonl", work / "text.jsonl", work / f"emb-{kind}.npy"
+    if not (said.exists() and texts.exists() and vec.exists()):
+        return False
+    more = {r["id"]: [x[:40] for x in [r.get("self"), *(r.get("comments") or [])[:1]] if x] for r in rows(said)}
+    stories = [t for t in rows(texts) if t["id"].startswith("hn:")]
+    held = {t["sha256"]: t["id"] for t in stories if any(x in t["text"] for x in more.get(t["id"], []))}
+    row, V = {i: n for n, i in enumerate(json.loads(vec.with_suffix(".ids.json").read_text()))}, np.load(vec, mmap_mode="r")
+    n = 0
+    for f in (work / "emb-cache").glob("*.json"):
+        at = [(k, row[held[h]]) for k, h in enumerate(json.loads(f.read_text())) if held.get(h) in row]
+        if at and f.with_suffix(".npy").exists():
+            kept, made = np.load(f.with_suffix(".npy"), mmap_mode="r")[[k for k, _ in at]], V[[r for _, r in at]]
+            n += int(((kept * made).sum(1) > .999 * np.linalg.norm(kept, axis=1) * np.linalg.norm(made, axis=1)).sum())
+    return {"with": n, "of": len(stories)} if n else False
 
 
 def capped(cmd):
@@ -208,8 +232,9 @@ def method_page(B, cfg, D, area, run):
         lines.append(f"{e(c.get('label') or called.get(c.get('source')) or c.get('source'))} is a sample: {num(c['kept'])} of {num(c['of'])}, spread over the months in proportion.")
     tx = cfg.get("text") or {}
     text = tx.get("fields") or ["title", "text"]
-    of = " and ".join(text) + (f" (the first {num(tx['max_chars'])} characters)" if tx.get("max_chars") else "") if not tx.get("hn_text") else \
-        "title, its own text where it has one, and its first comments" + (f" ({num(tx['max_chars'])} characters at most)" if tx.get("max_chars") else "") + ". The comments are not shown here"
+    hn, most = tx.get("hn_text"), f" ({num(tx['max_chars'])} characters at most)" if tx.get("max_chars") else ""
+    of = " and ".join(text) + (f" (the first {num(tx['max_chars'])} characters)" if tx.get("max_chars") else "") if not hn else \
+        ("title, its own text where it has one, and its first comments" if all_stories(hn) else f"title and, for {num(hn['with'])} of the {num(hn['of'])} Hacker News stories, its own text and first comments") + most + ". The comments are not shown here"
     again, kind = [], (cfg.get("embed") or {}).get("kind", "gemma")   # vectors made for another map (area.yaml embed.reuse)
     for r in ((cfg.get("embed") or {}).get("reuse") or []) if read(f"work/emb-{kind}.json").get("reused") else []:
         n_ = collections.Counter(D["sources"][D["items"]["s"][i]] for i in range(len(I["l"])) if I["id"][i].split(":")[0] in r["sources"])
@@ -273,14 +298,17 @@ def build(run, area_dir, out, export=False, picks=True):
         print("no picks: the area's vectors are not under work/" + (f" ({emb})" if emb else ""))
         picks = False
     if picks:
-        scripts = [ROOT / "scripts" / "launch" / "build_picks.mjs", HERE / "src" / "picks.js", HERE / "src" / "model.js", run / "work" / emb]
+        scripts = [ROOT / "scripts" / "launch" / "build_picks.mjs", HERE / "src" / "picks.js", HERE / "src" / "model.js", HERE / "rising.py", ROOT / "mcp" / "atlas_mcp" / "moves.py", run / "work" / emb]
         kept = json.loads(pf.read_text()) if pf.exists() else {}
         if not (str((kept.get("atlas") or {}).get("sha256")).startswith(dh) and all(pf.stat().st_mtime > f.stat().st_mtime for f in scripts)):
-            near = run / "work" / "neighbours.u32"
+            near, rise = run / "work" / "neighbours.u32", run / "work" / "rising.json"
             env = {**os.environ, "OMP_NUM_THREADS": os.environ.get("THREADS", "4")}
             r = subprocess.run(capped([str(VENV if VENV.exists() else sys.executable), "-I", str(HERE / "neighbours.py"), str(run), str(data), str(near)]), env=env)
+            rise.unlink(missing_ok=True)
+            if area["rising"]:   # without it (or where it fails) the page names no rising place
+                subprocess.run(capped([str(VENV if VENV.exists() else sys.executable), "-I", str(HERE / "rising.py"), str(run), str(area_dir), str(rise)]))
             subprocess.run(capped(["node", str(scripts[0]), "--corpus", str(run), "--atlas", str(data), "--out", str(pf),
-                                   *(["--neighbours", str(near)] if r.returncode == 0 else [])]), check=True)   # without numpy: the slow way, in node
+                                   *(["--neighbours", str(near)] if r.returncode == 0 else []), *(["--rising", str(rise)] if rise.exists() else [])]), check=True)   # without numpy: the slow way, in node
         pk = json.loads(pf.read_text())
         assert pk["atlas"]["sha256"].startswith(dh), "the picks are for other data"
     else:
@@ -302,7 +330,7 @@ def build(run, area_dir, out, export=False, picks=True):
         r = subprocess.run(["node", "--check", str(tmp)], capture_output=True, text=True)
         tmp.unlink()
         assert r.returncode == 0, r.stderr[:3000]
-    page = B.page(js, D, raw, False, pk, area=area, poster=False, shell=shell)
+    page = B.page(js, D, raw, False, pk, area=area, poster=False, shell=shell).replace(*RISE_LINE)
     policy = B.csp(page, "")
     meta = ('<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n'
             f'<meta http-equiv="Content-Security-Policy" content="{policy.split("; frame-ancestors")[0]}">\n')

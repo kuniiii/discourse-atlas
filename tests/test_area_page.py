@@ -31,6 +31,37 @@ def test_words_of_an_area():
     assert "title, text and first comments and turn them" in hn
 
 
+def test_the_words_go_by_what_the_vectors_were_made_from(tmp_path):
+    """Comments fetched after the vectors were made are in no vector, and the page does not say they are."""
+    import hashlib
+    import numpy as np
+    raw, work = tmp_path / "raw", tmp_path / "work"
+    raw.mkdir(), (work / "emb-cache").mkdir(parents=True)
+    text = {f"hn:{k}": f"Story {k}" for k in range(4)}
+    sha = lambda t: hashlib.sha256(t.encode()).hexdigest()
+
+    def embed(texts, kept):                                    # what the embed stage leaves: its cache by hash, and the rows
+        V = np.eye(8, dtype=np.float32)[[kept.index(t) for t in texts.values()]]
+        np.save(work / "emb-gemma.npy", V), np.save(work / "emb-cache" / "a.npy", np.eye(8, dtype=np.float32)[:len(kept)])
+        (work / "emb-cache" / "a.json").write_text(json.dumps([sha(t) for t in kept]))
+        (work / "emb-gemma.ids.json").write_text(json.dumps(list(texts)))
+
+    def write(texts):                                          # the text stage
+        (work / "text.jsonl").write_text("".join(json.dumps({"id": i, "text": t, "sha256": sha(t)}) + "\n" for i, t in texts.items()))
+    cfg = lambda: build_area.hn_texts({"text": {"fields": ["title"], "hn_text": True}}, tmp_path)["text"]["hn_text"]
+    write(text), embed(text, list(text.values()))
+    assert cfg() is False                                      # nothing fetched
+    (raw / "hn-text.jsonl").write_text("".join(json.dumps({"id": i, "self": "", "comments": [f"A comment on {i}"]}) + "\n" for i in list(text)[:3]))
+    assert cfg() is False                                      # fetched, and in no vector yet
+    more = {i: t + (f". A comment on {i}" if i != "hn:3" else "") for i, t in text.items()}
+    write(more)
+    assert cfg() is False                                      # in the texts, and still in no vector
+    embed(more, [*text.values(), *list(more.values())[:3]])
+    assert cfg() == {"with": 3, "of": 4}
+    read = area_words.page_area({**AREA, "text": {"fields": ["title"], "hn_text": cfg()}}, DATA)["about"]["read"]
+    assert "title (for 3 of the 4 Hacker News stories also the text and first comments) and turn them" in read
+
+
 def test_only_named_themes_are_on_the_page(tmp_path):
     (tmp_path / "currents.json").write_text(json.dumps({"communities": [{"id": 0}, {"id": 1, "name": "Buses and their lanes"}]}))
     D = {"meta": {"area": {"names_by": "labels/names.json"}}, "currents": [{"id": 0, "name": "Claude, code, Mythos"}, {"id": 1, "name": "Buses and their lanes"}]}

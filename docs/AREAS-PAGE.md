@@ -68,7 +68,7 @@ under 20 (they sit in narrow places on a phone).
 | `sources[].series` | `line`: one line on the time charts for the source. `event`: one per source label | `event` |
 | `page.groups` | named sets of items, `{key, label, match}` on item fields (a list means one of). They head the Filters list and shorten an address | one group per lens is added for each lens that has none. The sides need no group: an area need not list `research` and `builders` |
 | `page.dishes` | which of those groups head the Filters list; inside one, each source label is a row | the lens groups (any lens group left out comes last, for the items nothing above it holds) |
-| `page.rising` | `off` leaves out the places rising in the last months. Use it where sources start and stop in different months (an area of blogs). Where it is on, a place is listed only when its plain share of the new works grew too, on 30 new works or more | on |
+| `page.rising` | `off` leaves out the places rising in the last months. Use it where sources start and stop in different months (an area of blogs). Where it is on, the places are the ones the MCP server calls rising (`atlas-v4/rising.py`): each source against its own past, a change larger than chance usually makes, on 15 new works or more; at most three, from different regions | on |
 | `page.private` | `true` for a page only its maker sees: the guard that stops local paths and private hosts in the data is off. Never publish such a page | `false` |
 | `page.url_prefixes` | link prefixes the data file stores once. Only saves space | `https://`, `http://` |
 | `names` | `{kind: code}` names places by their top phrases; `{kind: labels}` reads `labels/names-map.json` and `labels/names-currents.json` | `code` when the label files are missing |
