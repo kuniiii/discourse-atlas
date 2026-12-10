@@ -8,6 +8,8 @@
    Exports: mdNodes, previewOf, pvItem, pvShow, pvStep, pvOrder. */
 const PREVIEW = AREA.preview, PV = { files: new Map(), read: new Map(), at: -1, key: '', el: null, t: 0, newKey: '' };
 const PV_NEW = 8, PV_NEAR = 5;
+/* the dots are there to be pointed at: drawn at the whole map too, and a little larger */
+DOT_IN[0] = 0.5; DOT_IN[1] = 0.9; JDEF.r = J.r = 1.3;
 /* ---------- Markdown, the simple parts: headings, lists, quotes, code, tables, rules, paragraphs ---------- */
 const MD_URL = /^https?:\/\/[^\s<>"]+$/i;
 function mdInline(t, deep) {

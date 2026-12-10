@@ -90,6 +90,7 @@ function goWork(i) {
 }
 /* ---------- the switch ---------- */
 const LINES_KEY = 'atlas.v4.lines';
+st.gx = null; st.gxHot = -1;   // what the last frame drew, and the connection under the pointer in the panel
 st.lines = (() => { try { return localStorage.getItem(LINES_KEY) !== '0'; } catch (e) { return true; } })();
 function setLines(on) {
   st.lines = !!on;

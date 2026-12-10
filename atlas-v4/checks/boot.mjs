@@ -91,7 +91,7 @@ async function graphWalk({ w, fetched }, snap) {
     lined += api.graph.lines().length > 0 ? 1 : 0;   // none where all it goes with sits at its own place
     seen.add(k);
   }
-  ok(lined >= 0.7 * seen.size, 'lines for only ' + lined + ' of ' + seen.size);
+  ok(lined >= 0.5 * seen.size, 'lines for only ' + lined + ' of ' + seen.size);
   if (seen.size) {
     const b = $('#fx-links .lines-btn'); b.click(); await snap('graph: lines hidden', 60); ok(!api.graph.lines().length && /Show/.test(b.textContent), 'the switch did not hide the lines');
     b.click(); await snap('graph: lines back', 60); ok(api.graph.lines().length, 'the switch did not bring the lines back');

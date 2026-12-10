@@ -81,7 +81,7 @@ the data, the compass's two files or null when it is off, where the first paint'
 | panel.js | the panel: Focus and About tabs (Compass when the build has it; Sources on a phone) |
 | entry.js | the start (echoes: recent works beside their nearest older work by text in the other group; #entry=a, b and c for the earlier starts) and every focus's picks |
 | graph.js | what goes with what, on a map with a graph: the lines from an open phrase or named thing, or from a pinned work, the names at their far ends, "Connected to" in the panel, the names on a work's card, the named things in the find field, the switch that hides the lines. A named thing is a what: `{ k: 'e', id }`, `#l=e:<id>` in the address |
-| preview.js | the Preview tab, joined in only for a private area that asks for it (`../docs/AREAS-PAGE.md`): what a work says, its small Markdown reader, next and previous. It hangs on `HOOK` (state.js), so the other modules work without it |
+| preview.js | the Preview tab, joined in only for a private area that asks for it (`../docs/AREAS-PAGE.md`): what a work says, its small Markdown reader, next and previous. It hangs on `HOOK` (focus.js), so the other modules work without it |
 | share.js | Copy link: a place's page, a work's #it=<key> link and opening one |
 | jev.js | the Jev compass (phrase rings, live readings when a Worker is set). Off in the default and launch builds: the module is still joined into the page, but `BUILD.compass` is null, so no tab shows and nothing of it loads; `build.py --compass` turns it on |
 | sources.js | the Sources filter: the data's sources by kind, presets, counts in the window, the list (bar and phone sheet), #src= |

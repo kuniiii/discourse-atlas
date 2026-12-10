@@ -7,6 +7,9 @@
    focusGeomNow, whereName, whatName, focusTitle, commit, setWhere, setWhat, openPlace, setBox, openSpot, wordClick,
    clickWork, pick, escape, spotWhere, spotPlace, spotCluster, otherSpots, wordCluster, wordInFocus, phrasePos ... */
 const NEIGH_K = 40;
+/* what a module that is not in every build listens to (preview.js): hover(h), pick(i), view(), scroll(), parts() */
+const HOOK = {};
+st.peek = -1;   // the work pointed at, where a Preview tab shows it
 const xSets = new Map();
 let xSeq = 0;
 const litMemo = new Map();
