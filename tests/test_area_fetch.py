@@ -33,10 +33,18 @@ def get(url, agent, **kw):
         import datetime
         d = datetime.datetime.fromtimestamp(day, datetime.timezone.utc)
         return json.dumps({"hits": [{"objectID": f"{d:%m%d}", "title": f"Tram number {d:%j}", "points": 150, "created_at": f"{d:%Y-%m-%d}T00:00:00Z"}]}).encode()
+    if u.netloc == "conf.example":
+        if u.path == "/list":
+            return "".join(f'<li><a href="/p/{n}.html">Trams number {n}</a></li>' for n in range(9)).encode()
+        if u.path == gone_one:
+            raise p.Refused(u.netloc + " answered 404 for " + url)
+        return f'<div><p class="abs"><p>{"Trams run. " * 30}</p></p></div>'.encode()
     if "paged=2" in url:
         return b"<rss><channel><item><title>Old bus</title><link>https://b.example/0</link><pubDate>Mon, 02 Dec 2024 08:00:00 +0000</pubDate></item></channel></rss>"
     return b"<rss><channel><item><title>A bus</title><link>https://b.example/1</link><pubDate>Mon, 03 Feb 2025 08:00:00 +0000</pubDate></item><item><title>A cat</title><link>https://b.example/2</link><pubDate>Mon, 03 Feb 2025 08:00:00 +0000</pubDate></item></channel></rss>"
 p = types.ModuleType("polite")
+gone_one = os.environ.get("GONE")
+p.rule = lambda host: {"interval": 2.0}
 p.Refused, p.Blocked, p.get = type("Refused", (RuntimeError,), {}), type("Blocked", (RuntimeError,), {}), get
 sys.modules["polite"] = p
 socket.getaddrinfo = lambda *a, **k: []
@@ -82,3 +90,49 @@ def test_fetch_then_select(tmp_path):
     note = by["mine"][0]
     assert note["url"] == "" and note["ref"] == "folder/file.md" and note["project"] == "p1"
     assert c["total"] == len(items) == 22 and c["lens"] == {"posts": 21, "notes": 1}
+
+
+PAPERS = """
+area: made-up
+title: Made up
+window: {start: 2025-01-01, end: 2025-12-31}
+fetch: {user_agent: "discourse-atlas-test/0"}
+lenses: [papers]
+topic: {rule: all}
+sources:
+  - {id: conf, kind: proceedings, lens: papers, label: Conf 2025, list: "https://HOST/list", papers: "^/p/(.+).html$", abstract: abs, date: 2025-12, cap: 5}
+text: {fields: [title, text]}
+"""
+
+
+def test_a_conference_is_drawn_from_its_list_before_it_is_fetched(tmp_path):
+    area, out = tmp_path / "area", tmp_path / "out"
+    area.mkdir()
+    (area / "area.yaml").write_text(PAPERS.replace("HOST", "conf.example"))
+    sys.path.insert(0, str(ROOT / "scripts/corpus"))
+    import parse_area
+    ids = parse_area.draw([str(n) for n in range(9)], 5, "conf")
+    env = {**os.environ, "DAP_AREA": "made-up", "DAP_AREA_DIR": str(area), "DAP_OUT": str(out), "ASKED": str(tmp_path / "asked.json"),
+           "GONE": f"/p/{ids[0]}.html"}
+    fetch = ("-c", FAKE, str(ROOT / "scripts/corpus/fetch_area.py"))
+    run(env, *fetch)
+    asked = json.loads((tmp_path / "asked.json").read_text())
+    assert [u for u in asked if "/p/" in u] == [f"https://conf.example/p/{i}.html" for i in ids]     # only the drawn ones
+    run(env, *fetch)
+    assert json.loads((tmp_path / "asked.json").read_text()) == []                                   # the missing one is not asked again
+    for s in ("normalise", "select"):
+        run(env, str(ROOT / "scripts/corpus/stages.py"), s)
+    items = [json.loads(l) for l in open(out / "items.jsonl")]
+    assert [r["id"] for r in items] == [f"conf:{i}" for i in ids[1:]] and items[0]["text"].startswith("Trams run.")
+    assert items[0]["url"] == f"https://conf.example/p/{ids[1]}.html" and items[0]["title"] == f"Trams number {ids[1]}"
+    assert json.loads((out / "counts.json").read_text())["caps"] == [
+        {"source": "conf", "of": 9, "kept": 4, "seed": "conf", "how": "a random sample of the list, drawn before the papers were read"}]
+
+
+def test_a_list_closed_to_robots_is_not_asked_for(tmp_path):
+    area = tmp_path / "area"
+    area.mkdir()
+    (area / "area.yaml").write_text(PAPERS.replace("HOST", "closed.example"))
+    env = {**os.environ, "DAP_AREA": "made-up", "DAP_AREA_DIR": str(area), "DAP_OUT": str(tmp_path / "out"), "ASKED": str(tmp_path / "asked.json")}
+    r = subprocess.run([sys.executable, "-I", "-c", FAKE, str(ROOT / "scripts/corpus/fetch_area.py")], env=env, capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode != 0 and "robots.txt closes https://closed.example/list" in r.stderr

@@ -239,7 +239,7 @@ what the page reads. The areas here:
 | area | what it maps | kinds of source |
 |---|---|---|
 | `hn` | Hacker News, every subject: stories at 150 points or more since January 2025 | `hn` |
-| `hn-ml` | Hacker News stories about AI with papers of NeurIPS 2025, ICLR 2026 and ICML 2026 | `ml_conference`, `frozen_jsonl` |
+| `hn-ml` | Hacker News stories about AI with papers of NeurIPS 2025, ICLR 2026 and ICML 2026 | `proceedings`, `pmlr`, `frozen_jsonl` |
 | `urbanism` | fifteen journals about cities, with blogs and Hacker News stories on the same subjects | `journals`, `feed`, `hn` |
 | `examples/tiny` | made-up writing about cycling, to try the pipeline offline | `frozen_jsonl` |
 

@@ -55,9 +55,10 @@ sources:
       - {name: Journal of Transport and Land Use, issn: 1938-7849}
     cap_per_label: 400              # at most this many per journal: a seeded random sample, spread over the months
 
-  # A machine learning conference's own list of papers.
-  # - {id: neurips, kind: ml_conference, lens: papers, label: NeurIPS 2025, site: "https://neurips.cc", date: 2025-12,
-  #    list: "https://neurips.cc/static/virtual/data/neurips-2025-orals-posters.json", cap: 2500}
+  # A conference's papers: a volume of PMLR (one request), or a site with a page that lists them (one request per paper).
+  # - {id: icml, kind: pmlr, lens: papers, label: ICML 2026, volume: v306, date: 2026-07, cap: 2500}
+  # - {id: iclr, kind: proceedings, lens: papers, label: ICLR 2026, date: 2026-04, cap: 500, abstract: paper-abstract,
+  #    list: "https://proceedings.iclr.cc/paper_files/paper/2026", papers: "/hash/([0-9a-f]+)-Abstract-Conference"}
 
   # Your own file: one JSON object per line. An item needs an id, a title and a date; a url, text, ref (where to
   # look, when there is no address) and project are welcome.

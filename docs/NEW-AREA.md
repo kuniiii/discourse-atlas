@@ -38,8 +38,12 @@ One stage alone: `.venv/bin/python -I scripts/corpus/stages.py phrases --area my
 | `hn` | Hacker News stories | `min_points`, `months_in`, `queries` with `query_min_points` |
 | `feed` | RSS and Atom | `feeds`: name, url, pages |
 | `journals` | papers by ISSN, from Crossref | `journals`: name, issn; `max_calls` |
-| `ml_conference` | NeurIPS, ICML and ICLR papers | `list`, `abstracts`, `site`, `date` |
+| `proceedings` | a conference whose site has a page that lists the papers and a page for each, with its abstract | `list`, `papers`, `abstract`, `date`, `cap` |
+| `pmlr` | a volume of the Proceedings of Machine Learning Research (ICML, AISTATS, CoRL and others), abstracts included, in one request | `volume`, `date`, `cap` |
 | `frozen_jsonl` | your own file, one JSON object per line | `path`, `fields`, `where` |
+
+A `proceedings` page is one request per paper, every two seconds; its `cap` is drawn from the list first, so that only those
+pages are asked for. `areas/hn-ml/area.yaml` uses both kinds.
 
 Any source can have `cap` (a seeded random sample spread over the months; `counts.json` says of how many),
 `cap_per_label` (the same for each label), and its own `topic`. A source closed by a site's `robots.txt` is not

@@ -229,7 +229,7 @@ def method_page(B, cfg, D, area, run):
         lines.append(f"{num(sum(left.values()))} more were read and left out: " + "; ".join(f"{num(n)} {e(w)}" for w, n in sorted(left.items(), key=lambda x: -x[1])) + ".")
     called = {s["id"]: s.get("label") for s in cfg.get("sources") or []}
     for c in counts.get("caps") or []:
-        lines.append(f"{e(c.get('label') or called.get(c.get('source')) or c.get('source'))} is a sample: {num(c['kept'])} of {num(c['of'])}, spread over the months in proportion.")
+        lines.append(f"{e(c.get('label') or called.get(c.get('source')) or c.get('source'))} is a sample: {num(c['kept'])} of {num(c['of'])}" + (", spread over the months in proportion." if "months" in (c.get("how") or "months") else "."))
     tx = cfg.get("text") or {}
     text = tx.get("fields") or ["title", "text"]
     hn, most = tx.get("hn_text"), f" ({num(tx['max_chars'])} characters at most)" if tx.get("max_chars") else ""

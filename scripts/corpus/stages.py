@@ -127,6 +127,10 @@ def capped(rows):
     for src in sources.SOURCES:
         mine = [r for r in rows if r["source"] == src["id"]]
         seed = str(src.get("cap_seed", src["id"]))
+        if src.get("kind") in ("proceedings", "pmlr") and src.get("cap"):   # drawn from the list before the papers were read
+            import adapters
+            _, of = adapters.drawn(src)
+            said.append({"source": src["id"], "of": of, "kept": len(mine), "seed": seed, "how": "a random sample of the list, drawn before the papers were read"})
         groups = []
         if src.get("cap_per_label"):
             by = collections.defaultdict(list)

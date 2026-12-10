@@ -17,37 +17,34 @@ topic:
   question: Is this about machine learning or AI?
   rule: all            # the conferences are, and the stories are the ones the AI area judged to be about AI
 
-# The three lists are the files the conferences' own sites load. Their robots.txt closes /static to robots, so the
-# fetch stage does not ask for them (the copies of the first map were downloaded by a script on 9 December 2026, before
-# it read robots.txt; the method page says so). Open each address in a browser and save it where it says
-# (runs/hn-ml/raw/<id>/).
+# Where the papers come from. ICLR: the conference's proceedings site, a list of every paper and a page for each. ICML: the
+# volume's public repository at the Proceedings of Machine Learning Research. NeurIPS: the list of posters on the
+# conference's site and a page for each (its proceedings site does not have the year yet). The first fetch asks for about
+# 5,000 pages, one every 2 seconds per site; it can be cut and goes on.
 sources:
   - id: neurips
-    kind: ml_conference
+    kind: proceedings
     lens: papers
     label: NeurIPS 2025
-    site: https://neurips.cc
-    list: https://neurips.cc/static/virtual/data/neurips-2025-orals-posters.json
-    drop_events: [Blog Track Poster, Journal Track Poster]
+    list: https://neurips.cc/virtual/2025/papers.html
+    papers: ^/virtual/2025/poster/(\d+)$
+    abstract: abstract-text-inner
     date: 2025-12
     cap: 2500
   - id: iclr
-    kind: ml_conference
+    kind: proceedings
     lens: papers
     label: ICLR 2026
-    site: https://iclr.cc
-    list: https://iclr.cc/static/virtual/data/iclr-2026-orals-posters.json
-    abstracts: https://iclr.cc/static/virtual/data/iclr-2026-abstracts.json
-    drop_events: [Blog Track Poster, Journal Track Poster]
+    list: https://proceedings.iclr.cc/paper_files/paper/2026
+    papers: ^/paper_files/paper/2026/hash/([0-9a-f]+)-Abstract-Conference\.html$
+    abstract: paper-abstract
     date: 2026-04
     cap: 2500
   - id: icml
-    kind: ml_conference
+    kind: pmlr
     lens: papers
     label: ICML 2026
-    site: https://icml.cc
-    list: https://icml.cc/static/virtual/data/icml-2026-orals-posters.json
-    abstracts: https://icml.cc/static/virtual/data/icml-2026-abstracts.json
+    volume: v306
     date: 2026-07
     cap: 2500
   - id: hn
@@ -115,10 +112,10 @@ page:
     sides:
       research: {name: Papers, what: "NeurIPS, ICLR, ICML"}
       builders: {name: Hacker News, what: stories}
-    about: "Papers from NeurIPS 2025, ICLR 2026 and ICML 2026 (a random sample of 2,500 from each) and the Hacker News stories about AI that reached 150 points. Works on the same subject sit together."
+    about: "Papers from NeurIPS 2025, ICLR 2026 and ICML 2026 (a random sample of about 2,500 from each, read from the conferences’ proceedings and, for NeurIPS, its list of posters), and the Hacker News stories about AI that reached 150 points. Works on the same subject sit together."
     sources: three conferences and Hacker News
     method:
-      - "Where the papers come from: the list of accepted papers that each conference’s own website loads (neurips.cc, iclr.cc and icml.cc), with their abstracts. A script downloaded each list on 9 December 2026. The three sites’ robots.txt asks robots to leave that folder alone; the fetcher of this project now reads robots.txt first and does not ask for the lists again."
+      - "Where the papers come from: for ICLR 2026, the conference’s proceedings site (proceedings.iclr.cc); for ICML 2026, volume 306 of the Proceedings of Machine Learning Research, from its public repository; for NeurIPS 2025, the list of posters on the conference’s site (neurips.cc) and the page of each. Each paper comes with its abstract. All were read on 10 December 2026."
       - "Where the stories come from: Hacker News, through its public search (Algolia). A story is here when its title has a word about AI, or a model judged it to be about AI; both were done for the Discourse Atlas."
   groups:
     - {key: research, label: Conference papers, match: {lens: papers}}
@@ -127,4 +124,4 @@ page:
     - {key: iclr, label: ICLR 2026, og: Conferences, match: {source: iclr}}
     - {key: icml, label: ICML 2026, og: Conferences, match: {source: icml}}
   dishes: [neurips, iclr, icml, builders]
-  url_prefixes: ["https://news.ycombinator.com/item?id=", "https://neurips.cc/virtual/2025/", "https://iclr.cc/virtual/2026/", "https://icml.cc/virtual/2026/"]
+  url_prefixes: ["https://news.ycombinator.com/item?id=", "https://neurips.cc/virtual/2025/poster/", "https://proceedings.iclr.cc/paper_files/paper/2026/hash/", "https://proceedings.mlr.press/v306/"]

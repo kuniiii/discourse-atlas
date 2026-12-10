@@ -12,13 +12,40 @@ def test_hn_titles_and_rows():
     assert len(pa.hn_rows({"stories": [{"objectID": 7, "title": "One", "created_at": "2025-02-03T04:05:06Z"}]})) == 1
 
 
-def test_conference_paper_once_with_its_abstract():
-    a = {"results": [
-        {"id": 1, "name": "Deep &amp; Wide", "starttime": "2025-12-03T11:00:00-08:00", "eventtype": "Oral", "virtualsite_url": "/virtual/oral/1"},
-        {"id": 2, "name": "Deep & wide", "starttime": "2025-12-03T11:00:00-08:00", "eventtype": "Poster", "virtualsite_url": "/virtual/poster/2"},
-        {"id": 3, "name": "A blog", "starttime": "2025-12-03", "event_type": "Blog Track Poster"}]}
-    rows = pa.conference_rows(a, "https://conf.example/", {"2": "<p>We show.</p>"}, ["Blog Track Poster"])
-    assert [(r["id"], r["text"], r["url"]) for r in rows] == [("2", "We show.", "https://conf.example/virtual/poster/2")]
+def test_papers_a_list_links_to_once_each():
+    page = ('<a href="/about">About</a> <li><a title="paper title" href="/p/2026/a1.html">Deep &amp; Wide</a></li>\n'
+            '<a href="/p/2026/b2.html">Deep & wide</a> <a class="x" href="/p/2026/c3.html"><b>D$^2$GS: Depth</b></a> <a href="/p/2025/d4.html">Old</a>')
+    assert pa.paper_links(page, r"^/p/2026/(\w+)\.html$") == [
+        {"id": "a1", "href": "/p/2026/a1.html", "title": "Deep & Wide"}, {"id": "c3", "href": "/p/2026/c3.html", "title": "D²GS: Depth"}]
+
+
+def test_abstract_on_a_paper_page():
+    page = ('<style>.abstract-text { }</style><section class="s"><h2>Abstract</h2><p class="paper-abstract"><p>We show <i>this</i>.</p>\n<p>And that.</p></p></section>'
+            '<div class="abstract-text collapsed"><div class="abstract-text-inner"><p>A &amp; b.</p></div></div><button>Show more</button>')
+    assert pa.page_abstract(page, "paper-abstract") == "We show this . And that."
+    assert pa.page_abstract(page, "abstract-text-inner") == "A & b."
+    assert pa.page_abstract(page, "abstract") == ""
+
+
+def test_a_draw_is_always_the_same_and_moves_by_one():
+    ids = [f"p{n}" for n in range(200)]
+    a = pa.draw(ids, 50, "icml")
+    assert len(a) == 50 and a == pa.draw(ids[::-1], 50, "icml") and a != pa.draw(ids, 50, "iclr")
+    assert len(set(a) - set(pa.draw(ids + ["new"], 50, "icml"))) <= 1
+    assert pa.draw(ids[:3], 50, "icml") == ids[:3]
+
+
+def test_pmlr_volume():
+    import io, tarfile
+    b = io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w:gz") as t:
+        for name, body in [("r/_posts/2026-09-29-abc26a.md", "---\ntitle: 'Deep: wide'\nabstract: We show\n  this --- and that.\nid: abc26a\nissued:\n  date-parts: [2026]\n---\n"),
+                           ("r/_posts/2026-09-29-abd26a.md", "---\ntitle: 'Deep: Wide'\nid: abd26a\n---\n"), ("r/README.md", "no paper")]:
+            i = tarfile.TarInfo(name)
+            i.size = len(body)
+            t.addfile(i, io.BytesIO(body.encode()))
+    assert pa.pmlr_rows(b.getvalue(), "v306") == [
+        {"id": "abc26a", "title": "Deep: wide", "text": "We show this --- and that.", "url": "https://proceedings.mlr.press/v306/abc26a.html"}]
 
 
 def test_latex_in_a_title():

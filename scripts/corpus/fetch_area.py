@@ -4,20 +4,22 @@ folder (runs/<area>/raw/<source id>/). An answer on disk is never asked for agai
   .venv/bin/python -I scripts/corpus/fetch_area.py --area NAME [SOURCE ...]      (make atlas runs it first)
 
 Every request goes through polite (scripts/net/polite.py): one shared gap per host for the whole machine, Retry-After
-honoured, and a 403 stops that host for good. Pages of a website (feeds, a conference's list) are asked for only when
+honoured, and a 403 stops that host for good. Pages of a website (feeds, a conference's papers) are asked for only when
 the host's robots.txt lets any robot read them; an address it closes is left out and the stage says so.
 
   hn             Algolia's search_by_date, one query per UTC day, stories at `min_points` or more, one file per month
                  (YYYY-MM.json). A month in `months_in` is not fetched. A month that was not over when it was fetched
                  says until which day it goes; the next run asks only for the days after it, at most once a day.
                  `queries`: one search per entry over the window, stories at `query_min_points` or more.
-  ml_conference  the conference site's list, and its abstracts file when it has one (two requests per conference).
+  proceedings    the page that lists a conference's papers, then the pages of the `cap` papers drawn from it, one
+                 request each. A paper that is not there (404) is left out; any other refusal stops the stage.
+  pmlr           a PMLR volume's public GitHub repository, its abstracts included, as one archive from GitHub's API.
   journals       Crossref's journal articles by ISSN, those with an abstract, inside the window, 500 per request;
                  `max_calls` (30) requests per run at most. A cut run goes on from its last page. (OpenAlex holds
                  more abstracts, but on 9 Dec 2026 it answered 401 to a second page asked for without a key.)
   feed           each feed, and `pages` of it (?paged=N, WordPress's own way back through a feed).
 """
-import datetime, json, os, sys, time, urllib.parse, urllib.robotparser
+import datetime, gzip, json, os, sys, time, urllib.parse, urllib.robotparser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "net"))
@@ -124,20 +126,56 @@ def fetch_hn(src):
 
 
 # ---------------- conferences ----------------
-def fetch_ml_conference(src):
-    asked = 0
-    for key in ("list", "abstracts"):
-        f = paths.raw(src["id"], key + ".json")
-        if not src.get(key) or os.path.exists(f):
-            continue
-        if not allowed(src[key]):
-            raise SystemExit(f"fetch: {src['id']}: the site's robots.txt closes {src[key]} to robots, so this stage does "
-                             f"not ask for it. Open it in a browser and save it as {paths.rel(f)}; or use the "
-                             "conference's proceedings site.")
-        body = polite.get(src[key], agent=AGENT)
-        json.loads(body)
-        save(f, body)
+def ask(src, url):
+    """One page of a website, where its robots.txt lets a robot read it."""
+    if not allowed(url):
+        raise SystemExit(f"fetch: {src['id']}: the site's robots.txt closes {url} to robots, so this stage does not ask for it")
+    return polite.get(url, agent=AGENT)
+
+
+def zipped(body):
+    return gzip.compress(body, mtime=0)   # no time in the file: the same page gives the same bytes
+
+
+def fetch_proceedings(src):
+    f, asked = paths.raw(src["id"], "list.html.gz"), 0
+    if not os.path.exists(f):
+        body = ask(src, src["list"])
+        if not parse_area.paper_links(body.decode("utf-8", "replace"), src["papers"]):
+            raise SystemExit(f"fetch: {src['id']}: {src['list']} links to no paper that looks like {src['papers']}")
+        save(f, zipped(body))
         asked += 1
+    rows, of = adapters.drawn(src)
+    note = paths.raw(src["id"], "left-out.json")
+    gone = json.load(open(note)) if os.path.exists(note) else {}
+    page = lambda r: paths.raw(src["id"], f"paper-{r['id']}.html.gz")
+    left = [r for r in rows if r["id"] not in gone and not os.path.exists(page(r))]
+    gap = polite.rule(urllib.parse.urlsplit(src["list"]).hostname)["interval"]
+    if left:
+        print(f"  {src['id']}: {len(rows)} papers drawn from {of}; {len(left)} pages to ask for, one every {gap:g} s: "
+              f"about {len(left) * gap / 60:.0f} minutes", flush=True)
+    for n, r in enumerate(left, 1):
+        try:
+            save(page(r), zipped(ask(src, urllib.parse.urljoin(src["list"], r["href"]))))
+        except polite.Refused as e:
+            if " 404 " not in str(e) and " 410 " not in str(e):
+                raise
+            gone[r["id"]] = str(e)[:120]
+            save(note, gone)
+        asked += 1
+        if n % 100 == 0:
+            print(f"  {src['id']}: {n} of {len(left)}", flush=True)
+    print(f"fetch: {src['id']} ({asked} requests; {len(rows) - len(gone)} papers on disk" + (f", {len(gone)} not found)" if gone else ")"))
+
+
+def fetch_pmlr(src):
+    f, asked = paths.raw(src["id"], f"{src['volume']}.tar.gz"), 0
+    if not os.path.exists(f):
+        body = ask(src, f"https://api.github.com/repos/mlresearch/{src['volume']}/tarball/{src.get('branch', 'gh-pages')}")
+        if not parse_area.pmlr_rows(body, src["volume"]):
+            raise SystemExit(f"fetch: {src['id']}: the repository of PMLR {src['volume']} has no papers")
+        save(f, body)
+        asked = 1
     print(f"fetch: {src['id']} ({asked} requests)")
 
 
@@ -208,7 +246,7 @@ def fetch_feed(src):
     print(f"fetch: {src['id']} ({asked} requests)" + (f"; left out: {'; '.join(left)}" if left else ""))
 
 
-FETCH = {"hn": fetch_hn, "ml_conference": fetch_ml_conference, "journals": fetch_journals, "feed": fetch_feed}
+FETCH = {"hn": fetch_hn, "proceedings": fetch_proceedings, "pmlr": fetch_pmlr, "journals": fetch_journals, "feed": fetch_feed}
 
 
 def main():

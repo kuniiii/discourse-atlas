@@ -2,7 +2,7 @@
 
 Each function takes what a service sent and gives plain rows; adapters.py turns the rows into records.
 """
-import datetime, html, re
+import datetime, hashlib, html, re
 import xml.etree.ElementTree as ET
 
 TAG = re.compile(r"<(script|style)\b.*?</\1>|<[^>]+>", re.S | re.I)
@@ -66,27 +66,57 @@ def unlatex(t):
     return re.sub(r"\s+", " ", t.replace("{", "").replace("}", "").replace("_∞", "∞")).strip()
 
 
-# ---------------- machine learning conferences (the list their own site loads) ----------------
-def conference_rows(answer, site, abstracts=None, drop_events=()):
-    """One row per paper from a conference site's list: a paper shown as a poster and as a talk counts once. `abstracts`
-    is the site's second file, {id: abstract}, when the list has none."""
-    rows, seen = [], {}
-    abstracts = abstracts or {}
-    for r in answer.get("results") or []:
-        title, when = unlatex(plain(r.get("name"))), str(r.get("starttime") or "")[:10]
-        if not title or str(r.get("event_type") or r.get("eventtype")) in drop_events:
-            continue
-        rec = {"id": str(r["id"]), "title": title, "date": when, "text": plain(r.get("abstract") or abstracts.get(str(r["id"]))),
-               "url": site.rstrip("/") + r["virtualsite_url"] if str(r.get("virtualsite_url") or "").startswith("/") else r.get("virtualsite_url"),
-               "topic": r.get("topic"), "decision": r.get("decision")}
-        k = re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
-        if k in seen:   # keep the row that has the abstract, else the first
-            if rec["text"] and not rows[seen[k]]["text"]:
-                rows[seen[k]] = rec
-            continue
-        seen[k] = len(rows)
-        rows.append(rec)
-    return rows
+# ---------------- proceedings: a page that lists papers, a page per paper ----------------
+def title_key(t):
+    return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+
+
+def paper_links(page, papers):
+    """The papers a list page links to: [{id, href, title}], each title once. `papers` is a regular expression for a
+    paper's address; its first group is the paper's id."""
+    out, seen = [], set()
+    for href, inner in re.findall(r'<a\b[^>]*?href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
+        m, title = re.search(papers, html.unescape(href)), unlatex(plain(inner))
+        k = title_key(title)
+        if m and k and k not in seen:
+            seen.add(k)
+            out.append({"id": m.group(1), "href": html.unescape(href), "title": title})
+    return out
+
+
+def page_abstract(page, cls):
+    """The abstract on a paper's page: what the element of class `cls` holds, up to the end of the block it is in."""
+    m = re.search(r'<\w+\b[^>]*class="(?:[^"]*\s)?' + re.escape(cls) + r'(?:\s[^"]*)?"[^>]*>(.*?)</(?:div|section)>', page, re.S)
+    return plain(m.group(1)) if m else ""
+
+
+def draw(ids, n, seed):
+    """n of the ids, at random but always the same ones for a seed: those whose seeded hashes come first. One more paper
+    on the list changes at most one of the draw."""
+    return sorted(sorted(ids, key=lambda i: hashlib.sha256(f"{seed}|{i}".encode()).hexdigest())[:n])
+
+
+# ---------------- PMLR: a volume's public repository, one post per paper ----------------
+def pmlr_rows(tar_bytes, volume):
+    """Rows from a PMLR volume's repository (a .tar.gz): the front matter of each of its _posts."""
+    import io, tarfile
+    import yaml
+    load = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    out, seen = [], set()
+    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as t:
+        posts = sorted((m for m in t.getmembers() if m.isfile() and re.search(r"/_posts/[^/]+\.md$", m.name)), key=lambda m: m.name)
+        for m in posts:
+            parts = re.split(r"^---[ \t]*$", t.extractfile(m).read().decode("utf-8", "replace"), maxsplit=2, flags=re.M)
+            r = yaml.load(parts[1], Loader=load) if len(parts) > 2 else None
+            if not isinstance(r, dict) or not r.get("id") or not r.get("title"):
+                continue
+            title = unlatex(plain(r["title"]))
+            if title_key(title) in seen:
+                continue
+            seen.add(title_key(title))
+            out.append({"id": str(r["id"]), "title": title, "text": plain(r.get("abstract")),
+                        "url": f"https://proceedings.mlr.press/{volume}/{r['id']}.html"})
+    return out
 
 
 # ---------------- journals (Crossref) ----------------
