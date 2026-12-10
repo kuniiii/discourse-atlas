@@ -42,6 +42,9 @@ phrases:
   min_items: 4
   min_items_single: 6
   max_share: 0.06
+  # people are not subjects: no one's name on the map
+  drop: [Leo XIV, Pope Leo XIV, Sam, Sam Altman, Altman, Amodei, Huang, Jensen, Bezos, Jeff, Thiel, Elon, Andrej, Asimov, Isaac, Warren, Lynch, Patrick, Trump, Dario, Dario Amodei, Jensen Huang, Zuckerberg, Mark Zuckerberg, Musk, Elon Musk, Karpathy, Andrej Karpathy, Epstein, Epstein files, Buffett,
+    Warren Buffett, Trump administration, Peter Thiel, David Lynch, Isaac Asimov, Jeff Bezos, Larry, Leo, Pope Leo, Patrick Stewart, Steve Jobs, Tao, Terence Tao, Adams, Eric, Don]
 
 currents:
   min_items: 5

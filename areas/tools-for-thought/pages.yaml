@@ -1,14 +1,14 @@
 # Posts and project pages that the site's own feed does not hold. collect.py pages asks for each once.
 # `date` is given where the page does not say one that can be read.
 sites:
-  - name: Geoffrey Litt
+  - name: Personal blogs
     base: "https://www.geoffreylitt.com"
-    cut_title: ["^Geoffrey Litt \\| ", " \\| Geoffrey Litt$"]
+    cut_title: ["^[^|]{3,20} \\| ", " \\| [^|]{3,20}$"]
     pages: [/2023/07/25/building-personal-tools-on-the-fly-with-llms, /2023/03/25/llm-end-user-programming, /2023/02/26/llm-as-muse-not-oracle,
       /2023/01/29/fun-with-compositional-llms-querying-basketball-stats-with-gpt-3-statmuse-langchain, /2023/01/08/for-your-next-side-project-make-a-browser-extension,
       /2022/11/23/dynamic-documents, /2021/03/05/bring-your-own-client, /2020/09/21/twitter-and-media-for-sketching, /2020/07/19/tools-over-apps-for-personal-notetaking,
       /2019/07/29/browser-extensions]
-  - name: Linus Lee
+  - name: Personal blogs
     base: "https://thesephist.com/posts/"
     cut_title: [" \\| thesephist.com$"]
     pages: [latent/, legal-documents-text-interface/, nav/, search-vs-nav/, notation/, research-community/, ai-collaborator/, browser/, library/, monocle/, medium/,
@@ -20,29 +20,29 @@ sites:
     pages: [{at: copilot-workspace/, date: "2024-04-29"}, speclang/, github-spark/, blocks/, copilot-radar/, copilot-labs/, code-brushes/, code-atlas/,
       learning-sandbox/, mosaic/, vitale/, discovery-agent/, chopin/, projections/, gpt4-with-calc/, repo-visualization/, workspaces/, copilot-next-edit-suggestions/,
       copilot-for-docs/, copilot-for-pull-requests/, flat-data/, copilot-view/]
-  - name: Andy Matuschak
+  - name: Personal blogs
     base: "https://andymatuschak.org/"
-    cut_title: [" \\| Andy Matuschak$"]
+    cut_title: [" \\| [^|]{3,20}$"]
     pages: [books/, prompts/, hmwl/, primer/, worth-learning-agi/, spatial-computing/, five-years-of-evergreen-notes/, personal-ai-ethics/,
       "2023/", {at: tat/, date: "2026-03-03"}]
-  - name: Andy Matuschak
+  - name: Personal blogs
     base: "https://numinous.productions/"
     pages: [ttft/, timeful/]
   - name: Dynamicland
     base: "https://dynamicland.org/"
     cut_title: [" [|—-] Dynamicland$"]
     pages: [2024/Intro/, 2018/Dynamicland/, 2019/Bootstrapping_Research/, 2020/Progress_report/, 2023/Improvising_cellular_playgrounds_in_Realtalk/]
-  - name: Robin Sloan
+  - name: Personal blogs
     base: "https://www.robinsloan.com/notes/"
     pages: [home-cooked-app/]
-  - name: Orion Reed
+  - name: Personal blogs
     base: "https://www.orionreed.com/posts/"
     pages: [scoped-propagators/, app-file-topology/, qrtp/]
-  - name: Nick Arner
+  - name: Personal blogs
     base: "https://nickarner.com/notes/"
     pages: [llm-powered-assistants-for-complex-interfaces---february-26-2023/, not-everything-is-an-os---june-6-2022/, a-personal-history-of-visual-programming-enviornments---november-13-2021/,
       some-thoughts-on-interfaces---october-24th-2021/, designing-for-ai-notes---december-12-2023/]
-  - name: Bartosz Ciechanowski
+  - name: Personal blogs
     base: "https://ciechanow.ski/"
-    cut_title: [" – Bartosz Ciechanowski$"]
+    cut_title: [" – [^–]{3,25}$"]
     pages: [moon/, airfoil/, bicycle/, sound/, mechanical-watch/, gps/, internal-combustion-engine/, naval-architecture/, cameras-and-lenses/, lights-and-shadows/, curves-and-surfaces/, gears/, color-spaces/, tesseract/]

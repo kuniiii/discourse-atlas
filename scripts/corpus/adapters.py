@@ -175,7 +175,8 @@ def feed(src):
                 seen.add(k)
                 text = re.sub("|".join(fd.get("cut_text") or ["(?!)"]), " ", r["text"], flags=re.I | re.S)
                 yield {**{x: r[x] for x in ("title", "url", "date")}, "text": text[:int(src.get("max_text", 1500))],
-                       "id": f"{slug(fd['name'])}-{hashlib.sha256(k.encode()).hexdigest()[:10]}", "label": fd["name"]}
+                       "id": f"{slug(fd.get('label') or fd['name'])}-{hashlib.sha256(k.encode()).hexdigest()[:10]}",
+                       "label": fd.get("label") or fd["name"]}   # `label`: several feeds under one name ("Personal blogs")
 
 
 def slug(s):

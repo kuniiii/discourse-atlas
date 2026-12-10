@@ -73,6 +73,7 @@ phrases:
   min_items: 6
   min_items_single: 10
   max_share: 0.08
+  drop: [Sam Altman, Altman, Jensen Huang, Jensen, Huang]   # people are not subjects: no one's name on the map
   general_share: 0.3      # abstracts are full of words any paper has
   # the praise and the furniture of abstracts: never the first or last word of a phrase
   stop_words: >-

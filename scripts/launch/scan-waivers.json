@@ -22,7 +22,7 @@
   {
     "rule": "long-text",
     "file": "[a-z-]+/atlas\\.v1\\.json",
-    "context": "Posts, podcast episodes and project pages from 62 labs and people",
+    "context": "Posts, podcast episodes and project pages from research labs",
     "why": "meta.page.about.text: the map's own About words, written by this project (area.yaml), not fetched text"
   }
 ]
