@@ -144,7 +144,7 @@ def test_an_item_placed_by_its_title_alone_is_counted(monkeypatch):
     I = [{"id": "a", "title": "A title", "lens": "stories", "source_label": "Hacker News"},
          {"id": "b", "title": "Another", "lens": "stories", "source_label": "Hacker News"}]
     monkeypatch.setattr(P, "items", lambda: I)
-    assert list(P.placed_by({"a": "A title", "b": "Another. " + "x" * 300})) == [("stories", "Hacker News", 2, 1, 158)]
+    assert list(P.placed_by({"a": "A title", "b": "Another. " + "x" * 300}, {"b": 900})) == [("stories", "Hacker News", 2, 1, 158, 1, 900)]
 
 
 def test_vectors_come_from_the_cache(tmp_path, monkeypatch):

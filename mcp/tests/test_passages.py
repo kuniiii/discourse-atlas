@@ -63,3 +63,10 @@ def test_changed_texts_are_read_again(area, tmp_path):
     T._made.clear()
     assert "bicycle" in T.load(area).get("b#0")["text"]
     assert len(list((tmp_path / "cache").glob("*.sqlite"))) == 1
+
+
+def test_the_nearest_passages_works_come_up_but_never_first():
+    hits = [{"row": 9, "cos": .6}, {"row": 2, "cos": .5}, {"row": 7, "cos": .9}]
+    assert T.bring_up([1, 2, 3, 4, 5, 6, 7], hits) == [1, 2, 9, 3, 4, 5, 6, 7]          # 2 is there already, 7 is a third hit
+    assert T.bring_up([1, 2, 3, 9], [{"row": 9, "cos": .3}]) == [1, 2, 3, 9]            # not near enough
+    assert T.bring_up([], [{"row": 9, "cos": .6}]) == [9]

@@ -5,6 +5,7 @@ post, a paper. Parsing and cutting only (no network, no model); docs/TEXT.md say
   .venv/bin/python -I scripts/corpus/passages.py embed --area hn       work/passages-gemma.npy and .ids.json (hours; goes on
                                                                from where it stopped; a number after it: only so many)
   .venv/bin/python -I scripts/corpus/passages.py stats --area hn       what the area's items are placed by
+  .venv/bin/python -I scripts/corpus/passages.py missing --area hn     the talks and episodes with no transcript
 
 One line of passages.jsonl: {"id": item id, "n": 0, 1, 2 ... within the item, "from": transcript | writeup | page |
 post | paper, "t": second it starts at, or "h": heading it stands under, "url": where that opens, "text": ...}.
@@ -557,23 +558,29 @@ def embed(upto=None):
     save(cached(USE))
 
 
-# ---------------- what items are placed by ----------------
-def placed_by(text):
-    """Rows for docs/TEXT.md: for each kind of item, how many, how many by their title alone (or a line under 120
-    characters), and the length of the text. `text` is {item id: the text it is embedded by}."""
+# ---------------- what items are placed by, and what is left to read ----------------
+def kind_of(r):
+    src = r["source_group"] if r["lens"] == "talks" else r["source_label"] if r["lens"] in ("podcasts", "papers") else r["lens"]
+    return {"research": "Papers", "news": "Hacker News", "stories": "Hacker News", "yc": "YC companies", "posts": "Posts"}.get(src, src)
+
+
+def placed_by(text, long=None):
+    """Rows for docs/TEXT.md, one for each kind of item: how many; how many have their title alone (or a line under 120
+    characters) to be embedded by; the median length of that text; how many have a long text too, and its median length.
+    `text` is {item id: the text it is embedded by}, `long` {item id: characters in its passages}."""
     import collections
     import statistics
     by = collections.defaultdict(list)
     for r in items():
         t, title = text.get(r["id"], ""), " ".join(r["title"].split())
-        src = r["source_group"] if r["lens"] == "talks" else r["source_label"] if r["lens"] in ("podcasts", "papers", "posts") else r["lens"]
-        src = {"research": "papers", "news": "Hacker News", "stories": "Hacker News", "yc": "YC companies"}.get(src, src)
-        by[(r["lens"], src)].append((len(t), len(t) <= len(title) + 2 or len(t) < 120))
+        by[(r["lens"], kind_of(r))].append((len(t), len(t) <= len(title) + 2 or len(t) < 120, (long or {}).get(r["id"], 0)))
+    mid = lambda L: int(statistics.median(L)) if L else 0
     for (lens, src), L in sorted(by.items(), key=lambda x: (x[0][0], -len(x[1]))):
-        yield lens, src, len(L), sum(a for _, a in L), int(statistics.median(n for n, _ in L))
+        yield lens, src, len(L), sum(a for _, a, _ in L), mid([n for n, _, _ in L]), sum(1 for x in L if x[2]), mid([x[2] for x in L if x[2]])
 
 
 def stats():
+    import collections
     f = paths.out("work", "text.jsonl")
     if os.path.exists(f):
         text = {t["id"]: t["text"] for t in (json.loads(l) for l in open(f, encoding="utf-8"))}
@@ -581,16 +588,26 @@ def stats():
         import rich_text
         I = items()
         text = dict(zip([r["id"] for r in I], rich_text.shape(I, "full")))
-    print("| kind | from | items | by the title alone | median characters |\n| --- | --- | ---: | ---: | ---: |")
-    for row in placed_by(text):
-        print("| " + " | ".join(str(x) for x in row) + " |")
+    long, f = collections.Counter(), paths.out("work", "passages.jsonl")
+    for p in (json.loads(l) for l in open(f, encoding="utf-8")) if os.path.exists(f) else []:
+        long[p["id"]] += len(p["text"])
+    print("| kind | from | items | by the title alone | median characters | with a long text | its median |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |")
+    for row in placed_by(text, long):
+        print("| " + " | ".join(f"{x:,}" if isinstance(x, int) else x for x in row) + " |")
+
+
+def missing():
+    """The talks and episodes with no transcript here, tab separated: source, title, address."""
+    for r in items():
+        if r["lens"] in ("talks", "podcasts") and not long_text(r)[1]:
+            print("\t".join((r["source"], r["title"], r["url"])))
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "embed":
         embed(int(sys.argv[2]) if len(sys.argv) > 2 else None)
-    elif cmd in ("make", "stats"):
-        {"make": make, "stats": stats}[cmd]()
+    elif cmd in ("make", "stats", "missing"):
+        {"make": make, "stats": stats, "missing": missing}[cmd]()
     else:
         sys.exit(__doc__)

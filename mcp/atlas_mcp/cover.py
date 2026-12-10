@@ -38,20 +38,25 @@ def missing(a, query):
     return [(w, n) for w in ws if (n := word_count(a, w)) <= FEW]
 
 
-def line(a, query, v, how, at):
-    """The line, or "" where the area has no scale. `how`: answer.fit's word; `at`: answer.scale's two ends."""
+def line(a, query, v, how, at, said=()):
+    """The line, or "" where the area has no scale. `how`: answer.fit's word; `at`: answer.scale's two ends; `said`: the
+    passages nearest the question, when search read them: a talk can answer what no title or abstract speaks of."""
     if not how or not at:
         return ""
     cos = (a.E @ v)[a.has]
     near = int((cos >= at[0] + .75 * (at[1] - at[0])).sum())
     gone = missing(a, query)
     none = [w for w, n in gone if n == 0]
-    said = (f"no work here speaks of {_list(none)}" if none else "") or (f"hardly any work here speaks of {_list([w for w, _ in gone])}" if gone else "")
+    words = (f"no work here speaks of {_list(none)}" if none else "") or (f"hardly any work here speaks of {_list([w for w, _ in gone])}" if gone else "")
     works = f"{near:,} works come" if near > 1 else "one work comes" if near else "no work comes"
-    if how == "poor" or (near == 0 and said):
-        return f"Covered by this map? Hardly: {works} near the question" + (f", and {said}" if said else "") + ". Do not rely on it here; look elsewhere."
-    if how == "fair" or near < 10 or said:
-        return f"Covered by this map? In part: {works} near the question" + (f"; {said}, so look elsewhere for that" if said else "") + "."
+    heard = sum(h["cos"] >= T.CLOSE for h in said)
+    if how == "poor" and heard:
+        return ("Covered by this map? In part: no work as a whole is about it, but " + (f"{heard} works say" if heard > 1 else "one work says")
+                + " something near it inside a longer text; read what is quoted.")
+    if how == "poor" or (near == 0 and words):
+        return f"Covered by this map? Hardly: {works} near the question" + (f", and {words}" if words else "") + ". Do not rely on it here; look elsewhere."
+    if how == "fair" or near < 10 or words:
+        return f"Covered by this map? In part: {works} near the question" + (f"; {words}, so look elsewhere for that" if words else "") + "."
     return f"Covered by this map? Yes: {works} near the question."
 
 

@@ -43,7 +43,7 @@ def main():
     for r in T:
         d = P.talk_page(P._read(P._file("aie", r["key"][3:] + ".md")))
         t, w = ([P.sha(P.PREFIX["doc"].format(title=r["title"]) + x) for _, x in P.cut(d[k])] for k in ("transcript", "writeup"))
-        t = [x for x in t if x in doc]           # at least the eight spread over it
+        t = [x for x in t if x in doc]           # at least the eight spread over it (passages.py order)
         if len(t) >= 4:
             talk.append(r["id"])
             text[r["id"]] = (t, [x for x in w if x in doc])

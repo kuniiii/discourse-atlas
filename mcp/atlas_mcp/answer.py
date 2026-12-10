@@ -214,7 +214,7 @@ def fit_words(a, c, text):
     return f"{how}, {'1 or more' if n >= 1 else f'{n:.1f}'} {tail}" + {"good": "", "fair": "; the map touches this", "poor": "; the map may hold nothing on this, so check each work before using it"}[how]
 
 
-SAID = .5          # what a place in the passages' order counts for, beside 1 for a place in the works' order by meaning
+SAID = .25         # what a place in the passages' order counts for, beside 1 for a place in the works' order by meaning
 
 
 def ranked(a, query, mask, said=()):
@@ -253,6 +253,7 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
         raise Ask(f"No works in {a.title} match those filters. It covers {span(a)}; sources: {', '.join(a.series)}.")
     said = T.nearest(a, query, mask=mask) if a.E is not None else []
     rows, c = ranked(a, query, mask, said)
+    rows = T.bring_up(rows, said)
     at = {h["row"]: h for h in said}
     page, per_page = max(1, int(page)), min(25, max(1, int(per_page)))
     part = rows[(page - 1) * per_page: page * per_page]
@@ -261,7 +262,7 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
     head = f"{a.title}: works for \"{clean(query, 90)}\", {(page - 1) * per_page + 1} to {(page - 1) * per_page + len(part)}."
     if page == 1 and (how := fit_words(a, c, query) if c is not None or subject(a, clean(query)) else ""):
         head += f" Fit: {how}."
-        if c is not None and not subject(a, clean(query)) and (told := cover.line(a, query, embed.embed([query])[0], fit(a, c, query)[0], scale(a, len(clean(query))))):
+        if c is not None and not subject(a, clean(query)) and (told := cover.line(a, query, embed.embed([query])[0], fit(a, c, query)[0], scale(a, len(clean(query))), said)):
             head += "\n" + told
     if a.E is None:
         head += " By words only: this area has no vectors here."

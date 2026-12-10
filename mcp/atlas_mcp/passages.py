@@ -137,6 +137,26 @@ def nearest(a, query, v=None, mask=None, k=60):
     return [{"row": w, "cos": float(s[best[w]]), "id": P.ids[best[w]]} for w in out]
 
 
+SLOTS, NEAR = (2, 4), .4      # where the two nearest passages' works come at the latest (third and fifth), and how near
+#                               a passage must be for that: the nearest passage to a question on an unrelated subject
+#                               has a cosine of .34 or less 19 times in 20, to a question about a passage .40 or more
+
+
+CLOSE = .45                   # a passage this near says something about the question itself
+
+
+def bring_up(rows, hits):
+    """The works with the passages nearest the question are among the first five: what was said in the middle of a talk
+    is often in no title or abstract, so the order by those alone would never show it."""
+    rows = list(rows)
+    for slot, h in zip(SLOTS, hits):
+        if h["cos"] >= NEAR and h["row"] not in rows[:slot + 1]:
+            if h["row"] in rows:
+                rows.remove(h["row"])
+            rows.insert(slot, h["row"])
+    return rows
+
+
 def clock(t):
     h, m, s = t // 3600, t // 60 % 60, t % 60
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
@@ -145,6 +165,7 @@ def clock(t):
 def quote(text, query, n=QUOTE):
     """The sentences of a passage that share most words with the question, n characters at most."""
     ws = set(A.words(query))
+    text = re.sub(r"\b(?:[Uu]h|[Uu]m)\b[,.]?\s*", "", text)      # as people speak: these say nothing
     ss = [x for x in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text).strip()) if x]
     hit = [len(ws & set(A.words(x))) / (1 + len(x) / 300) for x in ss]
     k = max(range(len(ss)), key=lambda i: (hit[i], len(ss[i]) > 40, -i))
