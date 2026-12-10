@@ -46,3 +46,5 @@ runs/
 !areas/**/fixtures/*.npy
 # launch release drafts (scripts/launch/build_release.py, repo_dryrun.py): never committed
 release/
+# the other maps of the public site, built by scripts/launch/site_maps.py
+public-maps/

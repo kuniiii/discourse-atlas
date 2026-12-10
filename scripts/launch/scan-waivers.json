@@ -18,5 +18,11 @@
     "context": "Claude (Opus), 2 Dec 2026 night, after the venues were taken whole: one namer per set",
     "why": "meta.cnames_by: the pipeline's own note on who named the groups (written by this project, not fetched text); the About tab shows it without file names (ruling 5 Dec 2026, share-links-og; open for the Method page to replace)",
     "note": "This waiver can go once the About changelog text is cut from the app and atlas.v1.json no longer carries meta.cnames_by as long text: delete it then, and the scan must still pass."
+  },
+  {
+    "rule": "long-text",
+    "file": "[a-z-]+/atlas\\.v1\\.json",
+    "context": "Posts, podcast episodes and project pages from 62 labs and people",
+    "why": "meta.page.about.text: the map's own About words, written by this project (area.yaml), not fetched text"
   }
 ]

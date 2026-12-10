@@ -272,7 +272,7 @@ def method_page(B, cfg, D, area, run):
 
 
 # ---------------- the folder ----------------
-def build(run, area_dir, out, export=False, picks=True):
+def build(run, area_dir, out, export=False, picks=True, site=False):
     B = load(HERE / "build.py", "v4build")
     cfg = hn_texts(area_config(area_dir), run)
     made = run / "export" / "atlas.v1.json"
@@ -285,6 +285,9 @@ def build(run, area_dir, out, export=False, picks=True):
         print(f"note: {made} is older than map.json: --export makes it again")
     named_themes(D, run)
     D["meta"]["page"] = area = page_area(cfg, D)
+    if site:   # a map of the public site: it says who made it, and its licences are the site's
+        assert not (cfg.get("page") or {}).get("private"), "a private area is never built for the public site"
+        area["maker"] = True
     D["meta"].setdefault("area", {"name": area["name"], "title": area["title"]})
     out.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(D, ensure_ascii=False, separators=(",", ":")).encode()
@@ -319,7 +322,7 @@ def build(run, area_dir, out, export=False, picks=True):
     for old, new in REWRITES:
         assert js.count(old) == 1, f"{old!r} is in the script {js.count(old)} times, expected once"
         js = js.replace(old, new)
-    js = MAKER.sub("", js)
+    js = js.replace("METHOD_PAGE + '#rights'", "'../method/#rights'") if site else MAKER.sub("", js)
     one, many = area["item"]
     shell = lambda p: p
     if (one, many) != ("work", "works"):
@@ -388,6 +391,7 @@ def main(argv=None):
     ap.add_argument("--area-dir", type=pathlib.Path)
     ap.add_argument("--export", action="store_true")
     ap.add_argument("--no-picks", action="store_true")
+    ap.add_argument("--site", action="store_true", help="a map of the public site (scripts/launch/site_maps.py)")
     a = ap.parse_args(argv)
     run = a.run.expanduser().resolve()
     area_dir = a.area_dir
@@ -400,7 +404,7 @@ def main(argv=None):
     out = a.out.expanduser().resolve()
     if out in (ROOT, HERE, run) or out in HERE.parents or out in run.parents:
         sys.exit(f"--out {out}: give the site a folder of its own")
-    return 0 if build(run, area_dir.expanduser().resolve(), out, a.export, not a.no_picks) else 1
+    return 0 if build(run, area_dir.expanduser().resolve(), out, a.export, not a.no_picks, a.site) else 1
 
 
 if __name__ == "__main__":

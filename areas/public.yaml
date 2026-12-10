@@ -1,0 +1,12 @@
+# The maps on the public site, in the order of its map menu. Only an area listed here is ever put on the site:
+# scripts/launch/site_maps.py refuses an area marked private (area.yaml page.private), an area whose folder is not
+# committed under areas/, and data that carries a project or a place in somebody's own records.
+#   path   the map's address on the site ("" is the home page)
+#   area   its folder under areas/
+#   name   what the menu calls it
+#   line   one line under the name; {n} is its number of works
+maps:
+  - {path: "", area: ai-discourse, name: AI and HCI, line: "{n} works by researchers and AI builders"}
+  - {path: hn, area: hn, name: Hacker News, line: "{n} stories on every subject"}
+  - {path: machine-learning, area: hn-ml, name: Machine learning, line: "{n} conference papers and Hacker News stories"}
+  - {path: tools-for-thought, area: tools-for-thought, name: Tools for thought, line: "{n} pieces by labs, makers and researchers"}

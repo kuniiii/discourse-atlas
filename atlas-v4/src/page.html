@@ -70,6 +70,20 @@ span.item-title::after { content: none; }   /* an item with no address of its ow
 /* ---------- the top bar ---------- */
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); display: flex; align-items: center; gap: 16px; padding: 0 14px 0 18px; background: var(--ground); border-bottom: 1.5px solid var(--ink); font-size: var(--fs-3); }
 .topbar .name { font-weight: 600; white-space: nowrap; color: inherit; text-decoration: none; }
+/* the map menu (scripts/launch/site_maps.py puts it at the mark in the header, on a site with more than one map): the
+   name of this map is the button, the list is a native popover under it */
+.maps-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 32px; margin: 0 0 0 -6px; padding: 3px 8px 3px 10px; border: 1.5px solid var(--ink); background: var(--white); color: inherit; font: inherit; font-size: var(--fs-3); white-space: nowrap; cursor: pointer; }
+.maps-btn:hover { background: var(--ground); }
+@media (hover: none) { .maps-btn:hover { background: var(--white); } }
+.mc { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.maps { position: fixed; inset: calc(var(--bar) + 2px) auto auto 133px; margin: 0; width: min(340px, calc(100vw - 28px)); max-height: calc(100vh - var(--bar) - 24px); overflow: auto; padding: 0; border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.maps a { display: block; padding: 10px 14px; color: inherit; text-decoration: none; }
+.maps a + a { border-top: 1px solid rgba(30, 30, 46, .16); }
+.maps a:hover, .maps a:focus-visible { background: var(--ground); }
+.maps .mn { display: block; font-size: var(--fs-3); font-weight: 500; }
+.maps .ml { display: block; font-size: var(--fs-2); color: var(--muted-2); }
+.maps a[aria-current] .mn { font-weight: 600; }
+.maps a[aria-current] .mn::after { content: " (you are here)"; font-weight: 400; color: var(--muted-2); }
 /* a phone's own parts (the maker under the name, the X in the find field, the time button, the icons): away here, the phone block shows them */
 .brand { display: contents; }
 .fx, .ts-hint, .ts-x, #time-open { display: none; }
@@ -623,6 +637,12 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .topbar .name { display: block; position: relative; z-index: 1; height: auto; font-size: 16px; line-height: 20px; pointer-events: auto; }
   .topbar .name::after { content: ""; position: absolute; inset: -20px -6px -4px -12px; }
   body.find-on .brand { display: none; }   /* the field takes the whole row only while it is typed in */
+  /* the map menu on a phone: a quiet second line under the name; its finger area runs down and to the left edge */
+  .maps-btn { position: relative; z-index: 2; min-height: 20px; margin: 0; padding: 1px 0; gap: 4px; border: 0; background: none; font-size: var(--fs-2); line-height: 18px; color: var(--muted-2); text-shadow: var(--halo); pointer-events: auto; }
+  .maps-btn:hover { background: none; }
+  .maps-btn::after { content: ""; position: absolute; inset: -2px -10px -24px -12px; }
+  .maps { pointer-events: auto; /* the phone's top row lets taps through to the map; the list does not */ inset: calc(58px + env(safe-area-inset-top, 0px)) 12px auto 12px; width: auto; border: 1px solid var(--hair); border-radius: 12px; box-shadow: var(--soft); text-shadow: none; }
+  .maps a { padding: 12px 16px; }
   .combo { pointer-events: auto; }
   .topbar .fbar { height: 46px; gap: 6px; padding: 0 0 0 13px; border: 1px solid var(--hair); border-radius: 23px; box-shadow: var(--soft); }
   .topbar .fbar:focus-within { outline: none; border-color: var(--ink); }
@@ -745,7 +765,7 @@ body:not(.loading) .loading-note { display: none; }
 </head>
 <body class="loading">
 <header class="topbar">
-  <div class="brand"><a class="name" href="./">{{TITLE}}</a></div>
+  <div class="brand"><a class="name" href="./">{{TITLE}}</a><!--maps--></div>
   <nav class="fnav" aria-label="Back and forward"><button type="button" id="f-back" aria-label="Back" title="Back (key [)" disabled><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4.5L6.5 9l4.5 4.5"/></svg></button><button type="button" id="f-fwd" aria-label="Forward" title="Forward (key ])" disabled><svg class="ic" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4.5L11.5 9 7 13.5"/></svg></button></nav>
   <div class="combo" id="combo">
     <div class="fbar" id="fbar" role="group" aria-label="Find a place, phrase or work">

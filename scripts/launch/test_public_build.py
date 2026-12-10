@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Tests for the public build and its scan.   python3 -m unittest scripts/launch/test_public_build.py"""
-import contextlib, hashlib, io, json, pathlib, re, sys, tempfile, unittest
+import contextlib, hashlib, io, json, pathlib, re, shutil, sys, tempfile, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import build_site, scan  # noqa: E402
+import build_site, scan, site_maps  # noqa: E402
 
 FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk&display=swap">'
 PAGE = """<!doctype html>
@@ -440,6 +440,76 @@ class TestLocalList(unittest.TestCase):
                 scan.local_rules(pathlib.Path(t))
             self.assertIn("line 2", str(e.exception))
             self.assertNotIn("globex", str(e.exception))
+
+
+
+class TestMaps(unittest.TestCase):
+    """The other maps of the site (site_maps.py): only listed, committed, public areas ever get in."""
+
+    def folder(self, tmp, name="open", yaml="area: open\n", item=None):
+        root = pathlib.Path(tmp)
+        (root / "areas" / name).mkdir(parents=True)
+        (root / "areas" / name / "area.yaml").write_text(yaml)
+        (root / "runs" / name).mkdir(parents=True)
+        (root / "runs" / name / "items.jsonl").write_text(json.dumps(item or {"id": "a:1", "url": "https://example.org/"}) + "\n")
+        return root
+
+    def guard(self, root, name="open", tracked=True):
+        return site_maps.guard({"path": name, "area": name}, root / "areas", root / "runs", lambda f: tracked)
+
+    def test_a_public_area_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.guard(self.folder(tmp))
+
+    def test_a_private_area_is_refused(self):
+        for yaml, item, tracked in (("page: {private: true}\n", None, True),                       # marked private
+                                    ("area: open\n", None, False),                                 # not committed
+                                    ("area: open\n", {"id": "chats:1", "url": ""}, True),           # a work with no public address
+                                    ("area: open\n", {"id": "a:1", "url": "https://e.org/", "ref": "repo@1"}, True),
+                                    ("area: open\n", {"id": "a:1", "url": "https://e.org/", "project": "x"}, True)):
+            with tempfile.TemporaryDirectory() as tmp, self.assertRaises(site_maps.Refused):
+                self.guard(self.folder(tmp, yaml=yaml, item=item), tracked=tracked)
+
+    def test_a_link_out_of_the_repository_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as away:
+            root, other = self.folder(tmp), self.folder(away, "mine")
+            for part in ("areas", "runs"):
+                (root / part / "mine").symlink_to(other / part / "mine")
+            with self.assertRaises(site_maps.Refused):
+                self.guard(root, "mine")
+            with self.assertRaises(site_maps.Refused):
+                site_maps.guard({"path": "x", "area": "../x"}, root / "areas", root / "runs", lambda f: True)
+
+    def test_an_unlisted_map_fails_the_site(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = pathlib.Path(tmp)
+            rows = site_maps.maps()
+            data = {"meta": {"works": 1}, "items": {"id": []}}
+            for m in rows:
+                (stage / m["path"]).mkdir(exist_ok=True)
+                (stage / m["path"] / "index.html").write_text(site_maps.menu(rows, {r["path"]: 1 for r in rows}, m["path"]))
+            self.assertEqual(site_maps.check(stage), [])
+            (stage / "mine").mkdir()
+            (stage / "mine" / "atlas.v1.json").write_text(json.dumps(data))
+            self.assertTrue(any("does not list" in x for x in site_maps.check(stage)))
+            shutil.rmtree(stage / "mine")
+            (stage / rows[1]["path"] / "atlas.v1.json").write_text(json.dumps({"meta": {"page": {"private": True}}, "items": {"id": [], "ref": []}}))
+            self.assertTrue(any("more than a public map" in x for x in site_maps.check(stage)))
+
+    def test_the_menu_is_plain_links_that_work_at_any_depth(self):
+        rows = site_maps.maps()
+        n = {r["path"]: 1234 for r in rows}
+        home, hn = site_maps.menu(rows, n, ""), site_maps.menu(rows, n, "hn")
+        self.assertIn('<a href="./" aria-current="page">', home)
+        self.assertIn('<a href="hn/">', home)
+        self.assertIn('<a href="../">', hn)
+        self.assertIn('<a href="../tools-for-thought/">', hn)
+        self.assertNotIn("style=", home + hn)
+        self.assertIn("1,234", home)
+
+    def test_the_scan_knows_the_listed_maps_only(self):
+        self.assertTrue(scan.ALLOW_RE.match("hn/atlas.v1.json"))
+        self.assertIsNone(scan.ALLOW_RE.match("mine/atlas.v1.json"))
 
 
 if __name__ == "__main__":

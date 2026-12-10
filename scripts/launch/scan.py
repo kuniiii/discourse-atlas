@@ -25,7 +25,7 @@ TEXT = {".html", ".js", ".mjs", ".css", ".json", ".txt", ".svg", ".xml", ".md", 
 
 # name, pattern, flags, what it guards against
 RULES = [
-    ("tailnet", r"[\w-]+(?:\.[\w-]+)*\.ts\.net|the-box[\w-]*|tailnet", re.I, "Peter's private tailnet: dead for a visitor, and it names his machines"),
+    ("tailnet", r"(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.ts\.net|the-box[\w-]*|tailnet", re.I, "Peter's private tailnet: dead for a visitor, and it names his machines"),
     ("workers.dev", r"workers\.dev", re.I, "the Jev Worker: a paid key behind it, off at launch"),
     ("old-name", r"AI[\s_-]+Discourse[\s_-]+Atlas", re.I, "the old name: the product is \"Discourse Atlas\" (only text is read: the PNG "
                  "cards in og/ are images, scripts/launch/og.py draws their words)"),
@@ -33,7 +33,7 @@ RULES = [
     ("dotclaude", r"dotclaude", re.I, "Peter's private agent setup"),
     ("jev-key-path", r"\.config/jev", re.I, "where the Jev key lives"),
     ("local-path", r"/home/pk\b|/Users/peterkun", 0, "a path on Peter's machines"),
-    ("key", r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}"
+    ("key", r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}|(?<![A-Za-z0-9+/])AKIA[0-9A-Z]{16}(?![A-Za-z0-9+/])|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}"
             r"|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|[Bb]earer [A-Za-z0-9._-]{24,}"
             r"|(?:api[_-]?key|secret|token)['\"]?\s*[:=]\s*['\"][A-Za-z0-9._-]{16,}['\"]", 0, "a credential"),
     ("bluesky", r"bluesky|bsky\.(?:app|social)", re.I, "Peter's Bluesky follows left the corpus on 1 Dec; any trace needs a look"),
@@ -55,7 +55,20 @@ ALLOW = [r"index\.html", r"404\.html", r"favicon\.svg", r"favicon\.ico", r"apple
          # share-links-og: the works' keys, the place pages and their card images, the place codes' redirects
          r"assets/keys\.v1\.[0-9a-f]{10}\.json", r"assets/poster\.[0-9a-f]{10}\.webp", r"assets/fonts\.[0-9a-f]{10}\.css", r"_redirects",
          r"p/(?:p\.css|go\.js|index\.json)", r"og/(?:home|[rc]\d+)\.[0-9a-f]{10}\.png"]
+
+
+def map_paths(path=REPO / "areas" / "public.yaml"):
+    """The addresses of the site's other maps (areas/public.yaml): files under any other folder stay a hit."""
+    return [p for p in re.findall(r'\{\s*path:\s*"?([a-z][a-z0-9-]*)"?\s*,', path.read_text())] if path.exists() else []
+
+
+MAPS = map_paths()
+if MAPS:
+    ALLOW.append("(?:" + "|".join(MAPS) + r")/(?:index\.html|method/index\.html|(?:method/)?page\.[0-9a-f]{10}\.css|app\.[0-9a-f]{10}\.js"
+                 r"|(?:atlas|picks|keys)\.v1\.json)")
 ALLOW_RE = re.compile("^(?:" + "|".join(ALLOW) + ")$")
+# rules about the AI map's own past, which say nothing about the titles of another public map's works
+NOT_FOR_MAPS = {"bluesky"}
 
 
 def local_rules(repo=REPO):
@@ -147,7 +160,10 @@ def scan(root, waivers=None, local=None):
             continue
         text = f.read_text(errors="replace")
         is_app = rel.startswith("assets/app.") and rel.endswith(".js")
+        other = rel.split("/")[0] in MAPS
         for name, pat, flags, why in RULES + list(local):
+            if other and name in NOT_FOR_MAPS:
+                continue
             for m in re.finditer(pat, text, flags):
                 h = {"rule": name, "why": why, "file": rel, "line": text.count("\n", 0, m.start()) + 1,
                      "where": _module_of(text, m.start()) if is_app else None,

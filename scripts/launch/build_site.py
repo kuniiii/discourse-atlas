@@ -15,6 +15,7 @@ and writes a static folder from an allowlist:
   favicon.svg, favicon.ico, apple-touch-icon.png (static/make_icons.py draws the last two from the first)
   404.html, robots.txt (Disallow all in a draft), _headers (long cache on assets/ and og/, CSP, HSTS, noindex)
   picks.v1.json, p/, method/, og/, data/   plugged in from --plugins when they have been built
+  hn/, tools-for-thought/, ...   the other maps of areas/public.yaml, with --maps (site_maps.py builds them)
 
 Before it copies anything it checks that the parts belong together (stale_parts): the page, the picks, the keys, the
 share cards, the place pages and the Method page must all be made from this atlas.v1.json. A part made from other data
@@ -41,6 +42,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import scan as scanner  # noqa: E402
 import report  # noqa: E402
+import site_maps  # noqa: E402  (the other maps, and the menu)
 
 FONTS = [  # family, style, file stem, unicode-range (fontsource 5.2.8's own ranges), preload
     ("Schibsted Grotesk", "normal", "schibsted-grotesk-latin-wght-normal", "latin", True),
@@ -231,7 +233,7 @@ def method_og(html, site, plugins):
     return html.replace("</title>\n", "</title>\n" + "\n".join(tags) + "\n", 1)
 
 
-def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
+def build(v4, stage, plugins=None, launch=False, keep_noindex=False, maps=None):
     """Write the site into stage (a new folder). Returns facts for the report."""
     html = (v4 / "index.html").read_text()
     data = (v4 / "atlas.v1.json").read_bytes()
@@ -312,6 +314,8 @@ def build(v4, stage, plugins=None, launch=False, keep_noindex=False):
                   + home_tags + f'{preload}\n<link rel="stylesheet" href="assets/{css_name}">\n')
     assert before.lstrip().startswith("</head>"), "the page's <style> is not the last thing in <head>"
     shell = head.rstrip() + "\n" + shell_head + before.lstrip() + f'<script src="assets/{js_name}" defer></script>' + after
+    if maps:   # the other maps of areas/public.yaml, and the menu in every map's top bar
+        shell = site_maps.add(stage, maps, shell, csp([], False), site_of(plugins))
     (stage / "index.html").write_text(shell)
     (stage / "404.html").write_text(not_found)
     for name in ICONS:   # the .ico and the touch icon are asked for by name at the root (old Safari, iOS, link previews)
@@ -381,6 +385,7 @@ def main(argv=None):
     ap.add_argument("--out", type=pathlib.Path, default=ROOT / "public-site")
     ap.add_argument("--review", type=pathlib.Path, default=ROOT / "public-review")
     ap.add_argument("--plugins", type=pathlib.Path, default=None)
+    ap.add_argument("--maps", type=pathlib.Path, default=None, help="the other maps site_maps.py built: the site then has them and a menu")
     ap.add_argument("--no-review", action="store_true")
     ap.add_argument("--launch", action="store_true", help="the build for the real address (see above); only on Peter's go")
     ap.add_argument("--keep-noindex", action="store_true", help="with --launch: stay out of search, the cards still work")
@@ -398,7 +403,7 @@ def main(argv=None):
     stage = out.with_name(out.name + ".staging")
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
-    facts = build(a.v4.resolve(), stage, a.plugins, a.launch, a.keep_noindex)
+    facts = build(a.v4.resolve(), stage, a.plugins, a.launch, a.keep_noindex, a.maps and a.maps.resolve())
     local, note = scanner.local_rules()
     if note:
         print(("LAUNCH: " if a.launch else "") + note)
@@ -411,7 +416,7 @@ def main(argv=None):
         print(f'OLD NAME: {summ["by_rule"]["old-name"]} places in the shipped text still put "AI" in front of "Discourse Atlas" (the '
               'product is "Discourse Atlas"; the review report lists each). Only text is read: the PNG cards in og/ are images, so '
               "look at one after scripts/launch/og.py has drawn them.")
-    gate = launch_gate(stage) if a.launch else []
+    gate = (launch_gate(stage) if a.launch else []) + (site_maps.check(stage) if a.maps else [])
     for x in gate:
         print("LAUNCH: " + x)
     summ["failing"] += len(gate)

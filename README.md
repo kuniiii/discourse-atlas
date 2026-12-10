@@ -52,6 +52,10 @@ missing and serves `atlas-v4/` at http://127.0.0.1:8000/.
 | `research/` | Working notes behind the method's choices, and two caches the pipeline reads. | `research/README.md` |
 | `tests/` | The offline unit tests (`make test`). | `tests/README.md` |
 
+The public site holds more than one map. `areas/public.yaml` lists them, `scripts/launch/site_maps.py` builds them from
+`runs/`, and `scripts/launch/build_site.py --maps public-maps` puts each at its own address with a map menu in the top
+bar. An area that is not in that list never reaches the site.
+
 Why there are two page folders: `atlas-v4/` is the app. `atlas-v3/` stays because `atlas-v4/build.py --data` imports
 `atlas-v3/build.py` to make the page data, `pipeline/parity.py` and `make demo` run it, and the checks in
 `atlas-v4/checks/` read `atlas-v3/checks/cases.json`.
