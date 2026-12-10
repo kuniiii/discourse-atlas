@@ -9,6 +9,7 @@ import threading
 import numpy as np
 
 from . import area as A
+from . import cover
 from . import embed
 from . import passages as T
 from . import subject as S
@@ -260,6 +261,8 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
     head = f"{a.title}: works for \"{clean(query, 90)}\", {(page - 1) * per_page + 1} to {(page - 1) * per_page + len(part)}."
     if page == 1 and (how := fit_words(a, c, query) if c is not None or subject(a, clean(query)) else ""):
         head += f" Fit: {how}."
+        if c is not None and not subject(a, clean(query)) and (told := cover.line(a, query, embed.embed([query])[0], fit(a, c, query)[0], scale(a, len(clean(query))))):
+            head += "\n" + told
     if a.E is None:
         head += " By words only: this area has no vectors here."
     out = [head] + [line(a, n, T.shown(a, at[n], query) if n in at else snippet(a.items[n].get("text"), query)) for n in part]

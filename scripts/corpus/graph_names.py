@@ -8,6 +8,7 @@ import functools, os, re, sys, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "graph_names.txt")
 KINDS = ("org", "tool", "model", "method", "dataset", "standard", "venue")
+CASED = {"MiniMax", "WebShop"}        # a word written another way; every other name with a capital inside it is the same in any case
 PIECE = re.compile(r"[^\W\d_]+|\d+(?:\.\d+)*|\+\+|#|[πτ²]")
 LINK = re.compile(r"(?:https?://|www\.)\S+|\b[\w.+-]+@[\w-]+\.\w+")
 
@@ -74,7 +75,7 @@ def load(path=FILE, more=""):
             if w.startswith("/") and w.endswith("/"):
                 rx.append((_rx(w[1:-1]), i))
                 continue
-            ci, w = w.startswith("~"), w.lstrip("~")
+            ci, w = w.startswith("~") or bool(re.fullmatch(r"\w*[a-z][A-Z]\w*", w) and len(w) > 5 and w not in CASED), w.lstrip("~")
             ps = pieces(w)
             if not ps:
                 continue

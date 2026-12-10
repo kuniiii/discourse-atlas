@@ -54,7 +54,7 @@ def small(tmp_path):
     for k in range(60):
         pair = k % 3 == 0
         items.append({"id": f"a:{k}", "key": f"a:{k}", "lens": "posts", "date": "2026-01", "month": "2026-01", "url": f"https://example.org/post/{k}", "title": f"Post {chr(97 + k // 26)}{chr(97 + k % 26)} {'on Obsidian' if pair else 'of the garden'}",
-                      "text": ("Linked notes in a vault. " if pair else "Something else, about gardens. ") + ("Our sponsor is Cloudflare, the best of all sponsors." if k < 10 else "")})
+                      "text": (f"Linked notes in vault {chr(97 + k // 26)}{chr(97 + k % 26)}. " if pair else f"Something else, about gardens and {chr(97 + k // 26)}{chr(97 + k % 26)}. ") + ("Our sponsor is Cloudflare, the best of all sponsors." if k < 10 else "")})
         ip[f"a:{k}"] = ["linked note", "note"] if pair else ["garden"]
     items[1]["text"] += " See https://example.org/post/7/ for more."
     items.append({"id": "n:1", "key": "n:1", "lens": "news", "date": "2026-02", "month": "2026-02", "url": "https://news.ycombinator.com/item?id=1", "ext_url": "https://www.example.org/post/7", "title": "Somebody's post about gardens", "text": ""})
@@ -87,6 +87,41 @@ def test_the_same_twice(tmp_path):
     items = small(tmp_path)
     a, b = (json.dumps(graph.build(items, str(tmp_path))) for _ in range(2))
     assert a == b
+
+
+def test_corrections_survive_a_rebuild(tmp_path):
+    items = small(tmp_path)
+    f = tmp_path / "graph-fixes.yaml"
+    f.write_text("rename: {Obsidian: The vault}\nretype: {e:obsidian: method}\ndrop: [gardens, nothing like it]\ndrop_edges: [[Obsidian, linked notes]]\n"
+                 "add:\n  - {a: Obsidian, b: notes, kind: kind-of, why: 'a:3'}\nsplit:\n  linked notes: {odd notes: [ad, ag]}\n")
+    for _ in range(2):
+        g = graph.build(items, str(tmp_path), {"fixes": graph.fixes(str(f))})
+        by = {n["name"]: k for k, n in enumerate(g["nodes"])}
+        assert "gardens" not in by and g["nodes"][by["The vault"]] == {"id": "e:obsidian", "kind": "method", "name": "The vault", "also": ["Obsidian"], "n": 20}
+        edges = {(g["nodes"][e["a"]]["name"], g["nodes"][e["b"]]["name"], e["kind"]): e for e in g["edges"]}
+        assert edges["The vault", "notes", "kind-of"]["why"] == "a:3"
+        assert ("The vault", "linked notes", "together") not in edges and ("linked notes", "The vault", "together") not in edges
+        assert g["nodes"][by["odd notes"]]["n"] == 2 and g["nodes"][by["linked notes"]]["n"] == 18
+        assert g["meta"]["quality"]["corrections_undone"] == ["drop nothing like it"]
+    f.write_text("remove: [x]")
+    with pytest.raises(SystemExit):
+        graph.fixes(str(f))
+    with open(os.path.join(ROOT, "areas", "hn", "graph-fixes.yaml")) as h:
+        assert "join" in h.read()
+
+
+def test_every_typed_edge_has_a_work_that_says_it(tmp_path):
+    items = small(tmp_path)
+    items[0]["title"] = "Microsoft's Excel on one page"
+    for k in (3, 6, 9):
+        items[k]["text"] += " Excel is a kind of note. Microsoft Teams is out."
+    for k in (12, 15, 18):
+        items[k]["text"] += " Microsoft. Nothing else."
+    g = graph.build(items, str(tmp_path))
+    name = lambda k: g["nodes"][k]["name"]
+    made = [e for e in g["edges"] if e["kind"] == "made-by"]
+    assert [(name(e["a"]), name(e["b"]), e["why"]) for e in made] == [("Excel", "Microsoft", "a:0")]
+    assert all(e.get("why") for e in g["edges"] if e["kind"] != "together")
 
 
 def test_spellings_of_one_idea():
@@ -158,3 +193,16 @@ def test_a_built_graph(path):
     assert len({n["id"] for n in g["nodes"]}) == N
     assert "person" not in {n["kind"] for n in g["nodes"]} and "project" not in {n["kind"] for n in g["nodes"]}
     assert len({tuple(e[:2]) for e in g["refs"]}) == len(g["refs"])
+    assert {e["kind"] for e in g["edges"]} <= {"together", "made-by", "part-of", "version-of", "kind-of"}
+    assert all(e.get("why") in ids for e in g["edges"] if e["kind"] != "together")
+
+
+@pytest.mark.skipif(len(BUILT) < 4, reason="the maps are not on this machine")
+def test_names_on_works_checked_by_hand():
+    import graph_check
+    T = graph_check.texts()
+    for f, cut in graph_check.GOLD.items():
+        gold = [g for g in graph_check.rows(os.path.join(ROOT, "tests", "fixtures", "graph", f)) if (g["area"], g["id"]) in T]
+        if len(gold) > 90:
+            p, r, *_ = graph_check.score(gold, T, cut)
+            assert p > .93 and r > .85, (f, p, r)

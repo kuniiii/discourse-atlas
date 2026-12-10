@@ -1,0 +1,108 @@
+{"area": "hn", "id": "hn:46023460", "names": [["Racket", "tool", "must"]]}
+{"area": "hn", "id": "hn:47189535", "names": []}
+{"area": "hn", "id": "hn:49863062", "names": []}
+{"area": "hn", "id": "hn:49294441", "names": []}
+{"area": "hn", "id": "hn:43899028", "names": [["GitHub", "tool", "may"]]}
+{"area": "hn", "id": "hn:43903705", "names": []}
+{"area": "hn", "id": "hn:44147803", "names": []}
+{"area": "hn", "id": "hn:46924264", "names": []}
+{"area": "hn", "id": "hn:48896665", "names": [["Mac", "tool", "must"], ["iOS", "tool", "must"], ["Xcode", "tool", "must"]]}
+{"area": "hn", "id": "hn:46079868", "names": [["Meta", "org", "must"]]}
+{"area": "hn", "id": "hn:44736967", "names": []}
+{"area": "hn", "id": "hn:44159758", "names": [["Wireshark", "tool", "must"], ["Golang", "tool", "must"], ["TLS", "standard", "may"], ["DNS", "standard", "may"], ["HTTP", "standard", "may"]]}
+{"area": "hn", "id": "hn:44962066", "names": []}
+{"area": "hn", "id": "hn:46845239", "names": [["MySQL", "tool", "must"], ["Postgres", "tool", "must"], ["SQLite", "tool", "must"], ["Sqldef", "tool", "own"]]}
+{"area": "hn", "id": "hn:45029579", "names": []}
+{"area": "hn", "id": "hn:46718485", "names": []}
+{"area": "hn", "id": "hn:50765213", "names": [["C#", "tool", "must"]]}
+{"area": "hn", "id": "hn:44018886", "names": [["Hacker News", "org", "must"], ["BigQuery", "tool", "must"], ["camelAI", "tool", "own"]]}
+{"area": "hn", "id": "hn:44531707", "names": []}
+{"area": "hn", "id": "hn:44530922", "names": []}
+{"area": "hn", "id": "hn:46641348", "names": [["Prolog", "tool", "must"]]}
+{"area": "hn", "id": "hn:47877715", "names": []}
+{"area": "hn", "id": "hn:47416972", "names": []}
+{"area": "hn", "id": "hn:44698754", "names": [["LVM", "tool", "must"]]}
+{"area": "hn", "id": "hn:48040622", "names": [["Inkscape", "tool", "must"]]}
+{"area": "hn", "id": "hn:44669858", "names": []}
+{"area": "hn", "id": "hn:44393307", "names": [["Apple", "org", "must"]]}
+{"area": "hn", "id": "hn:45656916", "names": []}
+{"area": "hn", "id": "hn:45874850", "names": [["Quad9", "org", "must"], ["DNS", "standard", "may"]]}
+{"area": "hn", "id": "hn:44537631", "names": [["JPEG", "standard", "must"]]}
+{"area": "hn-ml", "id": "iclr:00b67df24009747e8bbed4c2c6f9c825", "names": [["EasyTune", "method", "own"]]}
+{"area": "hn-ml", "id": "icml:liu26s", "names": []}
+{"area": "hn-ml", "id": "neurips:116368", "names": [["RLHF", "method", "must"], ["Bradley-Terry", "method", "may"], ["Reinforcement Learning", "method", "may"]]}
+{"area": "hn-ml", "id": "iclr:386323978f477c536364902345f7ae27", "names": [["Gaussian Splatting", "method", "must"], ["DGGS", "method", "own"]]}
+{"area": "hn-ml", "id": "icml:candes26a", "names": []}
+{"area": "hn-ml", "id": "iclr:a36e092659c42b2c92b8b0eb2394bf74", "names": [["VLSU", "dataset", "own"]]}
+{"area": "hn-ml", "id": "icml:wang26hj", "names": []}
+{"area": "hn-ml", "id": "iclr:2030d35841f8617ab22cca913f55697e", "names": [["WFR-FM", "method", "own"], ["Wasserstein", "method", "may"]]}
+{"area": "hn-ml", "id": "icml:hu26ai", "names": [["DREAM-R", "method", "own"]]}
+{"area": "hn-ml", "id": "iclr:79bdd6fe3f012befcc459ad13de65d13", "names": []}
+{"area": "hn-ml", "id": "iclr:8e38fbbcebf5625a75cb33fc054c37aa", "names": [["DP-SGD", "method", "must"]]}
+{"area": "hn-ml", "id": "neurips:118100", "names": []}
+{"area": "hn-ml", "id": "hn:H10670", "names": [["Claude Code", "tool", "must"]]}
+{"area": "hn-ml", "id": "hn:H17113", "names": [["Claude Code", "tool", "must"]]}
+{"area": "hn-ml", "id": "hn:N557", "names": [["zkSNARK", "method", "may"]]}
+{"area": "hn-ml", "id": "hn:N602", "names": [["Claude", "model", "must"]]}
+{"area": "hn-ml", "id": "hn:H10034", "names": []}
+{"area": "hn-ml", "id": "hn:N411", "names": [["Claude", "model", "must"]]}
+{"area": "hn-ml", "id": "hn:H12910", "names": [["Gemma", "model", "must"], ["M3 Pro", "tool", "may"], ["Apple Silicon", "tool", "may"], ["GPT-Live", "model", "may"]]}
+{"area": "hn-ml", "id": "hn:H15476", "names": [["GLM", "model", "must"]]}
+{"area": "hn-ml", "id": "hn:H5179", "names": [["RAG", "method", "may"], ["Retrieval-Augmented Generation", "method", "may"]]}
+{"area": "hn-ml", "id": "hn:H17480", "names": [["Claude", "model", "must"]]}
+{"area": "hn-ml", "id": "hn:H15893", "names": []}
+{"area": "hn-ml", "id": "hn:H9462", "names": []}
+{"area": "tools-for-thought", "id": "papers:arxiv-2508.09342", "names": []}
+{"area": "tools-for-thought", "id": "papers:arxiv-2606.15902", "names": []}
+{"area": "tools-for-thought", "id": "papers:s2-9203a57752ba", "names": []}
+{"area": "tools-for-thought", "id": "papers:s2-e84da214828b", "names": []}
+{"area": "tools-for-thought", "id": "papers:s2-bcc526447fa8", "names": [["Card Mapper", "tool", "own"]]}
+{"area": "tools-for-thought", "id": "papers:s2-2a814b6605b1", "names": []}
+{"area": "tools-for-thought", "id": "papers:s2-b39498c78b49", "names": [["SVG", "standard", "must"], ["Sketch-n-Sketch", "tool", "own"]]}
+{"area": "tools-for-thought", "id": "papers:s2-267618aaec88", "names": [["MobileMaker", "tool", "own"]]}
+{"area": "tools-for-thought", "id": "feeds:personal-blogs-bfa971b8b1", "names": []}
+{"area": "tools-for-thought", "id": "feeds:personal-blogs-082007e381", "names": [["Prisma", "tool", "must"]]}
+{"area": "tools-for-thought", "id": "feeds:personal-blogs-e6f591674f", "names": [["GitHub", "tool", "may"]]}
+{"area": "tools-for-thought", "id": "archives:numinous.productions/timeful", "names": []}
+{"area": "tools-for-thought", "id": "feeds:metamuse-ff5b064d45", "names": [["iPad", "tool", "must"], ["Apple", "org", "must"], ["Mac", "tool", "must"], ["iPhone", "tool", "must"]]}
+{"area": "tools-for-thought", "id": "feeds:personal-blogs-5168413c4b", "names": [["Slack", "tool", "must"]]}
+{"area": "tools-for-thought", "id": "feeds:ink-switch-e3f964f61f", "names": [["Crosscut", "tool", "own"]]}
+{"area": "tools-for-thought", "id": "feeds:personal-blogs-3d8ba6ee69", "names": []}
+{"area": "tools-for-thought", "id": "hn:41648564", "names": [["Haystack", "tool", "own"]]}
+{"area": "tools-for-thought", "id": "hn:24552287", "names": [["Twitter", "tool", "must"]]}
+{"area": "tools-for-thought", "id": "hn:49013538", "names": [["Emacs", "tool", "must"]]}
+{"area": "tools-for-thought", "id": "hn:47379898", "names": []}
+{"area": "tools-for-thought", "id": "hn:36866242", "names": []}
+{"area": "tools-for-thought", "id": "hn:41431556", "names": []}
+{"area": "tools-for-thought", "id": "hn:34137751", "names": []}
+{"area": "tools-for-thought", "id": "hn:18785371", "names": []}
+{"area": "ai-discourse", "id": "H16687", "names": [["GPT-5.6", "model", "must"]]}
+{"area": "ai-discourse", "id": "H6502", "names": [["GitHub", "tool", "must"], ["Copilot", "tool", "must"], ["Git", "tool", "may"]]}
+{"area": "ai-discourse", "id": "H9571", "names": [["NOAA", "org", "must"]]}
+{"area": "ai-discourse", "id": "H14990", "names": [["Apple", "org", "must"], ["Apple Silicon", "tool", "must"]]}
+{"area": "ai-discourse", "id": "H14755", "names": [["OpenAI", "org", "must"]]}
+{"area": "ai-discourse", "id": "H6976", "names": [["Claude Code", "tool", "must"], ["MCP", "standard", "must"]]}
+{"area": "ai-discourse", "id": "P350", "names": [["Goodfire", "org", "must"], ["Palantir", "org", "must"], ["Two Sigma", "org", "must"]]}
+{"area": "ai-discourse", "id": "P159", "names": [["Codex", "tool", "must"], ["OpenAI", "org", "must"]]}
+{"area": "ai-discourse", "id": "P195", "names": [["Firefox", "tool", "must"], ["HTML", "standard", "may"], ["TypeScript", "tool", "must"], ["SvelteKit", "tool", "must"]]}
+{"area": "ai-discourse", "id": "P258", "names": [["a16z", "org", "must"]]}
+{"area": "ai-discourse", "id": "P292", "names": [["Scale AI", "org", "must"], ["Meta", "org", "must"], ["Uber Eats", "tool", "must"], ["Uber", "org", "may"]]}
+{"area": "ai-discourse", "id": "P493", "names": [["Wispr Flow", "tool", "must"]]}
+{"area": "ai-discourse", "id": "A3346", "names": []}
+{"area": "ai-discourse", "id": "R588", "names": []}
+{"area": "ai-discourse", "id": "A4170", "names": []}
+{"area": "ai-discourse", "id": "A5142", "names": []}
+{"area": "ai-discourse", "id": "A7642", "names": []}
+{"area": "ai-discourse", "id": "A2170", "names": [["ChatGPT", "tool", "must"]]}
+{"area": "ai-discourse", "id": "T499", "names": [["Jellyfish", "org", "must"], ["Cursor", "tool", "must"], ["Grok", "model", "must"]]}
+{"area": "ai-discourse", "id": "T938", "names": [["Exa", "org", "must"], ["Twitter", "tool", "must"]]}
+{"area": "ai-discourse", "id": "T213", "names": [["Netflix", "org", "must"], ["LinkedIn", "org", "must"], ["Uber", "org", "must"]]}
+{"area": "ai-discourse", "id": "T351", "names": [["RAG", "method", "may"], ["Retrieval-Augmented Generation", "method", "may"]]}
+{"area": "ai-discourse", "id": "T785", "names": [["WolfBench", "dataset", "must"], ["Git", "tool", "may"]]}
+{"area": "ai-discourse", "id": "T1184", "names": []}
+{"area": "ai-discourse", "id": "Y1275", "names": [["Caveman", "org", "own"]]}
+{"area": "ai-discourse", "id": "Y1318", "names": [["Grep AI", "org", "own"], ["IG.com", "org", "may"]]}
+{"area": "ai-discourse", "id": "Y254", "names": [["Naïve", "org", "own"]]}
+{"area": "ai-discourse", "id": "Y263", "names": [["Partcl", "org", "own"]]}
+{"area": "ai-discourse", "id": "Y488", "names": [["Autonomous", "org", "own"]]}
+{"area": "ai-discourse", "id": "Y1074", "names": []}

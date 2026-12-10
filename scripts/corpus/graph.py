@@ -33,6 +33,8 @@ import graph_refs  # noqa: E402
 
 KINDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "graph_kinds.txt")
 MIN_WORKS, EDGE_WORKS, TOP, KEEP, DEALS = 3, 4, 25, 8, 5
+# what stands at the edge of a web page without the page being about it: buttons to share it, the site it is kept on
+EDGE_OF_A_PAGE = {"e:" + x for x in "linkedin mastodon reddit facebook twitter bluesky whatsapp telegram instagram youtube github hacker-news patreon substack rss discord pdf threads-app tiktok pinterest arxiv uist sigchi chi-conference cscw y-combinator soc-2 siggraph gdpr creative-commons cnbc app-store google-play npm".split()}
 FLOOR = {4: .42, 6: .34, 10: .3, 20: .27, 50: .25}     # and never a lower bar than this, whatever chance allows
 FALSE = .01          # of the pairs kept, at most this share would be there by chance
 
@@ -109,7 +111,7 @@ def kinds_file():
         if m:
             at = m.group(1)
         elif l and not l.startswith("#"):
-            out[at] += [l] if at == "alike" else [x.strip() for x in l.split(";") if x.strip()]
+            out[at] += [l] if at in ("alike", "things", "versions") else [x.strip() for x in l.split(";") if x.strip()]
     return out
 
 
@@ -215,10 +217,12 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
     exact = {}
     for i, t in things.items():
         for w in [t["name"], *t["also"]]:
-            exact.setdefault(_key(w), i)
+            for k in (_key(w), plain(w).strip()):
+                exact.setdefault(k, i)
     for p in phrases:
-        if p["key"] in exact and p["key"] not in thing_of and (p["display"] != p["display"].lower() or p.get("type") in ("product", "org", "method")):
-            thing_of[p["key"]] = exact[p["key"]]
+        i = exact.get(p["key"]) or exact.get(plain(p["key"]).strip())
+        if i and p["key"] not in thing_of and (p["display"] != p["display"].lower() or p.get("type") in ("product", "org", "method")):
+            thing_of[p["key"]] = i
     group, short = ideas([p for p in phrases if p["key"] not in thing_of], T, K["alike"])
 
     score = collections.defaultdict(dict)               # item -> node id -> strength
@@ -237,14 +241,16 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
             found[node, "t" if at < len(title) else "o"] += 1
         for (node, where), n in found.items():
             give(i, node, 4 if where == "t" else 1 + .5 * math.log(n))
-        for said, least in ((others, 2), (long, 2), (spoken, 3)):
-            for node, n in collections.Counter(h[0] for h in graph_names.find(said, more=names_more, patterns=False) if h[0] != "e:hacker-news").items() if said else ():
+        for said, least, skip in ((others, 2, {"e:hacker-news"}), (long, 2, EDGE_OF_A_PAGE), (spoken, 3, ())):
+            for node, n in collections.Counter(h[0] for h in graph_names.find(said, more=names_more, patterns=False)).items() if said else ():
+                if node in skip:
+                    continue
                 if n >= least or (node, "t") in found or (node, "o") in found:
                     give(i, node, .6 + .3 * math.log(n))
         low = " " + re.sub(r"[^\w]+", " ", title.lower()) + " "
         gone, left = plain(cut[i]), plain(title + " " + own) if cut[i] else ""
         for k in ip.get(i, []):
-            if gone and any(f" {plain(w)}" in gone and f" {plain(w)}" not in left for w in (k, shown.get(k, k))):
+            if gone and any(plain(w) in gone and plain(w) not in left for w in (k, shown.get(k, k))):
                 continue                  # only in a footer
             if k in group:
                 g = group[k]
@@ -265,7 +271,8 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
         if node.startswith("e:"):
             t = things[node]
             d = {"id": node, "kind": t["kind"], "name": t["name"]}
-            also = [w for w, _ in spelt[node].most_common(6) if w != t["name"]]
+            known = {plain(w) for w in t["also"]}
+            also = [w for w, _ in spelt[node].most_common(12) if w != t["name"] and plain(w) in known]
         else:
             g = node[2:]
             kind = {"product": "tool", "org": "org"}.get(types.get(g), "concept")     # the phrase review's word for it
@@ -287,8 +294,18 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
         v = sorted(((s, n) for n, s in score.get(r["id"], {}).items() if n in at), key=lambda x: (-x[0], at[x[1]]))
         if v:
             mentions[r["id"]] = [at[n] for _, n in v]
-    edges, quality = together(items, nodes, mentions)
-    edges += families(nodes, mentions, things, K)
+    nodes, mentions, undone = correct(nodes, mentions, cfg.get("fixes") or {}, T, items)
+    for i, v in mentions.items():
+        for k in v:
+            nodes[k].setdefault("_works", set()).add(i)
+    edges, quality = together(items, nodes, mentions, T)
+    for d in nodes:
+        d.pop("_works", None)
+    more, quality["typed"] = typed(nodes, mentions, things, K, T, items)
+    edges = correct_edges(edges + more, nodes, mentions, cfg.get("fixes") or {}, undone)
+    if undone:
+        print("graph: corrections that fit nothing on this map: " + "; ".join(undone))
+        quality["corrections_undone"] = undone
     refs = graph_refs.all_refs(items, {i: " ".join(t) for i, t in T0.items()}, os.path.join(folder, "raw"), s2 or os.path.join(folder, "raw", "s2-refs"))
     touched = {x for e in refs for x in e[:2]}
     counts = {"works": N, "works_with_nodes": len(mentions), "nodes": dict(collections.Counter(n["kind"] for n in nodes)),
@@ -320,7 +337,7 @@ def npmi(c, a, b, N):
     return np.log(c * N / (a * b)) / -np.log(p)
 
 
-def together(items, nodes, mentions):
+def together(items, nodes, mentions, T):
     lists, lens, once = [], [], set()
     for r in items:
         if r.get("twin_of"):
@@ -377,6 +394,7 @@ def together(items, nodes, mentions):
     word = np.array([d["kind"] == "concept" and " " not in d["name"] and "-" not in d["name"] for d in nodes])
     ok &= ~(word[i] & word[j]) | (w >= need + .04)      # two single words: they mean more things
     cand = [(float(w[k]), int(c[k]), int(i[k]), int(j[k])) for k in np.flatnonzero(ok) if not _nested(nodes[i[k]], nodes[j[k]])]
+    cand = [x for x in cand if not _one_phrase(nodes[x[2]], nodes[x[3]], mentions, T)]
     # strength: NPMI, a little more for pairs that many works show
     cand.sort(key=lambda x: (-(x[0] + .03 * math.log(x[1])), x[2], x[3]))
     kept, out = collections.Counter(), []
@@ -391,6 +409,18 @@ def together(items, nodes, mentions):
     return out, quality
 
 
+def _one_phrase(x, y, mentions, T):
+    """Are two ideas the two halves of one phrase ("search", "engine") in most of the works that have both?"""
+    if x["kind"] != "concept" or y["kind"] != "concept" or " " in x["name"] or " " in y["name"]:
+        return False
+    if "_works" not in x:
+        return False
+    both = sorted(x["_works"] & y["_works"])
+    a, b = (re.escape(re.sub(r"s$", "", d["name"].lower())) for d in (x, y))
+    rx = re.compile(rf"\b(?:{a}s?[ -]{b}|{b}s?[ -]{a})", re.I)
+    return sum(bool(rx.search(" . ".join(T[i][:4]))) for i in both) >= .5 * len(both)
+
+
 def _nested(x, y):
     """Is one name inside the other ("agent" and "coding agent")? Then that they share works says nothing."""
     for a in [x["name"], *x.get("also", []), x.get("key") or ""]:
@@ -401,35 +431,205 @@ def _nested(x, y):
     return False
 
 
-def families(nodes, mentions, things, K):
+SAYS = re.compile(r"^(?:['\u2019]s?)?[\s,:]*(?:(?:new|own|latest|flagship|just|has|have|is|was|will|now|today|officially|and|the|its|their|a|an|for|with|in|open-sourced?|releas\w+|launch\w+|announc\w+|introduc\w+|unveil\w+|ship\w+|publish\w+|made|makes|built|builds|acquir\w+|buys|update[sd]?|model|models|agent|agents|app|tool|coding|AI|assistant|chatbot)\W+){0,4}$")
+OF = re.compile(r"^\W{0,3}(?:(?:is|was|a|an|the|new|model|app|tool|agent|made|built|created|developed|released|launched|owned|maintained)\W+){0,4}(?:by|from|at|\()\W{0,3}$")
+IS_A = re.compile(r"^\W{0,3}(?:(?:is|are|was|,|as|like|a|an|the|such|and|or|other|including|popular|new|open|source|open-source|fast|modern|based|powered|style|called|named|e\.g\.)\W*){0,6}$")
+
+
+def typed(nodes, mentions, things, K, T, items):
+    """The edges that say what a thing is: made-by (a tool or a model, and its maker), part-of, version-of (a model of a
+    family) and kind-of (a thing or an idea, and the idea it is a kind of). Each is true by a list typed by hand, and is
+    kept only with `why`: a work on this map that names both in one sentence, best of all one that says it."""
     at = {d["id"]: k for k, d in enumerate(nodes)}
-    has = collections.defaultdict(set)
+    has = collections.defaultdict(dict)
     for i, v in mentions.items():
-        for k in v:
-            has[k].add(i)
-    out = []
-    for k, d in enumerate(nodes):
-        m = things.get(d["id"], {}).get("maker") if d["id"].startswith("e:") else None
-        if m in at:
-            same = things[m]["kind"] == d["kind"] == "model" or things[m]["kind"] == d["kind"] and d["kind"] in ("method", "dataset")
-            out.append({"a": k, "b": at[m], "kind": "kind-of" if same else "part", "w": 1, "n": len(has[k] & has[at[m]])})
+        for r, k in enumerate(v):
+            has[k][i] = r
     norm = lambda s: re.sub(r"[-\s]+", " ", s.lower())
-    heads, no = {norm(h) for h in K["heads"]}, {norm(x) for x in K["not"]}
-    key = {}
+    idea = {}
     for k, d in enumerate(nodes):
         if d["kind"] == "concept":
-            for w in [d["key"], *d.get("also", [])]:
-                key.setdefault(norm(w), k)
+            for w in [d.get("key") or "", d["name"], *d.get("also", [])]:
+                idea.setdefault(norm(w), k)
+    want, how = {}, collections.Counter()
     for k, d in enumerate(nodes):
-        ws = norm(d["key"]).split() if "key" in d and d["kind"] == "concept" else []
+        m = things.get(d["id"], {}).get("maker")
+        if m in at and at[m] != k:
+            a, b = d["kind"], nodes[at[m]]["kind"]
+            want[k, at[m]] = "version-of" if a == b == "model" else "kind-of" if a == b == "method" else "made-by" if b == "org" and a != "org" else "part-of"
+    by_name = {t["name"].lower(): i for i, t in things.items()}
+    for l in K["things"]:
+        left, _, right = l.partition(":")
+        target = next((idea[norm(w.strip())] for w in left.split("|") if norm(w.strip()) in idea), None)
+        for t in right.split(";") if target is not None else ():
+            k = at.get(by_name.get(t.strip().lower()))
+            if k is not None and k != target:
+                want.setdefault((k, target), "kind-of")
+    for l in K["versions"]:
+        fam, _, rest = l.partition(":")
+        for t in rest.split(";"):
+            x, y = (at.get(by_name.get(w.strip().lower())) for w in (t, fam))
+            if x is not None and y is not None:
+                want[x, y] = "version-of"
+    forms = {}
+    for k in {x for p in want for x in p}:
+        d = nodes[k]
+        ws = [d["name"], *d.get("also", []), *(things.get(d["id"], {}).get("also") or []), d.get("key") or ""]
+        alts = "|".join(re.escape(w).replace(r"\ ", r"[\s-]+").replace(r"\-", r"[\s-]?") for w in sorted({w for w in ws if len(w) > 1}, key=len, reverse=True))
+        one = "|".join(re.escape(re.sub(r"s$", "", w)) for w in ws if d["kind"] == "concept" and len(w) > 3)
+        forms[k] = re.compile(rf"(?<![\w-])(?:{alts}{'|(?:' + one + ')s?' if one else ''})(?!\w)", re.I if d["kind"] == "concept" else 0)
+    out = []
+    for (a, b), kind in sorted(want.items()):
+        both = sorted(set(has[a]) & set(has[b]), key=lambda i: (has[a][i] + has[b][i], i))
+        best = None
+        if kind == "version-of" and nodes[a]["name"].lower().startswith(nodes[b]["name"].lower()):     # its name says it
+            how["said"] += 1
+            out.append({"a": a, "b": b, "kind": kind, "w": 1, "n": len(both), "why": min(has[a], key=lambda i: (has[a][i], i))})
+            continue
+        for i in both[:150]:
+            title, own, others, long, spoken = T[i]
+            for rank, t in ((0, title), (1, own), (2, long[:20000]), (3, others)):
+                for s in re.split(r"(?<=[.!?])\s+|\n", t):
+                    if len(s) > 600:
+                        continue
+                    for x in forms[a].finditer(s):
+                        for y in forms[b].finditer(s):
+                            if x.end() <= y.start():
+                                gap, first = s[x.end():y.start()], "a"
+                            elif y.end() <= x.start():
+                                gap, first = s[y.end():x.start()], "b"
+                            else:
+                                continue
+                            if len(gap) > 80:
+                                continue
+                            say = bool(IS_A.match(gap)) if kind == "kind-of" else bool(OF.match(gap)) if first == "a" else bool(SAYS.match(gap))
+                            c = (not say, rank, len(gap), i)
+                            if best is None or c < best:
+                                best = c
+            if best and not best[0] and best[1] == 0:
+                break
+        if best:
+            how["said" if not best[0] else "in one sentence"] += 1
+            out.append({"a": a, "b": b, "kind": kind, "w": 1, "n": len(both), "why": best[3]})
+        else:
+            how["no work says it, dropped"] += 1
+    # an idea whose name ends in another's is a kind of it: the work most about it says so by its words
+    heads, no = {norm(h) for h in K["heads"]}, {norm(x) for x in K["not"]}
+    for k, d in enumerate(nodes):
+        ws = norm(d.get("key") or d["name"]).split() if d["kind"] == "concept" else []
         if len(ws) < 2 or " ".join(ws) in no:
             continue
-        for a in range(1, len(ws)):
-            h = " ".join(ws[a:])
-            if h in heads and h in key and key[h] != k and nodes[key[h]]["n"] >= d["n"] / 2:
-                out.append({"a": k, "b": key[h], "kind": "kind-of", "w": 1, "n": len(has[k] & has[key[h]])})
+        for cut in range(1, len(ws)):
+            h = " ".join(ws[cut:])
+            if h in heads and h in idea and idea[h] != k and nodes[idea[h]]["n"] >= d["n"] / 2:
+                j = idea[h]
+                why = min(has[k], key=lambda i: (has[k][i], i not in has[j], i))
+                out.append({"a": k, "b": j, "kind": "kind-of", "w": 1, "n": len(set(has[k]) & set(has[j])), "why": why})
                 break
-    return out
+    return out, dict(how)
+
+
+# ---------------- corrections ----------------
+def fixes(path):
+    """areas/<area>/graph-fixes.yaml: what a person put right, done again on every build (docs/GRAPH.md)."""
+    if not path or not os.path.exists(path):
+        return {}
+    import yaml
+    got = yaml.safe_load(open(path, encoding="utf-8")) or {}
+    odd = set(got) - {"join", "split", "retype", "rename", "drop", "drop_edges", "add"}
+    if odd:
+        raise SystemExit(f"{path}: {', '.join(sorted(odd))} is no kind of correction")
+    return got
+
+
+def named(nodes, what):
+    """The place of the node a correction names, by its id or any of its names, or None."""
+    w = plain(str(what)).strip()
+    for test in (lambda d: d["id"] == what, lambda d: plain(d["name"]).strip() == w or d.get("key") == what, lambda d: w in [plain(x).strip() for x in d.get("also", [])]):
+        hit = [k for k, d in enumerate(nodes) if test(d)]
+        if hit:
+            return hit[0]
+    return None
+
+
+def correct(nodes, mentions, fix, T, items):
+    """Join, split, retype, rename and drop nodes as graph-fixes.yaml says. (nodes, mentions, what fitted nothing)"""
+    undone, to = [], list(range(len(nodes)))
+
+    def find(what, why):
+        k = named(nodes, what)
+        if k is None:
+            undone.append(f"{why} {what}")
+        return k
+    nodes = [dict(d) for d in nodes]
+    fresh = collections.defaultdict(list)
+    for into, rest in (fix.get("join") or {}).items():
+        a = find(into, "join")
+        for w in rest if isinstance(rest, list) else [rest]:
+            b = find(w, "join")
+            if a is not None and b is not None and a != b:
+                to[b] = a
+                nodes[a]["also"] = list(dict.fromkeys([*nodes[a].get("also", []), nodes[b]["name"], *nodes[b].get("also", [])]))
+                if nodes[b].get("key"):
+                    nodes[a].setdefault("key", nodes[b]["key"])
+    for w, spec in (fix.get("split") or {}).items():
+        a = find(w, "split")
+        if a is None:
+            continue
+        for new, words in spec.items():          # {its new name: the words that tell it from the other}
+            rx = re.compile(r"\b(?:" + "|".join(re.escape(str(x)) for x in words) + r")\b")
+            b = len(nodes)
+            nodes.append({**{k: v for k, v in nodes[a].items() if k in ("kind",)}, "id": nodes[a]["id"].split(":")[0] + ":" + graph_names.slug(new), "name": new})
+            to.append(b)
+            fresh[a].append((rx, b))
+    drop = {k for k in (find(w, "drop") for w in fix.get("drop") or []) if k is not None}
+    for w, kind in (fix.get("retype") or {}).items():
+        k = find(w, "retype")
+        if k is not None:
+            nodes[k]["kind"] = kind
+    for w, name in (fix.get("rename") or {}).items():
+        k = find(w, "rename")
+        if k is not None:
+            nodes[k].update(name=name, also=list(dict.fromkeys([nodes[k]["name"], *nodes[k].get("also", [])])))
+    out = {}
+    for i, v in mentions.items():
+        got = []
+        for k in v:
+            for rx, b in fresh.get(k, ()):
+                if rx.search(" ".join(T[i])):
+                    k = b
+                    break
+            k = to[k]
+            if k not in drop and k not in got:
+                got.append(k)
+        if got:
+            out[i] = got
+    n = collections.Counter(k for v in out.values() for k in v)
+    keep = [k for k in range(len(nodes)) if n[k]]
+    keep.sort(key=lambda k: (-n[k], nodes[k]["id"]))
+    place = {k: x for x, k in enumerate(keep)}
+    return [{**nodes[k], "n": n[k]} for k in keep], {i: [place[k] for k in v] for i, v in out.items()}, undone
+
+
+def correct_edges(edges, nodes, mentions, fix, undone):
+    """Drop and add edges as graph-fixes.yaml says; an edge it adds carries the work that shows it, or the first that names both."""
+    gone = set()
+    for a, b in fix.get("drop_edges") or []:
+        x, y = named(nodes, a), named(nodes, b)
+        if x is None or y is None:
+            undone.append(f"drop_edges {a}, {b}")
+        gone.add(frozenset((x, y)))
+    edges = [e for e in edges if frozenset((e["a"], e["b"])) not in gone]
+    for e in fix.get("add") or []:
+        x, y = named(nodes, e["a"]), named(nodes, e["b"])
+        both = [i for i, v in mentions.items() if x in v and y in v] if x is not None and y is not None else []
+        why = e.get("why") or (both[0] if both else None)
+        if x is None or y is None or not why:
+            undone.append(f"add {e['a']}, {e['b']}")
+            continue
+        edges = [o for o in edges if not (o["a"] == x and o["b"] == y and o["kind"] == e["kind"])]
+        edges.append({"a": x, "b": y, "kind": e["kind"], "w": float(e.get("w", 1)), "n": len(both), "why": why})
+    return edges
 
 
 def write(g, path):
@@ -450,6 +650,7 @@ def main(argv=None):
     cfg = paths.config().get("graph") or {}
     out = a.out or (os.path.join(paths.ROOT, "runs", "ai-discourse-graph", "graph.json") if paths.NAME == paths.DEFAULT else os.path.join(a.folder, "graph.json"))
     s2 = a.s2 or (os.path.join(os.path.dirname(out), "raw", "s2-refs") if paths.NAME == paths.DEFAULT else None)
+    cfg = {**cfg, "fixes": fixes(os.path.join(paths.AREA, "graph-fixes.yaml"))}
     more = os.path.join(paths.AREA, cfg["names"]) if cfg.get("names") else ""
     g = build(rows(os.path.join(a.folder, "items.jsonl")), a.folder, cfg, a.hn, s2, more)
     write(g, out)

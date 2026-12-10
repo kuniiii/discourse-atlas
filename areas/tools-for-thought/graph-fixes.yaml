@@ -1,0 +1,14 @@
+# Corrections to the graph of the tools for thought map, done again on every build (scripts/corpus/graph.py, docs/GRAPH.md).
+# A thing or an idea is named by its id (e:claude-code, c:coding-agent) or by its name. All of these may be left out:
+#
+# join:                      # two nodes that are one: the first keeps its place
+#   Claude Code: [claude code cli]
+# split:                     # one node that is two: works that have one of these words go to the new one
+#   Gemini: {Gemini protocol: [gemtext, capsule, geminispace]}
+# retype: {Replicate: org}   # org, tool, model, method, dataset, standard, venue, concept
+# rename: {Golang: Go}
+# drop: [gardens]            # no node
+# drop_edges: [[Meta, Xbox]]
+# add:                       # an edge: made-by, part-of, version-of, kind-of or together; why: a work that shows it
+#   - {a: GLM, b: Zhipu, kind: made-by}
+{}

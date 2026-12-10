@@ -24,6 +24,8 @@ from . import moves as M
 SHOW = 8             # connections an answer lists
 SAID = {"cites": ("cites", "is cited by"), "links": ("links to", "is linked from"), "about": ("is a story about", "is the subject of"),
         "same": ("is the same work as", "is the same work as"), "next": ("comes before", "comes after")}
+# a typed edge, said from the first and from the second ("part" is how a private graph may say part-of)
+SAYS = {"made-by": ("made by", "It makes"), "part-of": ("part of", "Its parts"), "part": ("part of", "Its parts"), "version-of": ("a version of", "Its versions"), "kind-of": ("a kind of", "Kinds of it")}
 A_KIND = {"org": "an organisation", "tool": "a tool or product", "model": "a model", "method": "a method", "dataset": "a dataset or benchmark",
           "standard": "a standard or rule", "venue": "an event", "concept": "an idea", "project": "a project"}
 
@@ -56,10 +58,13 @@ class Graph:
         for v in self.rows:
             v.sort()
         self.sets = [frozenset(n for _, n in v) for v in self.rows]
+        self.why = {}                                            # (node, node) -> the work that says their typed edge
         self.edges = [[] for _ in self.nodes]                    # node -> [(other, kind, w, n, outward)]
         for e in d["edges"]:
             self.edges[e["a"]].append((e["b"], e["kind"], e["w"], e["n"], True))
             self.edges[e["b"]].append((e["a"], e["kind"], e["w"], e["n"], False))
+            if e.get("why"):
+                self.why[e["a"], e["b"]] = e["why"]
         self.refs = collections.defaultdict(list)                # row -> [(other row, kind, outward)]
         for x, y, kind, *_ in d["refs"]:
             if x in a.row and y in a.row:
@@ -155,14 +160,10 @@ def connections(of, to=None, area=None):
 def of_node(a, g, k):
     d, rows = g.nodes[k], [r for _, r in g.rows[k]]
     by = collections.Counter(a.series_of[r] for r in rows)
-    up = [(o, kd) for o, kd, _, _, out in g.edges[k] if out and kd in ("part", "kind-of")]
-    down = [(o, kd, n) for o, kd, _, n, out in g.edges[k] if not out and kd in ("part", "kind-of")]
     also = [w for w in d.get("also") or [] if flat(w) != flat(d["name"])][:4]
-    what = A_KIND.get(d["kind"], d["kind"])
-    made = [g.name(o) for o, kd in up if kd == "part"]
-    kinds = [g.name(o) for o, kd in up if kd == "kind-of"]
-    out = [f"{d['name']}: {what} on {a.title}" + (f", part of or made by {', '.join(made)}" if made else "") + (f", a kind of {', '.join(kinds)}" if kinds else "") + "."
-           + (f" Also written {', '.join(also)}." if also else "")]
+    shown = lambda x, y: f" [{g.why[x, y]}]" if (x, y) in g.why else ""
+    up = [f"{SAYS[kd][0]} {g.name(o)}{shown(k, o)}" for o, kd, _, _, outward in g.edges[k] if outward and kd in SAYS]
+    out = [f"{d['name']}: {A_KIND.get(d['kind'], d['kind'])} on {a.title}" + "".join(f", {x}" for x in up) + "." + (f" Also written {', '.join(also)}." if also else "")]
     out.append(f"{d['n']:,} works {'are about' if d['kind'] == 'concept' else 'name'} it, the first in {first_seen(a, rows)}: " + ", ".join(f"{s} {n}" for s, n in by.most_common(6)) + ".")
     if M.cannot(a):
         pass                                    # place and currents say why; here the first month is enough
@@ -181,10 +182,10 @@ def of_node(a, g, k):
             out.append("  and: " + ", ".join(g.name(o) for o, _, _ in goes[SHOW:SHOW + 10]) + ".")
     else:
         out.append("It goes with nothing more than chance would give.")
-    for kd, label in (("part", "Its parts or what it makes"), ("kind-of", "Kinds of it")):
-        v = sorted(((g.nodes[o]["n"], g.name(o)) for o, kd2, _ in down if kd2 == kd), reverse=True)
+    for kd, (_, label) in SAYS.items():
+        v = sorted(((g.nodes[o]["n"], g.name(o), shown(o, k)) for o, kd2, _, _, outward in g.edges[k] if kd2 == kd and not outward), reverse=True)
         if v:
-            out.append(f"{label}: " + ", ".join(f"{n} ({c})" for c, n in v[:8]) + ".")
+            out.append(f"{label}: " + ", ".join(f"{n}{w}" for _, n, w in v[:8]) + ("." if len(v) <= 8 else f" and {len(v) - 8} more."))
     out.append("The works most about it, the newest first:" if rows else "")
     best = Q.twin_fold(a, sorted(rows[:max(8, len(rows) // 10)], key=lambda r: -A.datetime_key(a.items[r])))
     out += [Q.line(a, r, sit=False) for r in best[:4]]
@@ -277,10 +278,10 @@ def step_words(a, g, p, q):
     say = lambda p: f"\"{Q.clean(a.items[p[1]]['title'], 90)}\" [{a.items[p[1]]['id']}]" if p[0] == "work" else g.name(p[1])
     if p[0] == q[0] == "node":
         e = next(e for e in sorted(g.edges[p[1]], key=lambda e: e[1] == "together") if e[0] == q[1])
-        if e[1] == "kind-of":
-            return f"{say(p)} is a kind of {say(q)}" if e[4] else f"{say(q)} is a kind of {say(p)}"
-        if e[1] == "part":
-            return f"{say(p)} is part of or made by {say(q)}" if e[4] else f"{say(q)} is part of or made by {say(p)}"
+        if e[1] in SAYS:
+            x, y = (p, q) if e[4] else (q, p)
+            why = g.why.get((x[1], y[1]))
+            return f"{say(x)} is {SAYS[e[1]][0]} {say(y)}" + (f": {proof(a, g, [a.row[why]])}" if why in a.row else "")
         return f"{say(p)} and {say(q)} go together in {e[3]} works: {proof(a, g, g.shared(p[1], q[1], 2), 2)}"
     if p[0] == q[0] == "work":
         o, kind, out = next(x for x in g.refs[p[1]] if x[0] == q[1])

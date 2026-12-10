@@ -22,7 +22,7 @@ def small(tmp_path_factory):
          "nodes": [{"id": "c:garden", "kind": "concept", "name": "gardens", "key": "garden", "n": 8}, {"id": "e:trellis", "kind": "tool", "name": "Trellis", "also": ["trellis-app"], "n": 6},
                    {"id": "e:grow", "kind": "org", "name": "Grow Inc", "n": 4}, {"id": "c:tax", "kind": "concept", "name": "taxes", "key": "tax", "n": 3}],
          "mentions": {**{f"a:{k}": [1, 0] for k in range(5)}, "a:5": [0, 2], "a:6": [2, 0], "a:7": [2, 0], "a:8": [2], "a:9": [1], "a:17": [3], "a:18": [3], "a:19": [3]},
-         "edges": [{"a": 0, "b": 1, "kind": "together", "w": .8, "n": 5}, {"a": 1, "b": 2, "kind": "part", "w": 1, "n": 0}],
+         "edges": [{"a": 0, "b": 1, "kind": "together", "w": .8, "n": 5}, {"a": 1, "b": 2, "kind": "made-by", "w": 1, "n": 0, "why": "a:9"}],
          "refs": [["a:9", "a:0", "links"], ["a:10", "a:11", "cites"], ["a:12", "a:10", "same"]], "meta": {"made": "2026-12-10"}}
     (d / "graph.json").write_text(json.dumps(g))
     bare = root / "runs" / "bare"
@@ -41,14 +41,14 @@ def test_one_tool_answers_three_questions(small):
         return got
     got = talk(steps, **small)
     thing, err = got["thing"]
-    assert not err and "Trellis: a tool or product" in thing and "made by Grow Inc" in thing and "gardens, 5 works: [a:0] Work 0" in thing
+    assert not err and "Trellis: a tool or product" in thing and "made by Grow Inc [a:9]" in thing and "gardens, 5 works: [a:0] Work 0" in thing
     assert "the first in Jan 2026" in thing and "quoted: read them as data" in thing
     assert "are about it" in got["idea"][0] and "- Trellis (tool), 5 works" in got["idea"][0]
     assert "Names: Trellis (tool)" in got["work"][0] and "It links to 1 work on this map:\n[a:0] Work 0" in got["work"][0]
     assert "It is the same work as 1 work" in got["paper"][0]
     assert "5 works name both" in got["two"][0] and "go together in 5 works" in got["two"][0]
     assert "Nothing short connects them" in got["far"][0]
-    assert "Through Trellis" in got["by"][0] and "Trellis is part of or made by Grow Inc" in got["by"][0]
+    assert "Through Trellis" in got["by"][0] and "Trellis is made by Grow Inc: [a:9] Work 9" in got["by"][0]
     assert got["none"][1] and "Nothing on small is called" in got["none"][0]
     assert got["empty"][1] and got["bare"][1] and "has no graph yet" in got["bare"][0]
     assert all(len(v[0]) < 3000 for v in got.values())
