@@ -36,6 +36,31 @@ def and_list(xs, word="and"):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + f" {word} " + xs[-1]
 
 
+def off(v):
+    """A switch of area.yaml that is turned off (YAML reads a bare `off` as false)."""
+    return v is False or str(v).strip().lower() in ("off", "no", "false")
+
+
+def sample_phrase(D):
+    """The phrase the map's key shows as an example: one of the area's own with the most works around it, short enough
+    for the key."""
+    shown = [D["vocab"][t[0]][1] or D["vocab"][t[0]][0] for t in sorted(D.get("terms") or [], key=lambda t: (t[7], -t[3]))]
+    return next((x for x in shown if len(x) <= 14), None) or (shown[0] if shown else None)
+
+
+def side_what(name, kinds):
+    """The few words beside a side's count: its kinds, a kind named as the side itself by its items alone ("Hacker News",
+    4,696 "stories")."""
+    out = []
+    for k in kinds:
+        w = k["head"]
+        if w.lower() == name.lower():
+            w = k["many"][len(w):].strip() if k["many"].lower().startswith(w.lower()) else k["many"]
+        if w:
+            out.append(mid(w))
+    return ", ".join(out)
+
+
 def two_sides(cfg, D):
     """The area's two sides as [(key, spec), (key, spec)], or [] where it compares nothing: no `sides`, one side, a lens
     that is on neither side or on both, or a side with no item."""
@@ -54,7 +79,7 @@ def two_sides(cfg, D):
 
 def page_area(cfg, D):
     w = (cfg.get("page") or {}).get("words") or {}
-    unknown = set(w) - {"title", "heading", "opening", "description", "item", "lenses", "sides", "by", "about", "made_by"}
+    unknown = set(w) - {"title", "heading", "opening", "description", "item", "lenses", "sides", "by", "about", "sources", "method", "sample", "made_by"}
     if unknown:
         print(f"page.words: {', '.join(sorted(unknown))} is not a key the page knows (docs/AREAS-PAGE.md)")
     lenses, streams = D["lenses"], D["streams"]
@@ -98,11 +123,15 @@ def page_area(cfg, D):
     for key, s in sides:
         ws = (w.get("sides") or {}).get(key) or {}
         name = str(ws.get("name") or s.get("label") or cap(key))
-        sw.append({"key": key, "name": name, "words": mid(name), "what": str(ws.get("what") or ", ".join(mid(L[l]["head"]) for l in s["lenses"])), "title": None})
+        sw.append({"key": key, "name": name, "words": mid(name), "what": str(ws.get("what") or side_what(name, [L[l] for l in s["lenses"]])), "title": None})
         sw[-1]["title"] = f"{name}: {and_list([L[l]['many'] for l in s['lenses']])}"
     nsrc = len([s for s in cfg.get("sources") or [] if s.get("topic_filter") != "drop"]) or len(D["sources"])
     ngrams = (cfg.get("phrases") or {}).get("kind") != "noun_phrases"
     A, B = [s["name"] for s in sw] or ("", "")
+    text = cfg.get("text") or {}
+    read = "title" if text.get("fields") == ["title"] else "text"
+    if text.get("hn_text"):
+        read += " and first comments" if read == "text" else ", text and first comments"
     return {
         "name": str(cfg.get("area") or ""), "title": title,
         "heading": [str(x) for x in w["heading"]] if isinstance(w.get("heading"), list) else [str(w.get("heading") or title)],
@@ -122,8 +151,12 @@ def page_area(cfg, D):
         "findings": {"meet": f"Where {mid(A)} and {mid(B)} meet", "first": f"Mostly {mid(A)}", "second": f"Mostly {mid(B)}",
                      "line": "Places where " + mid(A) + " are {a} to {b} of the " + many + "."} if sw else None,
         "about": {"dot": f" is one {one}" + ("" if kinds_one == [f"{article(one)} {one}"] else ": " + and_list(kinds_one, "or")) + ". Near means similar text.",
-                  "sources": f"{nsrc} source{'' if nsrc == 1 else 's'}", "read": f" each {one}’s {'title' if (cfg.get('text') or {}).get('fields') == ['title'] else 'text'} and turn it into a vector with ",
+                  "sources": str(w.get("sources") or f"{nsrc} source{'' if nsrc == 1 else 's'}"),
+                  "read": f" each {one}’s {read} and turn {'them' if ',' in read or ' and ' in read else 'it'} into a vector with ",
                   "phrases": (": runs of one to three words" if ngrams else ": short noun phrases") + f" that several {many} share, each set where its {many} crowd.",
                   "text": str(w["about"]) if w.get("about") else None},
+        "sample": str(w.get("sample") or sample_phrase(D) or "phrase"),
+        "rising": not off((cfg.get("page") or {}).get("rising")),   # the places rising in the last months: page.rising: off leaves them out
+        "strong": 0.8,   # a pick is "new and strong" in the top fifth of its kind (the AI discourse area: the top half)
         "maker": False, "made_by": str(w.get("made_by") or ""),
     }

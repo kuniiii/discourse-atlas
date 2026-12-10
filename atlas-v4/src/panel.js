@@ -29,7 +29,7 @@ function renderPanel(keepScroll) {
       PLACE_PAGES ? E('a', { class: 'foot-link', id: 'foot-places', href: 'p/', text: 'Every place, as text' }) : null,
       METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Methodology' })
         : E('a', { class: 'foot-link', id: 'foot-method', href: '#', text: 'Methodology', onclick: (ev) => { ev.preventDefault(); showAbout('how-h'); } }),   // a build without the method page: the About tab's part on it
-      AREA.maker ? E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies') : AREA.made_by ? E('p', { class: 'foot-maker', text: 'Made by ' + AREA.made_by }) : null));
+      /*{maker*/AREA.maker ? E('p', { class: 'foot-maker' }, 'Made by ', E('a', { href: 'https://peterkun.com', target: '_blank', rel: 'author noopener', text: 'Peter Kun' }), ' and his agent buddies') : /*maker}*/AREA.made_by ? E('p', { class: 'foot-maker', text: 'Made by ' + AREA.made_by }) : null));
   }
   scrollEl.replaceChildren(...parts);
   if (keepScroll) scrollEl.scrollTop = scroll;
@@ -374,7 +374,7 @@ function showAbout(id) {   // a link to one part: the tab, that part open, its h
   const h = $(id), s = h && h.closest('.sec');
   if (s) scrollEl.scrollTop += s.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top;
 }
-const CODE_PAGE = 'https://github.com/kuniiii/discourse-atlas';
+/*{maker*/const CODE_PAGE = 'https://github.com/kuniiii/discourse-atlas';/*maker}*/
 const FIND_KEY = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl+K';   // the same test as the find bar's key hint (main.js)
 function aboutParts() {
   const P = (...k) => E('p', null, ...k);
@@ -402,7 +402,7 @@ function aboutParts() {
     sec('onmap-h', 'Read the map',
       E('dl', { class: 'marks' },
         glyph('g-dots', [E('i', { class: TWO ? 'g-b' : 'g-r' }), E('i', { class: 'g-r' }), E('i', { class: TWO ? 'g-b' : 'g-r' })]), E('dd', null, E('b', { text: 'A dot' }), A.dot),
-        glyph('g-ph', ['agents']), E('dd', null, E('b', { text: 'A phrase' }), ' from the works’ text, set where its works crowd. More come up as you zoom in.'),
+        glyph('g-ph', [SAMPLE]), E('dd', null, E('b', { text: 'A phrase' }), ' from the works’ text, set where its works crowd. More come up as you zoom in.'),
         glyph('g-reg', ['REGION']), E('dd', null, E('b', { text: 'A region' }), ', ', String(REG.length), ' in all, holds works with related text. Zoom in for its ', String(CL.length), ' places.'),
         E('dt', null, E('span', { class: 'g-fog' })), E('dd', null, E('b', { text: 'Fog' }), ' is where works are dense.'))),
     sec('how-h', 'How it is made',
@@ -446,13 +446,13 @@ function aboutParts() {
         E('span', { text: 'Step the range' }), E('span', { class: 'k' }, ...kbd(',', '.')),
         E('span', { text: 'Play' }), E('span', { class: 'k' }, ...kbd('P'))),
       lensCredit()),
-    !AREA.maker ? null : sec('method-h', 'Code, data and contact',
+    /*{maker*/!AREA.maker ? null : sec('method-h', 'Code, data and contact',
       E('p', { id: 'about-maker' }, 'Made by ', out('https://peterkun.com', 'Peter Kun', 'author noopener'), ' and his agent buddies.'),
       E('dl', { class: 'kv' },
         E('dt', { text: 'Code' }), E('dd', { id: 'about-code' }, 'Apache 2.0, ', out(CODE_PAGE, 'github.com/kuniiii/discourse-atlas')),
         E('dt', { text: 'Data' }), E('dd', { id: 'about-lic' }, 'CC BY-NC 4.0', METHOD_PAGE ? [' (', E('a', { href: METHOD_PAGE + '#rights', text: 'what that allows' }), ')'] : null),
         METHOD_PAGE && PLACE_PAGES ? [E('dt', { text: 'As text' }), E('dd', null, E('a', { href: 'p/', text: 'Every place, as plain pages of links' }))] : null,   // only a public build with p/ has both (build_site.py)
-        E('dt', { text: 'Contact' }), E('dd', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' })))),
+        E('dt', { text: 'Contact' }), E('dd', { id: 'about-contact' }, 'Questions, corrections and takedowns: ', E('a', { href: 'mailto:peter@peterkun.com', text: 'peter@peterkun.com' })))),/*maker}*/
   ].filter(Boolean);
 }
 /* the Lens's sources, under the keys that open it */

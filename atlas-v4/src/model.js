@@ -279,7 +279,8 @@ const CA = (() => {
       if (!srcs.length) return;
       const label = gl.get(key) || key, names = [...new Set(srcs.map((s) => srcName(D.sources[s])))];
       const words = new Set(label.toLowerCase().split(/[^a-z0-9&]+/).filter(Boolean));
-      const namedAfter = names.some((n) => words.has(n.toLowerCase().replace(/^(the|a|an)\s+/, '').split(/\s+/)[0]));   // "The a16z Show" by a16z
+      // "Figma Config talks" holds Config, Config India and Schema: half of them or more. One "Journal of ..." does not name "Journal papers"
+      const namedAfter = 2 * names.filter((n) => words.has(n.toLowerCase().replace(/^(the|a|an)\s+/, '').split(/\s+/)[0])).length >= names.length;
       const dish = { key, label, kind: kindOf[srcs[0]], split: names.length > 1 && !namedAfter, units: [] };
       if (!dish.split) { dish.units.push(units.length); units.push({ key, label: names.length === 1 ? names[0] : label, dish: key, kind: dish.kind, srcs }); }
       else for (const name of names) {

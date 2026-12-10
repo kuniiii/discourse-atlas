@@ -28,7 +28,7 @@
    2. Closest to what the place is about (needs opts.phrases, so one place): of the works that carry two or more of
       the top phrases (one or more when fewer than TWO_MIN works carry two), the one nearest the middle by text.
    3. New and strong: of the works of the last RECENT months that pass the test and whose count beats at least STRONG
-      of their kind's counted works on the whole map, the one that stands highest on the map. Where there is none: the
+      (an area's meta.page.strong, where it has one) of their kind's counted works on the whole map, the one that stands highest on the map. Where there is none: the
       recent work nearest the middle ("New here"). A work is recent by the month it first came out: a venue paper
       with an earlier preprint counts from the preprint's month.
    4. A job that lands on a work that is already a pick adds words to that pick ("Also ..."), no second pick. A set
@@ -43,6 +43,7 @@ const PICKS = (() => {
   const MIN = 3, MAX = 5, MIN_FIT = 0.2, TOPIC = 14, NN = 15, NEAR_WIDE = 10 / 15, SAME = 0.75, COUNTED = 3, SMALL_SHARE = 0.2, THIRD_KIND = 10, TOP_N = 5, MIDDLE = 1 / 3, TWO_MIN = 5, SHOWN = 8, RECENT = 3, STRONG = 0.5, DEEP = 3;
   const WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   const PART = { 2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth' };
+  const strongOf = (M) => (M.A.strong != null ? M.A.strong : STRONG);   // an area's own bar (areas other than the AI discourse's: the top fifth)
   const part = (x) => PART[Math.round(1 / x)] || Math.round(100 * x) + '%';
   const RULE = [
     'Each place shows ' + WORD[MIN] + ' to ' + WORD[MAX] + ' picks, and each pick has one reason that its line names.',
@@ -260,7 +261,7 @@ const PICKS = (() => {
       const from = M.NM - RECENT, recent = works.filter((v) => M.MP[v] >= from);
       const below = memo((v) => { const a = P.KC[P.SRCI[v]]; let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < M.SG[v]) lo = mid + 1; else hi = mid; } return lo; });   // counted works of its kind on the map with a smaller count
       const pct = (v) => below(v) / P.KC[P.SRCI[v]].length;
-      const strong = recent.filter((v) => hasC(v) && pct(v) >= STRONG && passes(v)).sort((a, b) => pct(b) - pct(a) || byFit(a, b));
+      const strong = recent.filter((v) => hasC(v) && pct(v) >= strongOf(M) && passes(v)).sort((a, b) => pct(b) - pct(a) || byFit(a, b));
       const held = strong.length ? picked(strong[0]) : null;
       if (held) held.tails.push(' Also new and strong (' + monthOf(held.i) + ').');
       else {

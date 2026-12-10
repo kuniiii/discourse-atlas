@@ -1,4 +1,5 @@
-# Hacker News, every subject: each story at 150 points or more since January 2025, placed by what its title says.
+# Hacker News, every subject: each story at 150 points or more since January 2025, placed by its title, its own
+# text and its first comments.
 # make atlas AREA=hn
 area: hn
 title: Hacker News Atlas
@@ -24,8 +25,13 @@ sources:
     months_in: corpus/raw/hn     # monthly files already on disk (make fetch of the AI area, or data_root in area.local.yaml)
     series: line
 
+# A title alone often does not say what a story is about, so a story is placed by its title, its own text where it has
+# one, and its first comments: after `make atlas AREA=hn` has made items.jsonl,
+#   .venv/bin/python -I scripts/corpus/fetch_hn_comments.py --area hn      (about two hours, once)
+# fetches them and the next make atlas embeds them. The comments place the stories and nothing else: no phrase and no
+# word of the page comes from them. Without that file the titles do it alone.
 # Two of Anthropic's models have the names of other things (a video game, myths): say so to the embedding model.
-text: {fields: [title], explain: {"=Fable": the AI language model Claude Fable, "=Mythos": the AI language model Claude Mythos}}
+text: {fields: [title], hn_text: true, max_chars: 1200, explain: {"=Fable": the AI language model Claude Fable, "=Mythos": the AI language model Claude Mythos}}
 
 embed: {kind: gemma}
 
@@ -51,7 +57,7 @@ currents:
 map:
   umap2: {n_neighbors: 30, min_dist: 0.08, metric: cosine, seed: 42}
   umap10: {n_components: 10, n_neighbors: 30, min_dist: 0.0, metric: cosine, seed: 42}
-  grouping: {kind: ward, levels: {region: 16, cluster: 96}}
+  grouping: {kind: ward, levels: {region: 16, cluster: 60}}
   fit_cap: 13000       # the layout and groups are found on a seeded sample spread over the months; the rest are placed on it
 
 names: {kind: code}    # until labels/names.json names them (the names stage)
@@ -64,7 +70,7 @@ page:
     item: [story, stories]
     lenses:
       stories: {head: Stories, one: story, many: stories, count: points}
-    about: "Every Hacker News story that reached 150 points since January 2025, placed by what its title says. Stories on the same subject sit together."
+    about: "Every Hacker News story that reached 150 points since January 2025. Stories on the same subject sit together."
   groups:
     - {key: stories, label: "Hacker News stories, 150+ points", match: {lens: stories}}
   dishes: [stories]

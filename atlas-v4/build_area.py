@@ -37,6 +37,9 @@ REWRITES = [("const METHOD_PAGE = '';", "const METHOD_PAGE = 'method/index.html'
             ("const PLACE_PAGES = true;", "const PLACE_PAGES = false;")]               # no place pages: a place's link is its address on the map
 
 
+MAKER = re.compile(r"/\*\{maker\*/.*?/\*maker\}\*/", re.S)   # the parts of the script only the AI discourse area's page shows (its maker, code and contact)
+
+
 def load(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
     m = importlib.util.module_from_spec(spec)
@@ -57,6 +60,27 @@ def area_config(area_dir):
     cfg = yaml.safe_load(f.read_text()) or {}
     if (area_dir / "area.local.yaml").exists():
         cfg = merge(cfg, yaml.safe_load((area_dir / "area.local.yaml").read_text()) or {})
+    return cfg
+
+
+def named_themes(D, run):
+    """Leaves in D only the themes (currents) somebody named. A theme named by its top phrases ("Claude, code, Mythos")
+    is a list of words, so the page of an area shows none of those; docs/NEW-AREA.md says how to name them."""
+    if (D["meta"].get("area") or {}).get("names_by") == "labels/":   # the names are in the area's own label files
+        return
+    f = run / "currents.json"
+    given = {c["id"] for c in json.loads(f.read_text()).get("communities", []) if c.get("name")} if f.exists() else set()
+    keep = [c for c in D["currents"] if c["id"] in given]
+    if len(keep) < len(D["currents"]):
+        print(f"{len(D['currents']) - len(keep)} of {len(D['currents'])} themes have no given name: the page leaves them out")
+    D["currents"] = [{**c, "id": k} for k, c in enumerate(keep)]   # the page finds a theme by its place in the list
+
+
+def hn_texts(cfg, run):
+    """Whether this run's vectors read the stories' own text and comments (area.yaml text.hn_text): not where the
+    fetched file is missing, which leaves the titles."""
+    if (cfg.get("text") or {}).get("hn_text") and not (run / "raw" / "hn-text.jsonl").exists():
+        cfg["text"] = {**cfg["text"], "hn_text": False}
     return cfg
 
 
@@ -179,13 +203,23 @@ def method_page(B, cfg, D, area, run):
     lines = []
     if left:
         lines.append(f"{num(sum(left.values()))} more were read and left out: " + "; ".join(f"{num(n)} {e(w)}" for w, n in sorted(left.items(), key=lambda x: -x[1])) + ".")
+    called = {s["id"]: s.get("label") for s in cfg.get("sources") or []}
     for c in counts.get("caps") or []:
-        lines.append(f"{e(c.get('label') or c.get('source'))} is a sample: {num(c['kept'])} of {num(c['of'])}, spread over the months in proportion.")
-    text = (cfg.get("text") or {}).get("fields") or ["title", "text"]
+        lines.append(f"{e(c.get('label') or called.get(c.get('source')) or c.get('source'))} is a sample: {num(c['kept'])} of {num(c['of'])}, spread over the months in proportion.")
+    tx = cfg.get("text") or {}
+    text = tx.get("fields") or ["title", "text"]
+    of = " and ".join(text) + (f" (the first {num(tx['max_chars'])} characters)" if tx.get("max_chars") else "") if not tx.get("hn_text") else \
+        "title, its own text where it has one, and its first comments" + (f" ({num(tx['max_chars'])} characters at most)" if tx.get("max_chars") else "") + ". The comments are not shown here"
+    again, kind = [], (cfg.get("embed") or {}).get("kind", "gemma")   # vectors made for another map (area.yaml embed.reuse)
+    for r in ((cfg.get("embed") or {}).get("reuse") or []) if read(f"work/emb-{kind}.json").get("reused") else []:
+        n_ = collections.Counter(D["sources"][D["items"]["s"][i]] for i in range(len(I["l"])) if I["id"][i].split(":")[0] in r["sources"])
+        if n_:
+            again.append(f"The {num(sum(n_.values()))} from {e(' and '.join(n_))} are the exception: they reuse the vectors of {e(r.get('from', 'another map'))}, by the same model"
+                         + (f", made from {e(r['text'])}" if r.get("text") else "") + ".")
     model = str(MT.get("model") or "").split("/")[-1]
     u2, gr = (cfg.get("map") or {}).get("umap2") or {}, (cfg.get("map") or {}).get("grouping") or {}
     ph = cfg.get("phrases") or {}
-    steps = [f"Each {e(one)} is turned into a list of numbers (a vector) by the model {e(model)}, from its {e(' and '.join(text))}." if model else ""]
+    steps = [f"Each {e(one)} is turned into a list of numbers (a vector) by the model {e(model)}, from its {e(of)}." + "".join(" " + x for x in again) if model else ""]
     if len([n for n in D["lens_n"] if n]) > 1:
         steps.append("Each kind is centred on its own average first, so the kinds mix on the map by what they are about, not by how they are written.")
     steps.append(f"UMAP lays the vectors out in two dimensions{' (' + num(u2['n_neighbors']) + ' neighbours, ' + e(u2.get('metric', 'cosine')) + ' distance)' if u2.get('n_neighbors') else ''}: near on the map means similar text."
@@ -205,6 +239,7 @@ def method_page(B, cfg, D, area, run):
            f"<style>{METHOD_CSS}</style>", "</head>", "<body><main>", '<p class="back"><a href="../index.html">Back to the map</a></p>', f"<h1>How {e(area['title'])} is made</h1>",
            f"<p>{e(area['about']['text'])}</p>" if area["about"].get("text") else "",
            "<h2>What is on it</h2>", f"<p>{num(MT['works'])} {e(many)} from {month(MT['months'][0])} to {month(MT['months'][-1])}.</p>", table, *[f'<p class="sub" style="margin-top:12px">{x}</p>' for x in lines],
+           *[f"<p>{e(x)}</p>" for x in ((cfg.get("page") or {}).get("words") or {}).get("method") or []],
            "<h2>How it is made</h2>", "<ol>" + "".join(f"<li>{s}</li>" for s in steps if s) + "</ol>",
            "<h2>What it cannot show</h2>", f"<p>The borders are not exact: {num(outside)} of {num(MT['works'])} dots sit outside their own place’s outline, because places are found in more dimensions than the map can draw.</p>",
            f'<p class="sub">Made on {when}.</p>', "</main></body>", "</html>"]
@@ -214,7 +249,7 @@ def method_page(B, cfg, D, area, run):
 # ---------------- the folder ----------------
 def build(run, area_dir, out, export=False, picks=True):
     B = load(HERE / "build.py", "v4build")
-    cfg = area_config(area_dir)
+    cfg = hn_texts(area_config(area_dir), run)
     made = run / "export" / "atlas.v1.json"
     if export or not made.exists():
         env = {**os.environ, "DAP_AREA": str(cfg.get("area") or area_dir.name), "DAP_AREA_DIR": str(area_dir), "DAP_OUT": str(run)}
@@ -223,6 +258,7 @@ def build(run, area_dir, out, export=False, picks=True):
     assert D.get("version") == "atlas.v1", f"{made} has no version atlas.v1"
     if (run / "map.json").exists() and made.stat().st_mtime < (run / "map.json").stat().st_mtime:
         print(f"note: {made} is older than map.json: --export makes it again")
+    named_themes(D, run)
     D["meta"]["page"] = area = page_area(cfg, D)
     D["meta"].setdefault("area", {"name": area["name"], "title": area["title"]})
     out.mkdir(parents=True, exist_ok=True)
@@ -255,6 +291,7 @@ def build(run, area_dir, out, export=False, picks=True):
     for old, new in REWRITES:
         assert js.count(old) == 1, f"{old!r} is in the script {js.count(old)} times, expected once"
         js = js.replace(old, new)
+    js = MAKER.sub("", js)
     one, many = area["item"]
     shell = lambda p: p
     if (one, many) != ("work", "works"):

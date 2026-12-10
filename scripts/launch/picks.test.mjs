@@ -100,6 +100,13 @@ test('fixture: the smaller group with no count gives its closest work; a job on 
   assert.equal(cut.T2, 'New here (Jan 2026): one of 2 of these works out since November.');
 });
 
+test('fixture: an area with a higher bar (meta.page.strong) calls a work new and strong only above it', () => {
+  const { M, PICKS, centre, near, all } = fixture();
+  M.A.strong = 0.9;   // H3's 700 points beat 88% of the stories
+  const p = PICKS.picksFor(M, all, 5, { centre, near });
+  assert.ok(!p.some((x) => /strong/.test(x.job + x.reason)), JSON.stringify(lines(p)));
+});
+
 test('fixture: closest to what the place is about; a top phrase or the neighbours pass the test; one story once', () => {
   const { M, PICKS, centre, near, all, idx } = fixture();
   const CLOSE = 'losest to this place\'s middle ', OF = 'of the 8 works here with two or more top phrases ("voice agents", "speech").';
@@ -464,6 +471,25 @@ test('risingRank: a place rises in each of the last months or gives its turn, an
   for (let k = 0; k < 10; k++) assert.ok(Math.abs(line[k] - 1) < 1e-12, 'the year before reads 1, also the windows with the conference in them: ' + line.map((x) => x.toFixed(3)).join(' '));
   assert.ok(Math.abs(line[10] - 16 / 12) < 1e-12 && Math.abs(line[11] - 50 / 42) < 1e-12, line.slice(10).join(' '));
   assert.ok(!('series' in by.burst), 'only the places shown carry a line');
+});
+
+test('risingRank: an area passes over a place whose plain count fell, and a line names what it counts', async () => {
+  const { risingRank, riseMany, RISE, RISE_AREA } = await import('./build_picks.mjs');
+  // two blogs: "old" wrote a lot the year before and little now, "new" the other way round. "streets" holds its share of
+  // "new" and gains in "old": source by source it rises, but of all the works counted it has a smaller share than before
+  const W = [], put = (place, source, month, n) => { for (let k = 0; k < n; k++) W.push({ place, source, month }); };
+  for (let m = 0; m < 12; m++) { put('streets', 'old', m, 20); put('rest', 'old', m, 80); put('streets', 'new', m, 1); put('rest', 'new', m, 19); put('bikes', 'new', m, 4); }
+  for (let m = 12; m < 15; m++) { put('streets', 'old', m, 9); put('rest', 'old', m, 11); put('streets', 'new', m, 6); put('rest', 'new', m, 114); put('bikes', 'new', m, 40); }
+  const o = { NM: 15, ok: (p) => p !== 'rest', region: (p) => p }, own = risingRank(W, { ...RISE, ...o }), area = risingRank(W, { ...RISE_AREA, ...o });
+  const s = own.ranked.find((r) => r.place === 'streets');
+  assert.ok(s.rise > 1 && s.plain < 1, 'rise ' + s.rise + ', plain ' + s.plain);
+  assert.ok(own.chosen.some((r) => r.place === 'streets'), 'the AI discourse area counts source by source');
+  assert.ok(!area.chosen.some((r) => r.place === 'streets') && area.passed.some((r) => r.place === 'streets' && r.why === 'plain'));
+  assert.ok(area.ranked.every((r) => r.now >= 30));
+  const A = { item: ['work', 'works'], streams: [{ many: 'papers' }, { many: 'Hacker News stories' }, { many: 'posts' }] };
+  assert.equal(riseMany(A, new Set([1]), new Set([0, 1])), 'Hacker News stories');
+  assert.equal(riseMany(A, new Set([0, 1]), new Set([0, 1])), 'works');
+  assert.equal(riseMany(A, new Set([2, 1]), new Set([0, 1, 2])), 'Hacker News stories and posts');
 });
 
 test('riseLine: one in so many, never the same number twice', async () => {

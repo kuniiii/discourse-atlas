@@ -18,7 +18,9 @@ topic:
   rule: all            # the conferences are, and the stories are the ones the AI area judged to be about AI
 
 # The three lists are the files the conferences' own sites load. Their robots.txt closes /static to robots, so the
-# fetch stage does not ask for them: open each address in a browser and save it where it says (runs/hn-ml/raw/<id>/).
+# fetch stage does not ask for them (the copies of the first map were downloaded by a script on 9 December 2026, before
+# it read robots.txt; the method page says so). Open each address in a browser and save it where it says
+# (runs/hn-ml/raw/<id>/).
 sources:
   - id: neurips
     kind: ml_conference
@@ -59,11 +61,13 @@ sources:
 
 text: {fields: [title, text], max_chars: 1100}    # the title and most of the abstract
 
-# The stories' vectors are the AI area's own: the same model, over the story's title, linked page and top comments.
+# The stories' vectors are the AI area's own: the same model, over more than the title. `from` and `text` say so on the
+# method page.
 embed:
   kind: gemma
   reuse:
-    - {vectors: corpus/work/emb-gemma-rich-full.npy, items: corpus/items.jsonl, sources: [hn]}
+    - {vectors: corpus/work/emb-gemma-rich-full.npy, items: corpus/items.jsonl, sources: [hn], from: the Discourse Atlas,
+       text: "the story’s title, its own text, the page it links to and its first comments"}
 
 phrases:
   kind: noun_phrases
@@ -109,9 +113,13 @@ page:
       papers: {head: Papers, one: paper, many: papers}
       stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
     sides:
-      research: {name: Papers}
-      builders: {name: Hacker News}
+      research: {name: Papers, what: "NeurIPS, ICLR, ICML"}
+      builders: {name: Hacker News, what: stories}
     about: "Papers from NeurIPS 2025, ICLR 2026 and ICML 2026 (a random sample of 2,500 from each) and the Hacker News stories about AI that reached 150 points. Works on the same subject sit together."
+    sources: three conferences and Hacker News
+    method:
+      - "Where the papers come from: the list of accepted papers that each conference’s own website loads (neurips.cc, iclr.cc and icml.cc), with their abstracts. A script downloaded each list on 9 December 2026. The three sites’ robots.txt asks robots to leave that folder alone; the fetcher of this project now reads robots.txt first and does not ask for the lists again."
+      - "Where the stories come from: Hacker News, through its public search (Algolia). A story is here when its title has a word about AI, or a model judged it to be about AI; both were done for the Discourse Atlas."
   groups:
     - {key: research, label: Conference papers, match: {lens: papers}}
     - {key: builders, label: "Hacker News stories, 150+ points", match: {lens: stories}}

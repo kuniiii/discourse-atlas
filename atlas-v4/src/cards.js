@@ -181,13 +181,14 @@ function placePin() {
   pinEl.style.left = Math.round(cr.left + L) + 'px'; pinEl.style.top = Math.round(cr.top + T) + 'px';
 }
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */
+const SAMPLE = AREA.sample || 'agents';   // the phrase the key shows as an example
 function paintLegend() {
   const key = $('legend'), sw = (col, text, n) => E('span', { class: 'sw' }, E('span', { text }), n != null ? E('span', { class: 'num', text: int(n) }) : null, E('span', { class: 'dt', style: { background: col } }));
   /* the key of the three marks (the two groups, their colours and counts stand in the intro under the title, main.js) */
   const mk = (glyph, text) => E('span', { class: 'sw' }, E('span', { text }), E('span', { class: 'gl' }, glyph));
   const parts = [E('div', { class: 'lg lg-key', id: 'legend-key' },
     mk(E('span', { class: 'g-dots' }, E('i', { class: TWO ? 'g-b' : 'g-r' }), E('i', { class: 'g-r' }), E('i', { class: 'g-r' })), 'One work each. Near means similar text.'),
-    mk(E('span', { class: 'g-ph', text: 'agents' }), 'A phrase, set where its works crowd'),
+    mk(E('span', { class: 'g-ph', text: SAMPLE }), 'A phrase, set where its works crowd'),
     mk(E('span', { class: 'g-reg', text: 'REGION' }), 'A region of related works'))];
   const extra = [];
   if (J.lean && TWO) extra.push('Tint: where ' + SIDE_WORDS.join(' or ') + ' lead, ' + LEAN_X + ' times or more');

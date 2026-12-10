@@ -47,7 +47,7 @@ ALLOW = [  # path patterns (fnmatch on the repo-relative path of tracked files)
     "jev-compass/worker/src/secrets.d.ts", "jev-compass/worker/package.json", "jev-compass/worker/package-lock.json",
     "jev-compass/worker/tsconfig.json", "jev-compass/worker/wrangler.jsonc", "jev-compass/worker/worker-configuration.d.ts",
     "jev-compass/worker/.gitignore",
-    "tests/*", "tests/fixtures/*", "corpus/README.md",
+    "tests/*", "tests/fixtures/*", "corpus/README.md", "docs/*.md",
 ]
 DENY = [  # kept out: tooling for a private setup, local files, built files with page data, the corpus files
     "scripts/context/*",

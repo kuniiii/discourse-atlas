@@ -64,7 +64,7 @@ sources:
   # - {id: mine, kind: frozen_jsonl, path: items.jsonl, lens: posts, label: My notes, fields: {id: id, title: title,
   #    text: text, date: date, url: url, ref: ref, project: project}}
 
-# What each item is placed by.
+# What each item is placed by. `hn_text: true` adds a Hacker News story's own text and its first comments (docs/NEW-AREA.md).
 text: {fields: [title, text], max_chars: 4000}
 
 # Vectors: google/embeddinggemma-300m, on this machine (about 2.4 GB, downloaded on first use).
@@ -95,6 +95,7 @@ names: {kind: code}
 
 # What the page says (docs/AREAS-PAGE.md has every key).
 page:
+  # rising: off       # leave out the places rising in the last months: where sources start and stop in different months
   words:
     title: My Atlas
     opening: "{works} pieces of writing about bicycles, on one map."
@@ -107,6 +108,8 @@ page:
       research: {name: Researchers}
       builders: {name: Practitioners}
     about: "One plain sentence on what the map holds."
+    # sources: "15 journals and Hacker News"     # in "Gather 5,756 records from ..."; else the number of sources
+    # method: ["A sentence for the method page: where the papers come from, what is missing."]
   groups:
     - {key: research, label: Papers, match: {lens: papers}}
     - {key: builders, label: Posts, match: {lens: posts}}

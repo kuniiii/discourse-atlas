@@ -263,6 +263,10 @@ export function buildFresh({ D, M, CA, PICKS, urlOf }, space, titles, NM = M.NM)
      its model ("Kolibri: A Sovereign Open-Weight Model"). The place does not tell them apart: release news sits in 12
      places, voice and video among them. */
 export const RISE = { RECENT: 3, BEFORE: 12, MIN_NOW: 20, MIN_BEFORE: 40, N: 3 };
+/* any area but the AI discourse's: a rise that a reader can also see in the plain count (the place's share of all the
+   works counted, sources not weighed), on 30 new works or more. Where the sources start and stop in different months (an
+   area of blogs), counting source by source can lift a place whose plain count fell: such a place is passed over. */
+export const RISE_AREA = { ...RISE, MIN_NOW: 30, PLAIN: true };
 const HN_PREFIX = /^(show|ask|launch|tell) hn:\s*/i;
 const RELEASE_WORDS = [/^(introducing|announcing)\b/i, /\b(is|are) (now )?(out|available)\b/i, /\bnow (generally )?available\b/i,
   /\bwe(?:'|’)re releasing\b/i, /\breleasing the weights\b/i, /^\S+ (released|releases|launches|unveils) [A-Z0-9]/];
@@ -297,10 +301,11 @@ export function releaseRule(titles) {
    work, months as indices); o: { NM, RECENT, BEFORE, MIN_NOW, MIN_BEFORE, N, ok(place) -> may it be shown at all,
    region(place) }. Returns { now, before, sources, ranked, chosen, passed }: ranked is every place that passes the
    floors, by rise (ties: more new works, then the place's key); chosen the N shown; passed the ones above the last
-   chosen that gave their turn, with why ('hold': not above its share before in each of the last months; 'region').
+   chosen that gave their turn, with why ('plain', with o.PLAIN: its plain share did not grow; 'hold': not above its share
+   before in each of the last months; 'region').
    A place's row: now (its new works), was (its works before), share (now / all new works counted), before (the share
    it would have from the sources' shares before), rise, naive (the rise counted over all works at once, for the Method
-   page), held (how many of the last months it was above its share before, each month counted source by source as the
+   page), plain (the same over the sources counted alone), held (how many of the last months it was above its share before, each month counted source by source as the
    whole window is: more works that month than the sources' works that month at the shares before would give).
    A chosen place also has its month line, series: one value per month from the first of the BEFORE months that closes
    RECENT months, to the last: its rise over the RECENT months up to that month against the same BEFORE months,
@@ -319,7 +324,7 @@ export function risingRank(works, o) {
   }
   const sources = [...nNow.keys()].filter((s) => nWas.get(s) > 0);
   const counted = new Set(sources), sum = (it) => [...it].reduce((a, x) => a + x, 0);
-  const NOW = sum(sources.map((s) => nNow.get(s))), NOW_ALL = sum(nNow.values()), WAS_ALL = sum(nWas.values());
+  const NOW = sum(sources.map((s) => nNow.get(s))), WAS = sum(sources.map((s) => nWas.get(s))), NOW_ALL = sum(nNow.values()), WAS_ALL = sum(nWas.values());
   const at = (m, k, mo) => (m.get(k) && m.get(k).get(mo)) || 0;
   /* the place's works and the works the shares before would give it, in months a..b, over the sources with works
      before (a source with no works in those months adds nothing to either; one the place has no work in, nothing) */
@@ -341,13 +346,14 @@ export function risingRank(works, o) {
     .map((r) => {
       let held = 0;
       for (let mo = R0; mo < o.NM; mo++) { const x = window(r, mo, mo); if (x.now > x.exp) held++; }
-      return { place: r.place, now: r.now, was: r.was, share: r.now / NOW, before: r.exp / NOW, rise: r.now / r.exp, naive: (r.nowAll / NOW_ALL) / (r.wasAll / WAS_ALL), held, _r: r };
+      return { place: r.place, now: r.now, was: r.was, share: r.now / NOW, before: r.exp / NOW, rise: r.now / r.exp, naive: (r.nowAll / NOW_ALL) / (r.wasAll / WAS_ALL), plain: (r.now / NOW) / (r.was / WAS), held, _r: r };
     })
     .sort((a, b) => b.rise - a.rise || b.now - a.now || String(a.place).localeCompare(String(b.place)));
   const chosen = [], passed = [], regions = new Set();
   for (const r of ranked) {
     if (chosen.length >= o.N) break;
     const g = o.region(r.place);
+    if (o.PLAIN && !(r.plain > 1)) { passed.push({ ...r, why: 'plain' }); continue; }
     if (r.held < o.RECENT) { passed.push({ ...r, why: 'hold' }); continue; }
     if (regions.has(g)) { passed.push({ ...r, why: 'region' }); continue; }
     regions.add(g); chosen.push(r);
@@ -357,7 +363,7 @@ export function risingRank(works, o) {
     for (let mo = E0 + o.RECENT - 1; mo < o.NM; mo++) { const x = window(r._r, mo - o.RECENT + 1, mo); r.series.push(x.exp > 0 ? x.now / x.exp : 1); }
   }
   const strip = (r) => { const { _r, ...x } = r; return x; };
-  return { now: NOW, before: sum(sources.map((s) => nWas.get(s))), sources: sources.length, sourcesAll: new Set([...nNow.keys(), ...nWas.keys()]).size,
+  return { now: NOW, before: WAS, sources: sources.length, counted: sources, sourcesAll: new Set([...nNow.keys(), ...nWas.keys()]).size,
     ranked: ranked.map(strip), chosen: chosen.map(strip), passed: passed.map(strip) };
 }
 /* "1 in 30": a share as one work in so many; when both round to the same number they are said in percent, with as
@@ -368,15 +374,26 @@ export function riseLine(share, before, many = 'works') {
   let d = 1; while (d < 6 && (100 * share).toFixed(d) === (100 * before).toFixed(d)) d++;
   return (100 * share).toFixed(d) + '% of new ' + many + ', up from ' + (100 * before).toFixed(d) + '%';
 }
-export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
+/* what a rising line counts, in the area's words: the works of the sources that have some in both windows. All kinds of the
+   map: "works"; one of them: "Hacker News stories" (the conferences of the map did not meet in both windows) */
+export function riseMany(A, counted, onMap) {   // two sets of kinds (indices of A.streams)
+  if (!counted.size || counted.size >= onMap.size) return A.item[1];
+  const w = [...counted].sort((a, b) => a - b).map((k) => A.streams[k].many);
+  return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1];
+}
+export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear, own = true) {
+  if (M.A.rising === false) return null;   // area.yaml page.rising: off
   const P = PICKS.prepare(M), U = CA.sourceUnits(M), byRank = CA.byRank(M), NM = M.NM, H = 65535;
   if (NM < RISE.RECENT + RISE.BEFORE) return null;   // too few months to say what rises
   const newsy = (v) => !!M.A.streams[P.SRCI[v]].release_news;   // a kind whose titles can be release news (Hacker News)
   const works = []; for (let v = 0; v < M.N; v++) if (!M.TW[v]) works.push({ place: 'c:' + M.C[v], source: U.UI[v], month: M.MP[v], v });
   const name = (k) => D.clusters[+k.slice(2)].name;
   const ok = (k) => D.clusters[+k.slice(2)].works >= D.meta.few && !/^Mixed\b/i.test(name(k));
-  const res = risingRank(works, { NM, ...RISE, ok, region: (k) => D.clusters[+k.slice(2)].region });
+  const rule = own ? RISE : RISE_AREA;
+  const res = risingRank(works, { NM, ...rule, ok, region: (k) => D.clusters[+k.slice(2)].region });
   const hn = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && newsy(v)) hn.push(D.items.t[v]);
+  const inCount = new Set(res.counted), kindsOf = (l) => new Set(l.map((w) => P.SRCI[w.v]));
+  const many = own ? M.A.item[1] : riseMany(M.A, kindsOf(works.filter((w) => inCount.has(w.source))), kindsOf(works));
   const release = releaseRule(hn), R0 = NM - RISE.RECENT, E0 = R0 - RISE.BEFORE;
   // the picks' on-topic test, with the shipped per-work values (as the page runs it)
   const passes = (v, c) => home[v] / H < 1 - PICKS.MIN_FIT && !!PICKS.normTitle(D.items.t[v])
@@ -395,7 +412,7 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
     }
     const r6 = (x) => Math.round(x * 1e6) / 1e6;
     return { place: r.place, name: c.name, code: c.code, region: c.region, works: c.works, now: r.now, was: r.was, share: r6(r.share), before: r6(r.before),
-      rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, line: riseLine(r.share, r.before, M.A.item[1]),
+      rise: Math.round(r.rise * 1000) / 1000, naive: Math.round(r.naive * 1000) / 1000, line: riseLine(r.share, r.before, many),
       held: r.held, months: { from: month(E0 + RISE.RECENT - 1), to: month(NM - 1), rise: r.series.map((x) => Math.round(x * 1e4) / 1e4) },
       top: top < 0 ? null : { id: M.ID[top], title: D.items.t[top], url: urlOf(top), source: P.SRC[P.SRCI[top]], date: D.items.d[top], signal: M.SG[top], rank: M.RK[top], of: M.RGN[top] },
       skipped, offTopic: offTopic.length };
@@ -405,7 +422,7 @@ export function buildRising({ D, M, CA, PICKS, urlOf }, home, homeNear) {
   const cal = res.ranked.slice().sort((a, b) => b.naive - a.naive || String(a.place).localeCompare(String(b.place)))[0];
   const hnNow = []; for (let v = 0; v < M.N; v++) if (!M.TW[v] && newsy(v) && M.MP[v] >= R0) hnNow.push(v);
   const relNow = hnNow.filter((v) => release(D.items.t[v])).sort((a, b) => M.SG[b] - M.SG[a]);
-  return { from: month(R0), to: month(NM - 1), beforeFrom: month(E0), beforeTo: month(R0 - 1), rule: { ...RISE, MIN_WORKS: D.meta.few },
+  return { from: month(R0), to: month(NM - 1), beforeFrom: month(E0), beforeTo: month(R0 - 1), rule: { ...rule, MIN_WORKS: D.meta.few },
     works: res.now, worksBefore: res.before, sources: res.sources, sourcesAll: res.sourcesAll, eligible: res.ranked.length,
     held: res.ranked.filter((r) => r.held === RISE.RECENT).length, places,
     passed: res.passed.map((r) => ({ place: r.place, name: name(r.place), why: r.why, rise: Math.round(r.rise * 1000) / 1000, held: r.held })),
@@ -425,7 +442,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   const t0 = Date.now();
   const { places, findings, home, homeNear, sameU32, counts, nearSeconds } = buildPicks(A, space);
   const fresh = own ? buildFresh(A, space, loadTitleSpace(A.D, corpus)) : null;
-  const rising = buildRising(A, home, homeNear);
+  const rising = buildRising(A, home, homeNear, own);
   const out = {
     version: 'picks.v1',
     made: 'scripts/launch/build_picks.mjs with atlas-v4/src/picks.js; closeness by text: ' + space.made,

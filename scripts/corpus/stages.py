@@ -215,24 +215,48 @@ def select():
 
 
 # ---------------- text ----------------
-def text_of(r):
-    """The item's text. area.yaml text.explain adds a few words to a text that has a given word (as in topic_rules:
-    "=Fable" keeps its case), for a name the embedding model takes for something else; no reader sees them."""
+def hn_texts():
+    """{item id: {"self", "comments"}}: what fetch_hn_comments.py fetched for the area's Hacker News stories, where
+    area.yaml says text.hn_text: true. Empty when it is not there: the stories then have their titles alone."""
+    f = paths.raw("hn-text.jsonl")
+    if not (CFG.get("text") or {}).get("hn_text") or not os.path.exists(f):
+        return {}
+    return {r["id"]: r for r in _read(f)}
+
+
+def text_of(r, said=None):
+    """The item's text. With `said` (hn_texts), a story's own text and then its first comments follow its title: they
+    place the story on the map, and nothing else reads the comments. area.yaml text.explain adds a few words to a text
+    that has a given word (as in topic_rules: "=Fable" keeps its case), for a name the embedding model takes for
+    something else; no reader sees them."""
     from topic_rules import hits
-    t = CFG.get("text") or {}
-    parts = [str(r.get(f) or "").strip() for f in t.get("fields", ["title", "text"])]
-    s = t.get("joiner", ". ").join(p for p in parts if p)[:int(t.get("max_chars", 8000))]
+    t, cut, join = CFG.get("text") or {}, int((CFG.get("text") or {}).get("max_chars", 8000)), (CFG.get("text") or {}).get("joiner", ". ")
+    own = join.join(own_parts(r, t.get("fields", ["title", "text"]), said))[:cut]
+    s = join.join([own] + [c for c in (said or {}).get("comments") or [] if c])[:cut]
     more = t.get("explain") or {}
-    return s + "".join(f" ({more[w]})" for w in hits(list(more), s))
+    return s + "".join(f" ({more[w]})" for w in hits(list(more), own))
+
+
+def own_parts(r, fields, said=None):
+    """What the item itself says: its fields, and a story's own text."""
+    parts = [p for p in (str(r.get(f) or "").strip() for f in fields) if p]
+    mine = str((said or {}).get("self") or "").strip()
+    return parts + ([mine] if mine and not any(mine in p for p in parts) else [])
 
 
 def text():
     _need("text", [("items.jsonl", "stages.py select")])
-    rows = [{"id": r["id"], "text": text_of(r)} for r in _read(paths.out("items.jsonl"))]
+    items, hn_ = _read(paths.out("items.jsonl")), hn_texts()
+    rows = [{"id": r["id"], "text": text_of(r, hn_.get(r["id"]))} for r in items]
     for r in rows:
         r["sha256"] = hashlib.sha256(r["text"].encode()).hexdigest()
     _jsonl(os.path.join(W, "text.jsonl"), rows)
     print(f"text: {len(rows)} texts -> {paths.out_rel('work', 'text.jsonl')}")
+    if (CFG.get("text") or {}).get("hn_text"):
+        said = [hn_.get(r["id"]) for r in items]
+        print(f"  stories fetched: {sum(1 for s in said if s)} of {len(said)}; {sum(1 for s in said if s and s.get('self'))} have a text of their own, "
+              f"{sum(1 for s in said if s and s.get('comments'))} have comments"
+              + ("" if hn_ else f"; {paths.out_rel('raw', 'hn-text.jsonl')} is not there (scripts/corpus/fetch_hn_comments.py makes it): titles alone"))
 
 
 # ---------------- embed ----------------
@@ -403,7 +427,8 @@ def noun_phrases(P):
     fields = P.get("fields") or (CFG.get("text") or {}).get("fields", ["title", "text"])
     stop = pc.EDGE | STOP | set(str(P.get("stop_words") or "").split())
     ids = list(items)
-    texts = [pc.clean(" . ".join(str(items[i].get(f) or "") for f in fields))[:int(P.get("max_chars", 6000))] for i in ids]
+    hn_ = hn_texts()   # a story's own text has phrases; its comments never do
+    texts = [pc.clean(" . ".join(own_parts(items[i], fields, hn_.get(i))))[:int(P.get("max_chars", 6000))] for i in ids]
     per = {i: pc.candidates(tok, tag, int(P.get("max_words", 3)), stop) for i, (tok, tag) in zip(ids, pc.tagged(texts))}
     stem = os.path.join(W, f"emb-{_kind()}")
     X = order = None
@@ -430,6 +455,9 @@ def phrases():
     maxw, min_items, max_share = int(P.get("max_words", 3)), int(P.get("min_items", 4)), float(P.get("max_share", 0.25))
     items = {r["id"]: r for r in _read(paths.out("items.jsonl"))}
     T = _read(os.path.join(W, "text.jsonl"))
+    hn_ = hn_texts()
+    if hn_:   # no phrase from a comment
+        T = [{**t, "text": text_of(items[t["id"]], {**hn_.get(t["id"], {}), "comments": []})} for t in T]
     stop = STOP | set(str(P.get("stop_words") or "").split())   # area.yaml phrases.stop_words: the area's own
     grams = {}
     for t in T:
@@ -572,9 +600,9 @@ def page():
 READS = {
     "normalise": (["lenses", "sources"], ["raw"], ["adapters.py", "parse_area.py"]),
     "select": (["window", "topic", "sources", "dedup", "map.fit_cap"], ["work/normalised.jsonl"], ["topic_rules.py", "sampling.py"]),
-    "text": (["text"], ["items.jsonl"], ["topic_rules.py"]),
+    "text": (["text"], ["items.jsonl", "raw/hn-text.jsonl"], ["topic_rules.py"]),
     "embed": (["embed"], ["work/text.jsonl"], []),
-    "phrases": (["phrases", "text"], ["items.jsonl", "work/text.jsonl", "work/emb-*.npy"], ["phrases_code.py"]),
+    "phrases": (["phrases", "text"], ["items.jsonl", "work/text.jsonl", "raw/hn-text.jsonl", "work/emb-*.npy"], ["phrases_code.py"]),
     "space": ([], ["items.jsonl", "work/emb-*.npy"], ["make_space.py"]),
     "map": (["map"], ["items.jsonl", "work/space-*.npy", "phrases.json"], ["build_map.py"]),
     "currents": (["currents"], ["items.jsonl", "phrases.json"], ["build_currents.py"]),

@@ -46,9 +46,12 @@ page:
 | `lenses.<lens>.rank` | `false` shows the count but ranks nothing by it | `true` when `count` is set |
 | `lenses.<lens>.release_news` | `true`: a title that only announces a release is not shown as the work of a rising place | `true` for Hacker News sources |
 | `sides.<side>.name` | a side's name as a reader sees it | the side's `label` in `sides` below |
-| `sides.<side>.what` | the few words beside its count on the map | the heads of its lenses |
+| `sides.<side>.what` | the few words beside its count on the map | the heads of its lenses; a lens with the side's own name by its items ("Hacker News 4,696 stories") |
 | `by` | the word before a side's name: "12 *from* researchers, 4 *from* practitioners" | `from` |
 | `about` | a short paragraph for the About tab, plain text | none |
+| `sources` | what the About tab says the records come from: "15 journals, 22 blogs and Hacker News" | the number of `sources` entries ("3 sources") |
+| `method` | a list of sentences for the method page, under its table: where the papers come from, what is missing | none |
+| `sample` | the phrase the map's key shows as an example | a big phrase of the map |
 | `made_by` | the name in the corner line "Made by ..."; empty hides the line | empty |
 
 Words are plain text, never HTML. Say what a thing literally is. Keep `title` under 30 characters and a side's name
@@ -65,6 +68,7 @@ under 20 (they sit in narrow places on a phone).
 | `sources[].series` | `line`: one line on the time charts for the source. `event`: one per source label | `event` |
 | `page.groups` | named sets of items, `{key, label, match}` on item fields (a list means one of). They head the Filters list and shorten an address | one group per lens is added for each lens that has none. The sides need no group: an area need not list `research` and `builders` |
 | `page.dishes` | which of those groups head the Filters list; inside one, each source label is a row | the lens groups (any lens group left out comes last, for the items nothing above it holds) |
+| `page.rising` | `off` leaves out the places rising in the last months. Use it where sources start and stop in different months (an area of blogs). Where it is on, a place is listed only when its plain share of the new works grew too, on 30 new works or more | on |
 | `page.private` | `true` for a page only its maker sees: the guard that stops local paths and private hosts in the data is off. Never publish such a page | `false` |
 | `page.url_prefixes` | link prefixes the data file stores once. Only saves space | `https://`, `http://` |
 | `names` | `{kind: code}` names places by their top phrases; `{kind: labels}` reads `labels/names-map.json` and `labels/names-currents.json` | `code` when the label files are missing |
@@ -82,6 +86,9 @@ under 20 (they sit in narrow places on a phone).
 | `source_group`, `quarter`, `pool_weight`, `in_fit` | as the stages write them | `pool_weight` 1, `in_fit` true |
 
 A lens on no side, or a side with no items, means no comparison, with a note in the build's output.
+
+Themes (phrases that turn up together, `currents.json`) are on the page only when somebody named them
+(`labels/names.json` `currents`, docs/NEW-AREA.md): by their top phrases alone they read as lists of words.
 
 Sizes: up to about 20,000 items; `lens` up to 12; page groups up to 30 in all.
 

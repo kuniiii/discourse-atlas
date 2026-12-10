@@ -1,0 +1,84 @@
+"""What an area's page says (atlas-v4/area_words.py, build_area.py), and the text its Hacker News stories are placed by
+(scripts/corpus/stages.py, area.yaml text.hn_text)."""
+import json, os, pathlib, subprocess, sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if not (ROOT / "atlas-v4" / "build_area.py").exists():
+    pytest.skip("a narrow export: no map page", allow_module_level=True)
+sys.path.insert(0, str(ROOT / "atlas-v4"))
+import area_words  # noqa: E402
+import build_area  # noqa: E402
+
+DATA = {"lenses": ["papers", "stories"], "lens_n": [2, 2], "streams": ["papers", "stories"], "sources": ["A Journal", "Hacker News"],
+        "series": [{"stream": 0}, {"stream": 1}], "url_prefixes": ["https://"], "items": {"p": [0] * 4, "u": ["x"] * 4},
+        "vocab": [["reinforcement learning", ""], ["bus lane", "bus lanes"], ["cars", ""]], "terms": [[0, 0, 0, 90, 1, 1, 1, 0], [1, 0, 0, 40, 1, 1, 1, 0], [2, 0, 0, 99, 1, 1, 1, 1]],
+        "meta": {"months": ["2025-01"]}, "currents": []}
+AREA = {"area": "x", "sides": {"research": {"lenses": ["papers"]}, "builders": {"lenses": ["stories"]}},
+        "page": {"words": {"lenses": {"stories": {"head": "Hacker News", "one": "Hacker News story", "many": "Hacker News stories"}},
+                           "sides": {"research": {"name": "Journals"}, "builders": {"name": "Hacker News"}}}}}
+
+
+def test_words_of_an_area():
+    p = area_words.page_area(AREA, DATA)
+    assert p["sample"] == "bus lanes"                                     # its own biggest phrase that fits the key
+    assert [s["what"] for s in p["sides"]] == ["papers", "stories"]       # "Hacker News 4,696 stories", not "Hacker News" twice
+    assert p["rising"] is True and p["strong"] == 0.8
+    for word in (False, "off"):                                           # YAML reads a bare `off` as false
+        assert area_words.page_area({**AREA, "page": {**AREA["page"], "rising": word}}, DATA)["rising"] is False
+    hn = area_words.page_area({**AREA, "text": {"fields": ["title"], "hn_text": True}}, DATA)["about"]["read"]
+    assert "title, text and first comments and turn them" in hn
+
+
+def test_only_named_themes_are_on_the_page(tmp_path):
+    (tmp_path / "currents.json").write_text(json.dumps({"communities": [{"id": 0}, {"id": 1, "name": "Buses and their lanes"}]}))
+    D = {"meta": {"area": {"names_by": "labels/names.json"}}, "currents": [{"id": 0, "name": "Claude, code, Mythos"}, {"id": 1, "name": "Buses and their lanes"}]}
+    build_area.named_themes(D, tmp_path)
+    assert D["currents"] == [{"id": 0, "name": "Buses and their lanes"}]
+
+
+def test_the_makers_own_lines_leave_an_areas_script():
+    js = "".join((ROOT / "atlas-v4" / "src" / f"{m}.js").read_text() for m in ("panel", "cards", "main", "entry", "share"))
+    assert "peterkun.com" in js and js.count("/*{maker*/") == js.count("/*maker}*/")
+    left = build_area.MAKER.sub("", js)
+    assert "peterkun" not in left and "kuniiii" not in left and "CODE_PAGE" not in left
+
+
+YAML = """
+area: made-up
+window: {start: 2025-01-01, end: 2025-02-28}
+lenses: [stories]
+sources: [{id: hn, kind: frozen_jsonl, path: hn.jsonl, lens: stories, label: Hacker News}]
+text: {fields: [title], hn_text: true, max_chars: 120, explain: {"=Fable": the model}}
+embed: {kind: gemma}
+phrases: {kind: ngrams, max_words: 1, min_items: 1, max_share: 1}
+"""
+
+
+def test_a_storys_comments_place_it_and_are_nowhere_else(tmp_path):
+    area, out = tmp_path / "area", tmp_path / "out"
+    area.mkdir()
+    (area / "area.yaml").write_text(YAML)
+    (area / "hn.jsonl").write_text("".join(json.dumps({"id": i, "title": t, "date": "2025-01-05"}) + "\n" for i, t in
+                                           [("1", "Ask about trams"), ("2", "Bridges"), ("3", "Not fetched")]))
+    env = {**os.environ, "DAP_AREA": "made-up", "DAP_AREA_DIR": str(area), "DAP_OUT": str(out)}
+
+    def run(*stages):
+        for s in stages:
+            r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "corpus" / "stages.py"), s], env=env, capture_output=True, text=True, cwd=ROOT)
+            assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-3000:]
+        return r.stdout
+    assert "titles alone" in run("normalise", "select", "text")
+    said = [{"id": "hn:1", "self": "Which towns run them?", "comments": ["Zanzibar Fable", "x" * 300]}, {"id": "hn:2", "self": "", "comments": ["Wobbly"]}]
+    (out / "raw").mkdir(exist_ok=True)
+    (out / "raw" / "hn-text.jsonl").write_text("".join(json.dumps(x) + "\n" for x in said))
+    assert "2 of 3" in run("text")
+    T = {t["id"]: t["text"] for t in map(json.loads, open(out / "work" / "text.jsonl"))}
+    assert T["hn:1"].startswith("Ask about trams. Which towns run them?. Zanzibar Fable. xxx") and len(T["hn:1"]) == 120   # a word explained only where the story itself has it
+    assert T["hn:2"] == "Bridges. Wobbly" and T["hn:3"] == "Not fetched"
+    run("phrases")
+    keys = {p["key"] for p in json.load(open(out / "phrases.json"))["phrases"]}
+    assert {"trams", "towns", "bridges"} <= keys and not keys & {"zanzibar", "wobbly"}
+    for f in ("items.jsonl", "phrases.json", "item_phrases.json", "counts.json"):
+        assert "anzibar" not in (out / f).read_text() and "obbly" not in (out / f).read_text(), f

@@ -151,6 +151,7 @@ map:
 names: {kind: code}
 
 page:
+  rising: off     # the blogs start and stop in different months, so a place's share of the new pieces says little
   words:
     title: Urbanism Atlas
     opening: "{works} pieces of writing about cities, on one map."
@@ -162,8 +163,12 @@ page:
       stories: {head: Hacker News, one: Hacker News story, many: Hacker News stories, count: points}
     sides:
       research: {name: Journals}
-      builders: {name: Practice}
-    about: "Papers from fifteen journals of urban studies, planning and transport, posts from blogs and news sites about cities, and Hacker News stories on the same subjects. Pieces on the same subject sit together."
+      builders: {name: Practice, what: "blogs, news sites, Hacker News"}
+    about: "Papers from 15 journals of urban studies, planning and transport, posts from 22 blogs and news sites, and Hacker News stories about cities. The side called Practice holds the blogs, the news sites and Hacker News. The blogs and news sites are mostly American, and three local ones wrote four in ten of their posts: Streets.mn (the Twin Cities), Seattle Transit Blog and BikePortland. Pieces on the same subject sit together."
+    sources: "15 journals, 22 blogs and news sites, and Hacker News"
+    method:
+      - "Most of the blogs and news sites are American, and Seattle, Portland and the Twin Cities are a large part of them."
+      - "A blog’s feed reaches back only so far, so the blogs start in different months (the table says which). A subject can then seem to grow because a blog that writes about it came in, so this map does not list the places that are rising."
   groups:
     - {key: research, label: Journal papers, match: {lens: papers}}
     - {key: builders, label: "Posts and Hacker News stories", match: {lens: [posts, stories]}}

@@ -6,6 +6,7 @@ says. The code is the same for every area.
 ```
 cp -r areas/_template areas/my-area      # then edit areas/my-area/area.yaml
 make atlas AREA=my-area                  # fetch, map, names, page data: runs/my-area/
+python3 -m http.server -d runs/my-area/site      # then open http://localhost:8000
 ```
 
 The first run needs the network, `uv sync --frozen`, and the embedding model (about 2.4 GB, downloaded once). On 5 threads of a small
@@ -44,6 +45,11 @@ Any source can have `cap` (a seeded random sample spread over the months; `count
 `cap_per_label` (the same for each label), and its own `topic`. A source closed by a site's `robots.txt` is not
 fetched; the fetch stage says so and goes on. A site that answers 403 is not asked again.
 
+Hacker News titles are short. `text: {fields: [title], hn_text: true, max_chars: 1200}` places a story by its title, its
+own text and its first comments, once `.venv/bin/python -I scripts/corpus/fetch_hn_comments.py --area my-area` has fetched
+them (about 100 stories a minute; it needs `items.jsonl`, so run it after the first `make atlas`, then `make atlas` again).
+Phrases still come from titles and the stories' own text, and no comment is ever shown.
+
 A file too big or too private for the repository can live elsewhere: `area.local.yaml` (never committed) with
 `data_root: /another/checkout` adds a place to look for `path` and `months_in`. `DAP_AREA_DIR=/folder DAP_OUT=/folder`
 runs an area that is not in the repository at all.
@@ -72,6 +78,17 @@ write `areas/<area>/labels/names.json`:
 Names are plain noun phrases that say what the works are about. `line` is optional, and so is any group. `make atlas` then puts them
 on and adds `anchors` (some works of each group) to the file, so after a rebuild a name follows its works. A group
 whose works scattered, or that joined another, goes back to its phrases, and the names stage says which.
+
+The file can name themes too. A theme is a set of phrases that turn up together across the places; `work/brief.json` lists
+them under `currents`, each with its size, core phrases and some works. Add a third group to `names.json`:
+
+```json
+"currents": {"0": {"name": "Housing costs and rent control", "line": "..."}}
+```
+
+The page shows only the themes that have a name, so an area whose `names.json` has no `currents` shows none. Look at their
+sizes first: a theme that holds a third of the map says nothing, and a higher `currents.npmi` or `currents.resolution` in
+`area.yaml` cuts it up (`make atlas` then makes the themes again and leaves the map as it is).
 
 A model can write the file: `make names AREA=my-area` sends `work/naming-prompt.txt` to `claude -p` (another command:
 `NAMER=...`). Nothing depends on it. It sends the titles to the model's maker, so do not use it on private writing.
