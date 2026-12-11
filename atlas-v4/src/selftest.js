@@ -1385,7 +1385,7 @@ window.atlasSelfTest = async function () {
     setTab('about', true); renderPanel(); look('about');
     { const q = (s) => document.querySelector('#scroll ' + s), mk = q('#about-maker a'), cd = q('#about-code a'), ln = q('#about-lens a'), lic = ((q('#about-code') || {}).textContent || '') + ' ' + ((q('#about-lic') || {}).textContent || ''), all = $('scroll').textContent;
       ok('About: the marks drawn with what each one is, the method as numbered steps, the maker’s name linked to his site, the code, the two licences and the Lens credit with its two sources; no dated build log, no “by a model” and no CODE or MODEL tags',
-        (q('#onmap-h') ? q('#onmap-h').closest('details').querySelectorAll('.marks dd').length === 4 : false) && (q('#how-h') ? q('#how-h').closest('details').querySelectorAll('.steps li').length >= 5 : false)
+        (q('#onmap-h') ? q('#onmap-h').closest('details').querySelectorAll('.marks dd').length === (BUILD.graph ? 5 : 4) : false) && (q('#how-h') ? q('#how-h').closest('details').querySelectorAll('.steps li').length >= 5 : false)
         && !/by a model|named by|written by a model/i.test(all) && !document.querySelector('#scroll .who, #scroll .model-tag') && !!q('#about-lens a[href*="hcil/excentric"]') && mk && mk.getAttribute('href') === 'https://peterkun.com' && mk.textContent === 'Peter Kun' && /^Made by Peter Kun and his agent buddies\.$/.test(q('#about-maker').textContent)
         && cd && /^https:\/\/github\.com\//.test(cd.getAttribute('href')) && /Apache 2\.0/.test(lic) && /CC BY-NC 4\.0/.test(lic) && ln && /cond\.org\/guess/.test(ln.getAttribute('href')) && ln.textContent === 'GUESS'
         && !/\b\d{1,2} (?:Nov|Dec) 20\d\d\b/.test(all) && !/\bsides?\b/i.test(all), [lic, mk && mk.href]); }

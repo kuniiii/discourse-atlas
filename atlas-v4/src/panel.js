@@ -8,7 +8,7 @@ function setTab(t, quiet) {
   t = ['focus', 'about', 'sources'].concat(COMPASS ? ['compass'] : [], AREA.preview ? ['preview'] : []).includes(t) ? t : 'focus';
   st.tab = t;
   for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
-  if (!quiet) { if (!st.panel) setPanelOpen(true); renderPanel(); scheduleHash(); }
+  if (!quiet) { if (!st.panel) setPanelOpen(true); renderPanel(); scheduleHash(); if (t === 'focus') graphWant(); }
 }
 /* a phone: a tap on a tab while the sheet stands at its lowest stop brings it up. Only the visitor's own tap on the
    sheet does that: a tab that changes for another reason (a focus opened on the map, a question asked) leaves the sheet where it is */
@@ -21,7 +21,7 @@ function renderPanel(keepScroll) {
   else if (st.tab === 'about') parts.push(...aboutParts());
   else if (st.tab === 'preview') parts.push(...HOOK.parts());
   else if (st.tab === 'sources') parts.push(E('section', { class: 'sec', id: 'src-sec' }, srcListEl('panel')));   // the Filters tab: the sources list
-  else parts.push(...renderFocus());
+  else { const R = refsSection(); if (R) parts.push(R); parts.push(...renderFocus()); }
   if (phone()) {
     /* a phone: a time range that is on is named first, in the strip's short words, with the same quiet button that lifts
        it (the strip is closed while the sheet is up); and the sheet ends with the links the bar has no room for, and the maker line */
@@ -314,6 +314,7 @@ function viewParts(f) {
       E('ul', { class: 'items', id: 'fx-items' }, near.slice(0, shown).map((i) => itemRow(i))),
       near.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-more', text: near.length - shown <= 12 ? 'Show the last ' + int(near.length - shown) : 'Show 12 more of ' + int(near.length - shown), onclick: () => { st.open.fx = shown + 12; renderPanel(true); } }) : null));
   }
+  const cited = citedSection(works); if (cited) secs.push(cited);
   secs.push(E('section', { class: 'sec' }, E('p', { class: 'small', text: touchy() ? 'Tap a place, a word or a dot to open it here.' : 'Click a place, a word or a dot, find a phrase, or draw a box (Shift and drag) to open it here.' })));
   return secs;
 }
@@ -349,6 +350,7 @@ function renderFocus() {
   if (stats !== head) secs.push(stats);
   if (!picks && links) secs.push(links);
   if (inPlaces) secs.push(inPlaces);
+  if (!isEmpty(f)) { const cited = citedSection(countedWorks(f)); if (cited) secs.push(cited); }
   if (f.what && f.what.cmp && cx.on && cx.res) secs.push(ringsSection());
   if (!isEmpty(f) && !links) {   // beside what it is connected to, a second list of phrases says the same thing again
     const ph = phrasesOf(f, 6);
@@ -411,7 +413,7 @@ function aboutParts() {
         glyph('g-dots', [E('i', { class: TWO ? 'g-b' : 'g-r' }), E('i', { class: 'g-r' }), E('i', { class: TWO ? 'g-b' : 'g-r' })]), E('dd', null, E('b', { text: 'A dot' }), A.dot),
         glyph('g-ph', [SAMPLE]), E('dd', null, E('b', { text: 'A phrase' }), ' from the works’ text, set where its works crowd. More come up as you zoom in.'),
         glyph('g-reg', ['REGION']), E('dd', null, E('b', { text: 'A region' }), ', ', String(REG.length), ' in all, holds works with related text. Zoom in for its ', String(CL.length), ' places.'),
-        E('dt', null, E('span', { class: 'g-fog' })), E('dd', null, E('b', { text: 'Fog' }), ' is where works are dense.'))),
+        E('dt', null, E('span', { class: 'g-fog' })), E('dd', null, E('b', { text: 'Fog' }), ' is where works are dense.'), BUILD.graph ? [E('dt', null, E('span', { class: 'g-line' })), E('dd', null, E('b', { text: 'Lines' }), ' come with a picked dot or phrase: to the works it cites, the works that cite it, or what it is named with.')] : null)),
     sec('how-h', 'How it is made',
       E('ol', { class: 'steps' },
         E('li', null, E('span', null, E('b', { text: 'Gather' }), ' ' + int(total) + ' records from ' + A.sources + '.',

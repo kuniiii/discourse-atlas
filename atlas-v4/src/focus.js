@@ -286,6 +286,7 @@ function wordClick(j) {
 }
 function pick(i) {
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
+  if (i >= 0 && st.refsOf >= 0 && st.refsOf !== CA.workOf(M, i)) st.refsOf = -1;
   renderPin(); if (i >= 0) pinRoom(); if (HOOK.pick) HOOK.pick(i); if (i >= 0) graphWant(); redraw(); scheduleHash();
   if (i >= 0) $('live').textContent = 'Pinned: ' + titleOf(i) + '.';   // the card opens beside the dot without moving the keyboard focus: say so
   if (i >= 0 && !KEYS) keysReady().then(() => { if (st.picked >= 0) scheduleHash(); }, () => { /* the id stays */ });

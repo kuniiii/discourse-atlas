@@ -25,7 +25,7 @@ function graphReady() {
 /* something was picked: fetch the graph if this map has one, then show what it adds */
 function graphWant() {
   if (!BUILD.graph || GX) return;
-  graphReady().then((g) => { if (!g) return; if (!isEmpty(st.focus) || st.picked >= 0 || st.peek >= 0) { renderPanel(true); if (!phone()) { renderPin(true); pinRoom(); } /* on a phone the open card keeps its height */ if (st.picked >= 0) dotClear(st.picked); redraw(); } });
+  graphReady().then((g) => { if (!g) return; if (!isEmpty(st.focus) || st.picked >= 0 || st.peek >= 0 || st.tab === 'focus') { renderPanel(true); if (!phone()) { renderPin(true); pinRoom(); } /* on a phone the open card keeps its height */ if (st.picked >= 0) dotClear(st.picked); redraw(); } });
 }
 function graphLoad(g) {
   const H = g.nodes, n = H.id.length, works = Array.from({ length: n }, () => []), adj = Array.from({ length: n }, () => new Map()), refs = new Map();
@@ -148,18 +148,40 @@ function refGroups(i) {
   return out;
 }
 const refRow = (o) => E('li', null, E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(o), 110), title: 'Show it on the map', onclick: () => goWork(o) }), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));
-/* the pinned card's part: its links, closed until asked for, and the names */
+/* the pinned card's part: what it is linked with, a button each that lists those works in the panel, and the names */
+const refSay = ([h, l]) => { const n = int(l.length) + (l.length === 1 ? ' work' : ' works'); return h === 'Cites' || h === 'Cited by' ? h + ' ' + n + ' on this map' : h + ': ' + n; };
 function cardGraph(i) {
   if (!GX || (phone() && innerHeight < 700)) return null;   // nor has a small phone's card room for the rest
-  const G = refGroups(i), chips = phone() ? null : namesChips(i, GRAPH.names);   // a phone's card has no room for the names
+  const G = refGroups(CA.workOf(M, i)), chips = phone() ? null : namesChips(i, GRAPH.names);   // a phone's card has no room for the names
   if (!G.length && !chips) return null;
-  let rows = null;
-  if (G.length) {
-    const said = cap1(G.map(([h, l]) => (h === 'The same work' ? 'the same work ' + (l.length > 1 ? l.length + ' times' : 'elsewhere') : h.toLowerCase() + ' ' + l.length)).join(', '));
-    rows = E('details', { class: 'card-refs' }, E('summary', { text: said }), G.map(([h, l]) => [E('p', { class: 'sub', text: h }), E('ul', { class: 'rows' }, l.slice(0, 6).map(refRow)), l.length > 6 ? E('p', { class: 'sub', text: 'and ' + (l.length - 6) + ' more' }) : null]));
-    rows.addEventListener('toggle', () => placePin());
-  }
+  const rows = G.length ? E('div', { class: 'card-refs' }, [...G].sort((a, b) => b[1].length - a[1].length).map((g) => E('button', { type: 'button', class: 'ref-btn', title: 'List them in the panel', onclick: () => refsOpen(i) }, E('b', { text: refSay(g) })))) : null;
   return E('div', { class: 'card-graph' }, rows ? E('div', { class: 'card-row' }, rows, linesButton()) : null, chips ? E('div', { class: 'card-names' }, E('span', { class: 'sub', text: 'Names' }), chips) : null);
+}
+/* those works, listed in the Focus tab (a work's links are asked for by its card's button; picking something else closes them) */
+st.refsOf = -1;
+function refsOpen(i) {
+  st.refsOf = CA.workOf(M, i); st.open.refs = {};
+  if (st.sheetMin) setSheet(1);
+  setTab('focus'); scrollEl.scrollTop = 0;
+}
+function refsSection() {
+  const i = st.refsOf; if (i < 0 || !GX) return null;
+  const G = refGroups(i).sort((a, b) => b[1].length - a[1].length); if (!G.length) return null;
+  return E('section', { class: 'sec', id: 'fx-refs' }, E('p', { class: 'fx-kick', text: 'Links between works' }), E('h2', { class: 'fx-title refs-title', text: CA.clip(titleOf(i), 120) }),
+    G.map((g) => { const [h, l] = g, n = Math.min(l.length, (st.open.refs && st.open.refs[h]) || 8);
+      return [E('h3', { class: 'refs-h' }, refSay(g), l.length > 1 ? E('span', { class: 'mono sub', text: ' newest first' }) : null), E('ul', { class: 'rows' }, l.slice(0, n).map(refRow)),
+        l.length > n ? E('button', { class: 'btn more', type: 'button', text: 'Show ' + int(Math.min(20, l.length - n)) + ' more of ' + int(l.length - n), onclick: () => { (st.open.refs = st.open.refs || {})[h] = n + 20; renderPanel(true); } }) : null]; }),
+    E('p', {}, E('button', { type: 'button', class: 'linkish', text: 'Close this list', onclick: () => { st.refsOf = -1; renderPanel(); } })));
+}
+/* of these works, the ones other works on the map cite most */
+function citedSection(works) {
+  if (!GX) return null;
+  const n = (v) => gRefs(v).filter((r) => r.kind === 'cites' && !r.out).length;
+  const top = [...new Set(works.map((v) => CA.workOf(M, v)))].map((v) => [v, n(v)]).filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1] || byRank(a[0], b[0])).slice(0, 5);
+  if (top.length < 2) return null;
+  return E('section', { class: 'sec', id: 'fx-cited' }, E('h3', { text: 'Most cited by other works on this map' }),
+    E('ul', { class: 'rows' }, top.map(([v, k]) => E('li', null, E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(v), 110), title: 'Show it and what cites it', onclick: () => { goWork(v); refsOpen(v); } }), E('span', { class: 'sub', text: ' cited by ' + int(k) })))),
+    E('p', { class: 'small', text: 'Pick one to see which works cite it.' }));
 }
 /* ---------- the find field: the named things (a phrase of the map is there already) ---------- */
 function graphFind() {
