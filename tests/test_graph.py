@@ -159,13 +159,13 @@ def test_one_thing_is_one_node(tmp_path):
     ip = json.loads((tmp_path / "item_phrases.json").read_text())
     p = json.loads((tmp_path / "phrases.json").read_text())
     for key, display, text, rows in (("rlhf", "rlhf", "We train it with RLHF and it works.", range(10)), ("app store", "app store", "It is in the App Store.", range(10, 20)),
-                                     ("scratch", "scratch", "It was written from scratch.", range(20, 30)), ("dpo", "DPO", "We prefer DPO for alignment.", range(40, 50))):
+                                     ("weave", "weave", "They weave it from reeds.", range(20, 30)), ("dpo", "DPO", "We prefer DPO for alignment.", range(40, 50))):
         p["phrases"].append({"key": key, "display": display, "type": "topic", "keep": True, "df": 10})
         for k in rows:
             items[k]["text"] += f" {text[:-1]} {chr(97 + k // 26)}{chr(97 + k % 26)}."          # no sentence twice: that would be a footer
             ip[f"a:{k}"].append(key)
     for k in (50, 51, 52):
-        items[k]["text"] += f" We teach children block-based programs in Scratch at school {k}."
+        items[k]["text"] += f" Their traces are kept in Weave, which comes with W&B, since year {k}."
         ip[f"a:{k}"] += ["direct preference optimization"]
         items[k]["text"] += f" It uses direct preference optimization for alignment {k}."
     p["phrases"].append({"key": "direct preference optimization", "display": "direct preference optimization", "type": "topic", "keep": True, "df": 3})
@@ -176,8 +176,8 @@ def test_one_thing_is_one_node(tmp_path):
     assert {"RLHF", "App Store", "DPO"} <= set(by) and not {"rlhf", "app store", "direct preference optimization"} & set(by)
     assert by["RLHF"]["key"] == "rlhf" and by["App Store"]["key"] == "app store"      # the phrase's place on the map
     assert by["DPO"]["key"] == "dpo" and by["DPO"]["n"] == 13
-    assert by["scratch"]["kind"] == "concept" and by["Scratch (tool)"]["kind"] == "tool"       # two things of one name can be told apart
-    assert "Scratch" in by["Scratch (tool)"]["also"]
+    assert by["weave"]["kind"] == "concept" and by["Weave (tool)"]["kind"] == "tool"       # two things of one name can be told apart
+    assert "Weave" in by["Weave (tool)"]["also"]
 
 
 def test_the_last_word_of_a_phrase_is_no_edge_and_a_count_is_the_works_that_hold_both(tmp_path):
