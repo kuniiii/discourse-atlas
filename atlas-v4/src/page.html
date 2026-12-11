@@ -512,7 +512,9 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 /* the Preview tab (preview.js): what a work says, set to be read. The panel is wider in an area that has it, so the
    tabs never change its width */
 @media (min-width: 1180px) { :root { --panel-w: 436px; } }
-.pv-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px 6px 16px; background: var(--white); border-bottom: 1px solid var(--rule); font-size: var(--fs-2); color: var(--muted-2); }
+.side:not(:has(#scroll .pv)) #pv-head { display: none; }
+#pv-head { flex: none; }
+.pv-bar { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px 6px 16px; background: var(--white); border-bottom: 1px solid var(--rule); font-size: var(--fs-2); color: var(--muted-2); }
 .pv-bar .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-bar button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1.5px solid var(--ink); background: var(--white); cursor: pointer; }
 .pv-bar button[disabled] { opacity: .35; cursor: default; }
@@ -521,11 +523,11 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .pv-kind { margin: 0; font-size: var(--fs-2); color: var(--muted-2); }
 .pv-title { font-size: 21px; line-height: 1.22; font-weight: 500; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
 .pv-title .item-title { font: inherit; letter-spacing: inherit; }
-.pv-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 2px 0 0; font-size: var(--fs-2); line-height: 1.45; }
+.pv-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: var(--fs-2); line-height: 1.45; }
 .pv-meta dt { color: var(--muted-2); }
 .pv-meta dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-.pv-meta .linkbtn { color: inherit; }
-.pv-text { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 15.5px; line-height: 1.6; color: var(--ink); max-width: 66ch; overflow-wrap: anywhere; min-width: 0; }
+.pv-kind .linkbtn, .pv-meta .linkbtn { color: inherit; }
+.pv-text { margin-top: 12px; font-size: 15.5px; line-height: 1.6; color: var(--ink); max-width: 66ch; overflow-wrap: anywhere; min-width: 0; }
 .pv-text > :first-child { margin-top: 0; } .pv-text > :last-child { margin-bottom: 0; }
 .pv-text p, .pv-text ul, .pv-text ol, .pv-text blockquote, .pv-text pre, .pv-text .tw { margin: 0 0 .85em; }
 .pv-text h3, .pv-text h4, .pv-text h5 { display: block; margin: 1.5em 0 .45em; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
@@ -533,7 +535,7 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .pv-text ul, .pv-text ol { padding-left: 1.35em; }
 .pv-text li { margin: 0 0 .35em; }
 .pv-text li > ul, .pv-text li > ol { margin: .35em 0 0; }
-.pv-text blockquote { padding-left: 14px; border-left: 1px solid var(--muted); }
+.pv-text blockquote { padding-left: 1.35em; color: var(--muted-2); }
 .pv-text blockquote > :last-child { margin-bottom: 0; }
 .pv-text code { font-family: var(--font-mono); font-size: .86em; background: var(--surface-2); padding: .08em .3em; border-radius: 3px; }
 .pv-text pre { overflow-x: auto; padding: 10px 12px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; border-radius: 3px; }
@@ -559,7 +561,7 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .pv-text { font-size: 16.5px; line-height: 1.58; }
   .pv-text pre { font-size: 13px; }
   .pv-new button { padding: 13px 0; }
-  .pv-meta .linkbtn { min-height: 32px; }
+  .pv-kind .linkbtn, .pv-meta .linkbtn { min-height: 32px; }
 }
 /*preview}*/
 

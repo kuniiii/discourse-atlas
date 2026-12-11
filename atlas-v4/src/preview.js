@@ -166,16 +166,15 @@ function pvBar(i) {
     b('pv-x', 'Back to the newest (Esc)', 'M4.75 4.75l8.5 8.5M13.25 4.75l-8.5 8.5', () => { if (st.picked >= 0) pick(-1); else { st.peek = -1; renderPanel(); } }));
 }
 function pvArticle(i, P) {
-  const s = STREAM[M.STR[i]], has = (w) => P && (P.meta || []).some((x) => x[0].toLowerCase() === w), c = M.C[i], links = ((P && P.links) || []).filter((x) => MD_URL.test(x[1]));
+  const s = STREAM[M.STR[i]], meta = (P && P.meta) || [], said = (w) => (meta.find((x) => x[0].toLowerCase() === w) || [])[1], c = M.C[i], links = ((P && P.links) || []).filter((x) => MD_URL.test(x[1]));
   const dd = (k, v) => [E('dt', { text: k }), E('dd', null, v)];
   return E('article', { class: 'pv', dataset: { id: M.ID[i] } },
-    E('p', { class: 'pv-kind', text: (P && P.kind) || cap1(s.one) }), E('h2', { class: 'pv-title' }, titleLink(i, null, titleOf(i))),
-    E('dl', { class: 'pv-meta' }, ((P && P.meta) || []).map(([k, v]) => dd(k, v)), has('when') || has('date') ? null : dd('When', fmt.day(M.DT[i])), has('where') || !refOf(i) ? null : dd('Where', refOf(i)),
-      c >= 0 ? dd('On the map', E('button', { type: 'button', class: 'linkbtn', text: CL[c].name, title: 'Open the place', onclick: () => openPlace('c', c, 'preview') })) : null,
-      dd('Link', copyButton('pv-copy', 'Copy link', () => workUrl(i)))),
+    E('p', { class: 'pv-kind' }, (P && P.kind) || cap1(s.one), ' · ', said('when') || said('date') || fmt.day(M.DT[i]), c >= 0 ? [' · ', E('button', { type: 'button', class: 'linkbtn', text: CL[c].name, title: 'Open the place', onclick: () => openPlace('c', c, 'preview') })] : null),
+    E('h2', { class: 'pv-title' }, titleLink(i, null, titleOf(i))),
     E('div', { class: 'pv-text' }, P === undefined ? E('p', { class: 'pv-note', text: 'Loading the text.' }) : P && P.failed ? E('p', { class: 'pv-note' }, 'The text did not load. ', E('button', { type: 'button', class: 'linkish', text: 'Try again', onclick: () => { PV.files.delete(Math.floor(i / PREVIEW.per)); renderPanel(true); } }))
       : P && P.md ? mdNodes(P.md) : E('p', { class: 'pv-note', text: 'No text is kept for this one.' })),
-    links.length ? E('ul', { class: 'rows pv-links' }, links.map(([t, u]) => E('li', null, E('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: t })))) : null);
+    links.length ? E('ul', { class: 'rows pv-links' }, links.map(([t, u]) => E('li', null, E('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: t })))) : null,
+    E('dl', { class: 'pv-meta' }, meta.filter((x) => !/^(when|date)$/i.test(x[0])).map(([k, v]) => dd(k, v)), said('where') || !refOf(i) ? null : dd('Where', refOf(i)), dd('Link', copyButton('pv-copy', 'Copy link', () => workUrl(i)))));
 }
 function pvAround(i) {
   const out = [], chips = namesChips(i, 14), near = CA.nearestWorks(M, CA.workOf(M, i), PV_NEAR + 1).filter((v) => v !== CA.workOf(M, i)).slice(0, PV_NEAR);
@@ -198,5 +197,8 @@ HOOK.parts = () => {
   const P = previewOf(i), key = i + '|' + (P === undefined ? 'wait' : P && P.failed ? 'failed' : 'in') + '|' + (GX ? 1 : 0);
   if (key !== PV.key || !PV.el) { PV.key = key; PV.el = [pvArticle(i, P), ...pvAround(i)]; }
   if (PV.at !== i) { PV.at = i; graphWant(); }
-  return [pvBar(i), ...PV.el];
+  const sc = $('scroll'); let h = $('pv-head');   // the bar stands above the scrolling text, so it stays (page.html hides it on the other tabs)
+  if (!h) { h = E('div', { id: 'pv-head' }); sc.before(h); }
+  h.replaceChildren(pvBar(i));
+  return PV.el;
 };

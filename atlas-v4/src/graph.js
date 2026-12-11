@@ -50,20 +50,22 @@ function gNodeOf(f) {
   const w = f.what, t = w ? (w.k === 'p' ? w.t : -1) : f.where && f.where.k === 's' ? f.where.t : -1;
   return w && w.k === 'e' ? GX.byId.get(w.id) || null : t >= 0 ? GX.byPhrase.get(t) || null : null;
 }
-/* what a node goes with, strongest first: more often together than chance, and in more works */
-const GREL = 0.45;   // how strong "a part of" or "a kind of" counts beside the works that hold both
+/* what a node goes with, strongest first: more often together than chance, and in more works. A named thing says more
+   than an idea, a phrase more than one common word, and what is named all over the map says least */
+const GREL = 0.6;   // how strong "a part of" or "a kind of" counts beside the works that hold both
+const gSays = (o) => { const nd = GX.nodes[o]; return (nd.kind !== 'concept' ? 1.5 : /[ -]/.test(nd.name) ? 1 : 0.7) / Math.sqrt(Math.log2(4 + GX.works[o].length)); };
 function gLinks(nd) {
-  if (!GX.links.has(nd.i)) GX.links.set(nd.i, [...GX.adj[nd.i].values()].map((L) => ({ ...L, s: Math.max(L.w, L.rel ? GREL : 0) * Math.sqrt(1 + L.n) })).sort((a, b) => b.s - a.s || a.o - b.o));
+  if (!GX.links.has(nd.i)) GX.links.set(nd.i, [...GX.adj[nd.i].values()].map((L) => ({ ...L, s: Math.max(L.w, L.rel ? GREL : 0) * Math.sqrt(1 + L.n) * gSays(L.o) })).sort((a, b) => b.s - a.s || a.o - b.o));
   return GX.links.get(nd.i);
 }
 /* one work that names both: of those where both stand high among what it names, the first in the page's own order (the
    most upvoted, cited or viewed of its group, else the newest) */
-function gOne(a, b) {
+function gOne(a, b, used) {
   const B = new Set(GX.works[b]); let best = -1, bs = 1e9;
   for (const r of GX.works[a]) {
     if (!B.has(r)) continue;
     const v = CA.workOf(M, r), l = GX.of[r] || [], at = (x) => { const k = l.indexOf(x); return k < 0 ? 12 : k; }, x = at(a) + at(b), s = x < 2 ? 0 : x < 6 ? 1 : 2;
-    if (!IT.t[v] || s > bs || (s === bs && best >= 0 && byRank(v, best) >= 0)) continue;
+    if (!IT.t[v] || (used && used.has(v)) || s > bs || (s === bs && best >= 0 && byRank(v, best) >= 0)) continue;
     best = v; bs = s;
   }
   return best;
@@ -101,8 +103,9 @@ const linesButton = () => E('button', { type: 'button', class: 'lines-btn linkis
 /* ---------- the panel ---------- */
 /* the kinds of connection that say what a thing is, read from either end */
 const GRELW = { '>made-by': 'its maker', '<made-by': 'made by it', '>part-of': 'what it is part of', '<part-of': 'part of it', '>kind-of': 'what it is a kind of', '<kind-of': 'a kind of it', '>version-of': 'what it is a version of', '<version-of': 'a version of it' };
-function linkRow(nd, L) {
-  const o = GX.nodes[L.o], one = L.why >= 0 && IT.t[L.why] ? L.why : gOne(nd.i, L.o), rel = GRELW[L.rel] || '';
+function linkRow(nd, L, used) {
+  const o = GX.nodes[L.o], one = L.why >= 0 && IT.t[L.why] ? L.why : gOne(nd.i, L.o, used), rel = GRELW[L.rel] || '';
+  if (used && one >= 0) used.add(one);   // each row its own example
   const hot = (on) => { st.gxHot = on ? L.o : -1; redraw(); };
   return E('li', { class: 'item pick view-place link-row', dataset: { node: o.id }, onpointerenter: (e) => { if (e.pointerType === 'mouse') hot(true); }, onpointerleave: () => { if (st.gxHot === L.o) hot(false); } },
     E('button', { type: 'button', class: 'vp-name', title: 'Open ' + o.name, onclick: () => openNode(o) }, E('span', { text: o.name }), E('span', { class: 'sub', text: kindWord(o) })),
@@ -112,9 +115,9 @@ function linkRow(nd, L) {
 function connectedSection(f) {
   const nd = gNodeOf(f); if (!nd) return null;
   const L = gLinks(nd); if (!L.length) return null;
-  const shown = Math.min(L.length, st.open.links || GRAPH.rows);
+  const shown = Math.min(L.length, st.open.links || GRAPH.rows), used = new Set();
   return E('section', { class: 'sec picks', id: 'fx-links' }, E('h3', { class: 'h-row' }, E('span', { text: 'Connected to' }), linesButton()),
-    E('ul', { class: 'items', id: 'fx-links-list' }, L.slice(0, shown).map((x) => linkRow(nd, x))),
+    E('ul', { class: 'items', id: 'fx-links-list' }, L.slice(0, shown).map((x) => linkRow(nd, x, used))),
     L.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-links-more', text: 'Show ' + int(Math.min(12, L.length - shown)) + ' more', onclick: () => { st.open.links = shown + 12; renderPanel(true); } }) : null,
     E('p', { class: 'small', text: 'Named in the same works more often than chance, with one of those works.' + allNote() }));
 }
@@ -203,14 +206,16 @@ function gxLines(v, ops, drawn) {
   if (!G.pick && !G.spot && !own && !st.tagRect && fx > open[0] && fx < open[2] && fy > open[1] && fy < open[3]) { const S = gNameSprite(G.nd.name); name = { S, x: fx, y: fy, box: [fx - S.tw / 2 - 3, fy - 10, fx + S.tw / 2 + 3, fy + 10] }; taken.push(name.box); }
   const start = (ux, uy) => (own ? boxExit(own.box.w / 2 + 3, own.box.h / 2 + 3, ux, uy) : name ? boxExit(name.S.tw / 2 + 4, 11, ux, uy) : G.spot ? Math.max(6, G.spot.r * s) : G.pick ? dotRad(v.k) + 5 : 6);
   if (own) taken.push([own.box.x, own.box.y, own.box.x + own.box.w, own.box.y + own.box.h]);
-  for (const e of G.ends) {
+  const inked = (e) => (e.node != null && GX.nodes[e.node].t >= 0 && word(GX.nodes[e.node].t) ? 0 : 1);   // the words the map shows first: no name is set where one stands
+  for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b))) {
     const x = VX(v, e.x), y = VY(v, e.y), d = Math.hypot(x - fx, y - fy); if (d < 18) continue;
     const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3], o = { ...e, sx: x, sy: y, ux, uy, on, show: false };
     let t1 = d;
     if (on && e.node != null) {
       const nd = GX.nodes[e.node], L = nd.t >= 0 ? word(nd.t) : null, whole = L && L.box.x >= open[0] - 8 && L.box.x + L.box.w <= open[2] + 8 && L.box.y >= open[1] - 4 && L.box.y + L.box.h <= open[3] + 6;
       if (whole) { o.word = L; o.box = [L.box.x, L.box.y, L.box.x + L.box.w, L.box.y + L.box.h]; o.cx = x; o.cy = y; }
-      else { const S = o.S = gNameSprite(nd.name), hw = S.tw / 2 + 2; o.cx = Math.max(open[0] + hw, Math.min(open[2] - hw, x)); for (const dy of y < (open[1] + open[3]) / 2 ? [0, 18, -18, 36, 54] : [0, -18, 18, -36, -54]) { o.cy = y + dy; o.box = [o.cx - hw, o.cy - 9, o.cx + hw, o.cy + 9]; if (!taken.some((b) => meets(o.box, b, 1)) && !obs.some((b) => meets(o.box, b, 0))) break; } }
+      else { let fits = false; const S = o.S = gNameSprite(nd.name), hw = S.tw / 2 + 2; o.cx = Math.max(open[0] + hw, Math.min(open[2] - hw, x)); for (const dy of y < (open[1] + open[3]) / 2 ? [0, 18, -18, 36, 54] : [0, -18, 18, -36, -54]) { o.cy = y + dy; o.box = [o.cx - hw, o.cy - 9, o.cx + hw, o.cy + 9]; fits = o.box[1] >= open[1] - 4 && o.box[3] <= open[3] + 4 && !taken.some((b) => meets(o.box, b, 1)) && !obs.some((b) => meets(o.box, b, 0)); if (fits) break; }
+        if (!fits && ends.length) continue; }   // no room for its name: the next one's is worth more than a line to nowhere
       t1 = d - boxExit((o.box[2] - o.box[0]) / 2 + 2, 10, ux, uy) * (Math.abs(o.cy - y) < 1 ? 1 : 0); o.show = true; taken.push(o.box);
       if (Math.abs(o.cy - y) >= 1) { t1 = d; o.dot = true; }
     } else if (on) t1 = d - (Math.max(2.2, dotRad(v.k) + 0.9) + 3);

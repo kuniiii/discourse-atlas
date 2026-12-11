@@ -333,7 +333,7 @@ function pixCount(rgb, tol) {   // GPU pixels within tol of a colour, in the ope
 /* the story: the region "Design, creativity and generative images", "designers", the box that holds
    most of its designers, Back, Forward, a time lens */
 const STORY = { region: 0, phrase: 'designer', box: [0.545, 0.68, 0.645, 0.78] };
-const histWait = async () => { await wait(250); await frame2(); };
+const histWait = async () => { await wait(800); await frame2(); };
 function rowOf(lit) { findEl.value = lit[0] === 'p' ? phDisp(+lit.slice(2)) : ''; openList(); return shownRows.findIndex((e) => e.lit === lit); }
 window.atlasStory = async function () {
   const T = VKEY.get(STORY.phrase), steps = [], put = (name) => { draw(); steps.push({ step: name, title: focusTitle(st.focus), n: fStats().n, key: focusKey(st.focus), ask: !!st.ask, offer: !!st.offer, treat: st.treat.map((t) => t.of + ':' + t.kind), tag: st.fscene && st.fscene.tag ? st.fscene.tag.sub : '' }); };
