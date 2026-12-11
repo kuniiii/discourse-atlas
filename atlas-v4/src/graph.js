@@ -119,7 +119,7 @@ function connectedSection(f) {
   return E('section', { class: 'sec picks', id: 'fx-links' }, E('h3', { class: 'h-row' }, E('span', { text: 'Connected to' }), linesButton()),
     E('ul', { class: 'items', id: 'fx-links-list' }, L.slice(0, shown).map((x) => linkRow(nd, x, used))),
     L.length > shown ? E('button', { class: 'btn more', type: 'button', id: 'fx-links-more', text: 'Show ' + int(Math.min(12, L.length - shown)) + ' more', onclick: () => { st.open.links = shown + 12; renderPanel(true); } }) : null,
-    E('p', { class: 'small', text: 'Named in the same works more often than chance, with one of those works.' + allNote() }));
+    E('p', { class: 'small', text: 'Named in the same works more often than chance, each with one of those works. A work counts here when it names both anywhere in its text, so there can be more than are lit on the map.' + allNote() }));
 }
 /* where a phrase or a named thing comes up: the places with most of its works */
 function placesOfSection(f) {
