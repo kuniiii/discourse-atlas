@@ -9,7 +9,7 @@ Seven read-only tools over any built area (the repository's `corpus/`, and every
 | `currents` | What rises and what falls, with the works behind each, or that an area cannot carry trends; or one topic of your own, counted over time |
 | `place` | One region, cluster or current: size, movement, neighbours, central and newest works |
 | `work` | One work: its text, link, place and nearest works |
-| `connections` | What a thing, an idea or a work connects to, with a work that shows each; with `to`, how two connect (needs the area's `graph.json`: `make graph`, docs/GRAPH.md) |
+| `connections` | What a thing, an idea or a work connects to, with a work that shows each; with `to`, how two connect; other words are looked for in titles and texts (needs the area's `graph.json`: `make graph`, docs/GRAPH.md) |
 | `since` | What is new since a date (for the AI map, with the daily feed) |
 
 ## Run it
@@ -45,11 +45,15 @@ vectors kept elsewhere, a daily feed, a cache folder). `ATLAS_AREA` sets the def
   typically come. A question is judged against texts as short as itself (`null/everyday.txt` for the shortest). For the AI map a question of one sentence is at 0 when its ten nearest works have a mean cosine of
   0.33, and at 1 at 0.52; longer questions come closer, so the ends are kept per length. A question about software
   that is not about AI lands in between.
-- **Cover.** The second line of a search says whether the map covers the question: how many works come three quarters of
+- **Cover.** The second line of a search, and the first of `foundations`, says whether the map covers the question: how many works come three quarters of
   the way up that scale, and which of the question's words no work has, in title, text or passage (`atlas_mcp/cover.py`).
 - **Search.** The question is embedded with the model's question prefix, not the map's clustering prefix. Over 300
   works of the AI map with the title as the question, the work is in the first ten 96% of the time (75% with the
   clustering prefix).
+- **What was said.** Where an area has passages of its long texts (`scripts/corpus/passages.py`: a talk's transcript, a
+  linked page, a post, a paper), search reads them too. The works of the two nearest passages are among the first five
+  answers, each with the time or heading, a sentence or two, and a link that opens there. Of 41 questions about
+  something said in the middle of a talk, the talk is in the first eight for 68%, and for 2% without (`docs/TEXT.md`).
 
 ## Test
 

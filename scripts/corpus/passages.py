@@ -227,11 +227,17 @@ FRONT = {"abstract", "introduction", "related work", "background", "discussion",
 BACK = re.compile(r"^(?:\d{1,2}\.?\s+|[A-Z]\.?\s+)?(references|acknowledge?ments?|bibliography|appendix|appendices|supplementary material)\b.{0,30}$", re.I)
 
 
+NOT_TEXT = re.compile(r"Permission to make digital|Copyrights? (?:for|held)|ACM Reference Format|CCS Concepts|[Pp]ublication rights|Corresponding [Aa]uthor|"
+                      r"Authors?[’'] (?:address|[Cc]ontact)|\S@\S|Additional Key Words|Index Terms|^Fig(?:ure|\.) \d|^Table \d|^Keywords")
+
+
 def paper_parts(text):
-    """A paper's plain text (pdftotext): [({"h": heading}, paragraph)], to its references. Running heads, page numbers
-    and the lines of tables and figures mostly go."""
+    """A paper's plain text (pdftotext): [({"h": heading}, paragraph)], from its introduction (the abstract is in the
+    item already) to its references. Running heads, page numbers, authors' addresses, licence notes, and the lines of
+    tables and figures mostly go."""
     import collections
     lines = [l.strip() for l in text.replace("\x0c", "\n\n").split("\n")]
+    lines = [re.sub(r"\b([A-Z]) ([A-Z]{3,}|[a-z]{4,})\b", r"\1\2", l) if len(l) < 60 and HEAD.match(l) else l for l in lines]   # small capitals: "C ONCLUSION"
     seen = collections.Counter(l for l in lines if l)
     out, where, buf = [], {}, []
 
@@ -239,7 +245,7 @@ def paper_parts(text):
         nonlocal buf
         t = re.sub(r"(\w)- (?=[a-z])", r"\1", " ".join(buf))
         w = t.split()
-        if len(w) >= 25 and sum(x.isalpha() and len(x) > 1 for x in (y.strip(".,;:()[]") for y in w)) > .6 * len(w):
+        if len(w) >= 25 and not NOT_TEXT.search(t) and sum(x.isalpha() and len(x) > 1 for x in (y.strip(".,;:()[]") for y in w)) > .6 * len(w):
             out.append((dict(where), t))
         buf = []
     for l in lines:
@@ -257,7 +263,10 @@ def paper_parts(text):
                 continue
         buf.append(l)
     close()
-    return out
+    for k, (w, _) in enumerate(out):      # what stands before the introduction: title, authors, abstract
+        if (w.get("h") or "").lower().startswith("introduction"):
+            return out[k:] if k < len(out) / 3 else out
+    return [x for x in out if x[0].get("h") != "Abstract"] or out
 
 
 def english(t):
@@ -390,15 +399,18 @@ ENDS = re.compile(r"findings|results|discussion|implications|conclusion|limitati
 
 
 def chosen(what, cuts):
-    """The passages an item keeps. Of a paper: how it begins, then what it found and concludes from the end backwards
-    (a paper is 40 passages; its method and its related work are the part a question is least about). Of anything
-    else: its first ones."""
+    """The passages an item keeps. Of a paper: how it begins, then passages spread over what it found and concludes (a
+    paper is 40 passages; its method and its related work are the part a question is least about). Of anything else:
+    its first ones."""
     most = MAX.get(what, 60)
     if what != "paper" or len(cuts) <= most:
         return cuts[:most]
-    first = list(range(4))
-    late = [k for k in range(4, len(cuts)) if ENDS.search(cuts[k][0].get("h") or "")] or list(range(4, len(cuts)))
-    return [cuts[k] for k in first + sorted(late[-(most - 4):])]
+    def spread(ks, n):
+        return ks if len(ks) <= n else [ks[round(x * (len(ks) - 1) / max(1, n - 1))] for x in range(n)]
+    late = [k for k in range(4, len(cuts)) if ENDS.search(cuts[k][0].get("h") or "")]
+    keep = spread(late, most - 4)
+    keep += spread([k for k in range(4, len(cuts)) if k not in late], most - 4 - len(keep)) if len(keep) < most - 4 else []
+    return [cuts[k] for k in [0, 1, 2, 3] + sorted(keep)]
 
 
 def passages(r, posts=None):
@@ -532,7 +544,7 @@ def order(P):
         n, of = p["n"], per[p["id"]]
         first = of <= SPREAD or n in {round(x * (of - 1) / (SPREAD - 1)) for x in range(SPREAD)}
         kind = KINDS.index(p["from"])
-        rank[k] = (max(kind - 2, 0), not first, kind, k)
+        rank[k] = (max(kind - 2, 0), not first, kind, -k if p["from"] == "paper" else k)     # the newest papers first
     return sorted(range(len(P)), key=rank.get)
 
 
@@ -554,7 +566,8 @@ def embed(upto=None):
         os.replace(f + ".ids.json.part", f + ".ids.json")
         os.replace(f + ".part.npy", f + ".npy")
         print(f"embed: {len(done)} of {len(P)} passages -> {paths.rel(f)}.npy", flush=True)
-    vectors([text[k] for k in order(P)[:upto]], each=save)
+    if upto != 0:
+        vectors([text[k] for k in order(P)[:upto]], each=save)
     save(cached(USE))
 
 

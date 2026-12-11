@@ -112,7 +112,7 @@ def test_paper_parts_stop_at_the_references():
     while "PARA" in t:     # no line twice: a line on every page is a running head, and left out
         t = t.replace("PARA", "".join(f"This is line {'abcdefghijklmnopqrstuvwxyz'[next(n) % 26]} of a paragraph about people and tools {'x' * next(n)} they use at work every day.\n" for _ in range(6)), 1)
     parts = P.paper_parts(t)
-    assert [w.get("h") for w, _ in parts] == ["Abstract", "Introduction", "What people did", "What people did"]
+    assert [w.get("h") for w, _ in parts] == ["Introduction", "What people did", "What people did"]     # the abstract is in the item
     assert "[1]" not in " ".join(x for _, x in parts)
 
 
@@ -165,7 +165,7 @@ def test_a_starter_pack_transcript_leaves_out_who_speaks():
 def test_a_paper_keeps_how_it_begins_and_what_it_found():
     cuts = [({"h": h}, f"{h} {k}") for h, n in (("Introduction", 6), ("Method", 20), ("Findings", 6), ("Discussion", 6)) for k in range(n)]
     got = [w["h"] for w, _ in P.chosen("paper", cuts)]
-    assert got == ["Introduction"] * 4 + ["Findings"] * 4 + ["Discussion"] * 6
+    assert got == ["Introduction"] * 4 + ["Findings"] * 5 + ["Discussion"] * 5
     assert len(P.chosen("page", cuts)) == P.MAX["page"]
 
 
@@ -202,3 +202,12 @@ def test_a_work_moves_only_on_a_clear_vote():
     import place_text as M
     votes = [(None, collections.Counter(c)) for c in ({7: 9, 1: 3, 2: 3}, {7: 9, 1: 5, 2: 1}, {7: 7, 1: 0, 2: 8}, {7: 7, 3: 4, 2: 4}, {1: 15})]
     assert M.moves(votes, [1] * 5) == [(0, 7), (2, 2)]
+
+
+def test_a_paper_leaves_out_addresses_and_licence_notes():
+    say = lambda what: f"{what} " + " ".join("and so on for a while as these paragraphs do in every paper".split() * 4)
+    t = "\n\n".join(["I NTRODUCTION", say("People wait for bread"), say("Contact ann@example.org about this"), say("Permission to make digital or hard copies"),
+                      "C ONCLUSION", say("They liked it")])
+    got = P.paper_parts(t)
+    assert [w["h"] for w, _ in got] == ["Introduction", "Conclusion"]
+    assert "@" not in str(got) and "Permission" not in str(got)
