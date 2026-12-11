@@ -30,7 +30,7 @@ Rules:
 - Name the works you use and give their links. Say which part is fact (a count, a work) and which is your reading.
 - A share is counted in one source and compared with that source's own past. Never compare levels between sources.
 - Hacker News stories are the ones with 150 or more points, so their counts are a lower bound.
-- When a tool says the fit is poor, say the map holds little on it; do not stretch what came back."""
+- When a tool says the fit is poor or the map hardly covers it, say the map holds little on it; do not stretch what came back."""
 
 Area = Annotated[str | None, Field(description="Which map to ask; leave out for the AI discourse. areas() lists them.")]
 Page = Annotated[int, Field(description="1 for the first page, 2 for more.")]
@@ -87,7 +87,7 @@ def register(server, look_first=None):
         return Q.since(date, area, about, page)
 
     def foundations(question: Annotated[str, Field(description="What the work is about, in a sentence or a paragraph: the more it says, the better.")], area: Area = None, page: Page = 1) -> str:
-        """What research on a question builds on: the works that the papers nearest to it cite, by their own reference lists, older works and ones the map does not hold included. Use it for related work, a reading list or where an idea comes from; use search for what is new."""
+        """What research on a question builds on: the works that the papers nearest to it cite, by their own reference lists, older works and ones the map does not hold included; none when the map does not cover the question. Use it for related work, a reading list or where an idea comes from; use search for what is new."""
         return rests.foundations(question, area, page)
 
     for fn, title in ((areas, "Which maps exist"), (search, "Search public works"), (currents, "What rises and falls"), (place, "One place on the map"),

@@ -11,13 +11,14 @@ lists typed by hand are graph_names.txt (the named things) and graph_kinds.txt (
 An area may say more under `graph:` in its area.yaml: `min_works` (a node needs this many, 3), `names` (a file of names
 of its own, beside area.yaml), `people: false`.
 
-Nodes. Every phrase of the map is an idea, except one that is a name on the list (it is that thing, typed) and one the
-phrase review called a person. Spellings of one idea are joined: a phrase and the letters it goes by where the works
+Nodes. Every phrase of the map is an idea, except one that is a name on the list (it is that thing, and only the list says
+what kind) and one the phrase review called a person. A name that the map mostly writes as a common word ("discourse",
+"convex") counts only where its capital letter means something. Spellings of one idea are joined: a phrase and the letters it goes by where the works
 themselves write "long name (LN)", one word and two, British and American. A sentence that stands in four or more works
 word for word (a sponsor's line, a channel's footer) names nothing.
 
 Mentions. What the title names first, then what the text names. A name that turns up only in the comments on a story or on the
-page it links to must turn up twice there, and one that is only said in a talk three times.
+page it links to must turn up twice there, and one that is only said in a talk or stands in the body of a paper three times.
 
 Together. Two nodes are joined when they turn up in the same works more than chance: NPMI over works, each work counting
 its strongest 25. Chance is measured: the nodes are dealt again at random over the works of each kind (five times), and
@@ -65,7 +66,7 @@ def passages(folder):
 
 
 def texts(items, folder, hn_file=None):
-    """{id: (title, own words, comments on it, its long text or the page it links to, what is said in it)}. A story's own words are its own text and the
+    """{id: (title, own words, comments on it, its long text or the page it links to, what is said in it or the whole paper)}. A story's own words are its own text and the
     description of the page it links to."""
     said = {}
     for d in rows(os.path.join(folder, "raw", "hn-text.jsonl")):
@@ -76,7 +77,7 @@ def texts(items, folder, hn_file=None):
         said["hn:" + str(d["hn_id"])] = ((d.get("self_text") or "") + " . " + desc, c)
     spoken, read = collections.defaultdict(list), collections.defaultdict(list)
     for d in passages(folder):
-        (spoken if d.get("from") == "transcript" else read)[d["id"]].append(d.get("text") or "")
+        (spoken if d.get("from") in ("transcript", "paper") else read)[d["id"]].append(d.get("text") or "")
     out = {}
     for r in items:
         own, com = said.get(r["id"]) or said.get(r.get("key")) or ("", [])
@@ -91,13 +92,14 @@ SENT = re.compile(r"(?<=[.!?])\s+|\s[•|·]\s|\n+|\s-\s(?=\S)")
 def without_footers(T):
     """The same texts less every sentence that four or more works share word for word."""
     seen = collections.Counter()
-    for _, own, *_ in T.values():
-        seen.update({s.strip().lower() for s in SENT.split(own) if len(s.strip()) > 25})
+    for _, own, _, long, _ in T.values():
+        seen.update({s.strip().lower() for s in SENT.split(own + " . " + long) if len(s.strip()) > 25})
     common = {s for s, n in seen.items() if n >= 4}
+    less = lambda ss: " ".join(s for s in ss if s.strip().lower() not in common)
     kept, cut = {}, {}
-    for i, (t, own, *rest) in T.items():
+    for i, (t, own, others, long, spoken) in T.items():
         ss = SENT.split(own)
-        kept[i] = (t, " ".join(s for s in ss if s.strip().lower() not in common), *rest)
+        kept[i] = (t, less(ss), others, less(SENT.split(long)), spoken)
         cut[i] = " ".join(s for s in ss if s.strip().lower() in common)
     return kept, cut, len(common)
 
@@ -107,10 +109,10 @@ def kinds_file():
     out, at = collections.defaultdict(list), None
     for l in open(KINDS, encoding="utf-8"):
         l = l.strip()
-        m = re.fullmatch(r"\[([\w ]+)\]", l)
+        m = re.fullmatch(r"\[([\w, ]+)\]", l)
         if m:
             at = m.group(1)
-        elif l and not l.startswith("#"):
+        elif l and not l.startswith("# "):
             out[at] += [l] if at in ("alike", "things", "versions") else [x.strip() for x in l.split(";") if x.strip()]
     return out
 
@@ -163,7 +165,7 @@ def canon(key, short):
     k = " ".join([short.get(w, w) for w in ws[:-1]] + [short.get(ws[-1], ws[-1])]) if ws else k
     for rx, b in SPELL:
         k = rx.sub(b, k)
-    return re.sub(r"[\s-]+", "", k)
+    return re.sub(r"[\s.-]+", "", k)
 
 
 def ideas(phrases, T, alike):
@@ -192,41 +194,147 @@ def ideas(phrases, T, alike):
     return group, short
 
 
+# ---------------- names that are words ----------------
+WORD = re.compile(r"[A-Za-z][\w'\u2019-]*")
+BREAK = re.compile(r"[.!?:;|\u2022\u2013\u2014\n\"\u201c(]\s")
+
+
+def words_too(T, things, any_case=()):
+    """The names on the list that this map mostly writes as a common word: {"Discourse", "Convex"} where "discourse" stands in
+    twice as many works as "Discourse" does in the middle of a sentence. Their capital in a title says nothing. Not those
+    the list says are the same in any case (`any_case`), as "git" is."""
+    names = {w for t in things.values() for w in [t["name"], *t["also"]] if re.fullmatch(r"[A-Z][a-z]+", w)}
+    names -= {w.capitalize() for t in things.values() for w in [t["name"], *t["also"]] if w == w.lower()} | set(any_case)
+    small = {w.lower(): w for w in names}
+    low, cap = collections.Counter(), collections.Counter()
+    for t in T.values():
+        seen = set()
+        for part in t[:4]:
+            for m in WORD.finditer(part):
+                w = m.group(0)
+                if w in small and not re.match(r"[/.]\w", part[m.end():m.end() + 2]) and part[m.start() - 1:m.start()] not in ("/", ".", "@"):       # "nitter.net" is no word
+                    seen.add((0, small[w]))
+                elif w in names and (1, w) not in seen and in_a_sentence(part, m.start(), w):
+                    seen.add((1, w))
+        for k, w in seen:
+            (cap if k else low)[w] += 1
+    return {w for w in names if low[w] >= 5 and low[w] >= 2 * cap[w]}
+
+
+def in_a_sentence(text, at, word):
+    """Does the capital at this place mean a name? Not where a sentence begins or in a Title Written Like This."""
+    if re.search(r"\b[A-Z][\w.]*, (?:and |or )?$", text[max(0, at - 40):at]):
+        return True                                  # one of a list of names
+    before = BREAK.split(text[max(0, at - 160):at])[-1]
+    after = BREAK.split(text[at + len(word):at + len(word) + 160] + " ")[0]
+    ws = WORD.findall(before)
+    if not ws:
+        return False
+    rest = [w for w in ws[1:] + WORD.findall(after) if len(w) > 3]
+    return sum(w[0].isupper() for w in rest) <= .5 * len(rest)
+
+
 # ---------------- nodes and mentions ----------------
+def squash(s):
+    return re.sub(r"[^\w+#]+", "", s.lower())
+
+
+def phrase_things(phrases, works, found, things, common, more=""):
+    """{phrase key: the thing on the list it is}. A phrase of two words that is a thing's name or a spelling of it is that
+    thing. One word is when the texts name the thing in enough of the phrase's works: a fifth, more for a name that is a word
+    too, and two fifths when the map writes it in small letters. And a phrase with a capital that is a part of a thing's name
+    ("Haiku") is it when nearly all its works name the thing."""
+    exact = {}
+    for i, t in things.items():
+        for w in [t["name"], *t["also"]]:
+            exact.setdefault(squash(w), i)
+    inside = collections.defaultdict(set)
+    for i, t in things.items():
+        for w in [t["name"], *t["also"]]:
+            for x in pieces(w):
+                inside[x].add(i)
+    out = {}
+    for p in phrases:
+        W = works.get(p["key"], set())
+        share = lambda i: len(W & found.get(i, set())) / max(1, len(W))
+        i, whole = None, p["display"] != p["display"].lower()
+        for w in dict.fromkeys([p["display"], p["key"]]):
+            h = graph_names.find(w, more=more)
+            if len(h) == 1 and len(h[0][1].strip()) >= len(w.strip()) - 1:
+                i = h[0][0]
+                break
+        i = i or exact.get(squash(p["display"])) or exact.get(squash(p["key"]))
+        if i:
+            shaky = things[i]["needs"] or p["display"] in common
+            if share(i) >= (.4 if not whole else .27 if shaky else .2) or full_name(p["display"], things[i]) and not shaky:
+                out[p["key"]] = i
+            continue
+        xs = pieces(p["display"])
+        if len(W) >= 3 and xs and whole:
+            near = [(share(i), i) for i in set.intersection(*[inside.get(x, set()) for x in xs])]
+            if near and max(near)[0] >= .7:
+                out[p["key"]] = max(near)[1]
+    return out
+
+
+def full_name(s, t):
+    """Is it a name of two words or more, in full?"""
+    return len(graph_names.pieces(s)) > 1 and any(squash(w) == squash(s) and len(graph_names.pieces(w)) > 1 for w in [t["name"], *t["also"]])
+
+
+def pieces(s):
+    return [x.lower() for x in re.findall(r"[^\W\d_]{2,}", s)]
+
+
 def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
     cfg = cfg or {}
     min_works = int(cfg.get("min_works", MIN_WORKS))
     T0 = texts(items, folder, hn_file)
     T, cut, footers = without_footers(T0)
-    things, _, _ = graph_names.load(more=names_more)
+    things, spellings, _ = graph_names.load(more=names_more)
+    common = words_too(T, things, {w for v in spellings.values() for _, any_case, _, w in v if any_case})
     K = kinds_file()
     phrases = [p for p in load_json(os.path.join(folder, "phrases.json"), {"phrases": []})["phrases"] if p.get("keep", True) and p.get("type") != "person"]
     ip = load_json(os.path.join(folder, "item_phrases.json"), {})
     ip = ip.get("items", ip)
-    shown, types = {p["key"]: p["display"] for p in phrases}, {p["key"]: p.get("type") for p in phrases}
-    no_idea = {plain(x) for x in K["not ideas"]}
-    phrases = [p for p in phrases if plain(p["key"]) not in no_idea and plain(p["display"]) not in no_idea]
-    # a phrase that is a name on the list is that thing
-    thing_of = {}
-    for p in phrases:
-        for w in dict.fromkeys([p["display"], p["key"]]):
-            h = graph_names.find(w, more=names_more)
-            if len(h) == 1 and len(h[0][1].strip()) >= len(w.strip()) - 1:
-                thing_of[p["key"]] = h[0][0]
-                break
-    exact = {}
-    for i, t in things.items():
-        for w in [t["name"], *t["also"]]:
-            for k in (_key(w), plain(w).strip()):
-                exact.setdefault(k, i)
-    for p in phrases:
-        i = exact.get(p["key"]) or exact.get(plain(p["key"]).strip())
-        if i and p["key"] not in thing_of and (p["display"] != p["display"].lower() or p.get("type") in ("product", "org", "method")):
-            thing_of[p["key"]] = i
+    shown = {p["key"]: p["display"] for p in phrases}
+
+    # what each text names
+    def names(text, title="", patterns=True):
+        full = (title + " . " if title else "") + (text or "")
+        return [h for h in graph_names.find(text, title, more=names_more, patterns=patterns) if h[1] not in common or in_a_sentence(full, h[2], h[1])]
+    elsewhere = EDGE_OF_A_PAGE | {i for i, t in things.items() if t["kind"] in ("org", "venue")}        # in a whole paper these are its authors' employers and its references
+    spelt, named_in, found = collections.defaultdict(collections.Counter), collections.defaultdict(list), collections.defaultdict(set)
+    for r in items:
+        i = r["id"]
+        title, own, others, long, spoken = T[i]
+        here = collections.Counter()
+        for node, w, at in names(own, title):
+            spelt[node][w] += 1
+            here[node, "t" if at < len(title) else "o"] += 1
+        for (node, where), n in here.items():
+            named_in[i].append((node, 4 if where == "t" else 1 + .5 * math.log(n)))
+        for said, least, skip in ((others, 2, {"e:hacker-news"}), (long, 2, EDGE_OF_A_PAGE), (spoken, 3, elsewhere if r["lens"] not in ("talks", "podcasts") else ())):
+            for node, n in collections.Counter(h[0] for h in names(said, patterns=False)).items() if said else ():
+                if node not in skip and (n >= least or (node, "t") in here or (node, "o") in here):
+                    named_in[i].append((node, .6 + .3 * math.log(n)))
+        for node, _ in named_in[i]:
+            found[node].add(i)
+
+    # a phrase that is a name on the list is that thing; the others are ideas
+    works = collections.defaultdict(set)
+    for i, ks in ip.items():
+        for k in ks:
+            works[k].add(i)
+    thing_of = phrase_things(phrases, works, found, things, common, names_more)
+    # a name that can be nothing else: the phrase's other works speak of it too
+    all_its = {k for k, i in thing_of.items() if not things[i]["needs"] and (len(works[k] & found[i]) >= .75 * len(works[k]) or full_name(shown[k], things[i]))}
+    no_idea, hashed = {plain(x) for x in K["not ideas"]}, set(K["not ideas, hashed"])
+    no = lambda s: plain(s) in no_idea or hashlib.sha256(plain(s).strip().encode()).hexdigest()[:12] in hashed
+    phrases = [p for p in phrases if p["key"] in thing_of or not (no(p["key"]) or no(p["display"]))]
     group, short = ideas([p for p in phrases if p["key"] not in thing_of], T, K["alike"])
 
     score = collections.defaultdict(dict)               # item -> node id -> strength
-    spelt = collections.defaultdict(collections.Counter)
 
     def give(i, node, s):
         score[i][node] = score[i].get(node, 0) + s
@@ -234,19 +342,9 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
     N = len(items)
     for r in items:
         i = r["id"]
-        title, own, others, long, spoken = T[i]
-        found = collections.Counter()
-        for node, w, at in graph_names.find(own, title, more=names_more):
-            spelt[node][w] += 1
-            found[node, "t" if at < len(title) else "o"] += 1
-        for (node, where), n in found.items():
-            give(i, node, 4 if where == "t" else 1 + .5 * math.log(n))
-        for said, least, skip in ((others, 2, {"e:hacker-news"}), (long, 2, EDGE_OF_A_PAGE), (spoken, 3, ())):
-            for node, n in collections.Counter(h[0] for h in graph_names.find(said, more=names_more, patterns=False)).items() if said else ():
-                if node in skip:
-                    continue
-                if n >= least or (node, "t") in found or (node, "o") in found:
-                    give(i, node, .6 + .3 * math.log(n))
+        title, own, *_ = T[i]
+        for node, s in named_in[i]:
+            give(i, node, s)
         low = " " + re.sub(r"[^\w]+", " ", title.lower()) + " "
         gone, left = plain(cut[i]), plain(title + " " + own) if cut[i] else ""
         for k in ip.get(i, []):
@@ -258,16 +356,17 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
                 s = (2.5 if intitle else .4) + .12 * math.log(N / df[g])
                 if score[i].get("c:" + g, 0) < s:
                     score[i]["c:" + g] = s
-            elif k in thing_of and thing_of[k] not in score[i] and not things[thing_of[k]]["needs"]:
+            elif k in all_its and thing_of[k] not in score[i]:
                 give(i, thing_of[k], .8)
     count = collections.Counter(n for v in score.values() for n in v)
     keys = collections.defaultdict(list)
     for p in phrases:
         k = p["key"]
-        keys[thing_of.get(k) or "c:" + group[k]].append((p["df"], k))
+        at_home = k in thing_of and squash(p["display"]) == squash(things[thing_of[k]]["name"])       # the phrase that is the very name comes first
+        keys[thing_of.get(k) or "c:" + group[k]].append((at_home, p["df"], k))
     nodes, ids, at = [], {}, {}
     for node in sorted((n for n, c in count.items() if c >= min_works), key=lambda n: (-count[n], n)):
-        ks = [k for _, k in sorted(keys.get(node, []), reverse=True)]
+        ks = [k for _, _, k in sorted(keys.get(node, []), reverse=True)]
         if node.startswith("e:"):
             t = things[node]
             d = {"id": node, "kind": t["kind"], "name": t["name"]}
@@ -275,8 +374,7 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
             also = [w for w, _ in spelt[node].most_common(12) if w != t["name"] and plain(w) in known]
         else:
             g = node[2:]
-            kind = {"product": "tool", "org": "org"}.get(types.get(g), "concept")     # the phrase review's word for it
-            d = {"id": ("c:" if kind == "concept" else "e:") + graph_names.slug(g), "kind": kind, "name": shown[g]}
+            d = {"id": "c:" + graph_names.slug(g), "kind": "concept", "name": shown[g]}
             also = [shown[k] for k in ks if k != g]
             ks = [g]
         if d["id"] in ids:
@@ -289,6 +387,11 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
         d["n"] = count[node]
         at[node] = len(nodes)
         nodes.append(d)
+    idea_names = {squash(d["name"]) for d in nodes if d["kind"] == "concept"} | {squash(shown[k]) for k in shown if k not in thing_of and k not in group}
+    for d in nodes:                       # an idea and a thing of one name that are not one: "Notion (tool)" beside "notion"
+        if d["kind"] != "concept" and squash(d["name"]) in idea_names:
+            d["also"] = list(dict.fromkeys([d["name"], *d.get("also", [])]))
+            d["name"] += " (" + {"org": "organisation"}.get(d["kind"], d["kind"]) + ")"
     mentions = {}
     for r in items:
         v = sorted(((s, n) for n, s in score.get(r["id"], {}).items() if n in at), key=lambda x: (-x[0], at[x[1]]))
@@ -299,6 +402,8 @@ def build(items, folder, cfg=None, hn_file=None, s2=None, names_more=""):
         for k in v:
             nodes[k].setdefault("_works", set()).add(i)
     edges, quality = together(items, nodes, mentions, T)
+    for e in edges:                       # counted as a reader would: every work that has both
+        e["n"] = len(nodes[e["a"]]["_works"] & nodes[e["b"]]["_works"])
     for d in nodes:
         d.pop("_works", None)
     more, quality["typed"] = typed(nodes, mentions, things, K, T, items)
@@ -379,7 +484,7 @@ def together(items, nodes, mentions, T):
         best = .9
         for t in np.arange(.9, .14, -.01):
             R, F = (real >= t).sum(), (fake >= t).sum() / DEALS
-            if R and F / R > FALSE:
+            if F > max(FALSE * R, .4):     # two pairs in the five deals are luck, whatever the share: a small map has few pairs
                 break
             best = t
         bar[lo] = max(float(best), FLOOR[lo])
@@ -513,19 +618,6 @@ def typed(nodes, mentions, things, K, T, items):
             out.append({"a": a, "b": b, "kind": kind, "w": 1, "n": len(both), "why": best[3]})
         else:
             how["no work says it, dropped"] += 1
-    # an idea whose name ends in another's is a kind of it: the work most about it says so by its words
-    heads, no = {norm(h) for h in K["heads"]}, {norm(x) for x in K["not"]}
-    for k, d in enumerate(nodes):
-        ws = norm(d.get("key") or d["name"]).split() if d["kind"] == "concept" else []
-        if len(ws) < 2 or " ".join(ws) in no:
-            continue
-        for cut in range(1, len(ws)):
-            h = " ".join(ws[cut:])
-            if h in heads and h in idea and idea[h] != k and nodes[idea[h]]["n"] >= d["n"] / 2:
-                j = idea[h]
-                why = min(has[k], key=lambda i: (has[k][i], i not in has[j], i))
-                out.append({"a": k, "b": j, "kind": "kind-of", "w": 1, "n": len(set(has[k]) & set(has[j])), "why": why})
-                break
     return out, dict(how)
 
 

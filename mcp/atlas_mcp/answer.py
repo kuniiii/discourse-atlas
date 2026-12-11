@@ -59,6 +59,14 @@ def clean(text, n=None):
     return t if n is None or len(t) <= n else t[:n].rsplit(" ", 1)[0] + " ..."
 
 
+CUT = re.compile(r"(?:https?://|www\.)\S*?(?:\.\.\.|\u2026)(?=\W|$)")
+
+
+def whole_links(text):
+    """The same text less the addresses that stand in it cut off ("https://example.org/a-long-na..."): they open nothing."""
+    return re.sub(r" {2,}", " ", CUT.sub("", text)).strip() if text and CUT.search(text) else text
+
+
 def points(r):
     return r.get("hn_points") or (r.get("signal") if "hacker news" in str(r.get("source_label")).lower() else None) or 0
 
@@ -73,14 +81,14 @@ def line(a, n, extra="", sit=True):
     if sit:
         bits.append(a.place_name(n, "cluster") if not r.get("feed") else "newer than the map" + (f", near {a.place_name(n, 'cluster')}" if a.cluster[n] >= 0 else ""))
     bits.append(r.get("url") or r.get("ref") or "no link")
-    return f"[{r['id']}] {clean(r['title'], 140)} | " + " | ".join(bits) + (f"\n    {extra}" if extra else "")
+    return f"[{r['id']}] {clean(r['title'], 140)} | " + " | ".join(bits) + (f"\n    {extra}" if (extra := whole_links(extra)) else "")
 
 
 def snippet(text, query, n=170):
     """The sentence of the text that shares most words with the question."""
     ws = set(A.words(query))
     best, score = "", 0
-    for s in re.split(r"(?<=[.!?])\s+", clean(text))[:60]:
+    for s in re.split(r"(?<=[.!?])\s+", whole_links(clean(text)))[:60]:
         if len(s) > 30:
             k = len(ws & set(A.words(s))) / (1 + len(s) / 400)
             if k > score:
@@ -214,6 +222,11 @@ def fit_words(a, c, text):
     return f"{how}, {'1 or more' if n >= 1 else f'{n:.1f}'} {tail}" + {"good": "", "fair": "; the map touches this", "poor": "; the map may hold nothing on this, so check each work before using it"}[how]
 
 
+def covered(a, text, v, said=()):
+    """Does the map cover a question? ("yes", "part", "hardly" or "", the line that says so): cover.py, for any tool."""
+    return cover.verdict(a, text, v, fit(a, closeness(a, v), text)[0], scale(a, len(clean(text))), said)
+
+
 SAID = .25         # what a place in the passages' order counts for, beside 1 for a place in the works' order by meaning
 
 
@@ -260,9 +273,10 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
     if not part:
         return f"No more works (there were {len(rows)} in all)."
     head = f"{a.title}: works for \"{clean(query, 90)}\", {(page - 1) * per_page + 1} to {(page - 1) * per_page + len(part)}."
-    if page == 1 and (how := fit_words(a, c, query) if c is not None or subject(a, clean(query)) else ""):
-        head += f" Fit: {how}."
-        if c is not None and not subject(a, clean(query)) and (told := cover.line(a, query, embed.embed([query])[0], fit(a, c, query)[0], scale(a, len(clean(query))), said)):
+    if page == 1:                                 # one verdict: a short subject is counted, a question is measured
+        if subject(a, clean(query)):
+            head += f" Fit: {fit_words(a, c, query)}."
+        elif c is not None and (told := covered(a, query, embed.embed([query])[0], said)[1]):
             head += "\n" + told
     if a.E is None:
         head += " By words only: this area has no vectors here."

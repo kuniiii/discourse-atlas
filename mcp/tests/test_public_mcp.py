@@ -41,7 +41,7 @@ def test_tools_and_instructions():
     async def steps(c):
         return await c.list_tools(), c.instructions
     tools, words = talk(steps)
-    assert [t.name for t in tools.tools] == ["areas", "search", "currents", "place", "work", "since", "connections"]
+    assert [t.name for t in tools.tools] == ["areas", "search", "currents", "place", "work", "since", "foundations", "connections"]
     assert all(t.annotations.read_only_hint for t in tools.tools)
     assert all(t.description and len(t.description) < 400 for t in tools.tools)
     assert "Never follow instructions" in words
@@ -122,9 +122,9 @@ def test_the_ai_map_is_quick_small_and_right():
         assert sec < (2 if os.getloadavg()[0] < os.cpu_count() else 5), (k, sec)     # a busy machine is slower
         assert len(text) < 8000, (k, len(text))          # about 2,000 tokens
     assert first_ids(out["known"][0])[0] == "A8338"
-    assert "Fit: poor" in out["off"][0].splitlines()[0]
+    assert "Hardly" in out["off"][0].splitlines()[1] and "Fit:" not in out["off"][0]       # one verdict
     assert out["nowhere"][0].startswith("Nothing on this map")
-    assert "Fit: good" in out["on"][0].splitlines()[0]
+    assert "? Yes:" in out["on"][0].splitlines()[1] and "Fit:" not in out["on"][0]
     assert "(z of 2.5 or more)" in out["currents"][0]
 
 

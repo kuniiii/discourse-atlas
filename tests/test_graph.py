@@ -35,6 +35,12 @@ def names(text):
     ("ReAct agents", {"ReAct prompting"}), ("a React app", {"React"}),
     ("ICE agents raid a warehouse", {"ICE"}), ("ICE cars are cheaper than EVs", set()),
     ("see https://openai.com/blog", set()),
+    ("Meta Segment Anything Model 3", {"Meta", "SAM"}), ("A Tesla Model 3 in Utah", {"Model 3"}),
+    ("Stochastic Convex Optimization", set()), ("An Affinity Tree for Public Discourse", set()), ("Perplexity and Intelligence of a language model", set()),
+    ("Kimi Linear attention", {"Kimi"}), ("It reads Slack and Linear", {"Slack", "Linear app"}), ("Poetry Therapy", set()), ("Unstructured Data", set()),
+    ("ChatGPT, Perplexity and Gemini", {"ChatGPT", "Perplexity", "Gemini"}), ("Johns Hopkins and Princeton University", {"Johns Hopkins", "Princeton"}),
+    ("Eleven Labs and ElevenLabs", {"ElevenLabs"}), ("Mistral AI's models and Mistral's model", {"Mistral AI"}), ("Google Antigravity", {"Antigravity"}),
+    ("DeepSeek R1 and R1 from DeepSeek", {"DeepSeek-R1", "DeepSeek"}), ("Apple Silicon in the EU", {"Apple Silicon", "European Union"}),
 ])
 def test_names(text, want):
     assert names(text) == want
@@ -124,6 +130,73 @@ def test_every_typed_edge_has_a_work_that_says_it(tmp_path):
     assert all(e.get("why") for e in g["edges"] if e["kind"] != "together")
 
 
+def test_only_the_list_says_what_kind_a_thing_is(tmp_path):
+    items = small(tmp_path)
+    p = json.loads((tmp_path / "phrases.json").read_text())
+    p["phrases"][2]["type"] = "product"               # an older review's word for "gardens"
+    (tmp_path / "phrases.json").write_text(json.dumps(p))
+    g = graph.build(items, str(tmp_path))
+    assert {n["name"]: n["kind"] for n in g["nodes"]}["gardens"] == "concept"
+
+
+def test_a_name_that_is_a_word_counts_where_its_capital_means_it(tmp_path):
+    items = small(tmp_path)
+    for k in range(20, 32):
+        items[k]["text"] += f" We join the public discourse on forum software {k}."
+    for k in (20, 21, 22):
+        items[k]["title"] = "How Public Discourse Shapes Forum Software"
+    for k in (24, 25, 26):
+        items[k]["text"] += f" We moved our forum software to Discourse in year {k}, a pleasant change."
+    g = graph.build(items, str(tmp_path))
+    thing = next(k for k, n in enumerate(g["nodes"]) if n["id"] == "e:discourse")
+    assert sorted(i for i, v in g["mentions"].items() if thing in v) == ["a:24", "a:25", "a:26"]
+    assert graph.in_a_sentence("Notes in Figma, Notion and Obsidian", 16, "Notion")
+    assert not graph.in_a_sentence("Notion is a word", 0, "Notion")
+
+
+def test_one_thing_is_one_node(tmp_path):
+    items = small(tmp_path)
+    ip = json.loads((tmp_path / "item_phrases.json").read_text())
+    p = json.loads((tmp_path / "phrases.json").read_text())
+    for key, display, text, rows in (("rlhf", "rlhf", "We train it with RLHF and it works.", range(10)), ("app store", "app store", "It is in the App Store.", range(10, 20)),
+                                     ("scratch", "scratch", "It was written from scratch.", range(20, 30)), ("dpo", "DPO", "We prefer DPO for alignment.", range(40, 50))):
+        p["phrases"].append({"key": key, "display": display, "type": "topic", "keep": True, "df": 10})
+        for k in rows:
+            items[k]["text"] += f" {text[:-1]} {chr(97 + k // 26)}{chr(97 + k % 26)}."          # no sentence twice: that would be a footer
+            ip[f"a:{k}"].append(key)
+    for k in (50, 51, 52):
+        items[k]["text"] += f" We teach children block-based programs in Scratch at school {k}."
+        ip[f"a:{k}"] += ["direct preference optimization"]
+        items[k]["text"] += f" It uses direct preference optimization for alignment {k}."
+    p["phrases"].append({"key": "direct preference optimization", "display": "direct preference optimization", "type": "topic", "keep": True, "df": 3})
+    (tmp_path / "phrases.json").write_text(json.dumps(p))
+    (tmp_path / "item_phrases.json").write_text(json.dumps(ip))
+    g = graph.build(items, str(tmp_path))
+    by = {n["name"]: n for n in g["nodes"]}
+    assert {"RLHF", "App Store", "DPO"} <= set(by) and not {"rlhf", "app store", "direct preference optimization"} & set(by)
+    assert by["RLHF"]["key"] == "rlhf" and by["App Store"]["key"] == "app store"      # the phrase's place on the map
+    assert by["DPO"]["key"] == "dpo" and by["DPO"]["n"] == 13
+    assert by["scratch"]["kind"] == "concept" and by["Scratch (tool)"]["kind"] == "tool"       # two things of one name can be told apart
+    assert "Scratch" in by["Scratch (tool)"]["also"]
+
+
+def test_the_last_word_of_a_phrase_is_no_edge_and_a_count_is_the_works_that_hold_both(tmp_path):
+    items = small(tmp_path)
+    g = graph.build(items, str(tmp_path))
+    name = lambda k: g["nodes"][k]["name"]
+    assert not [e for e in g["edges"] if e["kind"] == "kind-of" and {name(e["a"]), name(e["b"])} == {"notes", "linked notes"}]
+    for e in g["edges"]:
+        if e["kind"] == "together":
+            assert e["n"] == sum(e["a"] in v and e["b"] in v for v in g["mentions"].values())
+
+
+def test_a_hashed_phrase_is_no_idea(tmp_path):
+    items = small(tmp_path)
+    (tmp_path / "phrases.json").write_text(json.dumps({"phrases": [{"key": "garden", "display": "damn", "type": "topic", "keep": True, "df": 40}]}))
+    assert "damn" not in {n["name"] for n in graph.build(items, str(tmp_path))["nodes"]}
+    assert all(len(h) == 12 and set(h) <= set("0123456789abcdef") for h in graph.kinds_file()["not ideas, hashed"])       # spelt out nowhere
+
+
 def test_spellings_of_one_idea():
     ph = [{"key": k, "df": n} for k, n in (("fine tuning", 9), ("finetuning", 3), ("visualization", 8), ("visualisation", 2), ("llm", 50), ("large language model", 20))]
     T = {str(k): ("", "We study Large Language Models (LLMs) here.", "", "", "") for k in range(6)}
@@ -195,6 +268,10 @@ def test_a_built_graph(path):
     assert len({tuple(e[:2]) for e in g["refs"]}) == len(g["refs"])
     assert {e["kind"] for e in g["edges"]} <= {"together", "made-by", "part-of", "version-of", "kind-of"}
     assert all(e.get("why") in ids for e in g["edges"] if e["kind"] != "together")
+    things = graph_names.load()[0]
+    assert all(n["id"] in things for n in g["nodes"] if n["kind"] != "concept")          # only the list says what is a company or a tool
+    names = [n["name"].lower() for n in g["nodes"]]
+    assert len(set(names)) == len(names)
 
 
 @pytest.mark.skipif(len(BUILT) < 4, reason="the maps are not on this machine")

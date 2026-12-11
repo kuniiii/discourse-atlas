@@ -17,5 +17,6 @@ def test_the_line_says_when_not_to_rely_on_the_map():
     assert all("? Yes:" in head[q] for q in COVERED), head
     assert all("? Hardly:" in head[q] and "look elsewhere" in head[q] for q in NOT), head
     assert all("? In part:" in head[q] for q in PART), head
-    assert "\"tram\"" in head[PART[0]]
+    assert "so look elsewhere for that" in head[PART[0]]        # for the trams and their timetables
+    assert all("no work comes" not in head[q] for q in PART), head        # "in part" and "none" are two verdicts
     assert head["sensemaking"] == ""                # a subject of a word or two is counted in the first line already

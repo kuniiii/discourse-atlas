@@ -51,12 +51,18 @@ def foundations(question, area=None, page=1, per_page=SHOW):
         raise Q.Ask(f"The map {a.name} has no reference lists, so it cannot say what its papers build on. The default map (leave `area` out) does.")
     if not question or len(question.split()) < 2:
         raise Q.Ask("Ask with a sentence or a paragraph: what the work is about. The more it says, the better this works.")
-    top = ranked(a, embed.embed([question])[0])
+    v = embed.embed([question])[0]
+    level, told = Q.covered(a, question, v)
+    if level == "hardly":
+        return f"{told}\nNo list: the papers nearest this question are about something else, and so is what they cite."
+    top = ranked(a, v)
     part = top[(page - 1) * per_page:page * per_page]
     if not part:
         raise Q.Ask("Nothing more." if top else "No two of the papers nearest this question cite the same work.")
     out = [f"What the {NEAREST} papers of {a.title} nearest this question build on, by their own reference lists: {(page - 1) * per_page + 1} to {(page - 1) * per_page + len(part)} of {len(top)}. "
            "First the works that many of them cite and papers on other subjects do not. Candidates: choose by their titles; some belong to a neighbouring subject."]
+    if told and page == 1:
+        out.insert(0, told)
     for w, n in part:
         t, year, url, mine = d["works"][w]
         out.append(f"- {Q.clean(t, 150)} ({year or 'no year'}) | {n} of {NEAREST} cite it | {url}" + (f" | on the map [{mine}]" if mine else ""))
