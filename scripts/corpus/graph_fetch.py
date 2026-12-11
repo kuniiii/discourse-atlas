@@ -87,6 +87,34 @@ def openalex(polite, items, out):
     print(f"openalex: {n} of {len(dois)} papers known, {refs} references", flush=True)
 
 
+def openalex_titles(polite, items, out):
+    """The same for papers known by their title alone (a conference's list): 20 titles a call, and only a work whose title is
+    the paper's own is kept."""
+    key, f = os.environ.get("OPENALEX_API_KEY"), os.path.expanduser("~/.config/openalex/env")
+    if not key and os.path.exists(f):
+        key = dict(l.strip().split("=", 1) for l in open(f) if "=" in l).get("OPENALEX_API_KEY")
+    rows = sorted((title_key(r["title"]), r["title"]) for r in items if r["lens"] in ("research", "papers") and not paper_ids(r) and len(title_key(r["title"])) >= 24)
+    if not key or not rows:
+        return
+    n = refs = 0
+    for k in range(0, len(rows), 20):
+        part = rows[k:k + 20]
+        f = os.path.join(out, "openalex-t" + hashlib.sha256("\n".join(x for x, _ in part).encode()).hexdigest()[:12] + ".json.gz")
+        if not os.path.exists(f):
+            ask = "|".join('"' + re.sub(r"[^\w\s-]", " ", t).strip() + '"' for _, t in part)
+            url = "https://api.openalex.org/works?per-page=100&select=id,doi,title,ids,referenced_works&filter=title.search:" + urllib.parse.quote(ask, safe='|"')
+            want = {x for x, _ in part}
+            got = [w for w in json.loads(polite.get(url, AGENT, headers={"Authorization": "Bearer " + key}))["results"] if title_key(w.get("title") or "") in want]
+            with gzip.open(f + ".part", "wt") as g:
+                json.dump(got, g)
+            os.replace(f + ".part", f)
+        got = json.load(gzip.open(f))
+        n, refs = n + len({title_key(w["title"]) for w in got}), refs + sum(len(x.get("referenced_works") or []) for x in got)
+        if k % 1000 == 0:
+            print(f"  openalex, by title, {k + len(part)} of {len(rows)}: {n} known, {refs} references", flush=True)
+    print(f"openalex: {n} of {len(rows)} papers known by title, {refs} references", flush=True)
+
+
 def cited(polite, out, least=3):
     """What the works are that `least` or more of the map's papers cite (title, year, address; no authors): after openalex."""
     import collections, glob
@@ -130,6 +158,7 @@ def main():
         crossref(polite, items, a.out)
     if a.only in (None, "openalex"):
         openalex(polite, items, a.out)
+        openalex_titles(polite, items, a.out)
     if a.only == "cited":
         cited(polite, a.out)
     if a.only in ("crossref", "openalex", "cited"):
