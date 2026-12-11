@@ -376,6 +376,9 @@ def facts(work, raw):
     dim = np.load(os.path.join(work, meta["space"]), mmap_mode="r").shape[1]
     put("dim", n(dim), "corpus/work/" + meta["space"] + " shape")
     put("talk_abs", n(em["talk_abstracts_used"]), "corpus/work/" + meta["space"][:-4] + ".json emb_meta.talk_abstracts_used")
+    tx = json.load(open(os.path.join(ROOT, "method", "data", "transcripts.json")))
+    put("tx_changed", n(tx["changed"]), "method/data/transcripts.json changed")
+    put("tx_moved", n(tx["moved"]), "method/data/transcripts.json moved")
     assert em["hn_mode"] == "self+link+comments", "the page says HN text is the post, the linked page and top comments"
     # works that went into the text model with a title (for a YC company, its name and one-liner) and nothing more.
     # The story texts are not in every checkout, and are not needed: the space file says every story had text

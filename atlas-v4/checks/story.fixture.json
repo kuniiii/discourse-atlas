@@ -1,14 +1,14 @@
 {
- "data": "00d9e478753f",
- "made": "atlas.v1.json of 5 Dec 2026 on the launch branch (names-fit plus the podcasts data: How I AI out, 465 episodes); counts read from the page on 5 Dec 2026; 9 Dec 2026: the AI Engineer NYC 2026 talks moved to October 2026, so the six-month lens counts were read from the page again",
+ "data": "082e970ccddd",
+ "made": "atlas.v1.json of 5 Dec 2026 on the launch branch (names-fit plus the podcasts data: How I AI out, 465 episodes); counts read from the page on 5 Dec 2026; 9 Dec 2026: the AI Engineer NYC 2026 talks moved to October 2026, so the six-month lens counts were read from the page again; 11 Dec 2026: 74 talks and episodes moved by their transcripts, read from the page again",
  "whole": 16338,
- "region": 1343,
+ "region": 1342,
  "narrow": 288,
  "title": "“designers” in Design, creativity…",
- "box": 179,
- "boxAlone": 338,
+ "box": 180,
+ "boxAlone": 339,
  "lens": [
-  469,
+  468,
   159,
   98
  ],

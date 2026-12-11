@@ -543,8 +543,8 @@ window.atlasSelfTest = async function () {
       const p0 = ECHOES[0], f0 = st.focus.where, mk = whereMask(f0);
       ok('a pair’s pin frames both works on the map (a box around the two)', f0 && f0.k === 'b' && mk[p0.i] && mk[p0.j], f0 && f0.B);
       { const cw = calloutWorks(st.focus); ok('a pair’s box names its two works first on the map, ahead of the box’s picks', cw[0] === CA.workOf(M, p0.i) && cw[1] === CA.workOf(M, p0.j), cw.slice(0, 3)); }
-      window.atlasDo.back(); await frame2(); }
-    st.entry = 'a'; stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); await frame2();   // the start is the whole map's: zoomed in, the Focus tab tells the view
+      window.atlasDo.back(); await histWait(); }
+    st.entry = 'a'; stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); await histWait();   // the start is the whole map's: zoomed in, the Focus tab tells the view
     const fs = [...document.querySelectorAll('#entry .finding')], links = [...document.querySelectorAll('#entry a.item-title')];
     ok('the start a (#entry=a): three findings, each with three place links and its top pick’s link, no “Mixed:” place', fs.length === 3 && fs.every((d) => d.querySelectorAll('.placelink').length === 3 && d.querySelectorAll('a.item-title').length === 1) && links.every((a) => /^https?:/.test(a.href)) && ![...document.querySelectorAll('#entry .placelink')].some((b) => /^Mixed/.test(b.textContent)), fs.map((d) => d.dataset.finding));
     { // nothing open, zoomed in: the Focus tab tells the view and follows the map once it rests (9 Dec 2026)
@@ -554,13 +554,13 @@ window.atlasSelfTest = async function () {
       const n1 = $('fx-count') && $('fx-count').textContent, all = $('scroll').textContent;
       ok('nothing open and zoomed in: the Focus tab says the view (In view, the place at the middle, its places each with a work) and follows the map once it rests; nothing in it is ranked by views, citations or points', k0 === 'In view' && !!t0 && rows > 0 && !!n1 && n0 !== n1 && !/most viewed|cited or upvoted/.test(all), [k0, t0, rows, n0, n1]);
       stopFly(); st.view = homeView(st.view.W, st.view.H); draw(); await frame2(); renderPanel(); }
-    const pl = document.querySelector('#entry .placelink'), key = pl.dataset.place; pl.click(); await frame2();
+    const pl = document.querySelector('#entry .placelink'), key = pl.dataset.place; writeHash(); await histWait(); pl.click(); await frame2();
     const P = picksOf(st.focus), rows = [...document.querySelectorAll('#fx-picks-list .pick')], sec = $('fx-picks'), head = $('fx-head');
     ok('a place link opens the place: its picks come first, 3 to 5 with a reason each, as picks.v1.json has them, and the long list waits behind one button', focusKey(st.focus) === key[0] + key.slice(2) + '|' && rows.length >= 3 && rows.length <= 5 && rows.every((li, k) => li.querySelector('.pick-why').textContent === PK.places[key].picks[k].reason && li.dataset.id === PK.places[key].picks[k].id) && head.nextElementSibling === sec && !!$('fx-all') && !$('fx-items'), [key, rows.length]);
     $('fx-all').click(); await frame2();
     ok('“All N works” opens the long list', !!$('fx-items') && $('fx-items').children.length === 8);
-    const kA = focusKey(st.focus); window.atlasDo.back(); await histWait(); const backOk = isEmpty(st.focus) && !!$('entry'); goHist(1); await histWait();
-    ok('Back from a place returns to the start; Forward to the place', backOk && focusKey(st.focus) === kA, [backOk, focusKey(st.focus)]);
+    const kA = focusKey(st.focus); window.atlasDo.back(); await histWait(); const backOk = isEmpty(st.focus) && !!$("entry"), bk = [location.hash, st.entry, st.tab, st.view.k]; goHist(1); await histWait();
+    ok('Back from a place returns to the start; Forward to the place', backOk && focusKey(st.focus) === kA, [backOk, focusKey(st.focus), bk]);
     // live picks for a set that is not a place: a box, the same rule; still after the window moves
     commit({ where: { k: 'b', B: [0.44, 0.44, 0.56, 0.56], how: 'drawn' }, what: null }, {}); await frame2();
     const b1 = [...document.querySelectorAll('#fx-picks-list .pick')].map((li) => li.dataset.id).join();
@@ -576,7 +576,7 @@ window.atlasSelfTest = async function () {
       setTab('about', true); renderPanel(); await frame2();
       const door = document.querySelector('#entry[data-entry="start"] .placelink'); let r = ['no place link on the start'];
       if (door) {
-        door.click(); await frame2(); await histWait(); const k1 = focusKey(st.focus), t1 = st.tab;
+        await histWait(); door.click(); await frame2(); await histWait(); const k1 = focusKey(st.focus), t1 = st.tab;
         goHist(-1); await histWait(); const t2 = st.tab, e2 = $('entry') ? $('entry').dataset.entry : '', none2 = isEmpty(st.focus);
         goHist(1); await histWait(); const t3 = st.tab, k3 = focusKey(st.focus);
         goHist(-1); await histWait(); r = [k1, t1, t2, e2, none2, t3, k3];
