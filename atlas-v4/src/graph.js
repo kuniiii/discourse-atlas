@@ -25,7 +25,7 @@ function graphReady() {
 /* something was picked: fetch the graph if this map has one, then show what it adds */
 function graphWant() {
   if (!BUILD.graph || GX) return;
-  graphReady().then((g) => { if (!g) return; if (!isEmpty(st.focus) || st.picked >= 0 || st.peek >= 0) { renderPanel(true); renderPin(true); pinRoom(); if (st.picked >= 0) dotClear(st.picked); redraw(); } });
+  graphReady().then((g) => { if (!g) return; if (!isEmpty(st.focus) || st.picked >= 0 || st.peek >= 0) { renderPanel(true); if (!phone()) { renderPin(true); pinRoom(); } /* on a phone the open card keeps its height */ if (st.picked >= 0) dotClear(st.picked); redraw(); } });
 }
 function graphLoad(g) {
   const H = g.nodes, n = H.id.length, works = Array.from({ length: n }, () => []), adj = Array.from({ length: n }, () => new Map()), refs = new Map();
@@ -150,8 +150,8 @@ function refGroups(i) {
 const refRow = (o) => E('li', null, E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(o), 110), title: 'Show it on the map', onclick: () => goWork(o) }), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));
 /* the pinned card's part: its links, closed until asked for, and the names */
 function cardGraph(i) {
-  if (!GX) return null;
-  const G = refGroups(i), chips = namesChips(i, GRAPH.names);
+  if (!GX || (phone() && innerHeight < 700)) return null;   // nor has a small phone's card room for the rest
+  const G = refGroups(i), chips = phone() ? null : namesChips(i, GRAPH.names);   // a phone's card has no room for the names
   if (!G.length && !chips) return null;
   let rows = null;
   if (G.length) {
@@ -209,7 +209,7 @@ function gxLines(v, ops, drawn) {
   const inked = (e) => (e.node != null && GX.nodes[e.node].t >= 0 && word(GX.nodes[e.node].t) ? 0 : 1);   // the words the map shows first: no name is set where one stands
   for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b))) {
     const x = VX(v, e.x), y = VY(v, e.y), d = Math.hypot(x - fx, y - fy); if (d < 18) continue;
-    const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3], o = { ...e, sx: x, sy: y, ux, uy, on, show: false };
+    const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3] && !(st.chipBoxes || []).some((q) => meets([x - 10, y - 10, x + 10, y + 10], q, 2)), o = { ...e, sx: x, sy: y, ux, uy, on, show: false };
     let t1 = d;
     if (on && e.node != null) {
       const nd = GX.nodes[e.node], L = nd.t >= 0 ? word(nd.t) : null, whole = L && L.box.x >= open[0] - 8 && L.box.x + L.box.w <= open[2] + 8 && L.box.y >= open[1] - 4 && L.box.y + L.box.h <= open[3] + 6;
@@ -243,7 +243,7 @@ function gxLines(v, ops, drawn) {
 function gxNames(v, ops, drawn) {
   const X = st.gx; if (!X) return;
   if (X.name) ops.push({ t: 's', S: X.name.S, x: X.name.x, y: X.name.y, a: 1, col: INK });
-  const r = Math.max(2.2, dotRad(v.k) + 0.9), busy = (st.titles || []).map((q) => [q.box.x, q.box.y, q.box.x + q.box.w, q.box.y + q.box.h]).concat(X.ends.filter((o) => o.box).map((o) => o.box));
+  const r = Math.max(2.2, dotRad(v.k) + 0.9), busy = (st.titles || []).map((q) => [q.box.x, q.box.y, q.box.x + q.box.w, q.box.y + q.box.h]).concat(X.ends.filter((o) => o.box).map((o) => o.box), st.chipBoxes || []);
   for (const o of X.ends) {
     if (o.word) inkWord(o.word, ops, 0);
     else if (o.show) { if (o.dot) ops.push({ t: 'c', x: o.sx, y: o.sy, r: 2, fill: inkA(0.9) }); ops.push({ t: 's', S: o.S, x: o.cx, y: o.cy, a: 1, col: INK }); }
@@ -266,6 +266,7 @@ function gxNames(v, ops, drawn) {
 /* a name at a far end under the pointer, before what lies under it (a finger's box is at least 40 px each way) */
 function gxHit(px, py, touch) {
   let best = null, bd = 1e9;
+  if (st.picked >= 0) { const w = CA.workOf(M, st.picked); if (Math.hypot(px - VX(st.view, M.X[w]), py - VY(st.view, M.Y[w])) < 12) return null; }   // the pinned dot's own
   for (const o of st.gx ? st.gx.ends : []) {
     if (!o.box) continue;
     const [x0, y0, x1, y1] = o.box, ex = touch ? Math.max(0, (40 - x1 + x0) / 2) : 0, ey = touch ? Math.max(0, (40 - y1 + y0) / 2) : 0;

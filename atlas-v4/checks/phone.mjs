@@ -643,7 +643,7 @@ await P.close().catch(() => {}); P = await phoneTab();   // a fresh tab for the 
       && !q2.picked && !q2.card && q2.sheet === q1.sheet && q2.focus === q0.focus && kinds(q2) === kinds(q0) && rowOk(q2, w)
       && (q2.zoomOn ? q2.zoom[1] >= q2.row[3] + 4 && q2.zoom[3] <= q2.panel[1] : over(q2, 0) < 1);
     r.says = (q1.sheet === 1 ? 'the sheet stays at half' : 'the sheet goes down to its lowest stop') + ' (the card ' + r.cardH + ' px tall, ' + r.room + ' px of room at half), the buttons ' + (q1.zoomOn ? 'stand over the card' : 'give way to the card') + ' and ' + (q2.zoomOn ? 'are there' : 'stay away') + ' after its X';
-    r.brief = { size: r.size, how, lines: r.lines, cardH: r.cardH, room: r.room, before: [q0.sheet, q0.row, q0.zoomOn], pinned: [q1.sheet, q1.card, q1.zoomOn, q1.zoom, q1.panel[1]], unpinned: [q2.sheet, q2.zoomOn, q2.zoom, q2.focus, kinds(q2)] };
+    r.brief = { size: r.size, how, lines: r.lines, cardH: r.cardH, room: r.room, before: [q0.sheet, q0.row, q0.zoomOn], pinned: [q1.sheet, q1.card, q1.zoomOn, q1.zoom, q1.panel[1]], unpinned: [q2.sheet, q2.zoomOn, q2.zoom, q2.focus, kinds(q2)], rows: [q0, q1, q2].map((q) => [rowOk(q, w), q.under, q.chips]) };
     R.push(r); return r; };
   const a = await pinAt(390, 844, '#pl=c3a');
   ok('a work pinned in a place from the half stop at 390 x 844, one line of chips: the sheet stays at half and the card stands whole between the place’s chip and the sheet; the Lens, Fit and time buttons, which have no room over the card, give way while the work is pinned; the card’s own X unpins it, the buttons are back, the sheet is still at half, the place and its chip untouched',
