@@ -137,7 +137,8 @@ def nearest(a, query, v=None, mask=None, k=60):
     return [{"row": w, "cos": float(s[best[w]]), "id": P.ids[best[w]]} for w in out]
 
 
-SLOTS, NEAR = (2, 4), .4      # where the two nearest passages' works come at the latest (third and fifth), and how near
+SLOTS, NEAR = (2, 4, 5), .4   # where the two nearest passages' works come at the latest (third and fifth), then the nearest
+#                               thing said aloud (sixth) when neither of the two is a talk or an episode; and how near
 #                               a passage must be for that: the nearest passage to a question on an unrelated subject
 #                               has a cosine of .34 or less 19 times in 20, to a question about a passage .40 or more
 
@@ -145,8 +146,16 @@ SLOTS, NEAR = (2, 4), .4      # where the two nearest passages' works come at th
 CLOSE = .45                   # a passage this near says something about the question itself
 
 
+def lifted(a, hits):
+    """The two nearest passages, and the nearest one that was said aloud: a paper's passages outnumber a talk's five to one."""
+    two = hits[:2]
+    if any(a.items[h["row"]]["lens"] in ("talks", "podcasts") for h in two):
+        return two
+    return two + [h for h in hits[2:] if a.items[h["row"]]["lens"] in ("talks", "podcasts")][:1]
+
+
 def bring_up(rows, hits):
-    """The works with the passages nearest the question are among the first five: what was said in the middle of a talk
+    """The works with the passages nearest the question are among the first six: what was said in the middle of a talk
     is often in no title or abstract, so the order by those alone would never show it."""
     rows = list(rows)
     for slot, h in zip(SLOTS, hits):

@@ -80,10 +80,12 @@ Search as a whole (`research/full-text/test_search.py`; first 8 answers):
 | | the 41 questions: that talk in the first 8 | 200 titles as questions: the work first | in the first 8 | 30 plain topics: the first 8 are |
 | --- | ---: | ---: | ---: | --- |
 | search without passages | 2% | 90% | 93.5% | 57% research, 22% news, 13% talks |
-| search now | **68%** | 90% | 94.5% | 51% research, 18% news, 22% talks |
+| search with the talks' passages | 68% | 90% | 94.5% | 51% research, 18% news, 22% talks |
+| search now, the papers' passages in too | **63%** | 90% | 94.0% | 55% research, 23% news, 15% talks |
 
-Passages are weighed lightly in the order itself (more, and a work whose title was typed stops coming first: 76% at full
-weight), and the works of the two nearest are then put third and fifth at the latest, when they are near at all.
+Passages do not weigh in the order itself (at any weight a work whose title was typed stops coming first: 71% at full
+weight). The works of the two nearest are put third and fifth at the latest, when they are near at all, and the nearest
+talk or episode sixth when neither of the two is one: a paper's passages outnumber a talk's.
 
 ## On the frozen maps
 

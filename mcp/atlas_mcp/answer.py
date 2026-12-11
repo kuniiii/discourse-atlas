@@ -227,7 +227,7 @@ def covered(a, text, v, said=()):
     return cover.verdict(a, text, v, fit(a, closeness(a, v), text)[0], scale(a, len(clean(text))), said)
 
 
-SAID = .25         # what a place in the passages' order counts for, beside 1 for a place in the works' order by meaning
+SAID = 0           # what a place in the passages' order counts for, beside 1 for a place in the works' order by meaning
 
 
 def ranked(a, query, mask, said=()):
@@ -266,7 +266,7 @@ def search(query, area=None, since=None, until=None, source=None, side=None, pag
         raise Ask(f"No works in {a.title} match those filters. It covers {span(a)}; sources: {', '.join(a.series)}.")
     said = T.nearest(a, query, mask=mask) if a.E is not None else []
     rows, c = ranked(a, query, mask, said)
-    rows = T.bring_up(rows, said)
+    rows = T.bring_up(rows, T.lifted(a, said))
     at = {h["row"]: h for h in said}
     page, per_page = max(1, int(page)), min(25, max(1, int(per_page)))
     part = rows[(page - 1) * per_page: page * per_page]

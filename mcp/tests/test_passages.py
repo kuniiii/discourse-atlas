@@ -67,6 +67,14 @@ def test_changed_texts_are_read_again(area, tmp_path):
 
 def test_the_nearest_passages_works_come_up_but_never_first():
     hits = [{"row": 9, "cos": .6}, {"row": 2, "cos": .5}, {"row": 7, "cos": .9}]
-    assert T.bring_up([1, 2, 3, 4, 5, 6, 7], hits) == [1, 2, 9, 3, 4, 5, 6, 7]          # 2 is there already, 7 is a third hit
+    assert T.bring_up([1, 2, 3, 4, 5, 6, 7], hits) == [1, 2, 9, 3, 4, 7, 5, 6]          # 2 is there already, 7 comes sixth
     assert T.bring_up([1, 2, 3, 9], [{"row": 9, "cos": .3}]) == [1, 2, 3, 9]            # not near enough
     assert T.bring_up([], [{"row": 9, "cos": .6}]) == [9]
+
+
+def test_a_talk_is_heard_beside_the_papers():
+    class a:
+        items = [{"lens": "research"}, {"lens": "research"}, {"lens": "talks"}]
+    hit = lambda n: {"row": n, "cos": .6}
+    assert T.lifted(a, [hit(0), hit(1), hit(2)]) == [hit(0), hit(1), hit(2)]      # two papers: the nearest talk comes too
+    assert T.lifted(a, [hit(2), hit(1), hit(0)]) == [hit(2), hit(1)]              # a talk is there already

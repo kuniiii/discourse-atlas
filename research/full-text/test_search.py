@@ -36,7 +36,7 @@ def main():
     for w, up in ((0, False), (.25, False), (.5, False), (1, False), (use, True)):
         Q.SAID = w
         got = [Q.ranked(a, t, every, said[t] if w else ())[0] for t, _ in asks]
-        got = [T.bring_up(r, said[t]) for r, (t, _) in zip(got, asks)] if up else got
+        got = [T.bring_up(r, T.lifted(a, said[t])) for r, (t, _) in zip(got, asks)] if up else got
         place = [(r.index(n) + 1 if n in r else 999) if n is not None else None for r, (_, n) in zip(got, asks)]
         p, t = np.array(place[:len(q)]), np.array(place[len(q):len(q) + 200])
         mix = collections.Counter(a.items[n]["lens"] for r in got[len(q) + 200:] for n in r[:8])
