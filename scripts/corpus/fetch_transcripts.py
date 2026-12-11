@@ -94,7 +94,8 @@ def words(t):
 
 def closed(url):
     host = urllib.parse.urlsplit(url).hostname or ""
-    return host.endswith("substack.com") or host in ("www.youtube.com", "youtube.com", "youtu.be", "x.com", "twitter.com")
+    return host.endswith("substack.com") or host in ("news.spencer.place", "newsletter.getprimitive.ai",   # Substack under another name
+                                               "www.youtube.com", "youtube.com", "youtu.be", "x.com", "twitter.com")
 
 
 def page_name(url):

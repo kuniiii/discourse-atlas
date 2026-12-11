@@ -423,9 +423,10 @@ class TestGraph(unittest.TestCase):
 
     def test_the_sample_of_the_contract(self):
         G = json.loads((HERE.parents[1] / "docs" / "graph.sample.json").read_text())
-        D = {"items": {"id": list(G["mentions"])}, "vocab": [[n["key"], n["name"]] for n in G["nodes"] if n.get("key")]}
+        ids = [*G["mentions"], *(x for r in G["refs"] for x in r[:2] if x not in G["mentions"])]
+        D = {"items": {"id": list(dict.fromkeys(ids))}, "vocab": [[n["key"], n["name"]] for n in G["nodes"] if n.get("key")]}
         g = self.m.compact(G, D, "hash")
-        self.assertEqual(len(g["r"]), 3)
+        self.assertEqual(len(g["r"]), len(G["refs"]))
         self.assertTrue(g["e"])
 
     def test_the_site_carries_it_under_a_hashed_name(self):
