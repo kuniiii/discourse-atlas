@@ -190,13 +190,13 @@ function refListed(p) {
 /* a row: the source in bold and the title on one line, the date in mono, the link's arrow (a phone: the title on up to two
    lines, then source and date, the arrow its own 44 px button). Pointing at it draws its line; a click keeps the line, a
    second lets go; Cmd-click (Ctrl-click off a Mac) or a middle click opens the link in a new tab. No row moves the pin or the map */
-function refRowEl(o, h) {
+function refRowEl(o, h, tall) {
   const url = hasUrl(o) ? urlOf(o) : '', src = D.sources[IT.s[o]] || '', day = fmt.day(M.DT[o]), tab = (how) => openWorkTab(o, how);
   const main = E('button', { type: 'button', class: 'rr-main', title: (touchy() ? 'Tap' : 'Click') + ' to keep its line on the map' + (url && !touchy() ? tabHint() : ''), 'aria-pressed': String(st.gxKeep === o),
     onclick: (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); tab(ON_MAC ? 'Cmd-click on a row' : 'Ctrl-click on a row'); return; } keepRow(o); },
     onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },   // no scroll mode for the middle button
     onauxclick: (e) => { if (e.button === 1) { e.preventDefault(); tab('middle click on a row'); } } },
-  phone() ? [E('span', { class: 'rr-t', text: titleOf(o) }), E('span', { class: 'rr-s', text: [src, day].filter(Boolean).join(', ') })]
+  tall || phone() ? [E('span', { class: 'rr-t', text: titleOf(o) }), E('span', { class: 'rr-s', text: [src, day].filter(Boolean).join(' · ') })]
     : [E('span', { class: 'rr-t' }, src ? [E('b', { text: src }), ' '] : null, titleOf(o)), E('span', { class: 'rr-d', text: day })]);
   return E('li', { class: 'rr' + (st.gxKeep === o ? ' is-kept' : ''), dataset: { o: String(o), id: M.ID[o] },
     onpointerenter: (e) => { if (e.pointerType === 'mouse') rowHot(o, h, e.currentTarget); }, onpointerleave: () => { if (st.gxRow === o) rowHot(-1); } },
@@ -275,9 +275,9 @@ function refsSection() {
   const G = refGroups(i); if (!G.length) return null;
   return E('section', { class: 'sec', id: 'fx-refs' }, E('p', { class: 'fx-kick', text: 'Links between works' }), E('h2', { class: 'fx-title refs-title', text: CA.clip(titleOf(i), 120) }),
     G.map((g) => { const [h, l] = g, n = Math.min(l.length, (st.open.refs && st.open.refs[h]) || REF_PAGE);
-      return [E('h3', { class: 'refs-h' }, refSay(g), l.length > 1 ? E('span', { class: 'mono sub', text: ' newest first' }) : null), E('ul', { class: 'rr-list' }, l.slice(0, n).map((o) => refRowEl(o, h))),
-        l.length > n ? E('button', { class: 'btn more', type: 'button', text: 'Show ' + int(Math.min(REF_PAGE, l.length - n)) + ' more of ' + int(l.length - n), onclick: () => { (st.open.refs = st.open.refs || {})[h] = n + REF_PAGE; renderPanel(true); } }) : null]; }),
-    E('p', {}, E('button', { type: 'button', class: 'linkish', text: 'Close this list', onclick: () => { st.refsOf = -1; renderPanel(); } })));
+      return [E('h3', { class: 'refs-h' }, refSay(g), l.length > 1 ? E('span', { class: 'mono sub', text: ' newest first' }) : null), E('ul', { class: 'rr-list' }, l.slice(0, n).map((o) => refRowEl(o, h, true))),
+        l.length > n ? E('button', { class: 'btn more', type: 'button', text: l.length - n <= REF_PAGE ? 'Show the last ' + int(l.length - n) : 'Show ' + int(REF_PAGE) + ' more of ' + int(l.length - n), onclick: () => { (st.open.refs = st.open.refs || {})[h] = n + REF_PAGE; renderPanel(true); } }) : null]; }),
+    E('p', { class: 'sub' }, E('button', { type: 'button', class: 'linkish', text: 'Close this list', onclick: () => { st.refsOf = -1; renderPanel(); } })));
 }
 /* of these works, the ones other works on the map cite most */
 function citedSection(works) {
@@ -370,7 +370,7 @@ function gxLines(v, ops, drawn) {
     if (t1 - t0 > 6) { ops.push({ t: 'l', x0: fx + ux * t0, y0: fy + uy * t0, x1: fx + ux * t1, y1: fy + uy * t1, hw: 0.5, col: inkA(hot(e) ? 1 : LINE_A) }); lines++; }
     ends.push(o);
   }
-  st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends, lines };
+  st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends, lines, obs };
 }
 /* the names at the far ends, over everything else the scene draws */
 function gxNames(v, ops, drawn) {
@@ -384,13 +384,12 @@ function gxNames(v, ops, drawn) {
       ops.push({ t: 'c', x: o.sx, y: o.sy, r: r + 3, sw: 1.25, stroke: inkA(0.9) });
       drawn.push({ kind: 'wt', id: o.i, gx: true, box: { x: o.sx - r - 4, y: o.sy - r - 4, w: 2 * r + 8, h: 2 * r + 8 } });
       if (!o.lit || st.titles.some((q) => q.i === o.i)) continue;
-      const head = titleHead(o.i), pw = titlePre(o.w), hw = pw + measure(head + ' ', 'markB'), mw = (t) => measure(t, 'mark'), lines = wrapLines(titleOf(o.i), phone() ? 150 : 190, 2, mw, hw).lines;
-      const w = Math.max(hw + mw(lines[0]), ...lines.slice(1).map(mw)) + 2, th = TITLE_H + (lines.length - 1) * TITLE_LH, lo = v.ins.l + 6, hi = v.W - v.ins.r - 6;
-      for (const [side, dy] of o.ux >= 0 ? [[1, 0], [1, th], [1, -th], [-1, th], [-1, -th]] : [[-1, 0], [-1, th], [-1, -th], [1, th], [1, -th]]) {
-        const x0 = side > 0 ? o.sx + r + 8 : o.sx - r - 8 - w, y0 = o.sy + dy, B = [x0 - 4, y0 - th / 2, x0 + w + 4, y0 + th / 2];
-        if (x0 < lo || x0 + w > hi || busy.some((q) => meets(B, q, 1))) continue;
-        busy.push(B); o.box = B; o.text = o.w + ' ' + head + ' ' + lines.join(' ');
-        ops.push({ t: 's', S: getSprite('tt|' + o.w + '|' + head + '|' + lines.join('\n'), () => rasterTitle(head, lines, o.w)), x: x0, y: y0, a: 1 });
+      const text = CA.clip(titleOf(o.i), phone() ? 22 : 30), S = gSignSprite(text, o.w), w = S.wc, hh = S.hc / 2, th = S.hc + 2, lo = v.ins.l + 6, hi = v.W - v.ins.r - 6;   // the same label as a work out of view: one look, and the map's own words stay apart from it
+      for (const [side, dy] of o.ux >= 0 ? [[1, 0], [1, th], [1, -th], [-1, 0], [-1, th], [-1, -th]] : [[-1, 0], [-1, th], [-1, -th], [1, 0], [1, th], [1, -th]]) {
+        const x0 = side > 0 ? o.sx + r + 6 : o.sx - r - 6 - w, y0 = o.sy + dy, B = [x0, y0 - hh, x0 + w, y0 + hh];
+        if (x0 < lo || x0 + w > hi || busy.some((q) => meets(B, q, 1)) || (X.obs || []).some((q) => meets(B, q, 2))) continue;   // not under the card, the panel or the time bar
+        busy.push(B); o.box = B; o.text = (o.w ? o.w + ' ' : '') + text;
+        ops.push({ t: 's', S, x: x0 + w / 2, y: y0, a: 1, col: INK });
         break;
       }
     }

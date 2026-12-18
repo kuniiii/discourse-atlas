@@ -156,17 +156,14 @@ function rasterTag(name, sub, into) {
   s.tw = w; s.th = h; return s;
 }
 /* a title in place: the source in bold and the title in up to two lines, on a paper plate (scene.js boxOf: w + 8 by
-   18, plus TITLE_LH a line more); anchored at the middle of its left edge. pre: a linked work's group word in mono
-   before it ("cited by", graph.js) */
-function rasterTitle(head, lines, pre) {
+   18, plus TITLE_LH a line more); anchored at the middle of its left edge */
+function rasterTitle(head, lines) {
   if (!Array.isArray(lines)) lines = [lines];
-  const xw = pre ? titlePre(pre) : 0, hw = xw + measure(head + ' ', 'markB'), w = Math.max(hw + measure(lines[0], 'mark'), ...lines.slice(1).map((t) => measure(t, 'mark'))) + 2, pw = w + 8, ph = TITLE_H + (lines.length - 1) * TITLE_LH;
+  const hw = measure(head + ' ', 'markB'), w = Math.max(hw + measure(lines[0], 'mark'), ...lines.slice(1).map((t) => measure(t, 'mark'))) + 2, pw = w + 8, ph = TITLE_H + (lines.length - 1) * TITLE_LH;
   const s = makeSprite(pw, ph, 4, ph / 2, 0, (c) => {
     c.globalAlpha = 0.92; c.fillStyle = COL.mapbg; c.fillRect(-4, -ph / 2, pw, ph); c.globalAlpha = 1;
     const y0 = -(lines.length - 1) * TITLE_LH / 2;
-    c.textAlign = 'left';
-    if (pre) { c.fillStyle = COL.ink2; c.font = PRE_FONT(); c.fillText(pre, 0, y0); }
-    c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(head + ' ', xw, y0); c.font = FONTS.mark;
+    c.textAlign = 'left'; c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(head + ' ', 0, y0); c.font = FONTS.mark;
     lines.forEach((t, n) => c.fillText(t, n ? 0 : hw, y0 + n * TITLE_LH));
   });
   s.tw = w; return s;

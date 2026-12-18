@@ -1227,11 +1227,11 @@ window.atlasSelfTest = async function () {
   // share links: a place's own page; a work by its stable key, there and back through the address
   { commit({ where: { k: 'c', id: ID_OF_VOICE(), how: 'find' }, what: null }, {}); await frame2();
     const u = placeUrl('c', ID_OF_VOICE()), btn = !!$('fx-copy');
-    const i = ID_INDEX.get('H11011'); pick(i); renderPin(true); const cardBtn = !!$('card-copy'); pick(-1);
+    const i = ID_INDEX.get('H11011'); pick(i); renderPin(true); const cardBtn = !$('card-copy'); pick(-1);   // the card has no Copy link: the address bar carries the work's link
     let wu = '', back = false;
     try { wu = await workUrl(i); applyHash(wu.slice(wu.indexOf('#'))); for (let k = 0; k < 40 && st.picked !== i; k++) await wait(50); back = st.picked === i; } catch (e) { wu = String(e); }
     pick(-1); stopFly(); st.view = homeView(st.view.W, st.view.H); commit({ where: null, what: null }, {}); draw();
-    okFx('share: a place copies its page (/p/voice-agents-speech-and-audio/), a work its key (#it=hn:46886735), and that link opens the work with its card', btn && cardBtn && /\/p\/voice-agents-speech-and-audio\/$/.test(u) && /#it=hn:46886735$/.test(wu) && back, [u, wu, back]); }
+    okFx('share: a place copies its page (/p/voice-agents-speech-and-audio/); a work has its key (#it=hn:46886735) and no Copy link on its card, and that link opens the work with its card', btn && cardBtn && /\/p\/voice-agents-speech-and-audio\/$/.test(u) && /#it=hn:46886735$/.test(wu) && back, [u, wu, back]); }
   // find yourself: a title's first words put the work first; a venue and year lists 8 of its works, then a row for more
   { const i = ID_INDEX.get('H11011'), q = titleOf(i).split(/\s+/).slice(0, 3).join(' ');
     findEl.value = q; openList(); const first = shownRows[0];
@@ -1500,7 +1500,7 @@ window.atlasSelfTest = async function () {
       st.lines = false; view(); pick(w2); draw(); await frame2(); draw();
       const card = $('card'), grps = card ? [...card.querySelectorAll('.rr-grp')] : [], heads = grps.map((g) => g.dataset.head), rows = (g) => g.querySelectorAll('.rr').length;
       const big = grps.find((g) => G.find((x) => x[0] === g.dataset.head)[1].length > 4), more = big && big.querySelector('.rr-more');
-      ok('the pinned card lists “Cited by” then “Cites”, at most four rows each, with a “more” control; no count buttons and no name pills', heads[0] === 'Cited by' && heads[1] === 'Cites' && grps.every((g) => rows(g) <= 4 && rows(g) === Math.min(4, G.find((x) => x[0] === g.dataset.head)[1].length)) && /^Cited by \d+ works? on this map$/.test(grps[0].querySelector('.rr-h span').textContent) && !!more && /^\d+ more$/.test(more.textContent) && !card.querySelector('.ref-btn, .chip') && !!card.querySelector('.item-meta #card-copy'),
+      ok('the pinned card lists “Cited by” then “Cites”, at most four rows each, with a “more” control; no count buttons, no name pills and no Copy link', heads[0] === 'Cited by' && heads[1] === 'Cites' && grps.every((g) => rows(g) <= 4 && rows(g) === Math.min(4, G.find((x) => x[0] === g.dataset.head)[1].length)) && /^Cited by \d+ works? on this map$/.test(grps[0].querySelector('.rr-h span').textContent) && !!more && /^\d+ more$/.test(more.textContent) && !card.querySelector('.ref-btn, .chip') && !card.querySelector('#card-copy, .copylink'),
         { work: M.ID[w2], heads, rows: grps.map(rows), more: more && more.textContent });
       const sameSet = () => { const a = new Set([...$('card').querySelectorAll('.rr')].map((li) => +li.dataset.o)), b = new Set(gxScene().ends.map((e) => e.i)); return a.size === b.size && [...a].every((o) => b.has(o)); };
       const ringed0 = sameSet(), lines0 = st.gx ? st.gx.lines : -1, lit0 = st.gx ? st.gx.ends.filter((o) => o.lit).length : -1;

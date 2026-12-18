@@ -18,17 +18,17 @@ function signalText(i) {
   const c = STREAM[M.STR[i]].count, v = M.SG[i];
   return v == null || !c ? '' : (c.round ? fmt.k(v) : int(v)) + ' ' + (v === 1 && c.one ? c.one : c.many);
 }
-/* tail: what ends the meta line instead of the preprint's link (the pinned card: Copy link; its next line has the preprint) */
-function itemRow(i, tail) {
+/* pinned: the pinned card, whose next line has the preprint's link */
+function itemRow(i, pinned) {
   const extra = [];
   if (rankText(i)) extra.push(E('span', { class: 'rank', text: rankText(i) }));
-  if (M.TWON[i] >= 0 && !tail) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'its arXiv preprint' }));
+  if (M.TWON[i] >= 0 && !pinned) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'its arXiv preprint' }));
   if (M.TWOF[i] >= 0) extra.push(E('a', { href: urlOf(M.TWOF[i]), target: '_blank', rel: 'noopener', text: 'the paper it became' }));
   return E('li', { class: 'item', dataset: { id: M.ID[i] } },
     E('span', { class: 'side-dot', style: { background: COL.side[sideOf(i)] }, title: SIDE_NAME[sideOf(i)] }),
     titleLink(i, null, titleOf(i)),
     E('div', { class: 'item-meta' }, E('span', { text: D.sources[IT.s[i]] || '' }), E('span', { text: fmt.day(M.DT[i]) }),
-      signalText(i) ? E('span', { text: signalText(i) }) : null, refOf(i) ? E('span', { class: 'ref', text: refOf(i) }) : null, ...extra, tail || null));
+      signalText(i) ? E('span', { text: signalText(i) }) : null, refOf(i) ? E('span', { class: 'ref', text: refOf(i) }) : null, ...extra));
 }
 /* the hover cards. A work the pinned one is linked with says which way ("Cites the pinned work", graph.js); row: the
    card of a row in the pinned work's list, where a click keeps the row's line and does not pin */
@@ -120,7 +120,7 @@ function renderPin(force) {
     /* the close mark: the same drawn X as every other close, at every width */
     E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': touchy() ? 'Unpin' : 'Unpin (Esc)', title: touchy() ? 'Unpin' : 'Unpin (Esc)', onclick: () => pick(-1) },
       xIcon()),
-    E('ul', { class: 'items' }, itemRow(i, copyButton('card-copy', 'Copy link', () => workUrl(i)))),
+    E('ul', { class: 'items' }, itemRow(i, true)),
     E('div', { class: 'pin-meta' },
       tw >= 0 ? E('a', { href: urlOf(tw), target: '_blank', rel: 'noopener', text: 'arXiv preprint, ' + monthName(M.MO[tw]) }) : null,   // one link where a link and a sentence said it twice
       E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }))),
