@@ -110,16 +110,18 @@ function activate(h, px, py) {
 /* the work a plain click at the point would pin, or -1: a title the lens names (with the lens up nothing else on the map
    takes a click), else nothing when a ring name is there (it comes first), else a dot or a title on the map */
 function workAt(px, py) {
-  if (LP.on) { const k = loupeHit(px, py); return k >= 0 ? LP.hits[k].i : -1; }
+  if (LP.on) { const k = loupeHit(px, py); if (k >= 0) return LP.hits[k].i; }   // the lens's titles first; a dot beside the lens (or under it) answers as without it
   if (ringHit(px, py)) return -1;
   const h = hitAt(px, py, false); return h && (h.kind === 'i' || h.kind === 'wt') ? h.id : -1;
 }
 /* Cmd-click, Ctrl-click or a middle click: that work's link in a new tab; the pin, a held lens and the panels stay */
-function openTabAt(px, py, how) {
+let tabSoon = null;   // [link, when]: the link the click after this pointerup opens. A click is what every browser's pop-up blocker lets through; a pointerup is not that everywhere
+function openTabAt(px, py, how, soon) {
   const i = workAt(px, py), url = i >= 0 && hasUrl(i) ? urlOf(i) : '';
   trace('input', how + ' at ' + Math.round(px) + ',' + Math.round(py), i < 0 ? 'no work there: nothing opens' : url ? 'opened ' + M.ID[i] + ' in a new tab' : M.ID[i] + ' has no link: nothing opens');
-  if (url) window.open(url, '_blank', 'noopener');
+  if (url && soon) tabSoon = [url, performance.now()]; else if (url) window.open(url, '_blank', 'noopener');
 }
+glc.addEventListener('click', () => { const t = tabSoon; tabSoon = null; if (t && performance.now() - t[1] < 700) window.open(t[0], '_blank', 'noopener'); });
 /* the intro folds away by itself on the first pan or zoom */
 function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); markCtl(); redraw(); } }
 glc.addEventListener('pointerdown', (e) => {
@@ -194,10 +196,10 @@ function endDrag(e, cancel) {
   mapEl.classList.remove('is-panning', 'is-boxing');
   if (d.long) { redraw(); return; }
   const [px, py] = local(e);
-  if (!cancel && d.tab && d.moved <= 4) { if (!d.dbl) openTabAt(px, py, ON_MAC ? 'Cmd-click' : 'Ctrl-click'); return; }   // before the lens: a held lens stays held. A drag with Cmd still pans
+  if (!cancel && d.tab && d.moved <= 4) { if (!d.dbl) openTabAt(px, py, ON_MAC ? 'Cmd-click' : 'Ctrl-click', true); return; }   // before the lens: a held lens stays held. A drag with Cmd still pans
   if (!cancel && d.moved <= (d.touch ? 8 : 4) && LP.on) {
     const k = loupeHit(px, py); if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY];
-    if (k >= 0 && loupeOnLink(k, px, py)) { const i = LP.hits[k].i; trace('input', 'lens link mark click', 'opened ' + M.ID[i] + ' in a new tab; nothing pinned'); window.open(urlOf(i), '_blank', 'noopener'); }   // the mark is drawn only on a title with a link
+    if (k >= 0 && loupeOnLink(k, px, py)) { const i = LP.hits[k].i; trace('input', 'lens link mark click', 'opened ' + M.ID[i] + ' in a new tab; nothing pinned'); tabSoon = [urlOf(i), performance.now()]; }   // the mark is drawn only on a title with a link
     else if (k >= 0) { trace('input', 'lens title click', M.ID[LP.hits[k].i]); clickWork(LP.hits[k].i); }
     else if (d.touch) { LP.x = px; LP.y = py; LP.held = true; trace('input', 'lens moved', 'a tap'); drawOverlayNow(); }
     else { LP.held = !LP.held; if (!LP.held) { LP.x = px; LP.y = py; } trace('input', 'lens ' + (LP.held ? 'held' : 'free'), 'a click'); drawOverlayNow(); }

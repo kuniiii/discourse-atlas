@@ -91,7 +91,7 @@ function goWork(i) {
 /* ---------- the switch ---------- */
 const LINES_KEY = 'atlas.v4.lines';
 st.gx = null; st.gxHot = -1;   // what the last frame drew, and the connection under the pointer in the panel
-st.lines = (() => { try { return localStorage.getItem(LINES_KEY) !== '0'; } catch (e) { return true; } })();
+st.lines = (() => { try { return localStorage.getItem(LINES_KEY) === '1'; } catch (e) { return false; } })();   // off until a visitor asks for them on a pinned card: they cover the works beside it
 function setLines(on) {
   st.lines = !!on;
   try { localStorage.setItem(LINES_KEY, on ? '1' : '0'); } catch (e) { /* private mode: for this visit */ }
@@ -147,7 +147,10 @@ function refGroups(i) {
   for (const [kind, dir, head] of GREF) { const l = R.filter((r) => r.kind === kind && (dir === null || r.out === dir)).map((r) => r.o); if (l.length) out.push([head, l.sort((a, b) => (M.DT[a] < M.DT[b] ? 1 : -1))]); }
   return out;
 }
-const refRow = (o) => E('li', null, E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(o), 110), title: 'Show it on the map', onclick: () => goWork(o) }), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));
+const tabHint = () => ' (' + (ON_MAC ? 'Cmd' : 'Ctrl') + '-click opens it in a new tab)';
+const workLink = (o, title, go) => (hasUrl(o) ? E('a', { class: 'placelink', href: urlOf(o), rel: 'noopener', text: CA.clip(titleOf(o), 110), title: title + tabHint(), onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(); } })
+  : E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(o), 110), title, onclick: go }));   // a work with a link is a real link: the browser's own Cmd-click, Ctrl-click and middle click open it in a new tab
+const refRow = (o) => E('li', null, workLink(o, 'Show it on the map', () => goWork(o)), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));
 /* the pinned card's part: what it is linked with, a button each that lists those works in the panel, and the names */
 const refSay = ([h, l]) => { const n = int(l.length) + (l.length === 1 ? ' work' : ' works'); return h === 'Cites' || h === 'Cited by' ? h + ' ' + n + ' on this map' : h + ': ' + n; };
 function cardGraph(i) {
@@ -180,7 +183,7 @@ function citedSection(works) {
   const top = [...new Set(works.map((v) => CA.workOf(M, v)))].map((v) => [v, n(v)]).filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1] || byRank(a[0], b[0])).slice(0, 5);
   if (top.length < 2) return null;
   return E('section', { class: 'sec', id: 'fx-cited' }, E('h3', { text: 'Most cited by other works on this map' }),
-    E('ul', { class: 'rows' }, top.map(([v, k]) => E('li', null, E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(v), 110), title: 'Show it and what cites it', onclick: () => { goWork(v); refsOpen(v); } }), E('span', { class: 'sub', text: ' cited by ' + int(k) })))),
+    E('ul', { class: 'rows' }, top.map(([v, k]) => E('li', null, workLink(v, 'Show it and what cites it', () => { goWork(v); refsOpen(v); }), E('span', { class: 'sub', text: ' cited by ' + int(k) })))),
     E('p', { class: 'small', text: 'Pick one to see which works cite it.' }));
 }
 /* ---------- the find field: the named things (a phrase of the map is there already) ---------- */

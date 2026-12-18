@@ -745,7 +745,7 @@ window.atlasSelfTest = async function () {
     const opened = [], realOpen = window.open, mod = ON_MAC ? { metaKey: true } : { ctrlKey: true }, fk0 = focusKey(st.focus), v0 = st.view;
     window.open = (...a) => { opened.push(a); return null; };
     try {
-      if (wl) { pointerOn(glc, 'pointerdown', wl[1] + 1, wl[2] + 1, mod); pointerOn(glc, 'pointerup', wl[1] + 1, wl[2] + 1, mod); }
+      if (wl) { pointerOn(glc, 'pointerdown', wl[1] + 1, wl[2] + 1, mod); pointerOn(glc, 'pointerup', wl[1] + 1, wl[2] + 1, mod); glc.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
       await frame2();
       const cmdOk = opened.length === 1 && opened[0][0] === urlOf(wl && wl[0]) && opened[0][1] === '_blank' && /noopener/.test(opened[0][2] || '') && st.picked === dd[0] && !!$('card') && focusKey(st.focus) === fk0 && st.view === v0;
       if (wl) { const r = glc.getBoundingClientRect(); glc.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1, buttons: 0, clientX: r.left + wl[1] + 1, clientY: r.top + wl[2] + 1 })); }
@@ -978,9 +978,16 @@ window.atlasSelfTest = async function () {
     // and the lens stay as they were
     { await frame2(); const hl = LP.hits.find((h) => h.link && h.i !== want), opened = [], realOpen = window.open, held0 = LP.held, on0 = LP.on;
       window.open = (...a) => { opened.push(a); return null; };
-      try { if (hl) { const L = hl.link, x = L.x + L.w / 2, y = L.y + L.h / 2; pointerOn(glc, 'pointermove', x, y, { buttons: 0 }); pointerOn(glc, 'pointerdown', x, y); pointerOn(glc, 'pointerup', x, y); } await frame2(); } finally { window.open = realOpen; }
+      try { if (hl) { const L = hl.link, x = L.x + L.w / 2, y = L.y + L.h / 2; pointerOn(glc, 'pointermove', x, y, { buttons: 0 }); pointerOn(glc, 'pointerdown', x, y); pointerOn(glc, 'pointerup', x, y); glc.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } await frame2(); } finally { window.open = realOpen; }
       ok('the lens: a click on a rim title’s link mark opens its link in a new tab; the pin and the lens stay', !!hl && opened.length === 1 && opened[0][0] === urlOf(hl.i) && /noopener/.test(opened[0][2] || '') && st.picked === want && LP.on === on0 && LP.held === held0,
         { mark: hl && M.ID[hl.i], opened: opened.map((a) => a[0]), picked: M.ID[st.picked], held: [held0, LP.held] }); }
+    // with the lens up, Cmd-click (Ctrl-click off a Mac) on a dot that is not under one of its titles opens that dot's link too
+    { let wd = null; const vv = st.view;
+      for (const i of ORDER) { if (!hasUrl(i) || i === st.picked) continue; const x = VX(vv, M.X[i]), y = VY(vv, M.Y[i]); if (x < 60 || x > vv.W - 60 || y < 60 || y > vv.H - 60 || loupeHit(x + 1, y + 1) >= 0 || ringHit(x + 1, y + 1)) continue; const h = hitAt(x + 1, y + 1); if (h && h.kind === 'i' && h.id === i) { wd = [i, x, y]; break; } }
+      const opened = [], realOpen = window.open, mod = ON_MAC ? { metaKey: true } : { ctrlKey: true }, pk0 = st.picked, held0 = LP.held;
+      window.open = (...a) => { opened.push(a); return null; };
+      try { if (wd) { pointerOn(glc, 'pointerdown', wd[1] + 1, wd[2] + 1, mod); pointerOn(glc, 'pointerup', wd[1] + 1, wd[2] + 1, mod); glc.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } await frame2(); } finally { window.open = realOpen; }
+      ok('the lens up: ' + (ON_MAC ? 'Cmd' : 'Ctrl') + '-click on a dot opens its link in a new tab; the pin and the lens stay', !!wd && opened.length === 1 && opened[0][0] === urlOf(wd[0]) && st.picked === pk0 && LP.on && LP.held === held0, { dot: wd && M.ID[wd[0]], opened: opened.map((a) => a[0]) }); }
     const esc = () => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     esc(); const afterOne = [st.picked, LP.on]; esc(); const afterTwo = [st.picked, LP.on];
     ok('Esc closes the latest opened thing: the pinned card first, then the lens', afterOne[0] === -1 && afterOne[1] === true && afterTwo[1] === false, [afterOne, afterTwo]);
