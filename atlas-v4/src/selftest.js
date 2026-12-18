@@ -970,10 +970,17 @@ window.atlasSelfTest = async function () {
     const s1 = LP.stats, hits1 = LP.hits.length, r0 = LP.R, f1 = frames.length;
     glc.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, shiftKey: true, bubbles: true, cancelable: true, clientX: cr.left + d2[1], clientY: cr.top + d2[2] }));
     const grew = LP.R > r0, kSame = Math.abs(st.view.k - 4) < 1e-9;
-    const b = LP.hits[0] && LP.hits[0].box, want = LP.hits[0] && LP.hits[0].i;
-    if (b) { pointerOn(glc, 'pointermove', b.x + 8, b.y + b.h / 2, { buttons: 0 }); pointerOn(glc, 'pointerdown', b.x + 8, b.y + b.h / 2); pointerOn(glc, 'pointerup', b.x + 8, b.y + b.h / 2); await frame2(); }
+    const b = LP.hits[0] && LP.hits[0].box, want = LP.hits[0] && LP.hits[0].i, bx8 = b && (LP.hits[0].link && LP.hits[0].side < 0 ? b.x + b.w - 8 : b.x + 8);   // on the title, off its link mark (a left column's is at its left end)
+    if (b) { pointerOn(glc, 'pointermove', bx8, b.y + b.h / 2, { buttons: 0 }); pointerOn(glc, 'pointerdown', bx8, b.y + b.h / 2); pointerOn(glc, 'pointerup', bx8, b.y + b.h / 2); await frame2(); }
     ok('the lens: lists the works under it, a count and split under the rim; Shift + scroll resizes it, not the map; moving it never draws the map; a title pins its work',
       s1 && s1.n >= 1 && hits1 >= 1 && grew && kSame && st.picked === want && f1 === f0 && ovSig() > 0, [s1 && s1.n, hits1, r0, LP.R, M.ID[want], M.ID[st.picked], f1 - f0]);
+    // a rim title's link mark: a plain click opens that work's link in a new tab (window.open stubbed); the pinned work
+    // and the lens stay as they were
+    { await frame2(); const hl = LP.hits.find((h) => h.link && h.i !== want), opened = [], realOpen = window.open, held0 = LP.held, on0 = LP.on;
+      window.open = (...a) => { opened.push(a); return null; };
+      try { if (hl) { const L = hl.link, x = L.x + L.w / 2, y = L.y + L.h / 2; pointerOn(glc, 'pointermove', x, y, { buttons: 0 }); pointerOn(glc, 'pointerdown', x, y); pointerOn(glc, 'pointerup', x, y); } await frame2(); } finally { window.open = realOpen; }
+      ok('the lens: a click on a rim title’s link mark opens its link in a new tab; the pin and the lens stay', !!hl && opened.length === 1 && opened[0][0] === urlOf(hl.i) && /noopener/.test(opened[0][2] || '') && st.picked === want && LP.on === on0 && LP.held === held0,
+        { mark: hl && M.ID[hl.i], opened: opened.map((a) => a[0]), picked: M.ID[st.picked], held: [held0, LP.held] }); }
     const esc = () => mapEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     esc(); const afterOne = [st.picked, LP.on]; esc(); const afterTwo = [st.picked, LP.on];
     ok('Esc closes the latest opened thing: the pinned card first, then the lens', afterOne[0] === -1 && afterOne[1] === true && afterTwo[1] === false, [afterOne, afterTwo]);

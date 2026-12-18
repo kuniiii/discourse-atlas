@@ -197,7 +197,8 @@ function endDrag(e, cancel) {
   if (!cancel && d.tab && d.moved <= 4) { if (!d.dbl) openTabAt(px, py, ON_MAC ? 'Cmd-click' : 'Ctrl-click'); return; }   // before the lens: a held lens stays held. A drag with Cmd still pans
   if (!cancel && d.moved <= (d.touch ? 8 : 4) && LP.on) {
     const k = loupeHit(px, py); if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY];
-    if (k >= 0) { trace('input', 'lens title click', M.ID[LP.hits[k].i]); clickWork(LP.hits[k].i); }
+    if (k >= 0 && loupeOnLink(k, px, py)) { const i = LP.hits[k].i; trace('input', 'lens link mark click', 'opened ' + M.ID[i] + ' in a new tab; nothing pinned'); window.open(urlOf(i), '_blank', 'noopener'); }   // the mark is drawn only on a title with a link
+    else if (k >= 0) { trace('input', 'lens title click', M.ID[LP.hits[k].i]); clickWork(LP.hits[k].i); }
     else if (d.touch) { LP.x = px; LP.y = py; LP.held = true; trace('input', 'lens moved', 'a tap'); drawOverlayNow(); }
     else { LP.held = !LP.held; if (!LP.held) { LP.x = px; LP.y = py; } trace('input', 'lens ' + (LP.held ? 'held' : 'free'), 'a click'); drawOverlayNow(); }
     return;

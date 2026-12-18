@@ -6,7 +6,8 @@
    work in the circle sits nearer the centre than a named one, and among works at nearly one distance (LOUPE_TIE) the
    better ranked one is named. Under the rim: how many works, the research and builders split, the clusters most of
    them sit in. Shift + scroll resizes it; plain scroll zooms the map; a click holds it (another frees it); hover its
-   titles shows their card; a click on a title pins that work. Drawn on the 2D overlay; the map is drawn again only when the
+   titles shows their card; a click on a title pins that work. On a wide screen a title with a link has a link mark (an
+   arrow) at its outer end: a click on the mark opens the link in a new tab and pins nothing. Drawn on the 2D overlay; the map is drawn again only when the
    lens moves off or onto a region name, which keeps out from under it.
    On a phone: the Lens button or a long press puts a held lens where the finger is. Each label stands on its own dot's
    side (a side with too little room hands its labels to the other); a leader runs straight out from its dot to a bend
@@ -16,7 +17,7 @@
    named. The circle's reach stays inside the open map. The circle keeps its size as it moves (a lens that changed size
    from place to place read as a glitch); when it holds more works than it can name, the nearest the centre are named
    and the card says how many, and that they are the nearest the centre.
-   Exports: LP, LOUPE_R, setTool, loupeHit, loupeMove, drawLens. */
+   Exports: LP, LOUPE_R, setTool, loupeHit, loupeOnLink, loupeMove, drawLens. */
 const LOUPE_R = [24, 320], LOUPE_H = 17, LOUPE_LH = 15;   // the radius's least and most; a label row's height when rows are counted; a label's line height
 /* The numbers the lens is laid out with; the lengths are in CSS px. */
 const FULL_TURN = Math.PI * 2;            // arc()'s end angle for a whole circle
@@ -32,6 +33,7 @@ const LOUPE_ROOM = { min: 40, pad: 4 };   // a side's room for labels: pad comes
 /* a label: at most `lines` lines; its width is its widest line's plus padW, its height its lines' plus padH; `need`
    is added to its width when the lens asks whether a side has room for it */
 const LOUPE_LABEL = { lines: 2, padW: 2, padH: 4, need: 8 };
+const LOUPE_MARK = 16;                    // a wide screen: the link mark's slot at a title's outer end (a phone has none: too small to tap, and its pinned card has the link)
 const LOUPE_TIE = 2;                      // a wide screen: works within the same 2 px ring around the centre are named by rank
 /* a phone: a side with less room than col, or than snug while the other side has that, hands its labels to the other side; the leaders bend this far outside the
    rim; the card's height; the margin kept around the buttons, a pinned card and the card; a side's room beyond a
@@ -40,18 +42,24 @@ const LOUPE_TIE = 2;                      // a wide screen: works within the sam
    rim, and no leader is longer than lead px */
 const LOUPE_PHONE = { col: 72, snug: 100, bend: 4, card: 28, pad: 3, label: 140, fan: 36, fan0: 16, label0: 110, reach: 150, lead: 180 };
 /* R: the lens's reach (what the visitor set); Rd: the radius drawn (the same as R) */
-const LP = { on: false, x: 0, y: 0, R: 90, Rd: 90, held: false, over: -1, hits: [], rings: [], stats: null, at: 0, box: null };   // rings: the works whose dots are ringed, as drawn
+const LP = { on: false, x: 0, y: 0, R: 90, Rd: 90, held: false, over: -1, overLink: false, hits: [], rings: [], stats: null, at: 0, box: null };   // rings: the works whose dots are ringed, as drawn; overLink: the pointer is on title over's link mark
 function loupeHit(px, py) { for (let k = 0; k < LP.hits.length; k++) { const b = LP.hits[k].box; if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return k; } return -1; }
+/* is the point on title k's link mark (its slot, the label's whole height)? */
+const loupeOnLink = (k, px, py) => { const b = k >= 0 && LP.hits[k] && LP.hits[k].link; return !!b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h; };
+/* the hover card of a link mark: the title, where the link goes, what a click does */
+function tipLink(i) { let host = ''; try { host = new URL(urlOf(i)).hostname.replace(/^www\./, ''); } catch (err) { /* no address: no host line */ }
+  return [E('div', { style: { fontWeight: 600 }, text: titleOf(i) }), host ? E('div', { class: 'tip-sub', text: host }) : null, E('div', { class: 'tip-pin', text: 'Click to open in a new tab' })]; }
 /* returns true when the map's own hover should run (a held lens, the pointer off its titles) */
 function loupeMove(px, py, cx0, cy0) {
   const k = loupeHit(px, py);
   glc.style.cursor = k >= 0 ? 'pointer' : '';
   if (k >= 0) {
-    if (k !== LP.over) { LP.over = k; drawOverlayNow(); }
-    const i = LP.hits[k].i; if (i !== st.picked) tip.show(tipItem(i), cx0, cy0); else tip.hide();
+    const ln = loupeOnLink(k, px, py);
+    if (k !== LP.over || ln !== LP.overLink) { LP.over = k; LP.overLink = ln; drawOverlayNow(); }
+    const i = LP.hits[k].i; if (ln) tip.show(tipLink(i), cx0, cy0); else if (i !== st.picked) tip.show(tipItem(i), cx0, cy0); else tip.hide();
     return false;
   }
-  if (LP.over >= 0) { LP.over = -1; tip.hide(); drawOverlayNow(); }
+  if (LP.over >= 0) { LP.over = -1; LP.overLink = false; tip.hide(); drawOverlayNow(); }
   if (LP.held) return true;
   LP.x = px; LP.y = py; drawOverlayNow(); return false;
 }
@@ -62,7 +70,7 @@ function setTool(t, at) {
   if (t === 'lens') firstGesture();   // the lens is a first move too: the intro folds and gives the map's names its room
   if (t === 'lens' && !LP.on) { LP.at = performance.now(); const v = st.view, c = at || focusMid(v) || [v.ox, v.oy]; LP.x = c[0]; LP.y = c[1]; LP.R = phone() ? 70 : LP.R; }
   if ((t === 'lens') !== LP.on && st.focus.where) redraw();   // the open place's titles in place make way for the lens's own (scene.js titleOps), and come back
-  LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1;
+  LP.on = t === 'lens'; LP.held = t === 'lens' && (phone() || !!at); LP.over = -1; LP.overLink = false;
   if (!LP.on && st.lensObs) { st.lensObs = null; redraw(); }   // the region names the lens covered come back
   dropHover(t === 'lens' ? 'the lens opened' : 'the tool changed');   // a hover card (the map's or a lens title's) never outlives the tool it came from
   if (t === 'lens' && !lensHinted) { lensHinted = true; hint(phone() ? 'Tap to move the lens · tap a title to pin it' : 'Lens: point at works · Shift + scroll resizes it · click holds it · L or Esc closes'); }   // once per page load: after that the toast only covers the map's titles
@@ -144,12 +152,22 @@ function drawLens(c, v) {
   c.textBaseline = 'middle'; c.textAlign = 'left';
   labs.forEach((L, k) => {
     const B = { x: L.bx - 3, y: L.ly - L.h / 2, w: L.tw + 6, h: L.h }, hot = k === LP.over, ly0 = L.ly - (L.lines.length - 1) * LOUPE_LH / 2;
+    const tx = L.bx + (L.side < 0 ? L.mk : 0);   // the text's left edge: a left column's link mark stands at its outer (left) end, before it
     c.globalAlpha = 0.94; c.fillStyle = hot ? COL.white : COL.mapbg; c.fillRect(B.x, B.y, B.w, B.h); c.globalAlpha = 1;
     if (hot) { c.lineWidth = 1.2; c.strokeStyle = COL.ink; c.strokeRect(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1); }
-    c.fillStyle = COL.side[sideOf(L.i)]; c.fillRect(L.bx - 1, ly0 - 4, 3, 8);
-    c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(L.head + ' ', L.bx + 5, ly0); c.font = FONTS.mark;
-    L.lines.forEach((t, m) => c.fillText(t, L.bx + 5 + (m ? 0 : L.hw), ly0 + m * LOUPE_LH));
-    LP.hits.push({ i: L.i, box: B, lines: L.lines, head: L.head, maxW: Math.max(LOUPE_LINE_W.min, Math.min(lineW, L.fit)), side: L.side, dot: [L.x, L.y], lead: L.lead });
+    c.fillStyle = COL.side[sideOf(L.i)]; c.fillRect(tx - 1, ly0 - 4, 3, 8);
+    c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(L.head + ' ', tx + 5, ly0); c.font = FONTS.mark;
+    L.lines.forEach((t, m) => c.fillText(t, tx + 5 + (m ? 0 : L.hw), ly0 + m * LOUPE_LH));
+    /* the link mark: an arrow up and out, on the first line, in a slot the label's whole height (what a click hits) */
+    let link = null;
+    if (L.mk) {
+      link = L.side < 0 ? { x: B.x, y: B.y, w: L.mk + 1, h: B.h } : { x: L.bx + L.tw - L.mk + 3, y: B.y, w: L.mk, h: B.h };
+      const mx = link.x + link.w / 2, a = 3.5, on = hot && LP.overLink;
+      c.globalAlpha = on ? 1 : 0.7; c.lineWidth = on ? 1.7 : 1.2; c.strokeStyle = COL.ink; c.beginPath();
+      c.moveTo(mx - a, ly0 + a); c.lineTo(mx + a, ly0 - a); c.moveTo(mx - a + 2, ly0 - a); c.lineTo(mx + a, ly0 - a); c.lineTo(mx + a, ly0 + a - 2); c.stroke();
+      c.globalAlpha = 1; c.lineWidth = 1;
+    }
+    LP.hits.push({ i: L.i, box: B, link, lines: L.lines, head: L.head, maxW: Math.max(LOUPE_LINE_W.min, Math.min(lineW, L.fit)) - L.mk, side: L.side, dot: [L.x, L.y], lead: L.lead });
   });
   const clus = [...byC.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 2).map(([g, k]) => CA.clip(CL[g].name, 30) + ' ' + int(k));
   if (P) {   // the phone's card: one line over the research and builders bar
@@ -206,11 +224,11 @@ function lensLayout(c, v, cx0, cy0) {
   /* a rim label: the source in bold, then the title, in up to two lines (only a longer title ends in an ellipsis) */
   /* a source name that leaves less than LOUPE_LINE_W.min of the first line (a narrow phone column) has the line to
      itself, and the title takes the line under it; one wider than the column ends in an ellipsis */
-  const mwT = (t) => measure(t, 'mark'), lab = (i, fit) => { const W = Math.max(LOUPE_LINE_W.min, Math.min(lineW, fit)); let head = titleHead(i);
+  const mwT = (t) => measure(t, 'mark'), lab = (i, fit) => { const mk = P || !hasUrl(i) ? 0 : LOUPE_MARK, W = Math.max(LOUPE_LINE_W.min, Math.min(lineW, fit)) - mk; let head = titleHead(i);   // the link mark's slot comes out of the label's width, so the label is no wider
     if (measure(head + ' ', 'markB') > W) { while (head.length > 2 && measure(head + '… ', 'markB') > W) head = head.slice(0, -1); head = head.trimEnd() + '…'; }   // a source name wider than the column itself
     const hw = measure(head + ' ', 'markB'), own = W - hw < LOUPE_LINE_W.min,
     r = own ? { lines: [''].concat(wrapLines(titleOf(i), W, LOUPE_LABEL.lines - 1, mwT).lines) } : wrapLines(titleOf(i), W, LOUPE_LABEL.lines, mwT, hw);
-    const tw = Math.max(hw + mwT(r.lines[0]), ...r.lines.slice(1).map(mwT)) + LOUPE_LABEL.padW; return { head, hw, lines: r.lines, tw, h: r.lines.length * LOUPE_LH + LOUPE_LABEL.padH }; };
+    const tw = Math.max(hw + mwT(r.lines[0]), ...r.lines.slice(1).map(mwT)) + LOUPE_LABEL.padW + mk; return { head, hw, lines: r.lines, tw, mk, h: r.lines.length * LOUPE_LH + LOUPE_LABEL.padH }; };
   const left = i0.l + LOUPE_EDGE, right = v.W - i0.r - LOUPE_EDGE;
   /* a wide screen: the first K names in two columns, each label on its dot's side unless that side has no room for them */
   const crumb = P ? null : chromeBox('crumb');
