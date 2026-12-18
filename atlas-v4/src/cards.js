@@ -38,7 +38,8 @@ function tipItem(i) {
     refOf(i) ? E('div', { class: 'tip-sub', text: refOf(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
     E('div', { class: 'tip-sub', text: 'In ' + g.name + '.' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
-    E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' })];
+    E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' }),
+    !phone() && hasUrl(i) ? E('div', { class: 'tip-pin', text: (ON_MAC ? 'Cmd' : 'Ctrl') + '-click to open in a new tab' }) : null];   // input.js's openTabAt: the pin and the lens stay
 }
 function tipTerm(j) {
   const q = TERMS[j];

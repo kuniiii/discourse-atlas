@@ -6,7 +6,10 @@
    own click count says which click it is), then the dblclick zooms.
    A new tool or view (the lens, a box drag, find, the jig, debug) or the pointer leaving the map hides an unpinned
    hover card at once (dropHover); the pinned card stays.
-   Exports: hitAt, setHover, dropHover, activate, hint, zoomBy, fitHome, pointerOn. */
+   Cmd-click on a Mac (Ctrl-click elsewhere) or a middle click on what a click would pin (a dot, a title on the map, a
+   title the lens names) opens the work's link in a new tab and changes nothing else: one pinned work, its neighbours
+   read one by one.
+   Exports: hitAt, setHover, dropHover, activate, hint, zoomBy, fitHome, pointerOn, openTabAt. */
 const local = (e) => { const r = glc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const pointers = new Map();
 let hoverQ = null, hoverRaf = 0, lastPointerType = 'mouse', outside = true;
@@ -104,10 +107,23 @@ function activate(h, px, py) {
   else if (h.kind === 'cp') hopTo(h.id);
   else if (h.kind === 'm') { const m = MARKS[h.id]; if (m.key === 'knot') openPlace('c', MK.knot_cluster, 'mark'); else if (m.key === 'edge') openPlace('c', MK.edge_cluster, 'mark'); else if (m.key === 'bridge') setWhat({ k: 'p', t: MK.bridge_phrase, how: 'mark' }); }
 }
+/* the work a plain click at the point would pin, or -1: a title the lens names (with the lens up nothing else on the map
+   takes a click), else nothing when a ring name is there (it comes first), else a dot or a title on the map */
+function workAt(px, py) {
+  if (LP.on) { const k = loupeHit(px, py); return k >= 0 ? LP.hits[k].i : -1; }
+  if (ringHit(px, py)) return -1;
+  const h = hitAt(px, py, false); return h && (h.kind === 'i' || h.kind === 'wt') ? h.id : -1;
+}
+/* Cmd-click, Ctrl-click or a middle click: that work's link in a new tab; the pin, a held lens and the panels stay */
+function openTabAt(px, py, how) {
+  const i = workAt(px, py), url = i >= 0 && hasUrl(i) ? urlOf(i) : '';
+  trace('input', how + ' at ' + Math.round(px) + ',' + Math.round(py), i < 0 ? 'no work there: nothing opens' : url ? 'opened ' + M.ID[i] + ' in a new tab' : M.ID[i] + ' has no link: nothing opens');
+  if (url) window.open(url, '_blank', 'noopener');
+}
 /* the intro folds away by itself on the first pan or zoom */
 function firstGesture() { if (st.intro && !st.gestured) { st.gestured = true; st.intro = false; $('intro').dataset.open = '0'; $('intro-x').textContent = 'Show'; $('intro-x').setAttribute('aria-expanded', 'false'); scheduleHash(); markCtl(); redraw(); } }
 glc.addEventListener('pointerdown', (e) => {
-  if ((e.button !== 0 || e.ctrlKey) && e.pointerType === 'mouse') return;   // Ctrl and click is the Mac's right click: its menu takes the pointerup, so no drag starts
+  if ((e.button !== 0 || (e.ctrlKey && ON_MAC)) && e.pointerType === 'mouse') return;   // Ctrl and click is the Mac's right click: its menu takes the pointerup, so no drag starts. Elsewhere Ctrl-click opens a new tab (openTabAt)
   lastPointerType = e.pointerType || 'mouse'; outside = false;
   const prevFly = fly;
   stopFly(); stopInertia();
@@ -121,7 +137,7 @@ glc.addEventListener('pointerdown', (e) => {
     return;
   }
   const box = e.shiftKey && e.pointerType === 'mouse';
-  st.drag = { kind: box ? 'box' : 'pan', x0: px, y0: py, view: st.view, moved: 0, trail: [[performance.now(), px, py]], touch: e.pointerType !== 'mouse', prevFly };
+  st.drag = { kind: box ? 'box' : 'pan', x0: px, y0: py, view: st.view, moved: 0, trail: [[performance.now(), px, py]], touch: e.pointerType !== 'mouse', prevFly, tab: e.pointerType === 'mouse' && (ON_MAC ? e.metaKey : e.ctrlKey) };   // tab: Cmd (Ctrl) held, a click opens a new tab
   if (st.drag.touch) st.drag.longT = setTimeout(() => { const d = st.drag; if (d && d.kind === 'pan' && d.moved < 6) { d.long = true; setTool('lens', [px, py]); trace('input', 'long press', 'a held lens'); } }, 520);
   try { glc.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
   if (box) { mapEl.classList.add('is-boxing'); dropHover('a box drag started'); }
@@ -178,6 +194,7 @@ function endDrag(e, cancel) {
   mapEl.classList.remove('is-panning', 'is-boxing');
   if (d.long) { redraw(); return; }
   const [px, py] = local(e);
+  if (!cancel && d.tab && d.moved <= 4) { if (!d.dbl) openTabAt(px, py, ON_MAC ? 'Cmd-click' : 'Ctrl-click'); return; }   // before the lens: a held lens stays held. A drag with Cmd still pans
   if (!cancel && d.moved <= (d.touch ? 8 : 4) && LP.on) {
     const k = loupeHit(px, py); if (d.touch) tapDone = [performance.now(), e.clientX, e.clientY];
     if (k >= 0) { trace('input', 'lens title click', M.ID[LP.hits[k].i]); clickWork(LP.hits[k].i); }
@@ -206,6 +223,10 @@ document.addEventListener('click', (e) => {
   if (t && performance.now() - t[0] < 600 && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 12 && !glc.contains(e.target)) { e.preventDefault(); e.stopPropagation(); trace('input', 'a tap’s click dropped', 'it fell on what the tap opened'); }
 }, true);
 glc.addEventListener('pointercancel', (e) => endDrag(e, true));
+/* the middle button: a new tab, as on a link. Its press starts no drag (pointerdown takes the left button only); its
+   mousedown default is stopped so Windows starts no autoscroll and Linux pastes nothing */
+glc.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+glc.addEventListener('auxclick', (e) => { if (e.button !== 1) return; e.preventDefault(); const [px, py] = local(e); openTabAt(px, py, 'middle click'); });
 glc.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'mouse') return;
   outside = true; clearTimeout(wheelT);

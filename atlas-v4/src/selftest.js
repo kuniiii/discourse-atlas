@@ -616,9 +616,9 @@ window.atlasSelfTest = async function () {
   // 2a. a drag whose pointerup never reaches the map (a menu took it) ends on the next move with no button down
   { const va = st.view; pointerOn(glc, 'pointerdown', x0, y0); pointerOn(glc, 'pointermove', x0 + 40, y0 + 20); const dragging = !!st.drag;
     pointerOn(glc, 'pointermove', x0 + 90, y0 + 20, { buttons: 0 }); const ended = !st.drag, vb = st.view; pointerOn(glc, 'pointermove', x0 + 140, y0 + 20, { buttons: 0 });
-    const still = st.view.cx === vb.cx; pointerOn(glc, 'pointerdown', x0, y0, { ctrlKey: true }); const noCtrl = !st.drag; pointerOn(glc, 'pointerup', x0, y0);
+    const still = st.view.cx === vb.cx; pointerOn(glc, 'pointerdown', x0, y0, ON_MAC ? { ctrlKey: true } : { button: 2, buttons: 2 }); const noCtrl = !st.drag;   // off a Mac Ctrl-click opens a new tab (input.js), so the right button itself pointerOn(glc, 'pointerup', x0, y0);
     stopInertia(); dropHover('self test'); st.view = va; draw(); await frame2();
-    ok('a drag ends on a move with no button down, and Ctrl and click starts none', dragging && ended && still && noCtrl, [dragging, ended, still, noCtrl]); }
+    ok('a drag ends on a move with no button down, and a right click (Ctrl and click on a Mac) starts none', dragging && ended && still && noCtrl, [dragging, ended, still, noCtrl]); }
   // 2b. the ring of names (ring.js): zoomed in, while the map moves under the hand, the phrases the map labels at this
   // zoom that lie just off the open map, each on the circle at its place's bearing; the hand-over to the map's own
   // label; still at rest, gone after; a tap flies there
@@ -738,6 +738,21 @@ window.atlasSelfTest = async function () {
     for (const i of ORDER) { if (i === dd[0]) continue; const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x < i0.l + 60 || x > v.W - i0.r - 60 || y < i0.t + 40 || y > v.H - i0.b - 40) continue; const h = hitAt(x + 1, y + 1); if (h && h.kind === 'i' && h.id === i) { other = [i, x, y]; break; } }
     const h3 = !!other && hov(other); key('l'); const pinKept = st.picked === dd[0] && !!$('card'), noP = none(); key('l');
     ok('a pinned card survives L (the hover card goes, the pinned one stays)', h3 && pinKept && noP && !LP.on, { hovered: h3, pinKept, noCard: noP });
+    // Cmd-click (Ctrl-click off a Mac) and a middle click on another work's dot open its link in a new tab; the pinned
+    // work stays pinned and its card stays. window.open is stubbed, so nothing opens
+    let wl = null;
+    for (const i of ORDER) { if (i === dd[0] || !hasUrl(i)) continue; const x = VX(v, M.X[i]), y = VY(v, M.Y[i]); if (x < i0.l + 60 || x > v.W - i0.r - 60 || y < i0.t + 40 || y > v.H - i0.b - 40) continue; const h = hitAt(x + 1, y + 1); if (h && h.kind === 'i' && h.id === i) { wl = [i, x, y]; break; } }
+    const opened = [], realOpen = window.open, mod = ON_MAC ? { metaKey: true } : { ctrlKey: true }, fk0 = focusKey(st.focus), v0 = st.view;
+    window.open = (...a) => { opened.push(a); return null; };
+    try {
+      if (wl) { pointerOn(glc, 'pointerdown', wl[1] + 1, wl[2] + 1, mod); pointerOn(glc, 'pointerup', wl[1] + 1, wl[2] + 1, mod); }
+      await frame2();
+      const cmdOk = opened.length === 1 && opened[0][0] === urlOf(wl && wl[0]) && opened[0][1] === '_blank' && /noopener/.test(opened[0][2] || '') && st.picked === dd[0] && !!$('card') && focusKey(st.focus) === fk0 && st.view === v0;
+      if (wl) { const r = glc.getBoundingClientRect(); glc.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1, buttons: 0, clientX: r.left + wl[1] + 1, clientY: r.top + wl[2] + 1 })); }
+      await frame2();
+      const midOk = opened.length === 2 && opened[1][0] === urlOf(wl && wl[0]) && st.picked === dd[0] && focusKey(st.focus) === fk0;
+      ok((ON_MAC ? 'Cmd' : 'Ctrl') + '-click or a middle click on another dot while a work is pinned opens that work’s link in a new tab; the pin, its card and the focus stay', !!wl && cmdOk && midOk, { other: wl && M.ID[wl[0]], opened: opened.map((a) => a[0]), picked: M.ID[st.picked], cmdOk, midOk });
+    } finally { window.open = realOpen; }
     pick(-1); setHover(null); await frame2(); }
   commit({ where: { k: 'r', id: STORY.region, how: 'map' }, what: null }, {}); const fkCard = focusKey(st.focus); draw(); const hA = hitAt(d[1] + 1, d[2] + 1), hidA = hA && (hA.kind === 'i' || hA.kind === 'wt') ? hA.id : -2;
   pointerOn(glc, 'pointerdown', d[1] + 1, d[2] + 1); pointerOn(glc, 'pointerup', d[1] + 1, d[2] + 1); await frame2();

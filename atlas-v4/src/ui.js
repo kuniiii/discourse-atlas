@@ -1,6 +1,7 @@
 /* ui.js: DOM helpers. Every string from the data goes in through textContent, never innerHTML.
-   Exports: $, E, S, fmt, tip, showErrorNote, errArmed. */
+   Exports: $, E, S, fmt, tip, showErrorNote, errArmed, ON_MAC. */
 const $ = (id) => document.getElementById(id);
+const ON_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // the same test as the find bar's key hint (main.js): Cmd on a Mac, Ctrl elsewhere
 function E(tag, attrs, ...kids) {
   const n = document.createElement(tag);
   if (attrs) for (const [k, v] of Object.entries(attrs)) {
