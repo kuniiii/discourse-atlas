@@ -1513,23 +1513,27 @@ window.atlasSelfTest = async function () {
         const on = st.gxRow === o && !!st.gx && st.gx.ends.some((x) => x.i === o && x.lit) && tip.shown() && /the pinned work/.test(tip.el().textContent);
         if (r1) r1.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); draw();
         ok('the pointer on a row draws its line and shows its hover card with “Cites the pinned work” or “Cited by the pinned work”; off the row both go', !!r1 && on && st.gxRow === -1 && !tip.shown() && st.gx && st.gx.lines === 0, { row: r1 && M.ID[o] }); }
-      /* a plain click on a row: its line, the pin and the view stay; a second click lets go */
+      /* a plain click on a row: its work to the middle of the map, the pin stays; a second click (the row says Back) flies back */
       const li = [...$('card').querySelectorAll('.rr')].find((x) => { const o = +x.dataset.o; return Math.hypot(VX(st.view, M.X[o]) - VX(st.view, M.X[w2]), VY(st.view, M.Y[o]) - VY(st.view, M.Y[w2])) > 40; });
       if (li) {
         const o = +li.dataset.o, v0 = st.view, fk0 = focusKey(st.focus);
-        li.querySelector('.rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await frame2(); draw();
-        const e = st.gx && st.gx.ends.find((x) => x.i === o), kept = $('card').querySelector('.rr[data-o="' + o + '"]');
-        ok('a plain click on a row keeps that row’s line on the map and marks the row; the pin, the focus and the view stay', st.gxKeep === o && !!e && e.lit && st.gx.lines === 1 && st.gx.ends.filter((x) => x.lit).length === 1 && !!kept && kept.classList.contains('is-kept') && st.picked === w2 && st.view === v0 && focusKey(st.focus) === fk0 && !fly,
-          { row: M.ID[o], kept: st.gxKeep, lines: st.gx && st.gx.lines, picked: M.ID[st.picked] });
-        ok('… the label at that line’s end starts with its group’s word, “cited by” or “cites”', !!e && (e.show || !!e.box) && new RegExp('^' + e.w + ' ').test(e.text || '') && /^(cited by|cites) /.test(e.text || ''), e && { w: e.w, text: e.text });
-        $('card').querySelector('.rr[data-o="' + o + '"] .rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await frame2(); draw();
-        ok('… a second click on it lets go: no line', st.gxKeep === -1 && st.gx && st.gx.lines === 0 && st.picked === w2, { kept: st.gxKeep, lines: st.gx && st.gx.lines }); }
+        li.querySelector('.rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await wait(700); draw(); await frame2(); draw();
+        const e = st.gx && st.gx.ends.find((x) => x.i === o), at = $('card') && $('card').querySelector('.rr[data-o="' + o + '"]'), v1 = st.view, i = v1.ins, wx = VX(v1, M.X[o]), wy = VY(v1, M.Y[o]);
+        const card = $('card'), cr = card && !card.hidden ? card.getBoundingClientRect() : null, gr = glc.getBoundingClientRect(), under = !!cr && wx + gr.left > cr.left && wx + gr.left < cr.right && wy + gr.top > cr.top && wy + gr.top < cr.bottom;
+        ok('a plain click on a row puts its work on the open map, clear of the card, and marks the row, its line and its label; the pin and the focus stay, the card stays in view and the row says Back',
+          st.gxAt === o && !!e && e.lit && e.hot && st.gx.lines === 1 && !!at && at.classList.contains('is-at') && getComputedStyle(at.querySelector('.rr-back')).display !== 'none' && st.picked === w2 && focusKey(st.focus) === fk0
+          && wx > i.l + 20 && wx < v1.W - i.r - 20 && wy > i.t + 20 && wy < v1.H - i.b - 20 && !!cr && !under && !!st.gxBack && Math.abs(st.gxBack.cx - v0.cx) < 1e-9,
+          { row: M.ID[o], at: st.gxAt, lines: st.gx && st.gx.lines, picked: M.ID[st.picked], wx: Math.round(wx), wy: Math.round(wy), card: !!cr, under, docked: !!st.gxDock, cardBox: cr && [cr.left - gr.left, cr.top - gr.top, cr.right - gr.left, cr.bottom - gr.top].map(Math.round), pin: [VX(v1, M.X[w2]), VY(v1, M.Y[w2])].map(Math.round), open: [i.l, i.t, v1.W - i.r, v1.H - i.b].map(Math.round) });
+        ok('… the label at that line’s end has its group’s word, “cited by” or “cites”, then the source and the title', !!e && (e.show || !!e.box) && new RegExp('^' + e.w + ' ').test(e.text || '') && /^(cited by|cites) \S+ \S/.test(e.text || ''), e && { w: e.w, text: e.text });
+        $('card').querySelector('.rr[data-o="' + o + '"] .rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await wait(700); draw(); await frame2(); draw();
+        ok('… a second click on it goes back: the view from before, no row marked, no line', st.gxAt === -1 && !st.gxBack && st.gx && st.gx.lines === 0 && st.picked === w2 && Math.abs(st.view.cx - v0.cx) < 1e-6 && Math.abs(st.view.cy - v0.cy) < 1e-6 && Math.abs(st.view.k - v0.k) < 1e-6 && !$('card').hidden,
+          { at: st.gxAt, lines: st.gx && st.gx.lines, dx: st.view.cx - v0.cx, dy: st.view.cy - v0.cy }); }
       /* Cmd-click (Ctrl-click off a Mac) on a row: the work's link in a new tab, nothing else */
       { const r2 = [...$('card').querySelectorAll('.rr')].find((x) => hasUrl(+x.dataset.o)), opened = [], realOpen = window.open, v0 = st.view;
         window.open = (...a) => { opened.push(a); return null; };
         try { if (r2) r2.querySelector('.rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...(ON_MAC ? { metaKey: true } : { ctrlKey: true }) })); await frame2(); } finally { window.open = realOpen; }
         const o = r2 ? +r2.dataset.o : -1;
-        ok((ON_MAC ? 'Cmd' : 'Ctrl') + '-click on a row opens the work’s link in a new tab; the pin, the kept row and the view stay', !!r2 && opened.length === 1 && opened[0][0] === urlOf(o) && opened[0][1] === '_blank' && /noopener/.test(opened[0][2] || '') && st.picked === w2 && st.gxKeep === -1 && st.view === v0,
+        ok((ON_MAC ? 'Cmd' : 'Ctrl') + '-click on a row opens the work’s link in a new tab; the pin and the view stay', !!r2 && opened.length === 1 && opened[0][0] === urlOf(o) && opened[0][1] === '_blank' && /noopener/.test(opened[0][2] || '') && st.picked === w2 && st.gxAt === -1 && st.view === v0,
           { row: r2 && M.ID[o], opened: opened.map((x) => x[0]) }); }
       /* every label at a far end, with all lines on, starts with its group's word */
       { st.lines = true; draw(); await frame2(); draw(); const lab = st.gx ? st.gx.ends.filter((o) => o.text) : [];

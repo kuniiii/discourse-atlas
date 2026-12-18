@@ -41,7 +41,7 @@ function tipItem(i, row) {
     refOf(i) ? E('div', { class: 'tip-sub', text: refOf(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
     E('div', { class: 'tip-sub', text: 'In ' + g.name + '.' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
-    E('div', { class: 'tip-pin', text: row ? 'Click to keep its line on the map' : phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' }),
+    E('div', { class: 'tip-pin', text: row ? (st.gxAt === i ? 'Click again to go back' : 'Click to centre it on the map') : phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' }),
     !phone() && hasUrl(i) ? E('div', { class: 'tip-pin', text: (ON_MAC ? 'Cmd' : 'Ctrl') + '-click to open in a new tab' }) : null];   // input.js's openTabAt: the pin and the lens stay
 }
 function tipTerm(j) {
@@ -179,6 +179,9 @@ function placePin() {
   }
   const v = st.view, cr = glc.getBoundingClientRect(), x = VX(v, M.X[st.picked]), y = VY(v, M.Y[st.picked]);
   const on = x > v.ins.l && x < v.W - v.ins.r && y > v.ins.t && y < v.H - v.ins.b;
+  /* a row's click sent the map to its work (graph.js visitRow): the card waits where it stood, with its list, wherever
+     its dot now is; Back, another pin or Esc ends that. A card that moved under the pointer would lose the list */
+  if (st.gxDock && pinEl.style.left) { pinEl.hidden = false; return; }
   pinEl.hidden = !on; if (!on) return;
   const w = pinEl.offsetWidth, h = pinEl.offsetHeight, top = (t) => Math.max(v.ins.t + 8, Math.min(v.H - v.ins.b - h - 8, t));
   /* four places: right of the dot, then left, each with the card's top near the dot and with its bottom near it. The

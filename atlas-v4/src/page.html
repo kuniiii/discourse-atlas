@@ -505,7 +505,11 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .rr-go { justify-self: center; color: var(--ink-2); text-decoration: none; }
 .rr-go:hover { color: var(--ink); }
 @media (hover: hover) { .rr:hover { background: var(--sel); } }
-.rr.is-kept { background: var(--sel); }   /* the kept row: its line stays on the map */
+.rr.is-at { background: var(--sel); }   /* the row a click went to: its work is in the middle of the map; the row says Back in place of its date */
+.rr-back { display: none; font-size: var(--fs-2); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.rr.is-at .rr-back { display: inline; }
+.rr.is-at .rr-d { display: none; }
+.rr-s .rr-back { margin-left: 8px; color: var(--ink); }
 .rr-more { display: block; margin-top: 2px; font-size: var(--fs-2); color: var(--ink-2); }
 .pin-names { margin: 8px 0 0; padding-top: 7px; border-top: 1px solid var(--rule); color: var(--ink-2); line-height: 1.6; }
 .pin-names > .sub { color: var(--ink-2); margin-right: 2px; }

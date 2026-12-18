@@ -287,7 +287,7 @@ function wordClick(j) {
 function pick(i) {
   const was = st.picked;
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
-  if (i !== was) { st.refOpen = {}; st.gxKeep = -1; st.gxRow = -1; }   // a new pin's list starts short, with no row kept (Esc lets go of a kept row too)
+  if (i !== was) { st.refOpen = {}; st.gxAt = -1; st.gxBack = null; st.gxDock = 0; st.gxRow = -1; }   // a new pin's list starts short, with no row gone to and no view to go back to
   const closed = i >= 0 && st.refsOf >= 0 && st.refsOf !== CA.workOf(M, i); if (closed) st.refsOf = -1;
   renderPin(); if (i >= 0) pinRoom(); if (HOOK.pick) HOOK.pick(i); if (i >= 0) graphWant(); redraw(); scheduleHash();
   /* the Focus tab: a long list of another work's links goes; on a phone the tab starts with the pinned work's list */

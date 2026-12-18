@@ -179,7 +179,7 @@ const refSay = ([h, l]) => { const n = int(l.length) + (l.length === 1 ? ' work'
    REF_CARD ends in "All N in the side panel" once that many show; the sheet has the room and goes on in REF_PAGE steps.
    The rows the list shows are the works the map rings, and the only ones it draws lines to (gxScene) */
 const REF_FIRST = AREA.preview ? 10 : 4, REF_STEP = 8, REF_CARD = 12, REF_PAGE = 20;   // the Preview tab lists 10 of each kind, and has no card
-st.refOpen = {}; st.gxRow = -1; st.gxKeep = -1;   // the rows each group shows past the first, and the names line; the row under the pointer; the row a click keeps (one at a time)
+st.refOpen = {}; st.gxRow = -1; st.gxAt = -1; st.gxBack = null; st.gxDock = 0;   // the rows each group shows past the first, and the names line; the row under the pointer; the row whose work a click went to, the view that was there before (Back), and whether the card waits where it stood
 const refShown = (h, n) => Math.min(n, st.refOpen[h] || REF_FIRST);
 /* the works the pinned work's list shows, each once, with its group */
 function refListed(p) {
@@ -187,18 +187,19 @@ function refListed(p) {
   for (const [h, l] of refGroups(p)) for (const o of l.slice(0, refShown(h, l.length))) if (!seen.has(o)) { seen.add(o); out.push({ i: o, h }); }
   return out;
 }
-/* a row: the source in bold and the title on one line, the date in mono, the link's arrow (a phone: the title on up to two
-   lines, then source and date, the arrow its own 44 px button). Pointing at it draws its line; a click keeps the line, a
-   second lets go; Cmd-click (Ctrl-click off a Mac) or a middle click opens the link in a new tab. No row moves the pin or the map */
+/* a row: the source in bold and the title on one line, the date in mono, the link's arrow (a phone and the panel: the
+   title on up to two lines, then source and date). Pointing at it marks its dot, line and label on the map; a click puts
+   its work in the middle of the map and the row says Back, which a second click does; Cmd-click (Ctrl-click off a Mac)
+   or a middle click opens the link in a new tab. No row moves the pin */
 function refRowEl(o, h, tall) {
   const url = hasUrl(o) ? urlOf(o) : '', src = D.sources[IT.s[o]] || '', day = fmt.day(M.DT[o]), tab = (how) => openWorkTab(o, how);
-  const main = E('button', { type: 'button', class: 'rr-main', title: (touchy() ? 'Tap' : 'Click') + ' to keep its line on the map' + (url && !touchy() ? tabHint() : ''), 'aria-pressed': String(st.gxKeep === o),
-    onclick: (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); tab(ON_MAC ? 'Cmd-click on a row' : 'Ctrl-click on a row'); return; } keepRow(o); },
+  const main = E('button', { type: 'button', class: 'rr-main', title: (touchy() ? 'Tap' : 'Click') + ' to centre it on the map' + (url && !touchy() ? tabHint() : ''), 'aria-pressed': String(st.gxAt === o),
+    onclick: (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); tab(ON_MAC ? 'Cmd-click on a row' : 'Ctrl-click on a row'); return; } visitRow(o); const li = e.currentTarget.parentNode; if (st.gxRow === o) rowHot(o, h, li); },   // the hover card says the next click goes back
     onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },   // no scroll mode for the middle button
     onauxclick: (e) => { if (e.button === 1) { e.preventDefault(); tab('middle click on a row'); } } },
-  tall || phone() ? [E('span', { class: 'rr-t', text: titleOf(o) }), E('span', { class: 'rr-s', text: [src, day].filter(Boolean).join(' · ') })]
-    : [E('span', { class: 'rr-t' }, src ? [E('b', { text: src }), ' '] : null, titleOf(o)), E('span', { class: 'rr-d', text: day })]);
-  return E('li', { class: 'rr' + (st.gxKeep === o ? ' is-kept' : ''), dataset: { o: String(o), id: M.ID[o] },
+  tall || phone() ? [E('span', { class: 'rr-t', text: titleOf(o) }), E('span', { class: 'rr-s' }, [src, day].filter(Boolean).join(' · '), E('span', { class: 'rr-back', text: 'Back' }))]
+    : [E('span', { class: 'rr-t' }, src ? [E('b', { text: src }), ' '] : null, titleOf(o)), E('span', { class: 'rr-d', text: day }), E('span', { class: 'rr-back', text: 'Back' })]);
+  return E('li', { class: 'rr' + (st.gxAt === o ? ' is-at' : ''), dataset: { o: String(o), id: M.ID[o] },
     onpointerenter: (e) => { if (e.pointerType === 'mouse') rowHot(o, h, e.currentTarget); }, onpointerleave: () => { if (st.gxRow === o) rowHot(-1); } },
   main, url ? E('a', { class: 'rr-go', href: url, target: '_blank', rel: 'noopener', title: 'Open it in a new tab', 'aria-label': 'Open it in a new tab', text: '↗︎' }) : null);
 }
@@ -206,22 +207,42 @@ function openWorkTab(o, how) {
   trace('input', how + ' ' + M.ID[o], hasUrl(o) ? 'opened its link in a new tab; the pin and the map stay' : 'it has no link: nothing opens');
   if (hasUrl(o)) window.open(urlOf(o), '_blank', 'noopener');
 }
-/* the row under the pointer: its line on the map, its hover card beside the row (on the side with room, never over it) */
+/* the row under the pointer: its dot, line and label marked on the map; its hover card beside the card, on the side
+   away from the pinned dot (the lines start there), never over the row */
 function rowHot(o, h, el) {
   st.gxRow = o;
   if (o < 0 || !el) { tip.hide(); redraw(); return; }
-  const r = el.getBoundingClientRect(); tip.show(tipItem(o, true), r.right, r.top - 14);
-  const t = tip.el(), a = t.getBoundingClientRect();
-  if (a.left < r.right && a.right > r.left) t.style.left = Math.max(8, r.left - a.width - 8) + 'px';   // flipped onto the row: to its left instead
-  trace('input', 'row hover ' + M.ID[o], 'its line from the pinned work (' + h + ')');
+  const r = el.getBoundingClientRect(), card = el.closest('#card'), c = card ? card.getBoundingClientRect() : r; tip.show(tipItem(o, true), c.right - 6, r.top - 14);
+  const t = tip.el(), a = t.getBoundingClientRect(), p = st.picked >= 0 ? CA.workOf(M, st.picked) : -1, dotX = p >= 0 ? glc.getBoundingClientRect().left + VX(st.view, M.X[p]) : -1e9;
+  const left = c.left - a.width - 8, right = c.right + 8, fitL = left >= 8, fitR = right + a.width <= innerWidth - 8;
+  t.style.left = ((card && dotX > (c.left + c.right) / 2 ? fitL : !fitR && fitL) ? left : fitR ? right : Math.max(8, left)) + 'px';
+  trace('input', 'row hover ' + M.ID[o], 'its dot, line and label marked on the map (' + h + ')');
   redraw();
 }
-function keepRow(o) {
-  st.gxKeep = st.gxKeep === o ? -1 : o;
-  for (const li of document.querySelectorAll('.rr')) { const on = +li.dataset.o === st.gxKeep; li.classList.toggle('is-kept', on); li.firstChild.setAttribute('aria-pressed', String(on)); }
-  trace('input', st.gxKeep >= 0 ? 'row kept ' + M.ID[o] : 'row let go ' + M.ID[o], st.gxKeep >= 0 ? 'its line stays on the map; the pin and the view stay' : 'a second click on the kept row');
-  redraw();
+/* a click on a row: its work to the middle of the room beside the card; the pin stays and the card waits where it
+   stands (cards.js placePin), so the list stays under the pointer. The first such click keeps the view it left; Back
+   (the row's own word, a second click on it) flies there again and the card goes back beside its dot */
+function visitRow(o) {
+  if (st.gxAt === o) { backRow(); return; }
+  const v = st.view, i = v.ins, card = !phone() && document.getElementById('card');
+  if (!st.gxBack) st.gxBack = { cx: v.cx, cy: v.cy, k: v.k };
+  let to = clampV({ ...v, cx: M.X[o], cy: M.Y[o] });
+  if (card && !card.hidden) {
+    const c = card.getBoundingClientRect(), g = glc.getBoundingClientRect(), l = c.left - g.left, r = c.right - g.left;
+    const tx = v.W - i.r - r >= l - i.l ? (r + v.W - i.r) / 2 : (i.l + l) / 2;   // the wider side
+    to = clampV({ ...v, cx: M.X[o] - (tx - VX(to, M.X[o])) / (v.s0 * v.k), cy: M.Y[o] });
+    st.gxDock = 1;
+  }
+  st.gxAt = o; markRows();
+  trace('input', 'row ' + M.ID[o], 'its work to the middle of the room beside the card; the pin stays, the card waits where it stands');
+  setHover(null); stopFly(); flyTo(to, 420);
 }
+function backRow() {
+  const b = st.gxBack; st.gxAt = -1; st.gxBack = null; st.gxDock = 0; markRows();
+  trace('input', 'back', 'the view from before the first row was clicked');
+  if (b) { stopFly(); flyTo(clampV({ ...st.view, cx: b.cx, cy: b.cy, k: b.k }), 420); } else redraw();
+}
+function markRows() { for (const li of document.querySelectorAll('.rr')) { const on = +li.dataset.o === st.gxAt; li.classList.toggle('is-at', on); li.firstChild.setAttribute('aria-pressed', String(on)); } }
 /* the list grew ("N more", the names): drawn again where it stands, and the map's rings follow */
 function refsChanged() { st.gxRow = -1; tip.hide(); renderPin(true); if (phone() && st.tab === 'focus') renderPanel(true); redraw(); }
 /* the groups: a heading each ("Cited by 4 works on this map"), not a button; "Show all lines" at the end of the first */
@@ -306,7 +327,7 @@ function tipNode(x) {
 function gxScene() {
   if (st.picked >= 0 && gRefs(CA.workOf(M, st.picked)).length) {
     const p = CA.workOf(M, st.picked), L = refListed(p), have = new Set(L.map((e) => e.i)), rel = refRel(p);
-    for (const o of [st.gxKeep, st.gxRow]) if (o >= 0 && !have.has(o) && rel.has(o)) { have.add(o); L.push({ i: o, h: rel.get(o) }); }
+    for (const o of [st.gxAt, st.gxRow]) if (o >= 0 && !have.has(o) && rel.has(o)) { have.add(o); L.push({ i: o, h: rel.get(o) }); }
     return { pick: true, x: M.X[p], y: M.Y[p], ends: L.map((e) => ({ i: e.i, w: e.h.toLowerCase(), x: M.X[e.i], y: M.Y[e.i] })) };
   }
   return remember('gx|' + focusKey(st.focus) + '|' + (phone() ? 1 : 0), () => {
@@ -336,11 +357,11 @@ function gxLines(v, ops, drawn) {
   const start = (ux, uy) => (own ? boxExit(own.box.w / 2 + 3, own.box.h / 2 + 3, ux, uy) : name ? boxExit(name.S.tw / 2 + 4, 11, ux, uy) : G.spot ? Math.max(6, G.spot.r * s) : G.pick ? dotRad(v.k) + 5 : 6);
   if (own) taken.push([own.box.x, own.box.y, own.box.x + own.box.w, own.box.y + own.box.h]);
   const inked = (e) => (e.node != null && GX.nodes[e.node].t >= 0 && word(GX.nodes[e.node].t) ? 0 : 1);   // the words the map shows first: no name is set where one stands
-  const lit = (e) => !G.pick || st.lines || e.i === st.gxRow || e.i === st.gxKeep, hot = (e) => (e.node != null ? st.gxHot === e.node : e.i === st.gxRow || e.i === st.gxKeep);
+  const lit = (e) => !G.pick || st.lines || e.i === st.gxRow || e.i === st.gxAt, hot = (e) => (e.node != null ? st.gxHot === e.node : e.i === st.gxRow || e.i === st.gxAt);   // hot: the row under the pointer and the row a click went to
   let lines = 0;
-  for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b) || lit(b) - lit(a))) {   // the lit ends take the room for their labels first
+  for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b) || hot(b) - hot(a) || lit(b) - lit(a))) {   // the marked end, then the lit ones, take the room for their labels first
     const x = VX(v, e.x), y = VY(v, e.y), d = Math.hypot(x - fx, y - fy); if (d < 18) continue;
-    const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3] && !(st.chipBoxes || []).some((q) => meets([x - 10, y - 10, x + 10, y + 10], q, 2)), o = { ...e, sx: x, sy: y, ux, uy, on, show: false, lit: lit(e) };
+    const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3] && !(st.chipBoxes || []).some((q) => meets([x - 10, y - 10, x + 10, y + 10], q, 2)), o = { ...e, sx: x, sy: y, ux, uy, on, show: false, lit: lit(e), hot: hot(e) };
     if (!o.lit) { ends.push(o); continue; }   // a listed work with no line: its ring only
     let t1 = d;
     if (on && e.node != null) {
@@ -352,8 +373,8 @@ function gxLines(v, ops, drawn) {
       if (Math.abs(o.cy - y) >= 1) { t1 = d; o.dot = true; }
     } else if (on) t1 = d - (Math.max(2.2, dotRad(v.k) + 0.9) + 3);
     else {   // off the open map: a street sign on the line, as near its end as the open map allows
-      const text = e.node != null ? GX.nodes[e.node].name : CA.clip(titleOf(e.i), phone() ? 22 : 30), S = o.S = gSignSprite(text, e.w), hw = S.wc / 2, hh = S.hc / 2;
-      o.text = (e.w ? e.w + ' ' : '') + text;
+      const lab = e.node != null ? null : refLabel(e.i, e.w, o.hot), S = o.S = lab ? lab.S : gSignSprite(GX.nodes[e.node].name), hw = S.wc / 2, hh = S.hc / 2;
+      o.text = lab ? lab.text : GX.nodes[e.node].name;
       let a = 0, b = d;
       for (const [p, u, lo, hi] of [[fx, ux, open[0] + hw, open[2] - hw], [fy, uy, open[1] + hh, open[3] - hh]]) {
         if (Math.abs(u) < 1e-6) { if (p < lo || p > hi) b = -1; continue; }
@@ -367,7 +388,7 @@ function gxLines(v, ops, drawn) {
       }
       if (!o.show) t1 = d;
     }
-    if (t1 - t0 > 6) { ops.push({ t: 'l', x0: fx + ux * t0, y0: fy + uy * t0, x1: fx + ux * t1, y1: fy + uy * t1, hw: 0.5, col: inkA(hot(e) ? 1 : LINE_A) }); lines++; }
+    if (t1 - t0 > 6) { ops.push({ t: 'l', x0: fx + ux * t0, y0: fy + uy * t0, x1: fx + ux * t1, y1: fy + uy * t1, hw: o.hot && G.pick ? 1 : 0.5, col: inkA(o.hot ? 1 : LINE_A) }); lines++; }
     ends.push(o);
   }
   st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends, lines, obs };
@@ -381,14 +402,14 @@ function gxNames(v, ops, drawn) {
     if (o.word) inkWord(o.word, ops, 0);
     else if (o.show) { if (o.dot) ops.push({ t: 'c', x: o.sx, y: o.sy, r: 2, fill: inkA(0.9) }); ops.push({ t: 's', S: o.S, x: o.cx, y: o.cy, a: 1, col: INK }); }
     else if (o.on && o.i != null) {   // a listed work in view: its ring; with its line lit, its title where there is room (and not set in place already)
-      ops.push({ t: 'c', x: o.sx, y: o.sy, r: r + 3, sw: 1.25, stroke: inkA(0.9) });
+      ops.push({ t: 'c', x: o.sx, y: o.sy, r: r + (o.hot ? 4.5 : 3), sw: o.hot ? 2.5 : 1.25, stroke: inkA(o.hot ? 1 : 0.9) });
       drawn.push({ kind: 'wt', id: o.i, gx: true, box: { x: o.sx - r - 4, y: o.sy - r - 4, w: 2 * r + 8, h: 2 * r + 8 } });
       if (!o.lit || st.titles.some((q) => q.i === o.i)) continue;
-      const text = CA.clip(titleOf(o.i), phone() ? 22 : 30), S = gSignSprite(text, o.w), w = S.wc, hh = S.hc / 2, th = S.hc + 2, lo = v.ins.l + 6, hi = v.W - v.ins.r - 6;   // the same label as a work out of view: one look, and the map's own words stay apart from it
+      const lab = refLabel(o.i, o.w, o.hot), S = lab.S, w = S.wc, hh = S.hc / 2, th = S.hc + 2, up = lab.cap / 2, lo = v.ins.l + 6, hi = v.W - v.ins.r - 6;   // the same label as a work out of view
       for (const [side, dy] of o.ux >= 0 ? [[1, 0], [1, th], [1, -th], [-1, 0], [-1, th], [-1, -th]] : [[-1, 0], [-1, th], [-1, -th], [1, 0], [1, th], [1, -th]]) {
-        const x0 = side > 0 ? o.sx + r + 6 : o.sx - r - 6 - w, y0 = o.sy + dy, B = [x0, y0 - hh, x0 + w, y0 + hh];
+        const x0 = side > 0 ? o.sx + r + 8 : o.sx - r - 8 - w, y0 = o.sy + dy - up, B = [x0, y0 - hh, x0 + w, y0 + hh];   // the box level with the dot, its word over it
         if (x0 < lo || x0 + w > hi || busy.some((q) => meets(B, q, 1)) || (X.obs || []).some((q) => meets(B, q, 2))) continue;   // not under the card, the panel or the time bar
-        busy.push(B); o.box = B; o.text = (o.w ? o.w + ' ' : '') + text;
+        busy.push(B); o.box = B; o.text = lab.text;
         ops.push({ t: 's', S, x: x0 + w / 2, y: y0, a: 1, col: INK });
         break;
       }
@@ -419,17 +440,32 @@ function gNameSprite(text) {
     s.tw = w; return s;
   });
 }
-/* a street sign (ring.js): the white plate and its rule; a linked work's starts with its group's word in mono */
-const PRE_FONT = () => '500 ' + (phone() ? 10 : 10.5) + 'px ' + MONO;
-const titlePre = (w) => (w ? measure(w, PRE_FONT()) + 6 : 0);
-function gSignSprite(text, pre) {
-  return getSprite('gs|' + (pre || '') + '|' + text, () => {
-    const z = ringShape(text, 1), pw = titlePre(pre), w = z.w + pw + 2 * RING_BOX.padX + 2, h = z.h + 2 * RING_BOX.padY + 2;
+/* a street sign (ring.js): the white plate and its rule, for a name out of view */
+function gSignSprite(text) {
+  return getSprite('gs|' + text, () => {
+    const z = ringShape(text, 1), w = z.w + 2 * RING_BOX.padX + 2, h = z.h + 2 * RING_BOX.padY + 2;
     return makeSprite(w, h, w / 2, h / 2, 0, (c) => {
       c.beginPath(); c.roundRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 2); c.fillStyle = '#FFFFFF'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(30,30,46,0.7)'; c.stroke();
-      const x0 = -w / 2 + 1 + RING_BOX.padX;
-      if (pre) { c.font = PRE_FONT(); c.textAlign = 'left'; c.letterSpacing = '0px'; c.fillStyle = COL.ink2; c.fillText(pre, x0, 0.5); }
-      c.font = z.font; c.textAlign = 'center'; c.letterSpacing = z.tr + 'px'; c.fillStyle = COL.ink; c.fillText(text, x0 + pw + z.w / 2 + z.tr / 2, 0.5); c.letterSpacing = '0px';
+      c.font = z.font; c.textAlign = 'center'; c.letterSpacing = z.tr + 'px'; c.fillStyle = COL.ink; c.fillText(text, z.tr / 2, 0.5); c.letterSpacing = '0px';
     });
   });
+}
+/* a linked work's label: a white box with the source in bold and the title on up to two lines, as the map sets a title
+   in place. Its group's word ("cited by") stands over the box, small, on the paper: it says which way, the box says
+   what. hot: the row under the pointer, or the row a click went to, in the selection colour */
+const PRE_FONT = () => '400 ' + (phone() ? 10 : 10.5) + 'px ' + MONO;
+function refLabel(i, pre, hot) {
+  const head = titleHead(i), hw = measure(head + ' ', 'markB'), mw = (t) => measure(t, 'mark'), lines = wrapLines(titleOf(i), phone() ? 150 : 190, 2, mw, hw).lines;
+  const cap = pre ? 13 : 0, S = getSprite('gl|' + (hot ? 1 : 0) + '|' + pre + '|' + head + '|' + lines.join('\n'), () => {
+    const pw = pre ? measure(pre, PRE_FONT()) : 0, px = RING_BOX.padX, w = Math.max(hw + mw(lines[0]), ...lines.slice(1).map(mw), pw) + 2 * px + 2, ph = lines.length * TITLE_LH + 6, h = cap + ph + 2;
+    return makeSprite(w, h, w / 2, h / 2, 0, (c) => {
+      const x0 = -w / 2 + 1, top = -h / 2 + 1 + cap, y0 = top + 3 + TITLE_LH / 2 + 0.5;
+      c.textAlign = 'left';
+      if (pre) { c.globalAlpha = 0.92; c.fillStyle = COL.mapbg; c.fillRect(x0, -h / 2, pw + px + 4, cap + 1); c.globalAlpha = 1; c.font = PRE_FONT(); c.fillStyle = COL.muted2; c.fillText(pre, x0 + px, -h / 2 + cap / 2 + 1); }
+      c.beginPath(); c.roundRect(x0, top, w - 2, ph, 2); c.fillStyle = hot ? COL.sel : COL.white; c.fill(); c.lineWidth = hot ? 1.5 : 1; c.strokeStyle = hot ? COL.ink : 'rgba(30,30,46,0.7)'; c.stroke();
+      c.fillStyle = COL.ink; c.font = FONTS.markB; c.fillText(head + ' ', x0 + px, y0); c.font = FONTS.mark;
+      lines.forEach((s, n) => c.fillText(s, x0 + px + (n ? 0 : hw), y0 + n * TITLE_LH));
+    });
+  });
+  return { S, cap, text: (pre ? pre + ' ' : '') + head + ' ' + lines.join(' ') };
 }
