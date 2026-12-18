@@ -358,6 +358,7 @@ function gxLines(v, ops, drawn) {
   if (own) taken.push([own.box.x, own.box.y, own.box.x + own.box.w, own.box.y + own.box.h]);
   const inked = (e) => (e.node != null && GX.nodes[e.node].t >= 0 && word(GX.nodes[e.node].t) ? 0 : 1);   // the words the map shows first: no name is set where one stands
   const lit = (e) => !G.pick || st.lines || e.i === st.gxRow || e.i === st.gxAt, hot = (e) => (e.node != null ? st.gxHot === e.node : e.i === st.gxRow || e.i === st.gxAt);   // hot: the row under the pointer and the row a click went to
+  const titled = (st.titles || []).map((q) => [q.box.x, q.box.y, q.box.x + q.box.w, q.box.y + q.box.h]);
   let lines = 0;
   for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b) || hot(b) - hot(a) || lit(b) - lit(a))) {   // the marked end, then the lit ones, take the room for their labels first
     const x = VX(v, e.x), y = VY(v, e.y), d = Math.hypot(x - fx, y - fy); if (d < 18) continue;
@@ -371,7 +372,22 @@ function gxLines(v, ops, drawn) {
         if (!fits && ends.length) continue; }   // no room for its name: the next one's is worth more than a line to nowhere
       t1 = d - boxExit((o.box[2] - o.box[0]) / 2 + 2, 10, ux, uy) * (Math.abs(o.cy - y) < 1 ? 1 : 0); o.show = true; taken.push(o.box);
       if (Math.abs(o.cy - y) >= 1) { t1 = d; o.dot = true; }
-    } else if (on) t1 = d - (Math.max(2.2, dotRad(v.k) + 0.9) + 3);
+    } else if (on) {
+      const r = Math.max(2.2, dotRad(v.k) + 0.9), R = r + 8; t1 = d - (r + 3);
+      /* a listed work in view with its line lit: its label beside its ring, else over or under it (not where the map has
+         set its title in place already). Asked in the ends' order, so the marked one chooses first, before the signs of
+         the works out of view */
+      if (e.i != null && o.lit && !(st.titles || []).some((q) => q.i === e.i)) {
+        const lab = refLabel(e.i, e.w, o.hot), S = lab.S, w = S.wc, hh = S.hc / 2, th = S.hc + 2, up = lab.cap / 2, C = [];
+        for (const sd of ux >= 0 ? [1, -1] : [-1, 1]) for (const dy of [0, th, -th]) C.push([sd > 0 ? x + R : x - R - w, y + dy - up]);   // the box level with the dot, its word over it
+        C.push([x - w / 2, y - R - hh], [x - w / 2, y + R + hh]);
+        for (const [x0, y0] of C) {
+          const B = [x0, y0 - hh, x0 + w, y0 + hh];
+          if (x0 < open[0] || x0 + w > open[2] || B[1] < open[1] || B[3] > open[3] || taken.some((q) => meets(B, q, 2)) || obs.some((q) => meets(B, q, 2)) || titled.some((q) => meets(B, q, 1))) continue;   // not under the card, the panel or the time bar
+          o.S = S; o.cx = x0 + w / 2; o.cy = y0; o.box = B; o.text = lab.text; o.show = true; taken.push(B); break;
+        }
+      }
+    }
     else {   // off the open map: a street sign on the line, as near its end as the open map allows
       const lab = e.node != null ? null : refLabel(e.i, e.w, o.hot), S = o.S = lab ? lab.S : gSignSprite(GX.nodes[e.node].name), hw = S.wc / 2, hh = S.hc / 2;
       o.text = lab ? lab.text : GX.nodes[e.node].name;
@@ -391,28 +407,21 @@ function gxLines(v, ops, drawn) {
     if (t1 - t0 > 6) { ops.push({ t: 'l', x0: fx + ux * t0, y0: fy + uy * t0, x1: fx + ux * t1, y1: fy + uy * t1, hw: o.hot && G.pick ? 1 : 0.5, col: inkA(o.hot ? 1 : LINE_A) }); lines++; }
     ends.push(o);
   }
-  st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends, lines, obs };
+  st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends, lines };
 }
 /* the names at the far ends, over everything else the scene draws */
 function gxNames(v, ops, drawn) {
   const X = st.gx; if (!X) return;
   if (X.name) ops.push({ t: 's', S: X.name.S, x: X.name.x, y: X.name.y, a: 1, col: INK });
-  const r = Math.max(2.2, dotRad(v.k) + 0.9), busy = (st.titles || []).map((q) => [q.box.x, q.box.y, q.box.x + q.box.w, q.box.y + q.box.h]).concat(X.ends.filter((o) => o.box).map((o) => o.box), st.chipBoxes || []);
+  const r = Math.max(2.2, dotRad(v.k) + 0.9);
   for (const o of X.ends) {
     if (o.word) inkWord(o.word, ops, 0);
-    else if (o.show) { if (o.dot) ops.push({ t: 'c', x: o.sx, y: o.sy, r: 2, fill: inkA(0.9) }); ops.push({ t: 's', S: o.S, x: o.cx, y: o.cy, a: 1, col: INK }); }
-    else if (o.on && o.i != null) {   // a listed work in view: its ring; with its line lit, its title where there is room (and not set in place already)
-      ops.push({ t: 'c', x: o.sx, y: o.sy, r: r + (o.hot ? 4.5 : 3), sw: o.hot ? 2.5 : 1.25, stroke: inkA(o.hot ? 1 : 0.9) });
-      drawn.push({ kind: 'wt', id: o.i, gx: true, box: { x: o.sx - r - 4, y: o.sy - r - 4, w: 2 * r + 8, h: 2 * r + 8 } });
-      if (!o.lit || st.titles.some((q) => q.i === o.i)) continue;
-      const lab = refLabel(o.i, o.w, o.hot), S = lab.S, w = S.wc, hh = S.hc / 2, th = S.hc + 2, up = lab.cap / 2, lo = v.ins.l + 6, hi = v.W - v.ins.r - 6;   // the same label as a work out of view
-      for (const [side, dy] of o.ux >= 0 ? [[1, 0], [1, th], [1, -th], [-1, 0], [-1, th], [-1, -th]] : [[-1, 0], [-1, th], [-1, -th], [1, 0], [1, th], [1, -th]]) {
-        const x0 = side > 0 ? o.sx + r + 8 : o.sx - r - 8 - w, y0 = o.sy + dy - up, B = [x0, y0 - hh, x0 + w, y0 + hh];   // the box level with the dot, its word over it
-        if (x0 < lo || x0 + w > hi || busy.some((q) => meets(B, q, 1)) || (X.obs || []).some((q) => meets(B, q, 2))) continue;   // not under the card, the panel or the time bar
-        busy.push(B); o.box = B; o.text = lab.text;
-        ops.push({ t: 's', S, x: x0 + w / 2, y: y0, a: 1, col: INK });
-        break;
+    else {
+      if (o.on && o.i != null) {   // a listed work in view: its ring, heavier for the marked one
+        ops.push({ t: 'c', x: o.sx, y: o.sy, r: r + (o.hot ? 4.5 : 3), sw: o.hot ? 2.5 : 1.25, stroke: inkA(o.hot ? 1 : 0.9) });
+        drawn.push({ kind: 'wt', id: o.i, gx: true, box: { x: o.sx - r - 4, y: o.sy - r - 4, w: 2 * r + 8, h: 2 * r + 8 } });
       }
+      if (o.show) { if (o.dot) ops.push({ t: 'c', x: o.sx, y: o.sy, r: 2, fill: inkA(0.9) }); ops.push({ t: 's', S: o.S, x: o.cx, y: o.cy, a: 1, col: INK }); }
     }
     if (o.box) drawn.push({ kind: o.node != null ? 'gn' : 'wt', id: o.node != null ? o.node : o.i, gx: o.node == null, box: { x: o.box[0], y: o.box[1], w: o.box[2] - o.box[0], h: o.box[3] - o.box[1] } });
   }
