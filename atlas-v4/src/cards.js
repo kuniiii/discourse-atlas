@@ -112,8 +112,9 @@ function renderPin(force) {
   const i = AREA.preview ? -1 : st.picked;   // with a Preview tab, that is the card
   if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; document.body.style.removeProperty('--pin-h'); markCtl();   /* the map's buttons stand lower again, and are back if they gave way to the card */ if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
   if (pinEl && pinFor === i && !force) return;
+  const stood = pinEl && pinFor === i && st.gxDock ? [pinEl.style.left, pinEl.style.top] : null;   // the card waits where it stands after a row's click (placePin): a redraw ("N more") keeps that place
   if (pinEl) pinEl.remove();
-  if (pinFor !== i) placePin.side = null;   // a new pin chooses its side again
+  if (pinFor !== i) { placePin.side = null; st.refOpen = {}; st.gxAt = -1; st.gxBack = null; st.gxDock = 0; }   // a new pin chooses its side again, and starts with a short list and no row gone to, however it came (a click, the address)
   st.gxRow = -1; tip.hide();   // the rows are new: none is under the pointer until it moves
   const g = CL[M.C[i]], tw = M.TWON[i];
   pinEl = E('div', { class: 'pin-card', id: 'card', role: 'dialog', 'aria-label': 'The pinned work' },
@@ -126,6 +127,7 @@ function renderPin(force) {
       E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }))),
     phone() ? pinSum(i) : cardGraph(i));
   document.body.append(pinEl); pinFor = i;
+  if (stood) Object.assign(pinEl.style, { left: stood[0], top: stood[1] });
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();
   if (!force) dotClear(i);
@@ -181,7 +183,12 @@ function placePin() {
   const on = x > v.ins.l && x < v.W - v.ins.r && y > v.ins.t && y < v.H - v.ins.b;
   /* a row's click sent the map to its work (graph.js visitRow): the card waits where it stood, with its list, wherever
      its dot now is; Back, another pin or Esc ends that. A card that moved under the pointer would lose the list */
-  if (st.gxDock && pinEl.style.left) { pinEl.hidden = false; return; }
+  if (st.gxDock && pinEl.style.left) {
+    pinEl.hidden = false;
+    const b = pinEl.getBoundingClientRect(), over = b.bottom - (innerHeight - 8);   // a longer list ("N more") or a smaller window: the card still ends on the screen
+    if (over > 0 && b.top > 8) pinEl.style.top = Math.max(8, b.top - over) + 'px';
+    return;
+  }
   pinEl.hidden = !on; if (!on) return;
   const w = pinEl.offsetWidth, h = pinEl.offsetHeight, top = (t) => Math.max(v.ins.t + 8, Math.min(v.H - v.ins.b - h - 8, t));
   /* four places: right of the dot, then left, each with the card's top near the dot and with its bottom near it. The

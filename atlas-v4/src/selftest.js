@@ -1525,6 +1525,11 @@ window.atlasSelfTest = async function () {
           && wx > i.l + 20 && wx < v1.W - i.r - 20 && wy > i.t + 20 && wy < v1.H - i.b - 20 && !!cr && !under && !!st.gxBack && Math.abs(st.gxBack.cx - v0.cx) < 1e-9,
           { row: M.ID[o], at: st.gxAt, lines: st.gx && st.gx.lines, picked: M.ID[st.picked], wx: Math.round(wx), wy: Math.round(wy), card: !!cr, under, docked: !!st.gxDock, cardBox: cr && [cr.left - gr.left, cr.top - gr.top, cr.right - gr.left, cr.bottom - gr.top].map(Math.round), pin: [VX(v1, M.X[w2]), VY(v1, M.Y[w2])].map(Math.round), open: [i.l, i.t, v1.W - i.r, v1.H - i.b].map(Math.round) });
         ok('… the label at that line’s end has its group’s word, “cited by” or “cites”, then the source and the title', !!e && (e.show || !!e.box) && new RegExp('^' + e.w + ' ').test(e.text || '') && /^(cited by|cites) \S+ \S/.test(e.text || ''), e && { w: e.w, text: e.text });
+        { const mb = [...$('card').querySelectorAll('.rr-more, .nm-more')].find((b) => /^\d+ more$/.test(b.textContent)), l0 = $('card').style.left, t0 = $('card').style.top;
+          if (mb) mb.click(); else refsChanged(); await frame2(); draw(); await frame2();
+          const c2 = $('card'), b2 = c2.getBoundingClientRect();
+          ok('… the card drawn again while the map is at that work (“N more”): it stays where it stands, on the screen, the row still marked', !c2.hidden && !!l0 && c2.style.left === l0 && b2.bottom <= innerHeight && !!c2.querySelector('.rr.is-at') && st.gxAt === o && !!st.gxDock,
+            { by: mb ? mb.textContent : 'a redraw', hidden: c2.hidden, left: [l0, c2.style.left], top: [t0, c2.style.top], bottom: Math.round(b2.bottom) }); }
         $('card').querySelector('.rr[data-o="' + o + '"] .rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await wait(700); draw(); await frame2(); draw();
         ok('… a second click on it goes back: the view from before, no row marked, no line', st.gxAt === -1 && !st.gxBack && st.gx && st.gx.lines === 0 && st.picked === w2 && Math.abs(st.view.cx - v0.cx) < 1e-6 && Math.abs(st.view.cy - v0.cy) < 1e-6 && Math.abs(st.view.k - v0.k) < 1e-6 && !$('card').hidden,
           { at: st.gxAt, lines: st.gx && st.gx.lines, dx: st.view.cx - v0.cx, dy: st.view.cy - v0.cy }); }

@@ -129,7 +129,7 @@ glc.addEventListener('pointerdown', (e) => {
   if ((e.button !== 0 || (e.ctrlKey && ON_MAC)) && e.pointerType === 'mouse') return;   // Ctrl and click is the Mac's right click: its menu takes the pointerup, so no drag starts. Elsewhere Ctrl-click opens a new tab (openTabAt)
   lastPointerType = e.pointerType || 'mouse'; outside = false;
   const prevFly = fly;
-  stopFly(); stopInertia();
+  if (!(e.pointerType === 'mouse' && (ON_MAC ? e.metaKey : e.ctrlKey))) { stopFly(); stopInertia(); }   // Cmd-click (Ctrl-click) opens a tab and changes nothing else: a flight under way goes on
   const [px, py] = local(e);
   if (st.drag && st.drag.kind === 'pinch') { pointers.set(e.pointerId, [px, py]); return; }   // a third finger changes nothing
   pointers.set(e.pointerId, [px, py]);

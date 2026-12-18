@@ -169,7 +169,7 @@ function refRelLine(i) {
   const p = CA.workOf(M, st.picked), h = p === i ? null : refRel(p).get(i);
   return h ? GREL_ROW.get(h) : null;
 }
-const tabHint = () => ' (' + (ON_MAC ? 'Cmd' : 'Ctrl') + '-click opens it in a new tab)';
+const tabHint = () => (touchy() ? '' : ' (' + (ON_MAC ? 'Cmd' : 'Ctrl') + '-click opens it in a new tab)');   // a phone has no such click: nothing there names one
 const workLink = (o, title, go) => (hasUrl(o) ? E('a', { class: 'placelink', href: urlOf(o), rel: 'noopener', text: CA.clip(titleOf(o), 110), title: title + tabHint(), onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(); } })
   : E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(o), 110), title, onclick: go }));   // a work with a link is a real link: the browser's own Cmd-click, Ctrl-click and middle click open it in a new tab
 const refRow = (o) => E('li', null, workLink(o, 'Show it on the map', () => goWork(o)), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));   // the Preview tab's rows
@@ -193,7 +193,7 @@ function refListed(p) {
    or a middle click opens the link in a new tab. No row moves the pin */
 function refRowEl(o, h, tall) {
   const url = hasUrl(o) ? urlOf(o) : '', src = D.sources[IT.s[o]] || '', day = fmt.day(M.DT[o]), tab = (how) => openWorkTab(o, how);
-  const main = E('button', { type: 'button', class: 'rr-main', title: (touchy() ? 'Tap' : 'Click') + ' to centre it on the map' + (url && !touchy() ? tabHint() : ''), 'aria-pressed': String(st.gxAt === o),
+  const main = E('button', { type: 'button', class: 'rr-main', title: (touchy() ? 'Tap' : 'Click') + ' to centre it on the map' + (url ? tabHint() : ''), 'aria-pressed': String(st.gxAt === o),
     onclick: (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); tab(ON_MAC ? 'Cmd-click on a row' : 'Ctrl-click on a row'); return; } visitRow(o); const li = e.currentTarget.parentNode; if (st.gxRow === o) rowHot(o, h, li); },   // the hover card says the next click goes back
     onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },   // no scroll mode for the middle button
     onauxclick: (e) => { if (e.button === 1) { e.preventDefault(); tab('middle click on a row'); } } },
@@ -224,14 +224,17 @@ function rowHot(o, h, el) {
    (the row's own word, a second click on it) flies there again and the card goes back beside its dot */
 function visitRow(o) {
   if (st.gxAt === o) { backRow(); return; }
-  const v = st.view, i = v.ins, card = !phone() && document.getElementById('card');
+  const v = st.view, i = v.ins, s = v.s0 * v.k, card = document.getElementById('card');
   if (!st.gxBack) st.gxBack = { cx: v.cx, cy: v.cy, k: v.k };
   let to = clampV({ ...v, cx: M.X[o], cy: M.Y[o] });
   if (card && !card.hidden) {
-    const c = card.getBoundingClientRect(), g = glc.getBoundingClientRect(), l = c.left - g.left, r = c.right - g.left;
-    const tx = v.W - i.r - r >= l - i.l ? (r + v.W - i.r) / 2 : (i.l + l) / 2;   // the wider side
-    to = clampV({ ...v, cx: M.X[o] - (tx - VX(to, M.X[o])) / (v.s0 * v.k), cy: M.Y[o] });
-    st.gxDock = 1;
+    const c = card.getBoundingClientRect(), g = glc.getBoundingClientRect(), l = c.left - g.left, r = c.right - g.left, top = c.top - g.top;
+    if (phone()) { if (top - i.t > 60) to = clampV({ ...v, cx: M.X[o], cy: M.Y[o] - ((i.t + top) / 2 - VY(to, M.Y[o])) / s }); }   // a phone's card is docked over the sheet: the middle of the map left above it
+    else {
+      const tx = v.W - i.r - r >= l - i.l ? (r + v.W - i.r) / 2 : (i.l + l) / 2;   // the wider side
+      to = clampV({ ...v, cx: M.X[o] - (tx - VX(to, M.X[o])) / s, cy: M.Y[o] });
+      st.gxDock = 1;
+    }
   }
   st.gxAt = o; markRows();
   trace('input', 'row ' + M.ID[o], 'its work to the middle of the room beside the card; the pin stays, the card waits where it stands');
