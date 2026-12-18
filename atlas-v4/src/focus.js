@@ -285,9 +285,13 @@ function wordClick(j) {
   trace('input', 'word click “' + termText(j) + '” (mark ' + j + ')', 'wc=' + mode + ': ' + rule + '; opened ' + (focusKey(st.focus) === '|' ? 'nothing' : focusKey(st.focus)));
 }
 function pick(i) {
+  const was = st.picked;
   st.picked = i; if (i >= 0) st.pinAt = performance.now();
-  if (i >= 0 && st.refsOf >= 0 && st.refsOf !== CA.workOf(M, i)) st.refsOf = -1;
+  if (i !== was) { st.refOpen = {}; st.gxKeep = -1; st.gxRow = -1; }   // a new pin's list starts short, with no row kept (Esc lets go of a kept row too)
+  const closed = i >= 0 && st.refsOf >= 0 && st.refsOf !== CA.workOf(M, i); if (closed) st.refsOf = -1;
   renderPin(); if (i >= 0) pinRoom(); if (HOOK.pick) HOOK.pick(i); if (i >= 0) graphWant(); redraw(); scheduleHash();
+  /* the Focus tab: a long list of another work's links goes; on a phone the tab starts with the pinned work's list */
+  if (i !== was && GX && st.tab === 'focus' && (closed || (phone() && !AREA.preview))) { renderPanel(i < 0); if (i >= 0 && phone()) scrollEl.scrollTop = 0; }
   if (i >= 0) $('live').textContent = 'Pinned: ' + titleOf(i) + '.';   // the card opens beside the dot without moving the keyboard focus: say so
   if (i >= 0 && !KEYS) keysReady().then(() => { if (st.picked >= 0) scheduleHash(); }, () => { /* the id stays */ });
 }

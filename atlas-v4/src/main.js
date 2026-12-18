@@ -118,6 +118,6 @@ window.atlasApi = {
   find(q) { findEl.value = q; openList(); const r = shownRows.map((e) => ({ kind: e.kind, id: e.work != null ? M.ID[e.work] : null, lit: e.lit || null, label: e.label() })); closeList(); findEl.value = ''; return r; },
   picks: (key) => picksOf(focusFromKey(key, 'api')).map((p) => ({ id: M.ID[p.i], source: p.source, reason: p.reason })), coreSources,
   /* the graph, for the checks: in when it has loaded; a node by its id or name */
-  graph: { ready: () => graphReady().then((g) => !!g), ids: () => (GX ? GX.nodes.map((x) => x.id) : []), open: (id) => { const nd = GX && (GX.byId.get(id) || GX.nodes.find((x) => x.name === id)); if (nd) openNode(nd); return !!nd; }, lines: (on) => { if (on != null) setLines(on); return st.gx && st.lines ? st.gx.ends.map((o) => ({ to: o.node != null ? GX.nodes[o.node].id : M.ID[o.i], on: o.on, named: !!(o.show || o.box) })) : []; } },
+  graph: { ready: () => graphReady().then((g) => !!g), ids: () => (GX ? GX.nodes.map((x) => x.id) : []), open: (id) => { const nd = GX && (GX.byId.get(id) || GX.nodes.find((x) => x.name === id)); if (nd) openNode(nd); return !!nd; }, lines: (on) => { if (on != null) setLines(on); return st.gx ? st.gx.ends.filter((o) => o.lit !== false).map((o) => ({ to: o.node != null ? GX.nodes[o.node].id : M.ID[o.i], on: o.on, named: !!(o.show || o.box) })) : []; } },
   view: () => ({ ...st.view }), slot: () => compassSlot, asked: () => st.compassAsked || '',
 };

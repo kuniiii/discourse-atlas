@@ -2,13 +2,17 @@
    graph_file.py). Nothing is drawn until something is picked, and the file is fetched only then, or when the find
    field is used. A map with no graph has none of this: BUILD.graph is missing and every function here says nothing.
    A phrase, a word's spot or a named thing (a tool, a company, a model: a what { k: 'e', id }) is open: thin ink lines
-   to the few it goes with most, their names at the far ends, and "Connected to" in the panel. A work is pinned: lines
-   to the works it cites, links to or is cited by, and the things it names on its card.
+   to the few it goes with most, their names at the far ends, and "Connected to" in the panel. A work is pinned: its
+   card lists the works it is linked with under "Cited by", then "Cites" (then the rarer kinds), a few rows each, and
+   one line of the names it carries; on a phone that list is the top of the sheet. Each listed work has a ring on its
+   dot. A line runs to the row under the pointer and to the row a click keeps; "Show all lines" draws one to every
+   listed row. The list decides: the lines and rings are its rows, no others.
    At a far end on the open map stands the name, in ink at its own place, as the map writes a phrase. One that is off
-   the open map is a street sign where the line leaves it, as ring.js has them: a white plate means "that way".
+   the open map is a street sign where the line leaves it, as ring.js has them: a white plate means "that way". A
+   linked work's label starts with its group's word, "cited by" or "cites", in mono.
    Exports: GX, graphReady, graphWhat, graphMask, gNodeOf, gLinks, gRefs, openNode, goWork, connectedSection, placesOfSection,
-   namesChips, refGroups, refRow, cardGraph, linesButton, kindWord, tipNode, gxLines, gxNames, gxHit. */
-const GRAPH = { lines: 7, phone: 5, rows: 6, refs: 8, names: 6, places: 4 };
+   namesChips, refGroups, refRow, refListed, refRelLine, cardGraph, pinSum, pinListSection, linesButton, kindWord, tipNode, gxLines, gxNames, gxHit. */
+const GRAPH = { lines: 7, phone: 5, rows: 6, places: 4 };
 const GKIND = { concept: 'idea', org: 'company or lab', tool: 'tool or product', model: 'model', method: 'method', dataset: 'dataset', standard: 'standard', venue: 'venue', project: 'project' };
 let GX = null, graphP = null;
 /* the graph, fetched once; a file that is missing or made for other data leaves the map without one */
@@ -25,7 +29,7 @@ function graphReady() {
 /* something was picked: fetch the graph if this map has one, then show what it adds */
 function graphWant() {
   if (!BUILD.graph || GX) return;
-  graphReady().then((g) => { if (!g) return; if (!isEmpty(st.focus) || st.picked >= 0 || st.peek >= 0 || st.tab === 'focus') { renderPanel(true); if (!phone()) { renderPin(true); pinRoom(); } /* on a phone the open card keeps its height */ if (st.picked >= 0) dotClear(st.picked); redraw(); } });
+  graphReady().then((g) => { if (!g) return; if (!isEmpty(st.focus) || st.picked >= 0 || st.peek >= 0 || st.tab === 'focus') { renderPanel(true); renderPin(true); pinRoom(); /* a phone too: the first card of a visit is drawn before the links arrive */ if (st.picked >= 0) dotClear(st.picked); redraw(); } });
 }
 function graphLoad(g) {
   const H = g.nodes, n = H.id.length, works = Array.from({ length: n }, () => []), adj = Array.from({ length: n }, () => new Map()), refs = new Map();
@@ -91,14 +95,14 @@ function goWork(i) {
 /* ---------- the switch ---------- */
 const LINES_KEY = 'atlas.v4.lines';
 st.gx = null; st.gxHot = -1;   // what the last frame drew, and the connection under the pointer in the panel
-st.lines = (() => { try { return localStorage.getItem(LINES_KEY) === '1'; } catch (e) { return false; } })();   // off until a visitor asks for them on a pinned card: they cover the works beside it
+st.lines = (() => { try { return localStorage.getItem(LINES_KEY) === '1'; } catch (e) { return false; } })();   // all of them off until a visitor asks: they cover the works beside it (a pinned work's row under the pointer, or kept, has its own line)
 function setLines(on) {
   st.lines = !!on;
   try { localStorage.setItem(LINES_KEY, on ? '1' : '0'); } catch (e) { /* private mode: for this visit */ }
   for (const b of document.querySelectorAll('.lines-btn')) b.textContent = linesLabel();
   trace('input', 'the lines ' + (on ? 'shown' : 'hidden'), 'its switch'); redraw();
 }
-const linesLabel = () => (st.lines ? 'Hide the lines' : 'Show the lines');
+const linesLabel = () => (st.lines ? 'Hide the lines' : 'Show all lines');
 const linesButton = () => E('button', { type: 'button', class: 'lines-btn linkish', text: linesLabel(), onclick: () => setLines(!st.lines) });
 /* ---------- the panel ---------- */
 /* the kinds of connection that say what a thing is, read from either end */
@@ -132,6 +136,7 @@ function placesOfSection(f) {
     E('ul', { class: 'rows' }, top.map(([c, n]) => E('li', null, E('button', { type: 'button', class: 'placelink', text: CL[c].name, title: 'Only its works in this place', onclick: () => { const wh = { k: 'c', id: c, how: 'panel' }; commit({ where: wh, what: st.focus.what }, {}); flyToWhere(wh); } }), E('span', { class: 'mono sub', text: int(n) })))));
 }
 /* ---------- a work: what it names, and the works it is linked with ---------- */
+/* the names a work carries as chips (the Preview tab's "It names"; the pinned card has one line of them: namesLine) */
 function namesChips(i, max) {
   const l = GX && GX.of[i]; if (!l) return null;
   const more = l.length - max;
@@ -139,28 +144,126 @@ function namesChips(i, max) {
     more > 0 ? E('span', { class: 'sub', text: 'and ' + more + ' more' }) : null);
 }
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const GREF = [['cites', true, 'Cites'], ['links', true, 'Links to'], ['about', true, 'About'], ['same', null, 'The same work'], ['next', false, 'Came before'], ['next', true, 'Came after'], ['cites', false, 'Cited by'], ['links', false, 'Linked from'], ['about', false, 'Written about in']];
+/* the groups of a work's links, in one order that never depends on their size: [kind, out, heading, what a row's work is to the pinned one].
+   The heading in lower case is the word in front of a label at a line's far end */
+const GREF = [['cites', false, 'Cited by', 'Cites the pinned work'], ['cites', true, 'Cites', 'Cited by the pinned work'], ['same', null, 'The same work', 'The same work as the pinned one'],
+  ['links', true, 'Links to', 'Linked from the pinned work'], ['links', false, 'Linked from', 'Links to the pinned work'], ['about', true, 'About', 'Written about in the pinned work'], ['about', false, 'Written about in', 'About the pinned work'],
+  ['next', false, 'Came before', 'Came before the pinned work'], ['next', true, 'Came after', 'Came after the pinned work']];
+const GREL_ROW = new Map(GREF.map((g) => [g[2], g[3]]));
 const gRefs = (i) => (GX && GX.refs.get(i)) || [];
-/* a work's links by kind: [[heading, [rows]]], in a fixed order */
+/* a work's links by kind: [[heading, [rows]]], in GREF's order, each newest first (made once a work: the card, the map and the hover cards all ask) */
+const refCache = new Map();
 function refGroups(i) {
+  if (refCache.has(i)) return refCache.get(i);
   const R = gRefs(i), out = [];
-  for (const [kind, dir, head] of GREF) { const l = R.filter((r) => r.kind === kind && (dir === null || r.out === dir)).map((r) => r.o); if (l.length) out.push([head, l.sort((a, b) => (M.DT[a] < M.DT[b] ? 1 : -1))]); }
+  for (const [kind, dir, head] of GREF) { const l = [...new Set(R.filter((r) => r.kind === kind && (dir === null || r.out === dir)).map((r) => r.o))]; if (l.length) out.push([head, l.sort((a, b) => (M.DT[a] < M.DT[b] ? 1 : M.DT[a] > M.DT[b] ? -1 : a - b))]); }
+  if (GX) refCache.set(i, out);
   return out;
+}
+/* each linked work of a work and its first group (a work in two groups answers for the first) */
+let relFor = -1, relMap = null;
+function refRel(p) { if (relFor !== p) { relFor = p; relMap = new Map(); for (const [h, l] of refGroups(p)) for (const o of l) if (!relMap.has(o)) relMap.set(o, h); } return relMap; }
+/* what a work is to the pinned one, for its hover card: "Cites the pinned work", or null */
+function refRelLine(i) {
+  if (!GX || st.picked < 0) return null;
+  const p = CA.workOf(M, st.picked), h = p === i ? null : refRel(p).get(i);
+  return h ? GREL_ROW.get(h) : null;
 }
 const tabHint = () => ' (' + (ON_MAC ? 'Cmd' : 'Ctrl') + '-click opens it in a new tab)';
 const workLink = (o, title, go) => (hasUrl(o) ? E('a', { class: 'placelink', href: urlOf(o), rel: 'noopener', text: CA.clip(titleOf(o), 110), title: title + tabHint(), onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(); } })
   : E('button', { type: 'button', class: 'placelink', text: CA.clip(titleOf(o), 110), title, onclick: go }));   // a work with a link is a real link: the browser's own Cmd-click, Ctrl-click and middle click open it in a new tab
-const refRow = (o) => E('li', null, workLink(o, 'Show it on the map', () => goWork(o)), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));
-/* the pinned card's part: what it is linked with, a button each that lists those works in the panel, and the names */
+const refRow = (o) => E('li', null, workLink(o, 'Show it on the map', () => goWork(o)), E('span', { class: 'sub', text: ' ' + [D.sources[IT.s[o]] || '', fmt.day(M.DT[o])].filter(Boolean).join(', ') }));   // the Preview tab's rows
 const refSay = ([h, l]) => { const n = int(l.length) + (l.length === 1 ? ' work' : ' works'); return h === 'Cites' || h === 'Cited by' ? h + ' ' + n + ' on this map' : h + ': ' + n; };
-function cardGraph(i) {
-  if (!GX || (phone() && innerHeight < 700)) return null;   // nor has a small phone's card room for the rest
-  const G = refGroups(CA.workOf(M, i)), chips = phone() ? null : namesChips(i, GRAPH.names);   // a phone's card has no room for the names
-  if (!G.length && !chips) return null;
-  const rows = G.length ? E('div', { class: 'card-refs' }, [...G].sort((a, b) => b[1].length - a[1].length).map((g) => E('button', { type: 'button', class: 'ref-btn', title: 'List them in the panel', onclick: () => refsOpen(i) }, E('b', { text: refSay(g) })))) : null;
-  return E('div', { class: 'card-graph' }, rows ? E('div', { class: 'card-row' }, rows, linesButton()) : null, chips ? E('div', { class: 'card-names' }, E('span', { class: 'sub', text: 'Names' }), chips) : null);
+/* ---------- the pinned work's list: on the card (a desktop), at the top of the sheet's Focus tab (a phone) ----------
+   A group shows its first REF_FIRST rows; "N more" shows REF_STEP more in place. On the card a group of more than
+   REF_CARD ends in "All N in the side panel" once that many show; the sheet has the room and goes on in REF_PAGE steps.
+   The rows the list shows are the works the map rings, and the only ones it draws lines to (gxScene) */
+const REF_FIRST = AREA.preview ? 10 : 4, REF_STEP = 8, REF_CARD = 12, REF_PAGE = 20;   // the Preview tab lists 10 of each kind, and has no card
+st.refOpen = {}; st.gxRow = -1; st.gxKeep = -1;   // the rows each group shows past the first, and the names line; the row under the pointer; the row a click keeps (one at a time)
+const refShown = (h, n) => Math.min(n, st.refOpen[h] || REF_FIRST);
+/* the works the pinned work's list shows, each once, with its group */
+function refListed(p) {
+  const out = [], seen = new Set();
+  for (const [h, l] of refGroups(p)) for (const o of l.slice(0, refShown(h, l.length))) if (!seen.has(o)) { seen.add(o); out.push({ i: o, h }); }
+  return out;
 }
-/* those works, listed in the Focus tab (a work's links are asked for by its card's button; picking something else closes them) */
+/* a row: the source in bold and the title on one line, the date in mono, the link's arrow (a phone: the title on up to two
+   lines, then source and date, the arrow its own 44 px button). Pointing at it draws its line; a click keeps the line, a
+   second lets go; Cmd-click (Ctrl-click off a Mac) or a middle click opens the link in a new tab. No row moves the pin or the map */
+function refRowEl(o, h) {
+  const url = hasUrl(o) ? urlOf(o) : '', src = D.sources[IT.s[o]] || '', day = fmt.day(M.DT[o]), tab = (how) => openWorkTab(o, how);
+  const main = E('button', { type: 'button', class: 'rr-main', title: (touchy() ? 'Tap' : 'Click') + ' to keep its line on the map' + (url && !touchy() ? tabHint() : ''), 'aria-pressed': String(st.gxKeep === o),
+    onclick: (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); tab(ON_MAC ? 'Cmd-click on a row' : 'Ctrl-click on a row'); return; } keepRow(o); },
+    onmousedown: (e) => { if (e.button === 1) e.preventDefault(); },   // no scroll mode for the middle button
+    onauxclick: (e) => { if (e.button === 1) { e.preventDefault(); tab('middle click on a row'); } } },
+  phone() ? [E('span', { class: 'rr-t', text: titleOf(o) }), E('span', { class: 'rr-s', text: [src, day].filter(Boolean).join(', ') })]
+    : [E('span', { class: 'rr-t' }, src ? [E('b', { text: src }), ' '] : null, titleOf(o)), E('span', { class: 'rr-d', text: day })]);
+  return E('li', { class: 'rr' + (st.gxKeep === o ? ' is-kept' : ''), dataset: { o: String(o), id: M.ID[o] },
+    onpointerenter: (e) => { if (e.pointerType === 'mouse') rowHot(o, h, e.currentTarget); }, onpointerleave: () => { if (st.gxRow === o) rowHot(-1); } },
+  main, url ? E('a', { class: 'rr-go', href: url, target: '_blank', rel: 'noopener', title: 'Open it in a new tab', 'aria-label': 'Open it in a new tab', text: '↗︎' }) : null);
+}
+function openWorkTab(o, how) {
+  trace('input', how + ' ' + M.ID[o], hasUrl(o) ? 'opened its link in a new tab; the pin and the map stay' : 'it has no link: nothing opens');
+  if (hasUrl(o)) window.open(urlOf(o), '_blank', 'noopener');
+}
+/* the row under the pointer: its line on the map, its hover card beside the row (on the side with room, never over it) */
+function rowHot(o, h, el) {
+  st.gxRow = o;
+  if (o < 0 || !el) { tip.hide(); redraw(); return; }
+  const r = el.getBoundingClientRect(); tip.show(tipItem(o, true), r.right, r.top - 14);
+  const t = tip.el(), a = t.getBoundingClientRect();
+  if (a.left < r.right && a.right > r.left) t.style.left = Math.max(8, r.left - a.width - 8) + 'px';   // flipped onto the row: to its left instead
+  trace('input', 'row hover ' + M.ID[o], 'its line from the pinned work (' + h + ')');
+  redraw();
+}
+function keepRow(o) {
+  st.gxKeep = st.gxKeep === o ? -1 : o;
+  for (const li of document.querySelectorAll('.rr')) { const on = +li.dataset.o === st.gxKeep; li.classList.toggle('is-kept', on); li.firstChild.setAttribute('aria-pressed', String(on)); }
+  trace('input', st.gxKeep >= 0 ? 'row kept ' + M.ID[o] : 'row let go ' + M.ID[o], st.gxKeep >= 0 ? 'its line stays on the map; the pin and the view stay' : 'a second click on the kept row');
+  redraw();
+}
+/* the list grew ("N more", the names): drawn again where it stands, and the map's rings follow */
+function refsChanged() { st.gxRow = -1; tip.hide(); renderPin(true); if (phone() && st.tab === 'focus') renderPanel(true); redraw(); }
+/* the groups: a heading each ("Cited by 4 works on this map"), not a button; "Show all lines" at the end of the first */
+function refGroupsEl(p, onCard) {
+  const G = refGroups(p); if (!G.length) return null;
+  return G.map(([h, l], k) => {
+    const n = refShown(h, l.length), rest = l.length - n, step = !onCard && n >= REF_CARD ? REF_PAGE : REF_STEP;
+    const last = rest <= 0 ? null : onCard && n >= REF_CARD ? E('button', { type: 'button', class: 'linkish rr-more', text: 'All ' + int(l.length) + ' in the side panel', onclick: () => refsOpen(p) })
+      : E('button', { type: 'button', class: 'linkish rr-more', text: int(Math.min(step, rest)) + ' more', onclick: () => { st.refOpen[h] = n + step; trace('input', h + ': ' + Math.min(step, rest) + ' more rows', 'its "more" button'); refsChanged();
+        const nx = document.querySelectorAll((onCard ? '#card' : '#fx-pin-refs') + ' .rr-grp[data-head="' + h + '"] .rr-main')[n]; if (nx) nx.focus({ preventScroll: true }); } });   // the keyboard goes on at the first new row
+    return E('div', { class: 'rr-grp', dataset: { head: h } }, E('div', { class: 'rr-h' }, E('span', { text: refSay([h, l]) }), k === 0 ? linesButton() : null),
+      E('ul', { class: 'rr-list' }, l.slice(0, n).map((o) => refRowEl(o, h))), last);
+  });
+}
+/* the names line: up to three names, those the fewest works carry first, each with its number of works; "N more" the rest */
+function namesLine(i) {
+  const l = GX && GX.of[i]; if (!l || !l.length) return null;
+  const all = l.map((x) => GX.nodes[x]).sort((a, b) => a.n - b.n), shown = st.refOpen.names ? all : all.slice(0, 3);
+  return E('p', { class: 'pin-names', id: 'card-names' }, E('span', { class: 'sub', text: 'Names' }), ' ',
+    shown.map((nd, k) => [k ? ' · ' : null, E('button', { type: 'button', class: 'linkish nm', title: 'Open this ' + kindWord(nd), text: nd.name, onclick: () => openNode(nd) }), ' ', E('span', { class: 'ct', text: int(nd.n) })]),
+    all.length > shown.length ? [' · ', E('button', { type: 'button', class: 'linkish nm-more', text: int(all.length - shown.length) + ' more', onclick: () => { st.refOpen.names = true; refsChanged(); } })] : null);
+}
+/* the pinned card's part on a desktop: the groups, then the names. A phone's card has neither (pinSum; the sheet has the list) */
+function cardGraph(i) {
+  if (!GX || phone()) return null;
+  const G = refGroupsEl(CA.workOf(M, i), true), names = namesLine(i);
+  return G || names ? E('div', { class: 'card-graph' }, G, names) : null;
+}
+/* a phone's card with the sheet at its lowest stop: one line with the counts; a tap raises the sheet to the list */
+function pinSum(i) {
+  const G = GX ? refGroups(CA.workOf(M, i)) : []; if (!G.length) return null;
+  const n = G[G.length - 1][1].length;
+  return E('button', { type: 'button', class: 'pin-sum', id: 'card-sum', text: G.map(([h, l]) => h + ' ' + int(l.length)).join(' · ') + (n === 1 ? ' work' : ' works') + ' on this map',
+    onclick: () => { setSheet(1); setTab('focus'); scrollEl.scrollTop = 0; } });
+}
+/* a phone: the sheet's Focus tab starts with the pinned work's groups, then its names */
+function pinListSection() {
+  if (!GX || st.picked < 0 || AREA.preview || !phone()) return null;
+  const G = refGroupsEl(CA.workOf(M, st.picked), false), names = namesLine(st.picked);
+  return G || names ? E('section', { class: 'sec pin-list', id: 'fx-pin-refs' }, G, names) : null;
+}
+/* the whole of a long group, in the Focus tab: asked for by its "All N in the side panel" (picking something else closes it) */
 st.refsOf = -1;
 function refsOpen(i) {
   st.refsOf = CA.workOf(M, i); st.open.refs = {};
@@ -169,11 +272,11 @@ function refsOpen(i) {
 }
 function refsSection() {
   const i = st.refsOf; if (i < 0 || !GX) return null;
-  const G = refGroups(i).sort((a, b) => b[1].length - a[1].length); if (!G.length) return null;
+  const G = refGroups(i); if (!G.length) return null;
   return E('section', { class: 'sec', id: 'fx-refs' }, E('p', { class: 'fx-kick', text: 'Links between works' }), E('h2', { class: 'fx-title refs-title', text: CA.clip(titleOf(i), 120) }),
-    G.map((g) => { const [h, l] = g, n = Math.min(l.length, (st.open.refs && st.open.refs[h]) || 8);
-      return [E('h3', { class: 'refs-h' }, refSay(g), l.length > 1 ? E('span', { class: 'mono sub', text: ' newest first' }) : null), E('ul', { class: 'rows' }, l.slice(0, n).map(refRow)),
-        l.length > n ? E('button', { class: 'btn more', type: 'button', text: 'Show ' + int(Math.min(20, l.length - n)) + ' more of ' + int(l.length - n), onclick: () => { (st.open.refs = st.open.refs || {})[h] = n + 20; renderPanel(true); } }) : null]; }),
+    G.map((g) => { const [h, l] = g, n = Math.min(l.length, (st.open.refs && st.open.refs[h]) || REF_PAGE);
+      return [E('h3', { class: 'refs-h' }, refSay(g), l.length > 1 ? E('span', { class: 'mono sub', text: ' newest first' }) : null), E('ul', { class: 'rr-list' }, l.slice(0, n).map((o) => refRowEl(o, h))),
+        l.length > n ? E('button', { class: 'btn more', type: 'button', text: 'Show ' + int(Math.min(REF_PAGE, l.length - n)) + ' more of ' + int(l.length - n), onclick: () => { (st.open.refs = st.open.refs || {})[h] = n + REF_PAGE; renderPanel(true); } }) : null]; }),
     E('p', {}, E('button', { type: 'button', class: 'linkish', text: 'Close this list', onclick: () => { st.refsOf = -1; renderPanel(); } })));
 }
 /* of these works, the ones other works on the map cite most */
@@ -183,7 +286,7 @@ function citedSection(works) {
   const top = [...new Set(works.map((v) => CA.workOf(M, v)))].map((v) => [v, n(v)]).filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1] || byRank(a[0], b[0])).slice(0, 5);
   if (top.length < 2) return null;
   return E('section', { class: 'sec', id: 'fx-cited' }, E('h3', { text: 'Most cited by other works on this map' }),
-    E('ul', { class: 'rows' }, top.map(([v, k]) => E('li', null, workLink(v, 'Show it and what cites it', () => { goWork(v); refsOpen(v); }), E('span', { class: 'sub', text: ' cited by ' + int(k) })))),
+    E('ul', { class: 'rows' }, top.map(([v, k]) => E('li', null, workLink(v, 'Pin it: its card lists what cites it', () => goWork(v)), E('span', { class: 'sub', text: ' cited by ' + int(k) })))),
     E('p', { class: 'small', text: 'Pick one to see which works cite it.' }));
 }
 /* ---------- the find field: the named things (a phrase of the map is there already) ---------- */
@@ -198,15 +301,15 @@ function tipNode(x) {
   return [E('div', { style: { fontWeight: 600 }, text: nd.name }), E('div', { class: 'tip-sub', text: cap1(kindWord(nd)) + '.' + (L && L.n ? ' ' + int(L.n) + (L.n === 1 ? ' work names' : ' works name') + ' it and ' + me.name + '.' : '') }),
     E('div', { class: 'tip-pin', text: 'Click to open it' })];
 }
-/* what the lines run between: from a pinned work to its linked works, else from the open phrase or thing */
+/* what the lines run between: from a pinned work to the works its list shows (and the row under the pointer or kept,
+   when that one is further down a long list), else from the open phrase or thing */
 function gxScene() {
-  return remember('gx|' + st.picked + '|' + focusKey(st.focus) + '|' + (phone() ? 1 : 0), () => {
-    const R = st.picked >= 0 ? gRefs(CA.workOf(M, st.picked)) : [];
-    if (R.length) {   // both ways, what it rests on first; of many, the ones a reader is likeliest to know
-      const i = CA.workOf(M, st.picked), way = (out) => [...new Set(R.filter((r) => r.out === out).map((r) => r.o))].sort(byRank), to = way(true), from = way(false).filter((o) => !to.includes(o));
-      const n = Math.max(GRAPH.refs - from.length, 5), ends = [...to.slice(0, n), ...from.slice(0, GRAPH.refs - Math.min(n, to.length))].map((o) => ({ i: o, x: M.X[o], y: M.Y[o] }));
-      return { pick: true, x: M.X[i], y: M.Y[i], ends };
-    }
+  if (st.picked >= 0 && gRefs(CA.workOf(M, st.picked)).length) {
+    const p = CA.workOf(M, st.picked), L = refListed(p), have = new Set(L.map((e) => e.i)), rel = refRel(p);
+    for (const o of [st.gxKeep, st.gxRow]) if (o >= 0 && !have.has(o) && rel.has(o)) { have.add(o); L.push({ i: o, h: rel.get(o) }); }
+    return { pick: true, x: M.X[p], y: M.Y[p], ends: L.map((e) => ({ i: e.i, w: e.h.toLowerCase(), x: M.X[e.i], y: M.Y[e.i] })) };
+  }
+  return remember('gx|' + focusKey(st.focus) + '|' + (phone() ? 1 : 0), () => {
     const f = st.focus, nd = gNodeOf(f); if (!nd) return null;
     const spot = !f.what && f.where && f.where.k === 's' ? f.where : null, p = spot ? [spot.x, spot.y] : gPos(nd); if (!p) return null;
     const ends = [];
@@ -217,11 +320,12 @@ function gxScene() {
 const boxExit = (hw, hh, ux, uy) => Math.min(Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : 1e9);
 const meets = (a, b, g) => a[0] < b[2] + g && b[0] - g < a[2] && a[1] < b[3] + g && b[1] - g < a[3];
 const LINE_A = 0.5;
-/* the lines, under the titles in place; what stands at their ends is kept for gxNames. Both are asked for every frame */
+/* the lines, under the titles in place; what stands at their ends is kept for gxNames. Both are asked for every frame.
+   A pinned work's ends are all kept (gxNames rings them); only a lit one gets its line and its label */
 function gxLines(v, ops, drawn) {
   st.gx = null;
-  if (!GX || !st.lines || LP.on || (st.drag && st.drag.kind === 'box')) return;
-  const G = gxScene(); if (!G || !G.ends.length) return;
+  if (!GX || LP.on || (st.drag && st.drag.kind === 'box')) return;
+  const G = gxScene(); if (!G || !G.ends.length || (!G.pick && !st.lines)) return;
   const s = v.s0 * v.k, fx = VX(v, G.x), fy = VY(v, G.y), i = v.ins, open = [i.l + 8, i.t + 4, v.W - i.r - 8, v.H - i.b - 6];
   const word = (t) => drawn.find((L) => L.kind === 't' && L.a > 0.5 && L.id === TERM_OF.get(t));
   const card = chromeBox('card'), obs = regObstacles(phone() ? st.ctl : null).concat(st.chipBoxes || [], card ? [[card.x0, card.y0, card.x1, card.y1]] : [], st.tagRect ? [[st.tagRect.x, st.tagRect.y, st.tagRect.x + st.tagRect.w, st.tagRect.y + st.tagRect.h]] : []), taken = [], ends = [];
@@ -232,9 +336,12 @@ function gxLines(v, ops, drawn) {
   const start = (ux, uy) => (own ? boxExit(own.box.w / 2 + 3, own.box.h / 2 + 3, ux, uy) : name ? boxExit(name.S.tw / 2 + 4, 11, ux, uy) : G.spot ? Math.max(6, G.spot.r * s) : G.pick ? dotRad(v.k) + 5 : 6);
   if (own) taken.push([own.box.x, own.box.y, own.box.x + own.box.w, own.box.y + own.box.h]);
   const inked = (e) => (e.node != null && GX.nodes[e.node].t >= 0 && word(GX.nodes[e.node].t) ? 0 : 1);   // the words the map shows first: no name is set where one stands
-  for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b))) {
+  const lit = (e) => !G.pick || st.lines || e.i === st.gxRow || e.i === st.gxKeep, hot = (e) => (e.node != null ? st.gxHot === e.node : e.i === st.gxRow || e.i === st.gxKeep);
+  let lines = 0;
+  for (const e of [...G.ends].sort((a, b) => inked(a) - inked(b) || lit(b) - lit(a))) {   // the lit ends take the room for their labels first
     const x = VX(v, e.x), y = VY(v, e.y), d = Math.hypot(x - fx, y - fy); if (d < 18) continue;
-    const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3] && !(st.chipBoxes || []).some((q) => meets([x - 10, y - 10, x + 10, y + 10], q, 2)), o = { ...e, sx: x, sy: y, ux, uy, on, show: false };
+    const ux = (x - fx) / d, uy = (y - fy) / d, t0 = start(ux, uy), on = x > open[0] && x < open[2] && y > open[1] && y < open[3] && !(st.chipBoxes || []).some((q) => meets([x - 10, y - 10, x + 10, y + 10], q, 2)), o = { ...e, sx: x, sy: y, ux, uy, on, show: false, lit: lit(e) };
+    if (!o.lit) { ends.push(o); continue; }   // a listed work with no line: its ring only
     let t1 = d;
     if (on && e.node != null) {
       const nd = GX.nodes[e.node], L = nd.t >= 0 ? word(nd.t) : null, whole = L && L.box.x >= open[0] - 8 && L.box.x + L.box.w <= open[2] + 8 && L.box.y >= open[1] - 4 && L.box.y + L.box.h <= open[3] + 6;
@@ -245,7 +352,8 @@ function gxLines(v, ops, drawn) {
       if (Math.abs(o.cy - y) >= 1) { t1 = d; o.dot = true; }
     } else if (on) t1 = d - (Math.max(2.2, dotRad(v.k) + 0.9) + 3);
     else {   // off the open map: a street sign on the line, as near its end as the open map allows
-      const S = o.S = gSignSprite(e.node != null ? GX.nodes[e.node].name : CA.clip(titleOf(e.i), phone() ? 22 : 30)), hw = S.wc / 2, hh = S.hc / 2;
+      const text = e.node != null ? GX.nodes[e.node].name : CA.clip(titleOf(e.i), phone() ? 22 : 30), S = o.S = gSignSprite(text, e.w), hw = S.wc / 2, hh = S.hc / 2;
+      o.text = (e.w ? e.w + ' ' : '') + text;
       let a = 0, b = d;
       for (const [p, u, lo, hi] of [[fx, ux, open[0] + hw, open[2] - hw], [fy, uy, open[1] + hh, open[3] - hh]]) {
         if (Math.abs(u) < 1e-6) { if (p < lo || p > hi) b = -1; continue; }
@@ -259,10 +367,10 @@ function gxLines(v, ops, drawn) {
       }
       if (!o.show) t1 = d;
     }
-    if (t1 - t0 > 6) ops.push({ t: 'l', x0: fx + ux * t0, y0: fy + uy * t0, x1: fx + ux * t1, y1: fy + uy * t1, hw: 0.5, col: inkA(st.gxHot === e.node && e.node != null ? 1 : LINE_A) });
+    if (t1 - t0 > 6) { ops.push({ t: 'l', x0: fx + ux * t0, y0: fy + uy * t0, x1: fx + ux * t1, y1: fy + uy * t1, hw: 0.5, col: inkA(hot(e) ? 1 : LINE_A) }); lines++; }
     ends.push(o);
   }
-  st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends };
+  st.gx = { pick: !!G.pick, from: G.nd ? G.nd.id : M.ID[st.picked], name, ends, lines };
 }
 /* the names at the far ends, over everything else the scene draws */
 function gxNames(v, ops, drawn) {
@@ -272,20 +380,21 @@ function gxNames(v, ops, drawn) {
   for (const o of X.ends) {
     if (o.word) inkWord(o.word, ops, 0);
     else if (o.show) { if (o.dot) ops.push({ t: 'c', x: o.sx, y: o.sy, r: 2, fill: inkA(0.9) }); ops.push({ t: 's', S: o.S, x: o.cx, y: o.cy, a: 1, col: INK }); }
-    else if (o.on && o.i != null && !st.titles.some((q) => q.i === o.i)) {   // a linked work in view: its ring, and its title where there is room
+    else if (o.on && o.i != null) {   // a listed work in view: its ring; with its line lit, its title where there is room (and not set in place already)
       ops.push({ t: 'c', x: o.sx, y: o.sy, r: r + 3, sw: 1.25, stroke: inkA(0.9) });
-      const head = titleHead(o.i), hw = measure(head + ' ', 'markB'), mw = (t) => measure(t, 'mark'), lines = wrapLines(titleOf(o.i), phone() ? 150 : 190, 2, mw, hw).lines;
+      drawn.push({ kind: 'wt', id: o.i, gx: true, box: { x: o.sx - r - 4, y: o.sy - r - 4, w: 2 * r + 8, h: 2 * r + 8 } });
+      if (!o.lit || st.titles.some((q) => q.i === o.i)) continue;
+      const head = titleHead(o.i), pw = titlePre(o.w), hw = pw + measure(head + ' ', 'markB'), mw = (t) => measure(t, 'mark'), lines = wrapLines(titleOf(o.i), phone() ? 150 : 190, 2, mw, hw).lines;
       const w = Math.max(hw + mw(lines[0]), ...lines.slice(1).map(mw)) + 2, th = TITLE_H + (lines.length - 1) * TITLE_LH, lo = v.ins.l + 6, hi = v.W - v.ins.r - 6;
       for (const [side, dy] of o.ux >= 0 ? [[1, 0], [1, th], [1, -th], [-1, th], [-1, -th]] : [[-1, 0], [-1, th], [-1, -th], [1, th], [1, -th]]) {
         const x0 = side > 0 ? o.sx + r + 8 : o.sx - r - 8 - w, y0 = o.sy + dy, B = [x0 - 4, y0 - th / 2, x0 + w + 4, y0 + th / 2];
         if (x0 < lo || x0 + w > hi || busy.some((q) => meets(B, q, 1))) continue;
-        busy.push(B); o.box = B;
-        ops.push({ t: 's', S: getSprite('tt|' + head + '|' + lines.join('\n'), () => rasterTitle(head, lines)), x: x0, y: y0, a: 1 });
+        busy.push(B); o.box = B; o.text = o.w + ' ' + head + ' ' + lines.join(' ');
+        ops.push({ t: 's', S: getSprite('tt|' + o.w + '|' + head + '|' + lines.join('\n'), () => rasterTitle(head, lines, o.w)), x: x0, y: y0, a: 1 });
         break;
       }
-      drawn.push({ kind: 'wt', id: o.i, box: { x: o.sx - r - 4, y: o.sy - r - 4, w: 2 * r + 8, h: 2 * r + 8 } });
     }
-    if (o.box) drawn.push({ kind: o.node != null ? 'gn' : 'wt', id: o.node != null ? o.node : o.i, box: { x: o.box[0], y: o.box[1], w: o.box[2] - o.box[0], h: o.box[3] - o.box[1] } });
+    if (o.box) drawn.push({ kind: o.node != null ? 'gn' : 'wt', id: o.node != null ? o.node : o.i, gx: o.node == null, box: { x: o.box[0], y: o.box[1], w: o.box[2] - o.box[0], h: o.box[3] - o.box[1] } });
   }
 }
 /* a name at a far end under the pointer, before what lies under it (a finger's box is at least 40 px each way) */
@@ -298,7 +407,7 @@ function gxHit(px, py, touch) {
     if (px < x0 - ex || px > x1 + ex || py < y0 - ey || py > y1 + ey) continue;
     const d = Math.hypot(px - (x0 + x1) / 2, py - (y0 + y1) / 2); if (d < bd) { bd = d; best = o; }
   }
-  return best && (best.node != null ? { kind: 'gn', id: best.node } : { kind: 'wt', id: best.i });
+  return best && (best.node != null ? { kind: 'gn', id: best.node } : { kind: 'wt', id: best.i, gx: true });   // gx: a click flies to it first when its dot is off the open map (input.js activate)
 }
 /* a name at a far end, as the map writes a phrase: spaced, in ink on its halo */
 function gNameSprite(text) {
@@ -311,13 +420,17 @@ function gNameSprite(text) {
     s.tw = w; return s;
   });
 }
-/* a street sign (ring.js): the white plate and its rule */
-function gSignSprite(text) {
-  return getSprite('gs|' + text, () => {
-    const z = ringShape(text, 1), w = z.w + 2 * RING_BOX.padX + 2, h = z.h + 2 * RING_BOX.padY + 2;
+/* a street sign (ring.js): the white plate and its rule; a linked work's starts with its group's word in mono */
+const PRE_FONT = () => '500 ' + (phone() ? 10 : 10.5) + 'px ' + MONO;
+const titlePre = (w) => (w ? measure(w, PRE_FONT()) + 6 : 0);
+function gSignSprite(text, pre) {
+  return getSprite('gs|' + (pre || '') + '|' + text, () => {
+    const z = ringShape(text, 1), pw = titlePre(pre), w = z.w + pw + 2 * RING_BOX.padX + 2, h = z.h + 2 * RING_BOX.padY + 2;
     return makeSprite(w, h, w / 2, h / 2, 0, (c) => {
       c.beginPath(); c.roundRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 2); c.fillStyle = '#FFFFFF'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(30,30,46,0.7)'; c.stroke();
-      c.font = z.font; c.textAlign = 'center'; c.letterSpacing = z.tr + 'px'; c.fillStyle = COL.ink; c.fillText(text, z.tr / 2, 0.5); c.letterSpacing = '0px';
+      const x0 = -w / 2 + 1 + RING_BOX.padX;
+      if (pre) { c.font = PRE_FONT(); c.textAlign = 'left'; c.letterSpacing = '0px'; c.fillStyle = COL.ink2; c.fillText(pre, x0, 0.5); }
+      c.font = z.font; c.textAlign = 'center'; c.letterSpacing = z.tr + 'px'; c.fillStyle = COL.ink; c.fillText(text, x0 + pw + z.w / 2 + z.tr / 2, 0.5); c.letterSpacing = '0px';
     });
   });
 }

@@ -18,27 +18,30 @@ function signalText(i) {
   const c = STREAM[M.STR[i]].count, v = M.SG[i];
   return v == null || !c ? '' : (c.round ? fmt.k(v) : int(v)) + ' ' + (v === 1 && c.one ? c.one : c.many);
 }
-function itemRow(i) {
+/* tail: what ends the meta line instead of the preprint's link (the pinned card: Copy link; its next line has the preprint) */
+function itemRow(i, tail) {
   const extra = [];
   if (rankText(i)) extra.push(E('span', { class: 'rank', text: rankText(i) }));
-  if (M.TWON[i] >= 0) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'its arXiv preprint' }));
+  if (M.TWON[i] >= 0 && !tail) extra.push(E('a', { href: urlOf(M.TWON[i]), target: '_blank', rel: 'noopener', text: 'its arXiv preprint' }));
   if (M.TWOF[i] >= 0) extra.push(E('a', { href: urlOf(M.TWOF[i]), target: '_blank', rel: 'noopener', text: 'the paper it became' }));
   return E('li', { class: 'item', dataset: { id: M.ID[i] } },
     E('span', { class: 'side-dot', style: { background: COL.side[sideOf(i)] }, title: SIDE_NAME[sideOf(i)] }),
     titleLink(i, null, titleOf(i)),
     E('div', { class: 'item-meta' }, E('span', { text: D.sources[IT.s[i]] || '' }), E('span', { text: fmt.day(M.DT[i]) }),
-      signalText(i) ? E('span', { text: signalText(i) }) : null, refOf(i) ? E('span', { class: 'ref', text: refOf(i) }) : null, ...extra));
+      signalText(i) ? E('span', { text: signalText(i) }) : null, refOf(i) ? E('span', { class: 'ref', text: refOf(i) }) : null, ...extra, tail || null));
 }
-/* the hover cards */
-function tipItem(i) {
-  const g = CL[M.C[i]], sd = sideOf(i), src = D.sources[IT.s[i]];
+/* the hover cards. A work the pinned one is linked with says which way ("Cites the pinned work", graph.js); row: the
+   card of a row in the pinned work's list, where a click keeps the row's line and does not pin */
+function tipItem(i, row) {
+  const g = CL[M.C[i]], sd = sideOf(i), src = D.sources[IT.s[i]], rel = refRelLine(i);
   return [E('div', { style: { fontWeight: 600 }, text: titleOf(i) }),
     E('div', { class: 'tip-sub' }, E('span', { class: 'tip-side' }, E('i', { style: { background: COL.side[sd] } }), SNAME[M.STR[i]]), ' · ' + [src === 'HN' || src === SNAME[M.STR[i]] ? null : src, fmt.day(M.DT[i]), signalText(i)].filter(Boolean).join(' · ')),
+    rel ? E('div', { class: 'tip-sub tip-rel', text: rel }) : null,
     rankText(i) ? E('div', { class: 'tip-sub', text: rankText(i) }) : null,
     refOf(i) ? E('div', { class: 'tip-sub', text: refOf(i) }) : null,
     M.TWON[i] >= 0 ? E('div', { class: 'tip-sub', text: 'Its arXiv preprint (' + monthName(M.MO[M.TWON[i]]) + ') sits on this dot.' }) : null,
     E('div', { class: 'tip-sub', text: 'In ' + g.name + '.' + (CA.dotInW(M, i, st.win) || weighted() ? '' : ' Outside your time range, ' + winShort(st.win) + '.') }),
-    E('div', { class: 'tip-pin', text: phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' }),
+    E('div', { class: 'tip-pin', text: row ? 'Click to keep its line on the map' : phone() ? 'Tap to pin' : AREA.preview ? 'Click to keep it' : 'Click to pin' }),
     !phone() && hasUrl(i) ? E('div', { class: 'tip-pin', text: (ON_MAC ? 'Cmd' : 'Ctrl') + '-click to open in a new tab' }) : null];   // input.js's openTabAt: the pin and the lens stay
 }
 function tipTerm(j) {
@@ -101,24 +104,27 @@ function placeHoverRing() {
 }
 /* a dot's drawn centre in css px of the map: the shader's VX * dpr, scaled back by the canvas's real css/pixel ratio */
 function hoverDotCentre(i) { const v = st.view; return [VX(v, M.X[i]) * dpr * v.W / (glc.width || 1), VY(v, M.Y[i]) * dpr * v.H / (glc.height || 1)]; }
-/* the pinned card: the work's link, its cluster and a close, beside its dot; it follows the dot and hides out of view */
+/* the pinned card: the work's link; its source, date and count with Copy link; its preprint and its place; then (a
+   desktop) the works it is linked with and the names it carries (graph.js cardGraph), or (a phone) one line with their
+   counts, shown with the sheet at its lowest stop. Beside its dot; it follows the dot and hides out of view */
 let pinEl = null, pinFor = -1;
 function renderPin(force) {
   const i = AREA.preview ? -1 : st.picked;   // with a Preview tab, that is the card
   if (i < 0 || i >= N) { if (pinEl) { const had = pinEl.contains(document.activeElement); pinEl.remove(); pinEl = null; document.body.style.removeProperty('--pin-h'); markCtl();   /* the map's buttons stand lower again, and are back if they gave way to the card */ if (had) glc.focus({ preventScroll: true }); } pinFor = -1; return; }   // the keyboard goes back to the map, not to nowhere
   if (pinEl && pinFor === i && !force) return;
   if (pinEl) pinEl.remove();
-  const g = CL[M.C[i]];
+  if (pinFor !== i) placePin.side = null;   // a new pin chooses its side again
+  st.gxRow = -1; tip.hide();   // the rows are new: none is under the pointer until it moves
+  const g = CL[M.C[i]], tw = M.TWON[i];
   pinEl = E('div', { class: 'pin-card', id: 'card', role: 'dialog', 'aria-label': 'The pinned work' },
     /* the close mark: the same drawn X as every other close, at every width */
     E('button', { class: 'pin-x', type: 'button', id: 'card-close', 'aria-label': touchy() ? 'Unpin' : 'Unpin (Esc)', title: touchy() ? 'Unpin' : 'Unpin (Esc)', onclick: () => pick(-1) },
       xIcon()),
-    E('ul', { class: 'items' }, itemRow(i)),
+    E('ul', { class: 'items' }, itemRow(i, copyButton('card-copy', 'Copy link', () => workUrl(i)))),
     E('div', { class: 'pin-meta' },
-      M.TWON[i] >= 0 ? E('span', { text: 'Its arXiv preprint appeared in ' + monthName(M.MO[M.TWON[i]]) + '.' }) : null,
-      E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }), '.'),
-      copyButton('card-copy', 'Copy link', () => workUrl(i))),
-    cardGraph(i));
+      tw >= 0 ? E('a', { href: urlOf(tw), target: '_blank', rel: 'noopener', text: 'arXiv preprint, ' + monthName(M.MO[tw]) }) : null,   // one link where a link and a sentence said it twice
+      E('span', null, 'In ', E('button', { class: 'linkbtn', type: 'button', title: 'Open the place', text: g.name, onclick: () => { pick(-1); openPlace('c', g.id, 'card'); } }))),
+    phone() ? pinSum(i) : cardGraph(i));
   document.body.append(pinEl); pinFor = i;
   trace('panel', 'pinned card ' + M.ID[i], 'a click on a work');
   placePin();
@@ -174,13 +180,36 @@ function placePin() {
   const v = st.view, cr = glc.getBoundingClientRect(), x = VX(v, M.X[st.picked]), y = VY(v, M.Y[st.picked]);
   const on = x > v.ins.l && x < v.W - v.ins.r && y > v.ins.t && y < v.H - v.ins.b;
   pinEl.hidden = !on; if (!on) return;
-  const w = pinEl.offsetWidth, h = pinEl.offsetHeight;
-  let L = x + 16; if (L + w > v.W - v.ins.r - 8) L = x - 16 - w;
-  if (L < v.ins.l + 4) L = Math.max(4, (v.W - w) / 2);
-  let T = Math.max(v.ins.t + 8, Math.min(v.H - v.ins.b - h - 8, y - 18));
+  const w = pinEl.offsetWidth, h = pinEl.offsetHeight, top = (t) => Math.max(v.ins.t + 8, Math.min(v.H - v.ins.b - h - 8, t));
+  /* four places: right of the dot, then left, each with the card's top near the dot and with its bottom near it. The
+     first that covers none of the listed works' dots and none of their lines; else the one that covers fewest dots,
+     then fewest lines. Chosen at the pin and again at another zoom (or when the place no longer fits), so a pan and a
+     longer list never make the card jump */
+  const C = [[x + 16, y - 18], [x + 16, y + 18 - h], [x - 16 - w, y - 18], [x - 16 - w, y + 18 - h]].map(([l, t]) => [l, top(t)]);
+  const fits = (c) => c[0] >= v.ins.l + 4 && c[0] + w <= v.W - v.ins.r - 8, S = placePin.side;
+  let k = S && S.i === st.picked && Math.abs(Math.log(S.k / v.k)) < 0.05 && fits(C[S.n]) ? S.n : -1;
+  if (k < 0) {
+    const ends = GX && !AREA.preview ? refListed(CA.workOf(M, st.picked)).map((e) => [VX(v, M.X[e.i]), VY(v, M.Y[e.i])]) : [];
+    let best = null;
+    C.forEach((c, n) => { if (!fits(c)) return; const R = [c[0] - 4, c[1] - 4, c[0] + w + 4, c[1] + h + 4], s = [0, 0];
+      for (const [ex, ey] of ends) { if (ex > R[0] && ex < R[2] && ey > R[1] && ey < R[3]) s[0]++; else if (segMeetsBox(x, y, ex, ey, R)) s[1]++; }
+      if (!best || s[0] < best.s[0] || (s[0] === best.s[0] && s[1] < best.s[1])) best = { n, s }; });
+    if (best) { const was = S && S.i === st.picked ? S.n : -1; k = best.n; placePin.side = { i: st.picked, k: v.k, n: k }; if (k !== was) trace('draw', 'pinned card placed ' + ['right, top at the dot', 'right, bottom at the dot', 'left, top at the dot', 'left, bottom at the dot'][k], best.s[0] + ' listed dots and ' + best.s[1] + ' of their lines under it, of ' + ends.length); }
+  }
+  let L = k >= 0 ? C[k][0] : Math.max(4, (v.W - w) / 2), T = k >= 0 ? C[k][1] : top(y - 18);   // no room either side: the middle, as before
   if (phone() && L + w > x - 10 && L < x + 10) T = y + 22 + h < v.H - v.ins.b ? y + 22 : Math.max(v.ins.t + 4, y - 22 - h);   // on a phone the card never covers its own dot
   pinEl.style.bottom = '';   // a phone turned on its side changes layout: nothing of the docked place may stay
   pinEl.style.left = Math.round(cr.left + L) + 'px'; pinEl.style.top = Math.round(cr.top + T) + 'px';
+}
+/* whether the segment from (x0, y0) to (x1, y1) passes through the box [l, t, r, b] (Liang-Barsky) */
+function segMeetsBox(x0, y0, x1, y1, B) {
+  let a = 0, b = 1; const dx = x1 - x0, dy = y1 - y0;
+  for (const [p, q] of [[-dx, x0 - B[0]], [dx, B[2] - x0], [-dy, y0 - B[1]], [dy, B[3] - y0]]) {
+    if (Math.abs(p) < 1e-9) { if (q < 0) return false; continue; }
+    const r = q / p; if (p < 0) a = Math.max(a, r); else b = Math.min(b, r);
+    if (a > b) return false;
+  }
+  return true;
 }
 /* the legend, top right: what colour and size mean, and one line per lens that fades dots */
 const SAMPLE = AREA.sample || 'agents';   // the phrase the key shows as an example

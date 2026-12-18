@@ -26,6 +26,7 @@ function renderPanel(keepScroll) {
     /* a phone: a time range that is on is named first, in the strip's short words, with the same quiet button that lifts
        it (the strip is closed while the sheet is up); and the sheet ends with the links the bar has no room for, and the maker line */
     if (st.tab === 'focus' && timeOn() && TM.tm === 'win') parts.unshift(E('div', { class: 'sec range-line', id: 'range-line' }, E('span', { text: winShort(st.win) }), E('button', { class: 'quiet', type: 'button', id: 'range-all', text: 'All time', onclick: () => { stopPlay(); setWindow([0, LASTM]); } })));
+    if (st.tab === 'focus') { const L = pinListSection(); if (L) parts.unshift(L); }   // a pinned work's list first (graph.js): the sheet is a phone's list
     parts.push(E('div', { class: 'sec sheet-foot', id: 'sheet-foot' },
       PLACE_PAGES ? E('a', { class: 'foot-link', id: 'foot-places', href: 'p/', text: 'Every place, as text' }) : null,
       METHOD_PAGE ? E('a', { class: 'foot-link', id: 'foot-method', href: METHOD_PAGE, text: 'Methodology' })

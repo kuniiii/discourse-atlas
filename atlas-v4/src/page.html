@@ -249,10 +249,15 @@ kbd + kbd { margin-left: -1px; }
 .qcell .qn .mono { font-weight: 400; font-size: 9px; color: var(--muted-2); }
 .qcell svg { display: block; width: 100%; height: 18px; }
 /* the pinned work: its card beside its dot */
-.pin-card { position: fixed; z-index: 26; width: 330px; max-width: calc(100vw - 32px); background: var(--white); border: 1.5px solid var(--ink); box-shadow: var(--lift); padding: 8px 34px 9px 12px; font-size: var(--fs-2); line-height: 1.4; }
+.pin-card { position: fixed; z-index: 26; width: 360px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--bar) - 24px); overflow-y: auto; background: var(--white); border: 1.5px solid var(--ink); box-shadow: var(--lift); padding: 8px 34px 9px 12px; font-size: var(--fs-2); line-height: 1.4; }
 .pin-card .item { border-top: 0; padding: 0; }
 .pin-card .item-title { font-weight: 600; font-size: var(--fs-3); }
-.pin-card .pin-meta { font-size: var(--fs-2); color: var(--ink-2); margin-top: 5px; display: grid; gap: 3px; }
+.pin-card .item-meta { color: var(--ink-2); margin-top: 2px; }
+.pin-card .pin-meta { font-size: var(--fs-2); color: var(--ink-2); margin-top: 1px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 11px; }   /* the preprint and the place on one line */
+.pin-card .pin-meta a { color: var(--ink); text-underline-offset: 3px; }
+/* Copy link: two words at the end of the date line, a text link like the place beside it, not a bordered button */
+.pin-card .copylink, .pin-card .copylink[data-done="1"] { margin-left: auto; font: inherit; color: var(--ink); background: none; border: 0; box-shadow: none; transform: none; padding: 0; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.pin-sum { display: none; }   /* a phone's line of counts, with the sheet at its lowest stop */
 .pin-card .pin-x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; background: var(--white); border: 1.5px solid var(--ink); cursor: pointer; }
 .linkbtn { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 .dbg-log { position: absolute; left: 268px; bottom: 96px; z-index: 30; width: 480px; max-height: 250px; overflow: hidden; margin: 0; padding: 6px 8px; font: 400 var(--fs-1)/1.35 var(--font-mono); background: rgba(255, 253, 246, 0.93); border: 1px solid var(--ink); pointer-events: none; white-space: pre-wrap; }
@@ -486,14 +491,30 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-2); line-height: 1.4; }
 .rows .placelink { display: inline; }
 .rows .sub { margin-left: 7px; }
-.card-graph { display: grid; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); margin-right: -22px; }
-.card-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
-.card-names { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.card-names > .sub { flex: none; }
-.card-names .chips { min-width: 0; }
-.card-refs { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.ref-btn { border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-2); color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.ref-btn b { font-weight: 600; }
+/* a pinned work's list (graph.js refGroupsEl): on the card, at the top of a phone's sheet, and in the panel's long list.
+   A group is a heading and rows; a row is the source in bold and the title on one line, the date in mono, the arrow */
+.card-graph { margin-right: -22px; }
+.rr-grp { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--rule); }
+.rr-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 600; color: var(--ink); }
+.rr-h .lines-btn { flex: none; white-space: nowrap; }
+.rr-list { list-style: none; margin: 1px -4px 0; padding: 0; }
+.rr { display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-items: baseline; }
+.rr-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; min-width: 0; padding: 2px 0 2px 4px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.rr-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-t b { font-weight: 600; }
+.rr-d { font: 400 var(--fs-1) var(--font-mono); color: var(--muted); white-space: nowrap; }
+.rr-go { justify-self: center; color: var(--ink-2); text-decoration: none; }
+.rr-go:hover { color: var(--ink); }
+@media (hover: hover) { .rr:hover { background: var(--sel); } }
+.rr.is-kept { background: var(--sel); }   /* the kept row: its line stays on the map */
+.rr-more { display: block; margin-top: 2px; font-size: var(--fs-2); color: var(--ink-2); }
+.pin-names { margin: 8px 0 0; padding-top: 7px; border-top: 1px solid var(--rule); color: var(--ink-2); line-height: 1.6; }
+.pin-names > .sub { color: var(--ink-2); margin-right: 2px; }
+.pin-names .ct { font: 400 var(--fs-1) var(--font-mono); color: var(--muted); }
+.pin-names .nm-more { color: var(--ink-2); }
+#fx-refs .rr-list { margin-top: 0; }
+.pin-list { gap: 0; }
+.pin-list > .rr-grp:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .refs-title { font-size: 18px; }
 .refs-h { margin-top: 14px; }
 .g-line { display: inline-block; width: 22px; border-top: 1px solid var(--ink); vertical-align: middle; }
@@ -504,10 +525,17 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .rows { gap: 0; }
   .rows .placelink { display: inline-block; padding-block: 11px; }
   .rows .sub { margin-left: 4px; }
-  .card-graph { margin-right: -38px; grid-template-columns: minmax(0, 1fr); }
-  .card-graph .names { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }   /* one line that scrolls: the card stays low */
-  .card-graph .chip { min-height: 36px; padding: 0 12px; border-radius: 18px; flex: none; }
-  .ref-btn, .card-graph .lines-btn { min-height: 36px; line-height: 36px; }
+  /* the sheet's rows: the title on up to two lines, then source and date; at least 44 px tall; the arrow its own 44 px button */
+  .rr-list { margin: 2px -16px 0; }
+  .rr { grid-template-columns: minmax(0, 1fr) 46px; align-items: stretch; }
+  .rr-main { grid-template-columns: minmax(0, 1fr); gap: 1px; align-content: center; min-height: 56px; padding: 6px 10px 6px 16px; }
+  .rr-t { white-space: normal; font-size: var(--fs-3); font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .rr-s { font-size: var(--fs-2); color: var(--muted); }
+  .rr-go { display: grid; place-items: center; width: 46px; min-height: 44px; border-left: 1px solid var(--rule); font-size: 17px; }
+  .rr-more { min-height: 44px; }
+  .rr-h { min-height: 44px; align-items: center; }
+  .pin-names .nm, .pin-names .nm-more { display: inline-block; padding-block: 11px; }
+  body.sheet-min .pin-sum { display: block; min-height: 44px; margin-top: 2px; padding: 0; background: none; border: 0; font: inherit; font-size: var(--fs-2); color: var(--ink); text-align: left; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--ink) 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
 }
 /*graph}*/
 /*{preview*/
@@ -599,8 +627,8 @@ details.about[open] > summary::after { margin-bottom: -3px; transform: rotate(-1
   .pin-card .item-title { font-size: var(--fs-3); }
   .pin-card .pin-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 0; }   /* the place and Copy link on one row: the card stays low */
   .pin-card .pin-x { top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; padding: 0; }
-  /* Copy link in the card is a text button like the place link beside it, not a second floating box */
-  .pin-card .copylink, .pin-card .copylink[data-done="1"] { font: inherit; color: inherit; background: none; border: 0; box-shadow: none; transform: none; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+  .pin-card { max-height: none; overflow: visible; }
+  .pin-card .copylink, .pin-card .copylink[data-done="1"] { min-height: 44px; }
   .zoomctl { transform: translateY(calc(-1 * var(--pin-h, 0px))); }   /* the map's buttons stand above a docked card */
   .sheet-foot { gap: 0; }
   .foot-link { display: flex; align-items: center; min-height: 44px; font-size: var(--fs-3); color: var(--ink); text-underline-offset: 3px; }

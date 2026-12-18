@@ -99,7 +99,8 @@ function dropHover(why) {
 }
 function activate(h, px, py) {
   if (!h) { const v = st.view, o = px == null ? -1 : ownerAtWorld(WX(v, px), WY(v, py)); return o >= 0 && st.view.k >= 2.6 ? openPlace('c', o, 'map') : undefined; }
-  if (h.kind === 'i' || h.kind === 'wt') clickWork(h.id);
+  if (h.kind === 'wt' && (h.gx || (h.label && h.label.gx))) goWork(h.id);   // a listed work's ring or label (graph.js): a dot off the open map is flown to first, so its card shows
+  else if (h.kind === 'i' || h.kind === 'wt') clickWork(h.id);
   else if (h.kind === 't') wordClick(h.id);
   else if (h.kind === 'sp') openSpot(h.id, 'spot');
   else if (h.kind === 'r') openPlace('r', h.id, 'map');
