@@ -1490,7 +1490,57 @@ window.atlasSelfTest = async function () {
     if (thing) { findEl.value = thing.name; openList(); const r = shownRows.findIndex((e) => e.lit === 'e:' + thing.id); ok('the find field has the named things', r >= 0, thing.name); if (r >= 0) choose(r); closeList(); findEl.value = ''; await frame2(); ok('… and one opens: its works lit, its name in the title, its address', st.focus.what && st.focus.what.k === 'e' && fStats().nAll > 0 && $('fx-title').textContent === thing.name && /l=e%3A/.test(stateHash()), focusKey(st.focus)); }
     commit({ where: null, what: null }, {});
     const w = [...GX.refs.keys()].find((i) => !M.TW[i]);
-    if (w != null) { st.view = clampV({ ...home, k: 3, cx: M.X[w], cy: M.Y[w] }); pick(w); draw(); await frame2(); draw(); ok('a pinned work has lines to the works it is linked with, and its card says which', !!st.gx && st.gx.pick && st.gx.ends.length > 0 && (AREA.preview || !!document.querySelector('.card-refs')), titleOf(w)); pick(-1); }
+    if (w != null) { st.view = clampV({ ...home, k: 3, cx: M.X[w], cy: M.Y[w] }); pick(w); draw(); await frame2(); draw(); ok('a pinned work has lines to the works it is linked with, and its card says which', !!st.gx && st.gx.pick && st.gx.ends.length > 0 && (AREA.preview || !!document.querySelector(phone() ? '#fx-pin-refs .rr-grp' : '#card .rr-grp')), titleOf(w)); pick(-1); }
+    /* the pinned card's citations (design round 5): the titles on the card under "Cited by", then "Cites"; a row's click
+       keeps its line and leaves the pin and the map alone; Cmd-click opens its link; the labels say which way; the
+       lines and the rings are the rows the list shows; all lines off until asked */
+    const cw = AREA.preview || phone() ? null : [...GX.refs.keys()].filter((i) => !M.TW[i]).map((i) => [i, refGroups(i)]).find(([, G]) => G.length >= 2 && G[0][0] === 'Cited by' && G[1][0] === 'Cites' && G.some(([, l]) => l.length > 4));
+    if (cw) {
+      const [w2, G] = cw, view = () => { stopFly(); st.view = clampV({ ...home, k: 3, cx: M.X[w2], cy: M.Y[w2] }); };
+      st.lines = false; view(); pick(w2); draw(); await frame2(); draw();
+      const card = $('card'), grps = card ? [...card.querySelectorAll('.rr-grp')] : [], heads = grps.map((g) => g.dataset.head), rows = (g) => g.querySelectorAll('.rr').length;
+      const big = grps.find((g) => G.find((x) => x[0] === g.dataset.head)[1].length > 4), more = big && big.querySelector('.rr-more');
+      ok('the pinned card lists “Cited by” then “Cites”, at most four rows each, with a “more” control; no count buttons and no name pills', heads[0] === 'Cited by' && heads[1] === 'Cites' && grps.every((g) => rows(g) <= 4 && rows(g) === Math.min(4, G.find((x) => x[0] === g.dataset.head)[1].length)) && /^Cited by \d+ works? on this map$/.test(grps[0].querySelector('.rr-h span').textContent) && !!more && /^\d+ more$/.test(more.textContent) && !card.querySelector('.ref-btn, .chip') && !!card.querySelector('.item-meta #card-copy'),
+        { work: M.ID[w2], heads, rows: grps.map(rows), more: more && more.textContent });
+      const sameSet = () => { const a = new Set([...$('card').querySelectorAll('.rr')].map((li) => +li.dataset.o)), b = new Set(gxScene().ends.map((e) => e.i)); return a.size === b.size && [...a].every((o) => b.has(o)); };
+      const ringed0 = sameSet(), lines0 = st.gx ? st.gx.lines : -1, lit0 = st.gx ? st.gx.ends.filter((o) => o.lit).length : -1;
+      ok('lines off until asked: a pinned work rings the dots its list shows and draws no line; the switch reads “Show all lines”', !!st.gx && st.gx.ends.length > 0 && lines0 === 0 && lit0 === 0 && ringed0 && /^Show all lines$/.test(($('card').querySelector('.lines-btn') || {}).textContent || ''), { ends: st.gx && st.gx.ends.length, lines0, lit0, ringed0 });
+      if (more) { const h = big.dataset.head, n = G.find((x) => x[0] === h)[1].length; more.click(); await frame2(); draw(); const g2 = $('card').querySelector('.rr-grp[data-head="' + h + '"]');
+        ok('“N more” shows up to 8 more rows in place, and the map rings exactly the rows listed', !!g2 && rows(g2) === Math.min(12, n) && st.picked === w2 && sameSet(), { head: h, n, rows: g2 && rows(g2) }); }
+      /* the pointer on a row: its line and a hover card that says which way the citation runs; off the row, both go */
+      { const r1 = $('card').querySelector('.rr'), o = r1 ? +r1.dataset.o : -1;
+        if (r1) r1.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); draw();
+        const on = st.gxRow === o && !!st.gx && st.gx.ends.some((x) => x.i === o && x.lit) && tip.shown() && /the pinned work/.test(tip.el().textContent);
+        if (r1) r1.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); draw();
+        ok('the pointer on a row draws its line and shows its hover card with “Cites the pinned work” or “Cited by the pinned work”; off the row both go', !!r1 && on && st.gxRow === -1 && !tip.shown() && st.gx && st.gx.lines === 0, { row: r1 && M.ID[o] }); }
+      /* a plain click on a row: its line, the pin and the view stay; a second click lets go */
+      const li = [...$('card').querySelectorAll('.rr')].find((x) => { const o = +x.dataset.o; return Math.hypot(VX(st.view, M.X[o]) - VX(st.view, M.X[w2]), VY(st.view, M.Y[o]) - VY(st.view, M.Y[w2])) > 40; });
+      if (li) {
+        const o = +li.dataset.o, v0 = st.view, fk0 = focusKey(st.focus);
+        li.querySelector('.rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await frame2(); draw();
+        const e = st.gx && st.gx.ends.find((x) => x.i === o), kept = $('card').querySelector('.rr[data-o="' + o + '"]');
+        ok('a plain click on a row keeps that row’s line on the map and marks the row; the pin, the focus and the view stay', st.gxKeep === o && !!e && e.lit && st.gx.lines === 1 && st.gx.ends.filter((x) => x.lit).length === 1 && !!kept && kept.classList.contains('is-kept') && st.picked === w2 && st.view === v0 && focusKey(st.focus) === fk0 && !fly,
+          { row: M.ID[o], kept: st.gxKeep, lines: st.gx && st.gx.lines, picked: M.ID[st.picked] });
+        ok('… the label at that line’s end starts with its group’s word, “cited by” or “cites”', !!e && (e.show || !!e.box) && new RegExp('^' + e.w + ' ').test(e.text || '') && /^(cited by|cites) /.test(e.text || ''), e && { w: e.w, text: e.text });
+        $('card').querySelector('.rr[data-o="' + o + '"] .rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await frame2(); draw();
+        ok('… a second click on it lets go: no line', st.gxKeep === -1 && st.gx && st.gx.lines === 0 && st.picked === w2, { kept: st.gxKeep, lines: st.gx && st.gx.lines }); }
+      /* Cmd-click (Ctrl-click off a Mac) on a row: the work's link in a new tab, nothing else */
+      { const r2 = [...$('card').querySelectorAll('.rr')].find((x) => hasUrl(+x.dataset.o)), opened = [], realOpen = window.open, v0 = st.view;
+        window.open = (...a) => { opened.push(a); return null; };
+        try { if (r2) r2.querySelector('.rr-main').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...(ON_MAC ? { metaKey: true } : { ctrlKey: true }) })); await frame2(); } finally { window.open = realOpen; }
+        const o = r2 ? +r2.dataset.o : -1;
+        ok((ON_MAC ? 'Cmd' : 'Ctrl') + '-click on a row opens the work’s link in a new tab; the pin, the kept row and the view stay', !!r2 && opened.length === 1 && opened[0][0] === urlOf(o) && opened[0][1] === '_blank' && /noopener/.test(opened[0][2] || '') && st.picked === w2 && st.gxKeep === -1 && st.view === v0,
+          { row: r2 && M.ID[o], opened: opened.map((x) => x[0]) }); }
+      /* every label at a far end, with all lines on, starts with its group's word */
+      { st.lines = true; draw(); await frame2(); draw(); const lab = st.gx ? st.gx.ends.filter((o) => o.text) : [];
+        ok('with all lines on, every line has a row and every label starts with “cited by”, “cites” or its group’s word', lab.length > 0 && lab.every((o) => o.text.startsWith(o.w + ' ')) && st.gx.lines > 0 && st.gx.ends.every((o) => o.lit) && sameSet(), lab.slice(0, 4).map((o) => o.text));
+        /* a white label off the open map: a click pins that work and the map flies there first */
+        const sign = st.gx && st.gx.ends.find((o) => !o.on && o.show && o.box);
+        if (sign) { const h = hitAt((sign.box[0] + sign.box[2]) / 2, (sign.box[1] + sign.box[3]) / 2); activate(h); const to = fly && fly.to;
+          ok('a click on a white label at a line’s end pins that work and flies to it, so its card shows', !!h && h.kind === 'wt' && st.picked === sign.i && !!to && VX(to, M.X[sign.i]) > to.ins.l && VX(to, M.X[sign.i]) < to.W - to.ins.r && VY(to, M.Y[sign.i]) > to.ins.t && VY(to, M.Y[sign.i]) < to.H - to.ins.b, { label: sign.text, hit: h && h.kind, picked: M.ID[st.picked] }); stopFly(); }
+        st.lines = true; }
+      pick(-1);
+    }
     stopFly(); commit({ where: null, what: null }, {}); st.view = home; draw(); await frame2();
   }
   st.lines = linesWere;

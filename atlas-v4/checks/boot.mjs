@@ -102,9 +102,9 @@ async function graphWalk({ w, fetched }, snap) {
   if (thing != null) { const r = api.find(H.name[thing]); ok(r.some((x) => x.lit === 'e:' + H.id[thing]), 'the find field does not find ' + H.name[thing]); ok(!api.find('').some((x) => x.kind === 'Thing'), 'the empty find field lists every thing'); }
   api.setFocus('|');
   let lw = 0; const D = api.data, linked = [...new Set(G.r.map((x) => x[0]))].slice(0, 12);
-  for (const i of linked) { api.flyToWorks([D.items.id[i]]); api.pick(D.items.id[i]); await snap('graph: work ' + i, 60); lw += api.graph.lines().length > 0 ? 1 : 0; ok($('.card-refs') || $('#pv-refs'), 'work ' + D.items.id[i] + ' does not say what it is linked with'); }
+  for (const i of linked) { api.flyToWorks([D.items.id[i]]); api.pick(D.items.id[i]); await snap('graph: work ' + i, 60); lw += api.graph.lines().length > 0 ? 1 : 0; ok($('#card .rr-grp') || $('#fx-pin-refs .rr-grp') || $('#pv-refs'), 'work ' + D.items.id[i] + ' does not say what it is linked with'); }
   ok(lw >= 0.8 * linked.length, 'lines for only ' + lw + ' of ' + linked.length + ' works with links');
-  const named = G.m.findIndex((x) => x && x.length); if (named >= 0) { api.pick(D.items.id[named]); await snap('graph: names'); ok($$('.names .chip').length, 'a work that names things has no chips'); }
+  const named = G.m.findIndex((x) => x && x.length); if (named >= 0) { api.pick(D.items.id[named]); await snap('graph: names'); ok($$('#card-names .nm').length || $$('.names .chip').length, 'a work that names things has no names line'); }
   api.pick(-1); api.setFocus('|'); await snap('graph: let go'); ok(!api.graph.lines().length, 'lines stay when all is let go');
   if (thing != null) { w.location.hash = '#l=' + encodeURIComponent('e:' + H.id[thing]) + '&t=focus'; await snap('graph: an address', 200); ok(api.focus().key === '|e' + H.id[thing], 'an address with a named thing does not open it'); api.setFocus('|'); }
   return bad;
